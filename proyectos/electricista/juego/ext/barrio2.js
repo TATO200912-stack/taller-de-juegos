@@ -262,7 +262,7 @@
       g.strokeStyle = '#cfd6dd'; g.lineWidth = 6; g.strokeRect(0, 0, w, h);
     }, false) }));
     mat('acero', std('#b9c0c6', 0.4, 0.5)); mat('oscuro', lam('#2b2f33')); mat('hierro', lam('#3c4a44')); mat('rojo', lam('#c93a2b'));
-    mat('azul', lam('#1f6feb')); mat('verde', lam('#3f8a54')); mat('naranja', lam('#e58a1f')); mat('madera', lam('#9b6d40')); mat('carton', lam('#c39a63'));
+    mat('azul', lam('#1f6feb')); mat('granate', std('#8c2f39', 0.35, 0.3)); mat('gris', std('#7d878e', 0.35, 0.3)); mat('verde', lam('#3f8a54')); mat('naranja', lam('#e58a1f')); mat('madera', lam('#9b6d40')); mat('carton', lam('#c39a63'));
     mat('goma', lam('#1b1c1e')); mat('tronco', lam('#6e5640')); mat('crema', lam('#efe9dc'));
     mat('hoja', std('#55863c', 0.9, 0, { flatShading: true })); mat('hoja2', std('#47762f', 0.9, 0, { flatShading: true }));
     mat('cristal', std('#31485a', 0.15, 0.5));
@@ -336,7 +336,7 @@
     var t = basic(rotulo([{ t: '★', f: '130px Arial', y: 0.2, c: '#ffd23f' }, { t: 'POLÍGONO', f: 'bold 46px Arial', y: 0.42 }, { t: 'LA ESTRELLA', f: '900 64px Arial', y: 0.53, c: '#ffd23f' }, { t: 'Nave · Colegio', f: 'bold 34px Arial', y: 0.7 }, { t: 'Gasolinera · Recarga', f: 'bold 34px Arial', y: 0.79 }], '#1659c4', 384, 570));
     plano(1.94, 2.95, t, 44.3, 1.97, -6.27, 0); plano(1.94, 2.95, t, 44.3, 1.97, -6.63, PI);
     col(43.2, 45.4, -6.75, -6.15);
-    coche(9.2, -2.85, 0, A.rojo); coche(41, -2.85, 0, A.blanco); coche(16, 2.85, PI, A.verde); coche(38, 2.85, PI, A.chapaGris);
+    coche(9.2, -2.85, 0, A.rojo); coche(41, -2.85, 0, A.blanco); coche(16, 2.85, PI, A.verde); coche(38, 2.85, PI, A.gris);
     [4, 21.8, 30, 41, 58.4].forEach(function (x, i) { caja(A.tronco, x - 0.5, x + 0.5, SUELO, SUELO + 0.015, -6.6, -5.6); arbol(x, -6.1, 0.95 + (i % 3) * 0.08); });
     [3, 14, 34, 48.5, 75].forEach(function (x, i) { caja(A.tronco, x - 0.5, x + 0.5, SUELO, SUELO + 0.015, 5.3, 6.3); arbol(x, 5.8, 0.95 + (i % 2) * 0.12); });
     // bancos y papeleras
@@ -403,7 +403,7 @@
       x.fillStyle = '#111'; x.beginPath(); x.moveTo(70, 34); x.lineTo(48, 72); x.lineTo(62, 72); x.lineTo(54, 98); x.lineTo(82, 60); x.lineTo(66, 60); x.closePath(); x.fill();
     }, false), { transparent: true }), 14.7, 0.75, zb + 0.568, 0);
     caja(A.oscuro, 16.1, 16.45, 0.65, 0.95, zb + 0.56, zb + 0.58); caja(A.rojo, 16.15, 16.4, 0.75, 0.85, zb + 0.56, zb + 0.68);
-    var fases = ['#b06a35', '#f5f5f5', '#9fb4c4'].map(function (c, i) {
+    var fases = ['#2be06a', '#2be06a', '#2be06a'].map(function (c, i) {
       plano(0.14, 0.09, basic(rotulo([{ t: 'L' + (i + 1), f: 'bold 40px Arial', y: 0.55, c: '#222' }], '#cfd5d9', 76, 48)), 15.22 + i * 0.4, 2.06, zb + 0.566, 0);
       return { c: c, m: malla(new T.SphereGeometry(0.045, 12, 10), new T.MeshBasicMaterial({ color: c }), 15.08 + i * 0.4, 2.06, zb + 0.575) };
     });
@@ -600,7 +600,8 @@
     caja(A.blanco, x0, x0 + g, 0, H, zb, zf); caja(A.blanco, x1 - g, x1, 0, H, zb, zf); caja(A.blanco, x0 + g, x1 - g, 0, H, zb, zb + g);
     caja(A.blanco, x0 + g, 63.6, 0, H, zf - g, zf); caja(A.blanco, 63.6, x1 - g, 2.5, H, zf - g, zf); caja(A.blanco, 65.4, x1 - g, 0, 0.6, zf - g, zf); caja(A.rojo, 65.4, x1 - g, 0.6, 0.7, zf - g - 0.02, zf + 0.02);
     caja(A.vidrio, 65.4, x1 - g, 0.7, 2.5, zf - 0.12, zf - 0.1); [65.4, 68, 70.6, 73.2, 75.7].forEach(function (x) { caja(A.acero, x, x + 0.09, 0.7, 2.5, zf - 0.16, zf - 0.04); });
-    caja(A.crema, x0 - 0.15, x1 + 0.15, H, H + 0.2, zb - 0.15, zf + 0.9); caja(A.rojo, x0 - 0.15, x1 + 0.15, H + 0.2, H + 0.65, zf + 0.5, zf + 0.9);
+    caja(A.crema, x0 - 0.15, x1 + 0.15, H, H + 0.2, zb - 0.15, zf + 0.9);
+    caja(A.rojo, x0 + g, x1 - g, H - 0.16, H, zb + g, zb + g + 0.06); caja(A.rojo, x0 + g, x0 + g + 0.06, H - 0.16, H, zb + g, zf - g); caja(A.rojo, x1 - g - 0.06, x1 - g, H - 0.16, H, zb + g, zf - g); caja(A.rojo, x0 - 0.15, x1 + 0.15, H + 0.2, H + 0.65, zf + 0.5, zf + 0.9);
     plano(5, 0.42, basic(rotulo([{ t: 'TIENDA · CAFÉ · HIELO', f: 'bold 44px Arial', y: 0.55 }], '#c93a2b', 700, 60)), 69, H + 0.43, zf + 0.91, 0);
     col(x0, x0 + g, zb, zf); col(x1 - g, x1, zb, zf); col(x0, x1, zb, zb + g); col(x0, 63.6, zf - g, zf); col(65.4, x1, zf - g, zf);
     caja(A.rojo, 67.4, 71.2, 0.1, 1.0, -24.1, -23.4); caja(A.crema, 67.3, 71.3, 1.0, 1.08, -24.2, -23.3); caja(A.oscuro, 68, 68.45, 1.08, 1.4, -23.9, -23.6); caja(A.naranja, 69.8, 70.3, 1.08, 1.3, -23.8, -23.5); col(67.3, 71.3, -24.2, -23.3);
@@ -634,7 +635,7 @@
     caja(A.bordillo, 49.2, 71.6, 0, 0.16, 17.15, 17.35); caja(A.acera, 49.2, 71.6, 0, 0.12, 17.35, 19.4);
     var icono = basic(tex(128, 128, function (g) { g.clearRect(0, 0, 128, 128); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(74, 8); g.lineTo(34, 70); g.lineTo(60, 70); g.lineTo(46, 120); g.lineTo(96, 54); g.lineTo(68, 54); g.lineTo(90, 8); g.closePath(); g.fill(); }, false), { transparent: true, depthWrite: false });
     [56.2, 59].forEach(function (x) { caja(A.pista2, x - 1.33, x + 1.33, 0.04, 0.046, 12, 17.1); var m = plano(1.5, 1.5, icono, x, 0.055, 13.2, 0); m.rotation.x = -PI / 2; m.rotation.z = PI; });
-    coche(50.6, 14.7, -PI / 2, A.chapaRoja); coche(56.2, 14.75, -PI / 2, A.blanco); coche(64.6, 14.7, -PI / 2, A.azul); coche(70.2, 14.7, PI / 2, A.oscuro);
+    coche(50.6, 14.7, -PI / 2, A.granate); coche(56.2, 14.75, -PI / 2, A.blanco); coche(64.6, 14.7, -PI / 2, A.azul); coche(70.2, 14.7, PI / 2, A.oscuro);
     // pérgola solar, con caída hacia la calle
     [52, 63.2].forEach(function (x) { caja(A.acero, x - 0.09, x + 0.09, 0, 3.1, 17.6, 17.8); col(x - 0.1, x + 0.1, 17.6, 17.8); pon(A.acero, CUBO, x, 2.5, 16.9, 0.1, 1.9, 0.1, -0.85, 0, 0); });
     [52, 57.6, 63.2].forEach(function (x) { pon(A.acero, CUBO, x, 3.2, 15.2, 0.12, 0.16, 5.4, -0.1, 0, 0); });

@@ -245,7 +245,7 @@
       '#mision-pasos li.hecho,#mision-pasos li.actual~li~li~li{display:none}',
       '#toasts{top:calc(var(--vo-mision,200px) + 10px);width:94vw}',
       '#prompt{font-size:16px;width:max-content;bottom:calc(118px + 140px*var(--vo-tam))}',
-      'body.vo-tactil #vt-abrir{bottom:calc(48px + 140px*var(--vo-tam))}body.vo-tactil #joy{left:12px}',
+      'body.vo-tactil #vt-abrir{bottom:calc(56px + 140px*var(--vo-tam))}body.vo-tactil #joy{left:12px}',
       'body.vo-tactil #t-pausa{top:54px;bottom:auto;right:10px}',
       'body.vo-tactil #t-run{right:22px;bottom:calc(48px + 78px*var(--vo-tam))}',
       '#vo-teclas{right:calc(34px + 60px*var(--vo-tam));bottom:calc(48px + 78px*var(--vo-tam))}',
