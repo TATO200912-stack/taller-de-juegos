@@ -113,6 +113,7 @@
       ud(id, 'setOn', !!ms.state.night && linea('b2_colegio_cuadro', PATIO) && !roto[id]);
     });
     ud('b2_cargador', 'setBroken', false);
+    ud('b2_cargador', 'setInstalado', instalado);
     ud('b2_cargador', 'setOn', instalado && linea('b2_gasolinera_cuadro', RECARGA));
   }
   function setNight(n) {
@@ -126,11 +127,12 @@
     Object.keys(LINEAS).forEach(function (id) { cuadros[id] = [true, true, true, true, true, true]; });
     roto = {};
     instalado = n > 10;
+    ud('b2_cargador', 'setConectado', false);
     if (n === 8) cuadros.b2_nave_cuadro[0] = false;
     if (n <= 9) { cuadros.b2_inversor[0] = cuadros.b2_inversor[2] = false; roto.b2_inversor = true; }
     if (n <= 11) { roto.b2_colegio_farola2 = true; roto.b2_colegio_farola3 = true; }
     if (n === 12) { cuadros.b2_gasolinera_cuadro[2 + SURTIDORES] = false; roto.b2_gasolinera_cuadro = true; }
-    setNight(n === 11 || n > ULTIMA);
+    setNight(n === 11);
     refresh();
   }
 
@@ -429,8 +431,8 @@
         return [
           ir(),
           hablar('b2_vecino_gasolinero', 'Hablar con Fermín en la gasolinera', [
-            'Ahí lo tienes: 7,4 kilovatios, 32 amperios, dice el papel. Yo lo que entiendo es que el coche bebe por un cable.',
-            'En el cuadro ya hay un PIA puesto para él, el que pone «Recarga». Ojo con los otros, que son los surtidores.'
+            'Lo tienes al otro lado de la calle, en el aparcamiento: 7,4 kilovatios, 32 amperios, dice el papel. Yo lo que entiendo es que el coche bebe por un cable.',
+            'En mi cuadro ya hay un PIA puesto para él, el que pone «Recarga». Ojo con los otros, que son los surtidores.'
           ]),
           { texto: 'Elegir el cable en la furgoneta', spot: 'b2_furgo', prompt: 'E · Elegir el cable',
             act: async function () {
@@ -455,7 +457,7 @@
             act: async function () { var ok = await medir(230); if (ok) toast('230 V: listo para cargar.'); return ok; } },
           { texto: 'Probar la carga con el coche', spot: 'b2_cargador', prompt: 'E · Enchufar el coche',
             act: async function () {
-              sfx('click'); toast('Conector bloqueado. El coche y el cargador se saludan…');
+              sfx('click'); ud('b2_cargador', 'setConectado', true); toast('Conector bloqueado. El coche y el cargador se saludan…');
               await pausa(900); sfx('success'); toast('¡Cargando a 7,4 kW!');
               return true;
             } },
