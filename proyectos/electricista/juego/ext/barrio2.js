@@ -28,8 +28,9 @@
     return t;
   }
   function motas(g, w, h, n, colores, s) { for (var i = 0; i < n; i++) { g.fillStyle = colores[(rnd() * colores.length) | 0]; var k = s * (0.5 + rnd()); g.fillRect(rnd() * w, rnd() * h, k, k); } }
-  function lam(color, map, extra) { var o = { color: map ? 0xffffff : color }; if (map) o.map = map; for (var k in extra || {}) o[k] = extra[k]; return new T.MeshLambertMaterial(o); }
-  function std(color, r, m, extra) { var o = { color: color, roughness: r == null ? 0.7 : r, metalness: m || 0 }; for (var k in extra || {}) o[k] = extra[k]; return new T.MeshStandardMaterial(o); }
+  function lin(c) { return new T.Color(c).convertSRGBToLinear(); }   // los colores planos casan con las texturas sRGB
+  function lam(color, map, extra) { var o = { color: map ? 0xffffff : lin(color) }; if (map) o.map = map; for (var k in extra || {}) o[k] = extra[k]; return new T.MeshLambertMaterial(o); }
+  function std(color, r, m, extra) { var o = { color: lin(color), roughness: r == null ? 0.7 : r, metalness: m || 0 }; for (var k in extra || {}) o[k] = extra[k]; return new T.MeshStandardMaterial(o); }
   function basic(map, extra) { var o = { map: map }; for (var k in extra || {}) o[k] = extra[k]; return new T.MeshBasicMaterial(o); }
   function col(x0, x1, z0, z1) { ctx.addColliders([{ minX: OX + Math.min(x0, x1), maxX: OX + Math.max(x0, x1), minZ: Math.min(z0, z1), maxZ: Math.max(z0, z1) }]); }
 

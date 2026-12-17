@@ -218,7 +218,7 @@
     '#vo-calidad button[aria-pressed=true]{background:#ffd23f;color:#0b1220;border-color:#fff}',
     '#vo-pie{display:flex;gap:12px;justify-content:space-between;padding:12px 20px 16px;background:rgba(0,0,0,.25)}',
     '#vo-pie .btn{font-size:16px;padding:11px 18px}',
-    '@media (max-height:500px){#vo-panel{width:min(720px,100%)}#vo-cab{padding:8px 18px}#vo-cab h2{font-size:19px}.vo-fila{padding:7px 0}#vo-pie{padding:8px 20px 11px}#vo-pie .btn{padding:8px 18px}}',
+    '@media (max-height:500px){#vo-panel{width:min(720px,100%)}#vo-cab{padding:8px 18px}#vo-cab h2{font-size:19px}.vo-fila{padding:5px 0}.vo-fila input[type=range]{height:30px}#vo-calidad{margin-top:5px}#vo-pie{padding:8px 20px 11px}#vo-pie .btn{padding:8px 18px}}',
     '@media (max-height:500px) and (min-width:600px){#vo-lista{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}.vo-fila:first-child{grid-column:1/-1}}',
 
     /* controles táctiles con tamaño regulable */
@@ -278,6 +278,7 @@
       '#cumplida .tarjeta{padding:14px 24px 16px}#cumplida .eti{font-size:24px}#cumplida-titulo{margin:4px 0 10px}#cumplida .premios{margin-bottom:12px}',
       '#pausa .caja{padding:16px 30px}',
     '}',
+    '@media (max-width:700px) and (max-height:500px){body.vo-tactil #vt-abrir{padding:10px 12px}}',
     /* sitio del engranaje cuando hay palanca táctil */
     'body.vo-tactil:not(.vo-menu) #vo-boton{left:70px;bottom:calc(42px + 140px*var(--vo-tam))}',
     '@media (max-height:500px) and (orientation:landscape){body.vo-tactil:not(.vo-menu) #vo-boton{left:calc(94px + 140px*var(--vo-tam));bottom:12px}}'
@@ -358,13 +359,15 @@
   function pintar() {
     [].forEach.call($('vo-calidad').children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-calidad') === op.calidad)); });
     poner('vo-sens', Math.round(op.sensibilidad * 100), Math.round(op.sensibilidad * 100) + ' %');
-    poner('vo-tam', Math.round(op.tamBotones * 100), Math.round(op.tamBotones * 100) + ' %');
+    var tam = Math.round(Math.min(op.tamBotones, topeTam()) * 100); $('vo-tam').max = topeTam() * 100; poner('vo-tam', tam, tam + ' %');
     poner('vo-vol', Math.round(op.volumen * 100), op.volumen ? Math.round(op.volumen * 100) + ' %' : 'Silencio');
     $('vo-inv').checked = op.invertirY;
     pintarNivel();
   }
   function sonar() { if (ui.sfx && ui.sfx.click) ui.sfx.click(); }
-  function aplicarTam() { document.documentElement.style.setProperty('--vo-tam', op.tamBotones); }
+  // En pantallas muy pequeñas, por encima del 110 % los botones se pisarían.
+  function topeTam() { return Math.min(innerWidth, innerHeight) < 375 ? 1.1 : 1.3; }
+  function aplicarTam() { document.documentElement.style.setProperty('--vo-tam', Math.min(op.tamBotones, topeTam())); }
   function aplicarTodo() { aplicarCalidad(); aplicarTam(); aplicarVolumen(); pintar(); }
 
   // ------------------------------------------------------------------ abrir y cerrar
@@ -443,7 +446,7 @@
       autoNivel = nivelInicial();
       engancharVista();
       ajustarCamara(); aplicarTodo();
-      window.addEventListener('resize', ajustarCamara);
+      window.addEventListener('resize', function () { ajustarCamara(); aplicarTam(); pintar(); });
       window.addEventListener('orientationchange', function () { setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 350); });
       window.addEventListener('keydown', teclado, true);
       // El audio solo puede nacer de un gesto del jugador: el primero que haya.

@@ -673,7 +673,7 @@
     return VECINOS[id] ? 'E · Hablar con ' + VECINOS[id] : null;
   }
 
-  window.VoltioMisiones2 = { state: state, promptFor: textoPara, faltan: spotsQueFaltan };
+  window.VoltioMisiones2 = { state: state, promptFor: textoPara, faltan: spotsQueFaltan, ocupado: function () { return busy; } };
 
   (window.VOLTIO_EXT = window.VOLTIO_EXT || []).push({
     id: 'misiones2',
