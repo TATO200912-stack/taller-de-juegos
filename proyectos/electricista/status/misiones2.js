@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["misiones2"]={"nombre":"Misiones 2","estado":"trabajando","tarea":"Probando las misiones en el navegador","progreso":55,"log":["Empiezo","Misiones 8 a 12 escritas","Minijuegos de fases y de orden listos"],"t":1797541312792};
+window.TALLER=window.TALLER||{};TALLER["misiones2"]={"nombre":"Misiones 2","estado":"trabajando","tarea":"Últimas comprobaciones con el barrio real","progreso":85,"log":["Misiones 8 a 12 completadas en pruebas","Progreso guardado y recuperado","Guantes y calambres probados"],"t":1797542429807};

@@ -276,7 +276,7 @@
       ctx.camera.add(foco); ctx.camera.add(foco.target);
     }
     var si = luzEncendida();
-    if (foco) foco.intensity = si ? 1.7 : 0;   // se apaga con la intensidad: quitar la luz recompilaría los materiales
+    if (foco) foco.intensity = si ? 1.2 : 0;   // se apaga con la intensidad: quitar la luz recompilaría los materiales
     ver(el.luz, datos.linterna && ui.isTouch);
     el.luz.classList.toggle('on', si);
   }
