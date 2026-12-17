@@ -282,6 +282,8 @@
     cuadro:['c1_cuadro',[1.1,1.4]],farola:['farola1',[4,3.5,3]],lampara:['c1_lampara',[2,1.6,1.2]],enchufe:['c1_enchufe',[1.2,1.5]],
     cuadro2:['c2_cuadro',[1.2,1.5]],cuadro3:['c3_cuadro',[1.2,1.5]]};
   async function vista(v){
+    if(v==='poligono'){const B2=window.VoltioBarrio2;if(!B2){log('FALLO vista poligono: no está ext/barrio2.js');return}
+      if(spotMap.furgo)ir(spotMap.furgo);B2.viajar('poligono');log('vista poligono (viaje en furgoneta)');return}
     if(v==='calle'||!VISTAS[v]){log('vista calle (spawn)');return}
     const [id,d]=VISTAS[v];const s=spotMap[id];if(!s){log('FALLO vista '+v+': no existe '+id);return}
     if(!ir(s,d))log('FALLO vista '+v+': sin sitio libre');
