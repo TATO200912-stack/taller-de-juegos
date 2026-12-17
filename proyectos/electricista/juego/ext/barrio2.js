@@ -332,6 +332,7 @@
     });
     // límites duros
     col(-20, 0.2, -40, 40); col(79.8, 100, -40, 40); col(-5, 85, -45, -30); col(-5, 85, 31, 45);
+    col(0, 80, -31, -29.05); col(57.6, 80, -31, -27);   // nadie llega a los cuadros por detrás de la pared
     // tótem de bienvenida
     caja(A.hormigon, 43.2, 45.4, 0, 0.45, -6.75, -6.15); caja(A.azul, 43.3, 45.3, 0.45, 3.5, -6.62, -6.28);
     var t = basic(rotulo([{ t: '★', f: '130px Arial', y: 0.2, c: '#ffd23f' }, { t: 'POLÍGONO', f: 'bold 46px Arial', y: 0.42 }, { t: 'LA ESTRELLA', f: '900 64px Arial', y: 0.53, c: '#ffd23f' }, { t: 'Nave · Colegio', f: 'bold 34px Arial', y: 0.7 }, { t: 'Gasolinera · Recarga', f: 'bold 34px Arial', y: 0.79 }], '#1659c4', 384, 570));
@@ -762,7 +763,7 @@
         } else { var s = ctx.world.spawn; ctx.teleport(s.x, s.z, s.yaw); }
         ctx.player.pitch = 0; cuidarZona();
       } catch (e) { console.error('[barrio2] viaje', e); }
-      setTimeout(function () { telon.style.opacity = '0'; viajando = false; ctx.ui.toast && ctx.ui.toast(ida ? 'Has llegado al Polígono La Estrella.' : 'De vuelta en el Barrio de San Ramón.'); }, 650);
+      setTimeout(function () { telon.style.opacity = '0'; viajando = false; }, 650);
     }, 430);
     return true;
   }

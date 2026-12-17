@@ -133,7 +133,7 @@
   var CSS = [
     '#vt-capa{position:fixed;inset:0;z-index:37;display:flex;align-items:center;justify-content:center;background:rgba(3,6,14,.7);padding:10px}',
     '#vt-capa.vt-no,#vt-abrir.vt-no,#vt-luz.vt-no,#vt-energia.vt-no{display:none}',
-    '#vt-panel{width:min(820px,100%);max-height:100%;display:flex;flex-direction:column;background:rgba(14,22,42,.97);border:2px solid #1f6feb;border-radius:20px;box-shadow:0 24px 70px rgba(0,0,0,.6);overflow:hidden;color:#fff;font-family:Barlow,system-ui,sans-serif}',
+    '#vt-panel{width:min(820px,100%);max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);display:flex;flex-direction:column;background:rgba(14,22,42,.97);border:2px solid #1f6feb;border-radius:20px;box-shadow:0 24px 70px rgba(0,0,0,.6);overflow:hidden;color:#fff;font-family:Barlow,system-ui,sans-serif}',
     '#vt-cab{display:flex;align-items:center;gap:12px;padding:14px 18px;background:#1f6feb}',
     '#vt-cab h2{flex:1;margin:0;font:400 24px/1.1 Bungee,Barlow,sans-serif;color:#ffd23f}',
     '#vt-dinero{font:400 20px/1 Bungee,Barlow,sans-serif;white-space:nowrap}',
