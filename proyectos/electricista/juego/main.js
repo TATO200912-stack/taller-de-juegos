@@ -241,7 +241,10 @@
         await esperarLibreExt();
         const pend=[...document.querySelectorAll('#mision-pasos li')].find(li=>!li.classList.contains('hecho'));
         const firma=m2.state.missionIndex+'|'+document.querySelectorAll('#mision-pasos li.hecho').length;
-        if(pend&&/Ir al Pol/i.test(pend.textContent)&&spotMap.b2_furgo){ir(spotMap.b2_furgo,[2,2.5,3]);await fotogramas(4);
+        if(pend&&/Ir al Pol/i.test(pend.textContent)){const B2=window.VoltioBarrio2;
+          if(B2&&B2.viajar&&!(B2.estoy&&B2.estoy())){if(spotMap.furgo)ir(spotMap.furgo);await fotogramas(2);B2.viajar('poligono');await dormir(1300)}
+          else if(spotMap.b2_furgo&&!ir(spotMap.b2_furgo,[2,2.5,3])){P.x=spotMap.b2_furgo.x;P.z=spotMap.b2_furgo.z+2}
+          for(let i=0;i<30&&firma===m2.state.missionIndex+'|'+document.querySelectorAll('#mision-pasos li.hecho').length;i++)await fotogramas(3);
           if(firma===m2.state.missionIndex+'|'+document.querySelectorAll('#mision-pasos li.hecho').length){fallos.push('no cuenta la llegada al polígono');log('FALLO no cuenta la llegada al polígono');break}
           log('M'+m2.state.missionIndex+' llego al polígono');continue}
         const cands=world.spots.filter(s=>!inutil.has(firma+'#'+s.id)).map(s=>({s,t:promptFor(s.id)})).filter(o=>o.t&&/^E/.test(o.t))
