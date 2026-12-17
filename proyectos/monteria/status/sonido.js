@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["sonido"]={"nombre":"Sonido","estado":"trabajando","tarea":"Leyendo el juego y planificando el sonido","progreso":10,"log":["Empiezo","Leído CLAUDE.md y plan","Revisando playShot, playBark..."],"t":1797540941427};
+window.TALLER=window.TALLER||{};TALLER["sonido"]={"nombre":"Sonido","estado":"trabajando","tarea":"Escribiendo sonido.js (ladras, disparo con eco, monte)","progreso":30,"log":["Leído el juego","Gráficos ya lo engancha: iniciar/actualizar","Diseñando eco de sierra","Sintetizando ladras por raza"],"t":1797541125752};

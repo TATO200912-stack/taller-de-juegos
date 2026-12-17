@@ -845,7 +845,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
     else{sendT-=dt;if(sendT<=0&&hostConn&&hostConn.open){sendT=1/15;hostConn.send({t:'st',x:+me.x.toFixed(2),z:+me.z.toFixed(2),yaw:+me.yaw.toFixed(3),pitch:+me.pitch.toFixed(3),mv:me.mv})}}
     updateMe(dt);updateView(dt,T);hud(dt);drawMap();sndUpdate(dt);
   }else{camera.rotation.y=Math.PI+Math.sin(T*.05)*.6}
-  if(DEMOCAM)DEMOCAM();
+  if(DEMOCAM){DEMOCAM();rifle.visible=knife.visible=false}
   gfxUpdate(T);renderer.render(scene,camera);
   if(/^#demo/.test(location.hash)&&++loop.n===40)console.log('INFO tris='+renderer.info.render.triangles+' calls='+renderer.info.render.calls+' veg='+JSON.stringify(window.__vegCount))}
 loop.n=0;let DEMOCAM=null;
@@ -854,7 +854,7 @@ if(location.hash==='#demo-a')DEMOCAM=()=>{camera.position.set(-205,H(-205,40)+38
 if(location.hash==='#demo-c')DEMOCAM=()=>{camera.position.set(14,H(14,-312)+3.2,-312);camera.lookAt(0,H(0,-345)+2,-345)};
 if(location.hash==='#demo-z')DEMOCAM=()=>{camera.position.set(-48,H(-48,30)+2.2,30);camera.lookAt(-38,H(-38,20)+.5,20)};
 if(location.hash==='#demo-d')DEMOCAM=()=>{camera.position.set(me.x+4.5,H(me.x+4.5,me.z+4)+1.9,me.z+4);camera.lookAt(me.x,H(me.x,me.z)+.6,me.z)};
-if(location.hash==='#demo-d')setTimeout(()=>{const w=addPlayer('demo2','Paco','montero');const q=G.players.demo2;q.x=me.x+1.5;q.z=me.z-1.5;q.yaw=2.4;const w2=addPlayer('demo3','Juan','perrero');const q2=G.players.demo3;q2.x=me.x-1.8;q2.z=me.z+.5;q2.yaw=-1.6;G.dogs.forEach((d,i)=>{d.st='sigue';d.x=me.x+Math.cos(i)*2.6;d.z=me.z+Math.sin(i)*2.6});for(const e of V.D.values())scene.remove(e.o);V.D.clear()},1500);
+if(location.hash==='#demo-d')setTimeout(()=>{me.x=-ARM;me.z=40;me.yaw=0;const w=addPlayer('demo2','Paco','montero');const q=G.players.demo2;q.x=me.x+1.5;q.z=me.z-1.5;q.yaw=2.4;const w2=addPlayer('demo3','Juan','perrero');const q2=G.players.demo3;q2.x=me.x-1.8;q2.z=me.z+.5;q2.yaw=-1.6;G.dogs.forEach((d,i)=>{d.st='sigue';d.x=me.x+Math.cos(i)*2.6;d.z=me.z+Math.sin(i)*2.6});for(const e of V.D.values())scene.remove(e.o);V.D.clear()},1500);
 if(/^#demo/.test(location.hash)){const pr=location.hash==='#demo-p'||location.hash==='#demo-d';setTimeout(()=>{document.querySelector(`input[value=${pr?'perrero':'montero'}]`).checked=true;$('bSolo').click();setTimeout(()=>{startSuelta();send({t:'cmd',c:'suelta'});if(pr){me.x=-20;me.z=-60;me.yaw=Math.PI*.9}
   if(location.hash==='#demo-v'){me.puesto=-1;G.players[me.id].puesto=-1;for(const a of G.animals)a.st='muerto';const b=G.animals.find(a=>a.type==='j'),v=G.animals.find(a=>a.type==='v');b.x=-ARM;b.z=100;b.st='encamado';b.ry=1.9;v.x=-ARM+4;v.z=103;v.st='encamado';v.ry=-1.2;me.x=-ARM-1;me.z=111;me.yaw=0;me.pitch=-.12;for(const e of V.A.values())scene.remove(e.o);V.A.clear()}
   setTimeout(()=>{$('pause').hidden=true;console.log('INFO demo me='+me.x.toFixed(1)+','+me.z.toFixed(1)+' p='+me.puesto+' gp='+G.players[me.id].puesto)},600)},400)},300)}

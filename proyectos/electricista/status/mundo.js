@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["mundo"]={"nombre":"Mundo","estado":"trabajando","tarea":"Revisando capturas y la noche","progreso":85,"log":["Casas con interior","Capturas de día OK","world.bounds listo","Probando la noche"],"t":1797540923480};
+window.TALLER=window.TALLER||{};TALLER["mundo"]={"nombre":"Mundo","estado":"terminado","tarea":"Barrio de San Ramón terminado","progreso":100,"log":["Capturas de día OK","Noche con farolas OK","world.bounds listo","Mundo terminado"],"t":1797541146150};
