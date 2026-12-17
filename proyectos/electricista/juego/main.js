@@ -193,6 +193,8 @@
   async function pruebaMisiones(){
     const t0=performance.now();let fallos=[];
     log('spawn '+P.x.toFixed(2)+','+P.z.toFixed(2)+(blocked(P.x,P.z)?' ¡DENTRO DE UN COLLIDER!':' libre')+' · colliders '+world.colliders.length+' · spots '+world.spots.length);
+    {const x0=P.x,z0=P.z,inp=ui.input;inp.fwd=true;for(let i=0;i<60;i++)tick(1/60,performance.now(),false);inp.fwd=false;const d=Math.hypot(P.x-x0,P.z-z0);
+      log('andar 1 s desde el spawn: '+d.toFixed(2)+' m'+(d<1?' (FALLO: el jugador no se mueve)':''));if(d<1)fallos.push('no se mueve en el spawn');P.x=x0;P.z=z0}
     const malos=revisarSpots();if(malos.length){fallos.push('spots inalcanzables: '+malos.join(', '));log('FALLO spots inalcanzables o sin aviso: '+malos.join(', '))}else log('todos los spots se alcanzan a pie desde el spawn y muestran aviso');
     let intentos={},n=0;
     while(missions.state.missionIndex<7&&n++<400){
