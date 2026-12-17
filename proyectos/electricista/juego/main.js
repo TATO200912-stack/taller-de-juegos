@@ -230,7 +230,8 @@
       const ok=p.querySelector('.pie button');ok&&ok.click();log('panel «fases» resuelto')}
     else log('FALLO panel de extensión desconocido')}
   async function esperarLibreExt(){for(let i=0;i<400;i++){resolverPanelExt();const m2=window.VoltioMisiones2;
-      if(!ui.isBusy()&&!missions.isBusy()&&!document.getElementById('m2-panel'))return true;await fotogramas(2)}return false}
+      const m2libre=!m2||m2.state.terminado||!m2.state.activa||['b2_vecino_encargado','b2_vecino_lucia','b2_vecino_directo'].some(id=>m2.promptFor(id));
+      if(m2libre&&!ui.isBusy()&&!missions.isBusy()&&!document.getElementById('m2-panel'))return true;await fotogramas(2)}return false}
   async function pruebaMisionesExt(){const m2=window.VoltioMisiones2,fallos=[],rnd=Math.random;Math.random=()=>0;
     try{
       for(let i=0;i<120&&!m2.state.activa&&!m2.state.terminado;i++)await fotogramas(3);
