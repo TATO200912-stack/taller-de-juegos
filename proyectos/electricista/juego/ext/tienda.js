@@ -138,7 +138,7 @@
     '#vt-cab h2{flex:1;margin:0;font:400 24px/1.1 Bungee,Barlow,sans-serif;color:#ffd23f}',
     '#vt-dinero{font:400 20px/1 Bungee,Barlow,sans-serif;white-space:nowrap}',
     '#vt-cerrar{font-size:15px;padding:9px 16px}',
-    '#vt-lista{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;padding:4px 18px}',
+    '#vt-lista{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#58a6ff transparent;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;padding:4px 18px}',
     '.vt-fila{display:grid;grid-template-columns:48px 1fr auto;gap:4px 14px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(88,166,255,.25)}',
     '.vt-fila:last-child{border-bottom:0}',
     '.vt-fila svg{width:48px;height:48px;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}',
