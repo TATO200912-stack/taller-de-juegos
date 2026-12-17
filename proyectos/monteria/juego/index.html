@@ -586,7 +586,7 @@ function _horn(){const a=ac();if(!a)return;for(const fr of[196,294]){const o=a.c
 function SNDF(names){const S=window.MonteriaSonido;if(!S)return null;for(const n of names)if(typeof S[n]==='function')return S[n].bind(S);return null}
 function sndCall(names,fb,...a){const f=SNDF(names);if(f){try{f(...a);return}catch(e){}}fb(...a)}
 function playShot(dist){sndCall(['disparo','shot','playShot'],_shot,dist)}
-function playBark(dist,tipo){sndCall(['ladrido','ladra','bark','playBark'],_bark,dist,tipo)}
+window.__barks=0;function playBark(dist,tipo){window.__barks++;sndCall(['ladrido','ladra','bark','playBark'],_bark,dist,tipo)}
 function playLatido(dist){sndCall(['latido'],d=>{for(let k=0;k<3;k++)setTimeout(()=>_bark(d*(.9+rnd()*.3)),k*260+rnd()*120)},dist)}
 function playGrunt(dist){sndCall(['gruñido','grunido','grunt','playGrunt'],_grunt,dist)}
 function playHorn(){sndCall(['caracola','horn','playHorn'],_horn)}
@@ -798,7 +798,7 @@ function drawMap(){const c=$('map'),x=c.getContext('2d'),W=c.width,k=W/800,X=v=>
     const r=d.owner===me.id?2.6:1.9;x.fillStyle=rcol(d.rc);x.strokeStyle='#111';x.lineWidth=.8;x.beginPath();x.arc(qx,qz,r,0,7);x.fill();x.stroke()}
   for(const p of V.P.values()){x.fillStyle=p.role==='perrero'?rcol(p.rc):'#fff';x.strokeStyle='#fff';x.lineWidth=1.2;x.beginPath();x.arc(X(p.o.position.x),X(p.o.position.z),3.8,0,7);x.fill();if(p.role==='perrero')x.stroke()}
   const px=X(me.x),pz=X(me.z),dx=-Math.sin(me.yaw),dz=-Math.cos(me.yaw);x.fillStyle=me.role==='perrero'?rcol(me.rc):'#ff6a10';x.strokeStyle='#fff';x.lineWidth=1;x.beginPath();x.moveTo(px+dx*9,pz+dz*9);x.lineTo(px-dz*5-dx*4,pz+dx*5-dz*4);x.lineTo(px+dz*5-dx*4,pz-dx*5-dz*4);x.closePath();x.fill();x.stroke()}
-function dot(r){return r.role==='perrero'&&r.rc!=null&&r.rc>=0?<span style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:middle;border:1px solid #fff;background:${rcol(r.rc)}"></span>:''}
+function dot(r){return r.role==='perrero'&&r.rc!=null&&r.rc>=0?`<span style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:middle;border:1px solid #fff;background:${rcol(r.rc)}"></span>`:''}
 function rows(s){return Object.values(s).map(v=>({...v,tot:v.pts-v.pen})).sort((a,b)=>b.tot-a.tot)}
 function drawBoard(){$('board').innerHTML='<table><tr><th>Cazador</th><th>Piezas</th><th>Puntos</th></tr>'+rows(scores).map(r=>`<tr><td>${dot(r)}${esc(r.name)} <small>(${r.role})</small></td><td>${r.pz.length}</td><td>${r.tot}</td></tr>`).join('')+'</table>'}
 function showResults(s){resultsShown=true;scores=s;document.exitPointerLock?.();
@@ -863,13 +863,13 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
   }else{camera.rotation.y=Math.PI+Math.sin(T*.05)*.6}
   if(DEMOCAM){DEMOCAM();rifle.visible=knife.visible=false}
   gfxUpdate(T);renderer.render(scene,camera);
-  if(/^#demo/.test(location.hash)&&++loop.n===40)console.log('INFO tris='+renderer.info.render.triangles+' calls='+renderer.info.render.calls+' veg='+JSON.stringify(window.__vegCount))}
+  if(/^#demo/.test(location.hash)&&++loop.n===40)console.log('INFO tris='+renderer.info.render.triangles+' calls='+renderer.info.render.calls+' veg='+JSON.stringify(window.__vegCount)+' barks='+window.__barks+' rc='+[...V.D.values()].map(d=>d.rc).join(''))}
 loop.n=0;let DEMOCAM=null;
 requestAnimationFrame(loop);
 if(location.hash==='#demo-a')DEMOCAM=()=>{camera.position.set(-205,H(-205,40)+38,70);camera.lookAt(-120,H(-120,0),0)};
 if(location.hash==='#demo-c')DEMOCAM=()=>{camera.position.set(14,H(14,-312)+3.2,-312);camera.lookAt(0,H(0,-345)+2,-345)};
 if(location.hash==='#demo-z')DEMOCAM=()=>{camera.position.set(-48,H(-48,30)+2.2,30);camera.lookAt(-38,H(-38,20)+.5,20)};
-if(location.hash==='#demo-d')DEMOCAM=()=>{camera.position.set(me.x+4.5,H(me.x+4.5,me.z+4)+1.9,me.z+4);camera.lookAt(me.x,H(me.x,me.z)+.6,me.z)};
+if(location.hash==='#demo-d')DEMOCAM=()=>{camera.position.set(me.x+4.5,H(me.x+4.5,me.z+4)+2.6,me.z+4);camera.lookAt(me.x,H(me.x,me.z)+.6,me.z)};
 if(location.hash==='#demo-d')setTimeout(()=>{me.x=-ARM;me.z=40;me.yaw=0;const w=addPlayer('demo2','Paco','montero');const q=G.players.demo2;q.x=me.x+1.5;q.z=me.z-1.5;q.yaw=2.4;const w2=addPlayer('demo3','Juan','perrero');const q2=G.players.demo3;q2.x=me.x-1.8;q2.z=me.z+.5;q2.yaw=-1.6;G.dogs.forEach((d,i)=>{d.st='sigue';d.x=me.x+Math.cos(i)*2.6;d.z=me.z+Math.sin(i)*2.6});for(const e of V.D.values())scene.remove(e.o);V.D.clear()},760);
 // #demo-agarre: un jabalí y un venado agarrados por la rehala junto al perrero (#demo-agarre-k además prueba el remate)
 if(location.hash.startsWith('#demo-agarre')){DEMOCAM=()=>{camera.position.set(me.x-1.5,H(me.x-1.5,me.z+6)+2.6,me.z+6);camera.lookAt(me.x,H(me.x,me.z)+.8,me.z-1)};
