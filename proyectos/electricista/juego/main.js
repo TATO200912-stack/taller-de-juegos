@@ -65,7 +65,14 @@
       if(Math.abs(d)<1e-9){if(p<=mn||p>=mx)return false;continue}
       let a=(mn-p)/d,b=(mx-p)/d;if(a>b){const t=a;a=b;b=t}t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>=t1)return false}
     return true}
-  function wallBetween(s,d){if(d<.35)return false;const k=Math.max(0,(d-.3)/d),ex=P.x+(s.x-P.x)*k,ez=P.z+(s.z-P.z)*k;
+  // objetos de pared (cuadro, enchufe, interruptor): solo se usan desde su cara delantera (+Z local del objeto)
+  const WALL_KIND=/cuadro|enchufe|interruptor/,_v=new THREE.Vector3();
+  function wallNormal(s){if(s._n!==undefined)return s._n;s._n=null;
+    if(s.obj&&s.obj.getWorldDirection&&WALL_KIND.test(s.kind||s.id)){s.obj.updateWorldMatrix(true,false);s.obj.getWorldDirection(_v);const l=Math.hypot(_v.x,_v.z);if(l>.5)s._n={x:_v.x/l,z:_v.z/l}}
+    return s._n}
+  function wallBetween(s,d){const n=wallNormal(s);let ex,ez;
+    if(n){if((P.x-s.x)*n.x+(P.z-s.z)*n.z<.05)return true;ex=s.x+n.x*.15;ez=s.z+n.z*.15}
+    else{if(d<.35)return false;const k=Math.max(0,(d-.3)/d);ex=P.x+(s.x-P.x)*k;ez=P.z+(s.z-P.z)*k}
     for(const c of world.colliders){if(c.noLOS||Math.min(c.maxX-c.minX,c.maxZ-c.minZ)>.32)continue;if(segHits(c,P.x,P.z,ex,ez))return true}return false}
   function nearestSpot(){let best=null,bd=2.2;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);
     for(const s of world.spots){if(s.obj&&s.obj.visible===false&&s.id!=='c3_enchufe')continue;const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz);if(d>bd)continue;
