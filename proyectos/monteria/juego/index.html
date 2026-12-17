@@ -532,7 +532,7 @@ function mkDog(ci){const g=new THREE.Group(),F=DOGF[ci],f=furMat('dog'+ci,F[0],F
   if(!mast){part(g,SPH,f,0,.57,-.06,.34,.36,1.0);part(g,SPH,chest,0,.58,.2,.36,.46,.5);part(g,SPH,f,0,.6,-.3,.36,.38,.45);part(g,new THREE.CylinderGeometry(.065,.1,.32,8),f,0,.74,.36,1,1,1,.65);
     part(g,SPH,f,0,.86,.5,.22,.22,.28);part(g,new THREE.ConeGeometry(.058,.24,8),pied?wh:f,0,.83,.68,1,1,1,Math.PI/2+.1);part(g,new THREE.SphereGeometry(.025,6,4),d,0,.82,.8);
     for(const s of[-1,1]){part(g,new THREE.ConeGeometry(.06,.21,4),f,s*.065,1.0,.47,1,1,.35,-.1,0,s*.18);part(g,new THREE.SphereGeometry(.018,5,4),d,s*.07,.9,.6)}
-    part(g,new THREE.CylinderGeometry(.022,.01,.46,5),f,0,.74,-.6,1,1,1,-.85);part(g,new THREE.TorusGeometry(.085,.022,5,12),col,0,.74,.38,1,1,1,1.0);
+    part(g,new THREE.CylinderGeometry(.016,.007,.36,5),f,0,.72,-.58,1,1,1,-.95);part(g,new THREE.TorusGeometry(.085,.022,5,12),col,0,.74,.38,1,1,1,1.0);
     g.userData.legs=[leg2(g,-.08,.44,.25,.44,.042,f,pied?wh:f,d),leg2(g,.08,.44,.25,.44,.042,f,pied?wh:f,d),leg2(g,-.08,.46,-.26,.46,.045,f,f,d,1),leg2(g,.08,.46,-.26,.46,.045,f,f,d,1)]}
   else{part(g,SPH,f,0,.62,-.06,.46,.46,1.05);part(g,SPH,f,0,.66,.26,.5,.58,.56);part(g,new THREE.CylinderGeometry(.12,.16,.3,8),f,0,.8,.4,1,1,1,.6);
     part(g,SPH,f,0,.92,.52,.32,.3,.32);part(g,new THREE.CylinderGeometry(.085,.1,.16,8),f,0,.86,.7,1,1,1,Math.PI/2);part(g,new THREE.SphereGeometry(.04,6,4),d,0,.88,.78);

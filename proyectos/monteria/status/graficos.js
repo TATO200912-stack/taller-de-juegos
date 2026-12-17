@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"trabajando","tarea":"Pruebas finales en el repositorio","progreso":88,"log":["Juego movido al repositorio","Enganchado sonido.js","Vistas de prueba nuevas","Capturas finales"],"t":1797540998450};
+window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"terminado","tarea":"Monte, animales y cortijo terminados","progreso":100,"log":["Zarzas, escobas, jaras y encinas","Jabalí, venado, perros y monteros","Enganchado sonido.js","Terminado"],"t":1797541330170};

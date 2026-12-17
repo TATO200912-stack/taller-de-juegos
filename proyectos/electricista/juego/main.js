@@ -91,7 +91,8 @@
   let eyeFloor=0;
 
   let last=performance.now(),stepT=0,fpsT=0,fpsN=0;ctx.fps=60;
-  function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+  let frames=0;
+  function loop(now){requestAnimationFrame(loop);frames++;const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
     fpsT+=dt;fpsN++;if(fpsT>=1){ctx.fps=fpsN/fpsT;fpsT=0;fpsN=0}
     syncExt();
     if(playing){const busy=ui.isBusy();
@@ -135,6 +136,7 @@
   const informe=[];
   function log(t){console.log('[VOLTIO] '+t);informe.push(t)}
   const dormir=ms=>new Promise(r=>setTimeout(r,ms));
+  async function fotogramas(n){const f0=frames;await esperar(()=>frames>=f0+n,10000)}
   async function esperar(fn,ms){const t0=performance.now();while(!fn()){if(performance.now()-t0>(ms||8000))return false;await dormir(40)}return true}
   function banner(txt,ok){let d=document.getElementById('voltio-prueba');if(!d){d=document.createElement('pre');d.id='voltio-prueba';
       d.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;margin:0;max-width:92vw;max-height:80vh;overflow:hidden;background:rgba(5,10,22,.9);color:#fff;font:600 14px/1.35 Consolas,monospace;padding:14px 18px;border-radius:12px;white-space:pre-wrap';document.body.appendChild(d)}
@@ -182,10 +184,10 @@
       if(!step){await dormir(100);continue}
       const key=missions.state.missionIndex+':'+step.texto;intentos[key]=(intentos[key]||0)+1;
       if(intentos[key]>3){fallos.push('atascado en «'+step.texto+'»');log('FALLO atascado en «'+step.texto+'»');break}
-      if(step.near){const t=freeNear(step.near.x,step.near.z);P.x=t.x;P.z=t.z;await dormir(150);log('llego a '+step.texto);continue}
+      if(step.near){const t=freeNear(step.near.x,step.near.z);P.x=t.x;P.z=t.z;await fotogramas(4);log('llego a '+step.texto);continue}
       const s=spotMap[step.spot];if(!s){fallos.push('no existe el spot '+step.spot);log('FALLO no existe el spot '+step.spot);break}
       if(!ir(s)){fallos.push('no puedo llegar a '+s.id);log('FALLO no hay sitio libre para usar '+s.id);P.x=s.x;P.z=s.z}
-      await dormir(120);
+      await fotogramas(3);
       const pv=promptVisible();if(!pv){fallos.push('sin aviso en '+s.id);log('FALLO no sale el aviso en '+s.id)}
       const quien=interact(s.id);
       await dormir(80);await esperar(()=>!missions.isBusy()&&!ui.isBusy(),10000);
