@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["modelos3d"]={"nombre":"Modelos 3D","estado":"trabajando","tarea":"Buscando texturas CC0 en Poly Haven","progreso":5,"log":["Nuevo encargo: gráficos reales","Busco texturas y cielo CC0"],"t":1797542434247};

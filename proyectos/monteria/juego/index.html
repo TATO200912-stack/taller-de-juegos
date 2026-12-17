@@ -626,7 +626,7 @@ function newHunt(){G.phase='espera';G.tl=60;G.animals=[];for(let i=0;i<16;i++)G.
 function startSuelta(){if(G.phase!=='espera')return;G.phase='suelta';G.tl=12*60;ev('¡SUELTA! Las rehalas entran en la mancha.');broadcast({t:'horn'});playHorn()}
 function endHunt(){G.phase='fin';G.tl=0;for(const d of G.dogs)if(d.st!=='muerto'){d.st='sigue';d.tg=null}const s=JSON.parse(JSON.stringify(G.scores));broadcast({t:'horn'});broadcast({t:'fin',s});playHorn();showResults(s)}
 function kill(a,by,how){a.st='muerto';a.hp=0;a.mv=0;const s=G.scores[by];let pts,desc;
-  if(a.type==='j'){pts=10+(a.big?8:0)+(how==='cuchillo'?5:0);desc=a.big?'jabalí navajero':'jabalí'}else{pts=a.pts;desc=`venado de ${a.pts} puntas`}
+  if(a.type==='j'){pts=10+(a.big?8:0)+(how==='cuchillo'?5:0);desc=a.big?'jabalí navajero':'jabalí'}else{pts=a.pts+(how==='cuchillo'?5:0);desc=`venado de ${a.pts} puntas`}
   if(s){s.pts+=pts;s.pz.push(desc+(how==='cuchillo'?' (a cuchillo)':''));if(how==='cuchillo')s.rem++}
   ev(`${s?s.name:'Alguien'} abate un ${desc}${how==='cuchillo'?' a cuchillo':''} (+${pts})`);scoreDirty=true;
   for(const d of G.dogs)if(d.tg===a.id&&d.st!=='muerto'){d.st='busca';d.tg=null;d.wp=null}}
@@ -637,7 +637,7 @@ function applyHit(from,m){const s=G.scores[from];if(!s||G.phase==='fin')return;
   else if(m.k==='d'){const d=G.dogs.find(x=>x.id===m.id);if(!d||d.st==='muerto')return;d.st='muerto';d.hp=0;s.pen+=25;const o=G.scores[d.owner];if(o)o.lost++;ev(`¡${s.name} ha matado a ${d.name}, un perro de la rehala! (-25)`)}
   else if(m.k==='p'){const t=G.players[m.id];if(!t)return;s.pen+=50;ev(`¡Accidente! ${s.name} ha alcanzado a ${t.name}. Tiro peligroso (-50)`)}
   scoreDirty=true}
-function applyKnife(from,id){const p=G.players[from];if(!p||p.role!=='perrero')return;const a=G.animals.find(x=>x.id===id);if(!a||a.type!=='j'||a.st!=='agarre')return;if(Math.hypot(a.x-p.x,a.z-p.z)>3.4)return;kill(a,from,'cuchillo')}
+function applyKnife(from,id){const p=G.players[from];if(!p||p.role!=='perrero')return;const a=G.animals.find(x=>x.id===id);if(!a||a.st!=='agarre')return;if(Math.hypot(a.x-p.x,a.z-p.z)>3.4)return;kill(a,from,'cuchillo')}
 function dogCmd(from,c){const p=G.players[from];if(!p||p.role!=='perrero')return;
   if(c==='suelta'){if(G.phase!=='suelta'){const m='Aún no se ha dado la suelta: espera a la caracola';if(from===me.id)feed(m);else{const k=conns.get(from);k&&k.open&&k.send({t:'ev',m})}return}
     let n=0;for(const d of G.dogs)if(d.owner===from&&d.st==='sigue'){d.st='busca';d.wp=null;n++}if(n)ev(`${p.name} suelta su rehala`)}
@@ -668,12 +668,17 @@ function simulate(dt){
       if(a.z>270)vz-=.9;if(a.z<-245)vz+=.9;
       const l2=Math.hypot(vx,vz)||1;vx/=l2;vz/=l2;const k=Math.min(1,dt*4);a.vx+=(vx-a.vx)*k;a.vz+=(vz-a.vz)*k;const l3=Math.hypot(a.vx,a.vz)||1;a.vx/=l3;a.vz/=l3;
       const sp=(a.type==='j'?7.6:10.5)*(a.hp<100?.85:1);a.x+=a.vx*sp*dt;a.z+=a.vz*sp*dt;a.ry=Math.atan2(a.vx,a.vz);a.mv=sp;
-      if(a.type==='j'){let c=0;for(const d of G.dogs)if(d.st!=='muerto'&&d.tg===a.id&&Math.hypot(d.x-a.x,d.z-a.z)<2.4)c++;
-        if(c>=2){a.pr+=dt*c;if(a.pr>3){a.st='agarre';a.pr=0;a.bt=1;a.free=0;a.mv=0;ev('¡Agarre! La rehala ha parado un jabalí')}}else a.pr=Math.max(0,a.pr-dt)}
+      {const J=a.type==='j';let c=0,near=0;for(const d of G.dogs)if(d.st!=='muerto'&&d.tg===a.id){const dd=Math.hypot(d.x-a.x,d.z-a.z);if(dd<(J?2.4:2.6))c++;if(dd<20)near++}
+        // el venado cuesta más: 3 perros encima, o 2 si está herido o lleva rato perseguido (cansado)
+        if(!J){if(near)a.ch=(a.ch||0)+dt;else a.ch=Math.max(0,(a.ch||0)-dt*.5)}
+        const ok=J?c>=2:(c>=3||(c>=2&&(a.hp<100||a.ch>14)));
+        if(ok){a.pr+=dt*c;if(a.pr>(J?3:4.5)){a.st='agarre';a.pr=0;a.bt=1;a.free=0;a.mv=0;ev(J?'¡Agarre! La rehala ha parado un jabalí':'¡Agarre! La rehala ha parado un venado')}}else a.pr=Math.max(0,a.pr-dt)}
       if(Math.hypot(a.x,a.z)>380){a.st='fuera';ev(a.type==='j'?'Un jabalí ha roto la armada y se ha ido':'Un venado se ha escapado de la mancha')}}
     else if(a.st==='agarre'){a.mv=0;a.bt-=dt;const hold=G.dogs.filter(d=>d.st==='agarra'&&d.tg===a.id);
-      if(a.bt<=0){a.bt=1.1+rnd()*.8;if(hold.length){const d=hold[rnd()*hold.length|0];d.hp-=18+rnd()*30;if(d.hp<=0){d.hp=0;d.st='muerto';const o=G.players[d.owner];ev(`El jabalí ha matado a ${d.name}${o?' (rehala de '+o.name+')':''}`);if(G.scores[d.owner])G.scores[d.owner].lost++;scoreDirty=true}}}
-      if(!hold.length){a.free+=dt;if(a.free>3){a.st='huye';a.free=0;ev('El jabalí se ha zafado de los perros')}}else a.free=0}
+      const J=a.type==='j',nm=J?'jabalí':'venado';
+      // el jabalí navajea; el venado se defiende con la cuerna (hiere menos y más despacio)
+      if(a.bt<=0){a.bt=J?1.1+rnd()*.8:1.5+rnd()*1.1;if(hold.length){const d=hold[rnd()*hold.length|0];d.hp-=J?18+rnd()*30:10+rnd()*20;if(d.hp<=0){d.hp=0;d.st='muerto';const o=G.players[d.owner];ev(`El ${nm} ha matado a ${d.name}${o?' (rehala de '+o.name+')':''}`);if(G.scores[d.owner])G.scores[d.owner].lost++;scoreDirty=true}}}
+      if(hold.length<(J?1:2)){a.free+=dt;if(a.free>(J?3:2.5)){a.st='huye';a.free=0;a.ch=0;ev(`El ${nm} se ha zafado de los perros`)}}else a.free=0}
   }
   for(const d of G.dogs){if(d.st==='muerto')continue;const o=G.players[d.owner];if(!o)continue;let gx=d.x,gz=d.z,sp=0;
     if(d.st==='sigue'){const an=d.k/6*Math.PI*2;gx=o.x+Math.cos(an)*2.6;gz=o.z+Math.sin(an)*2.6;sp=Math.min(9,Math.hypot(gx-d.x,gz-d.z)*2)}
@@ -682,7 +687,7 @@ function simulate(dt){
     else{const a=G.animals.find(x=>x.id===d.tg);
       if(!a||a.st==='muerto'||a.st==='fuera'){d.st='busca';d.tg=null;d.wp=null}
       else{const dd=Math.hypot(a.x-d.x,a.z-d.z);if(dd>150||Math.hypot(d.x-o.x,d.z-o.z)>260){d.st='busca';d.tg=null;d.wp=null}
-        else if(a.st==='agarre'&&dd<2.8){d.st='agarra';const an=d.k*1.05;gx=a.x+Math.cos(an)*1.1;gz=a.z+Math.sin(an)*1.1;sp=Math.min(6,Math.hypot(gx-d.x,gz-d.z)*3)}
+        else if(a.st==='agarre'&&dd<2.8){d.st='agarra';const an=d.k*1.05,rr=a.type==='v'?1.45:1.1;gx=a.x+Math.cos(an)*rr;gz=a.z+Math.sin(an)*rr;sp=Math.min(6,Math.hypot(gx-d.x,gz-d.z)*3)}
         else{d.st='persigue';gx=a.x;gz=a.z;sp=a.type==='v'?11.2:9.6}}}
     const dx=gx-d.x,dz=gz-d.z,dl=Math.hypot(dx,dz);if(dl>.05&&sp>0){const mm=Math.min(dl,sp*dt);d.x+=dx/dl*mm;d.z+=dz/dl*mm;d.ry=Math.atan2(dx,dz)}d.mv=dl>.3?sp:0}
 }
@@ -757,7 +762,7 @@ function fire(){if(V.ph==='fin'||me.reload>0)return;if(me.ammo<=0){feed('Sin car
   const o=camera.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
   const h=raycast(o,d);if(h){send({t:'hit',k:h.k,id:h.id,head:!!h.head});if(h.k==='a')showHit(h.head?'¡En la cabeza!':'¡Tocado!');else if(h.k==='d')showHit('¡Has dado a un perro!');else showHit('¡Cuidado!')}
   if(me.ammo===0)feed('Último cartucho: pulsa R')}
-function nearAgarre(){for(const [id,e] of V.A)if(e.ty==='j'&&e.st==='agarre'&&Math.hypot(e.o.position.x-me.x,e.o.position.z-me.z)<3)return id;return null}
+function nearAgarre(){for(const [id,e] of V.A)if(e.st==='agarre'&&Math.hypot(e.o.position.x-me.x,e.o.position.z-me.z)<3)return id;return null}
 function stab(){if(me.stab>0)return;me.stab=.3;const id=nearAgarre();if(id!=null){send({t:'knife',id});showHit('¡Remate a cuchillo!')}}
 
 // ================= HUD =================
