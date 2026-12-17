@@ -320,7 +320,7 @@
   /* =====================================================================
      QUÉ DEBE SONAR: se mira el juego unas 10 veces por segundo
      ===================================================================== */
-  var mot = null, ac = null, acum = 0, juego = null;
+  var mot = null, ac = null, ultimo = 0, juego = null;
 
   function panHacia(dx, dz, yaw) {       // izquierda -, derecha +, según adónde mira el jugador
     var d = Math.hypot(dx, dz); if (d < 0.01) return 0;
@@ -466,9 +466,11 @@
       });
     },
     update: function (dt, ctx) {
-      if (!mot || ac.state !== 'running') return;
-      acum += dt; if (acum < 0.1) return; acum = 0;
-      mot.tick(observa(ctx));
+      var ahora = performance.now();     // reloj real: dt va recortado cuando hay pocos fotogramas
+      if (!mot || ahora - ultimo < (ac.state === 'running' ? 100 : 1000)) return;
+      ultimo = ahora;
+      if (ac.state === 'running') mot.tick(observa(ctx));
+      else if (!mudo() && !document.hidden) calla(ac.resume());
     }
   });
 })();
