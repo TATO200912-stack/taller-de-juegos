@@ -190,9 +190,9 @@
       if(!ir(s)){fallos.push('no puedo llegar a '+s.id);log('FALLO no hay sitio libre para usar '+s.id);P.x=s.x;P.z=s.z}
       await fotogramas(3);
       const pv=promptVisible();if(!pv){fallos.push('sin aviso en '+s.id);log('FALLO no sale el aviso en '+s.id)}
-      const quien=interact(s.id);
+      const mi=missions.state.missionIndex+1;const quien=interact(s.id);
       await dormir(80);await esperar(()=>!missions.isBusy()&&!ui.isBusy(),10000);
-      log('M'+(missions.state.missionIndex+1)+' «'+step.texto+'» → '+(step.done?'OK':'pendiente')+' · aviso: '+(pv||'—')+(quien!=='missions'?' · (lo cogió la extensión '+quien+')':''));
+      log('M'+mi+' «'+step.texto+'» → '+(step.done?'OK':'pendiente')+' · aviso: '+(pv||'—')+(quien!=='missions'?' · (lo cogió la extensión '+quien+')':''));
     }
     const ok=missions.state.missionIndex>=7&&!fallos.length;
     const st=missions.state;
