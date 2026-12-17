@@ -730,7 +730,7 @@
   function ocupado() {
     var ui = ctx.ui;
     return viajando || !jugando || (ui.isBusy && ui.isBusy()) || (ui.isPaused && ui.isPaused()) ||
-      !!(window.VoltioTienda && window.VoltioTienda.abierta) || !!(window.VoltioMovil && window.VoltioMovil.abierto);
+      !!(window.VoltioTienda && window.VoltioTienda.abierta) || !!(window.VoltioOpciones && window.VoltioOpciones.abierta);
   }
   function destinoAqui() {
     if (cerca('b2_furgo')) return 'barrio1';
@@ -773,26 +773,21 @@
     var d = destinoAqui(); if (d) viajar(d);
   });
 
+  // acción de misión pendiente en la furgoneta (misiones 1-7 o 8-12): nunca se tapa
+  function mision(id) {
+    var t = null, m2 = window.VoltioMisiones2;
+    try { t = ctx.missions.promptFor(id) || (m2 && m2.promptFor && m2.promptFor(id, ctx)) || null; } catch (e) { }
+    return t;
+  }
   function textoFurgo(id) {
     if (id === 'furgo' && !puedeIr()) return null;
-    var mis = null; try { mis = ctx.missions.promptFor(id); } catch (e) { }
-    var tactil = !!ctx.ui.isTouch, t = (tactil && !mis ? 'E' : 'T') + ' · Viajar al ' + (id === 'furgo' ? 'Polígono' : 'barrio');
-    if (window.VoltioTienda) t += tactil && !mis ? ' / Tienda' : ' · Y · Tienda';
-    return (mis ? mis + ' · ' : '') + t;
+    var mis = mision(id), tactil = !!ctx.ui.isTouch, a = ' · Viajar al ' + (id === 'furgo' ? 'Polígono' : 'barrio');
+    if (tactil) return mis || 'E' + a;                  // sin teclado, la E viaja; la tienda tiene su propio botón
+    return (mis ? mis + ' · ' : '') + 'T' + a + (window.VoltioTienda ? ' · Y · Tienda' : '');
   }
   function usarFurgo(id) {
-    // sin teclado (móvil), la E de la furgoneta hace de T / Y; con teclado solo si no hay misión
-    if (!ctx.ui.isTouch || (id === 'furgo' && !puedeIr()) || ocupado()) return false;
-    var mis = null; try { mis = ctx.missions.promptFor(id); } catch (e) { }
-    if (mis) return false;
-    var d = id === 'furgo' ? 'poligono' : 'barrio1';
-    if (window.VoltioTienda && ctx.ui.dialog) {
-      ctx.ui.dialog('Furgoneta', '¿Qué quieres hacer?', [d === 'poligono' ? 'Viajar al Polígono' : 'Volver al barrio', 'Abrir la tienda', 'Nada']).then(function (r) {
-        if (r === 0) viajar(d);
-        else if (r === 1) setTimeout(function () { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'y', code: 'KeyY', bubbles: true })); }, 60);
-      });
-    } else viajar(d);
-    return true;
+    if (!ctx.ui.isTouch || (id === 'furgo' && !puedeIr()) || ocupado() || mision(id)) return false;
+    return viajar(id === 'furgo' ? 'poligono' : 'barrio1');
   }
 
   // ------------------------------------------------------------------ registro
