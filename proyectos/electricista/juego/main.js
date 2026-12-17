@@ -92,7 +92,8 @@
 
   let last=performance.now(),stepT=0,fpsT=0,fpsN=0;ctx.fps=60;
   let frames=0;
-  function loop(now){requestAnimationFrame(loop);frames++;const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+  function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;tick(dt,now,true)}
+  function tick(dt,now,draw){frames++;
     fpsT+=dt;fpsN++;if(fpsT>=1){ctx.fps=fpsN/fpsT;fpsT=0;fpsN=0}
     syncExt();
     if(playing){const busy=ui.isBusy();
@@ -112,7 +113,7 @@
     if(world.update){try{world.update(dt,now/1000)}catch(e){}}
     eyeFloor+=((inside(P.x,P.z)?FLOOR_IN:0)-eyeFloor)*Math.min(1,dt*10);
     camera.position.set(P.x,eyeFloor+1.65+Math.sin(P.bob)*.03,P.z);camera.rotation.y=P.yaw;camera.rotation.x=P.pitch;
-    renderer.render(scene,camera)}
+    if(draw)renderer.render(scene,camera)}
   requestAnimationFrame(loop);
 
   // =====================================================================
@@ -136,7 +137,7 @@
   const informe=[];
   function log(t){console.log('[VOLTIO] '+t);informe.push(t)}
   const dormir=ms=>new Promise(r=>setTimeout(r,ms));
-  async function fotogramas(n){const f0=frames;await esperar(()=>frames>=f0+n,10000)}
+  async function fotogramas(n){for(let i=0;i<n;i++){tick(1/60,performance.now(),false);await dormir(5)}}
   async function esperar(fn,ms){const t0=performance.now();while(!fn()){if(performance.now()-t0>(ms||8000))return false;await dormir(40)}return true}
   function banner(txt,ok){let d=document.getElementById('voltio-prueba');if(!d){d=document.createElement('pre');d.id='voltio-prueba';
       d.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;margin:0;max-width:92vw;max-height:80vh;overflow:hidden;background:rgba(5,10,22,.9);color:#fff;font:600 14px/1.35 Consolas,monospace;padding:14px 18px;border-radius:12px;white-space:pre-wrap';document.body.appendChild(d)}
