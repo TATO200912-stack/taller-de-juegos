@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"esperando","tarea":"En pausa: seguirá cuando esté el otro Claude","progreso":75,"log":["Pausado por el usuario"],"t":1797539773421};

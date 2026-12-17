@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["director"]={"nombre":"Director","estado":"trabajando","tarea":"Juegos en pausa; instalando Git y GitHub","progreso":60,"log":["Modelos, Misiones e Interfaz listos","Mundo y Gráficos en pausa","Instalando Git y GitHub CLI"],"t":1797539773421};

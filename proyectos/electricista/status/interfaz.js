@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["interfaz"]={"nombre":"Interfaz","estado":"terminado","tarea":"Interfaz terminada","progreso":100,"log":["Lógica probada en Edge","Diálogos en cola arreglados","Controles táctiles añadidos","¡Interfaz terminada!"],"t":1797539529766};

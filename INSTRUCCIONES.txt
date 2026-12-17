@@ -1,0 +1,42 @@
+TALLER DE JUEGOS - INSTRUCCIONES
+================================
+
+QUÉ ES
+  El taller es la sala 3D donde los robots (agentes de Claude) muestran en directo cómo hacen un juego.
+  Los robots son Claude trabajando: si se te acaba el uso de Claude, los agentes se paran a mitad
+  y el taller se queda quieto en el punto donde iban. Lo que ya hayan escrito queda guardado en las carpetas.
+  El taller (la sala y el servidor) sí funciona siempre, sin Claude.
+
+ABRIRLO
+  1. Doble clic en «INICIAR TALLER.bat» (en esta carpeta). Se abre una ventana negra: NO la cierres.
+  2. En el PC se abre solo. En el móvil (misma Wi-Fi de casa): http://192.168.1.76:8765
+     (si el router cambia la IP del PC, mira la nueva con el comando «ipconfig», línea «Dirección IPv4»)
+  3. Para apagarlo, cierra la ventana negra.
+
+CUANDO VUELVAS A TENER USO DE CLAUDE
+  Abre Claude Code y escríbele, por ejemplo:
+    «Sigue con el taller de juegos de Escritorio\Claude\Juegos\Taller3D: mira qué agentes no terminaron
+     (proyectos\*\status) y relánzalos para acabar el trabajo; luego une el juego y pruébalo.»
+  Para un juego nuevo:
+    «Usa el taller de Escritorio\Claude\Juegos\Taller3D para hacer un juego de ___ con varios agentes.»
+
+CÓMO ESTÁ ORGANIZADO (para Claude o para ti)
+  taller.html                     la sala 3D (sirve para cualquier juego)
+  servidor.js / INICIAR TALLER.bat  servidor para verlo en el móvil
+  proyectos\actual.js             qué proyectos se muestran: window.ACTUAL=['electricista','monteria'];
+  proyectos\<id>\proyecto.js      nombre del juego y lista de agentes
+  proyectos\<id>\CONTRATO.md      reparto de trabajo: qué archivo y qué funciones hace cada agente
+  proyectos\<id>\status\<agente>.js  lo que cada robot enseña en su pantalla (progreso, tarea, log)
+  proyectos\<id>\juego\           el juego (abrir index.html)
+
+JUEGOS DE AHORA
+  Voltio (electricista):  proyectos\electricista\juego\index.html
+  Montería:               Escritorio\Claude\Juegos\Monteria\monteria.html  (copia original: monteria_v1_backup.html)
+
+FIREWALL
+  Se creó la regla «Taller de juegos (puerto 8765)» solo para redes privadas.
+  Para quitarla: PowerShell como administrador -> Remove-NetFirewallRule -DisplayName 'Taller de juegos (puerto 8765)'
+TRABAJAR CON OTRO CLAUDE
+  Pásale al otro Claude el archivo PROTOCOLO_CLAUDE.md (o dile que lo lea si está en este PC).
+  Con el servidor encendido, puede crear proyectos y añadir agentes por la API http://192.168.1.76:8765/api/...
+

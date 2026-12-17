@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["misiones"]={"nombre":"Misiones","estado":"terminado","tarea":"missions.js listo","progreso":100,"log":["Prueba Node: 7/7 OK","Calambres comprobados","Guardado en localStorage OK","¡Terminado!"],"t":1797522462918};

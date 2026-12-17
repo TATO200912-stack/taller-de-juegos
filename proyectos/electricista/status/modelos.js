@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["modelos"]={"nombre":"Modelos","estado":"terminado","tarea":"props.js terminado y probado","progreso":100,"log":["Personas, herramientas y chispas","Capturas de prueba OK","Parabrisas corregido","¡Modelos terminados!"],"t":1797539353048};

@@ -1,0 +1,1 @@
+window.PROYECTO={nombre:"Montería",lema:"Gráficos realistas y monte mediterráneo",agentes:[{id:"graficos",nombre:"Gráficos",rol:"Zarzas, escobas, encinas y animales",color:0xc79a5b}]};

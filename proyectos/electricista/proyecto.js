@@ -1,0 +1,1 @@
+window.PROYECTO={nombre:"Voltio",lema:"El electricista del barrio · misiones",agentes:[{id:"mundo",nombre:"Mundo",rol:"Barrio, casas e interiores"},{id:"modelos",nombre:"Modelos",rol:"Cuadros, lámparas, furgoneta"},{id:"misiones",nombre:"Misiones",rol:"Historia y 7 misiones"},{id:"interfaz",nombre:"Interfaz",rol:"HUD, diálogos y minijuegos"}]};
