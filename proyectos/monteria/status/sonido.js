@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["sonido"]={"nombre":"Sonido","estado":"esperando","tarea":"Esperando a que llegue Claude 1","progreso":0,"log":["Asignado en PLAN_EQUIPOS.md"],"t":1797540223630};
+window.TALLER=window.TALLER||{};TALLER["sonido"]={"nombre":"Sonido","estado":"trabajando","tarea":"Leyendo el juego y planificando el sonido","progreso":10,"log":["Empiezo","Leído CLAUDE.md y plan","Revisando playShot, playBark..."],"t":1797540941427};

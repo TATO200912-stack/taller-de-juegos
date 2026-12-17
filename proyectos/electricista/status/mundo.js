@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["mundo"]={"nombre":"Mundo","estado":"esperando","tarea":"En pausa: seguirá cuando esté el otro Claude","progreso":80,"log":["Pausado por el usuario"],"t":1797539773421};
+window.TALLER=window.TALLER||{};TALLER["mundo"]={"nombre":"Mundo","estado":"trabajando","tarea":"Revisando capturas y la noche","progreso":85,"log":["Casas con interior","Capturas de día OK","world.bounds listo","Probando la noche"],"t":1797540923480};
