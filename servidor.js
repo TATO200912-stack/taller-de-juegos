@@ -50,6 +50,7 @@ http.createServer((q,r)=>{
     let body='';q.on('data',d=>{body+=d;if(body.length>65536)q.destroy()});
     q.on('end',()=>{try{const b=JSON.parse(body||'{}');json(200,api(ruta,b))}catch(e){json(400,{ok:false,error:String(e)})}});return}
   let p=ruta==='/'?'/taller.html':ruta;
-  const f=path.normalize(path.join(RAIZ,p));if(!f.startsWith(RAIZ)){r.writeHead(403);return r.end()}
+  let f=path.normalize(path.join(RAIZ,p));if(!f.startsWith(RAIZ)){r.writeHead(403);return r.end()}
+  try{if(fs.statSync(f).isDirectory()){if(!p.endsWith('/')){r.writeHead(301,{Location:p+'/'});return r.end()}f=path.join(f,'index.html')}}catch(e){}
   fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':T[path.extname(f).toLowerCase()]||'application/octet-stream','Cache-Control':'no-store'});r.end(d)})
 }).listen(PORT,'0.0.0.0',()=>console.log('Taller de juegos en el puerto '+PORT));
