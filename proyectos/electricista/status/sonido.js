@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["sonido"]={"nombre":"Sonido","estado":"esperando","tarea":"Esperando a que llegue Claude 2","progreso":0,"log":["Asignado en PLAN_EQUIPOS.md"],"t":1797540223630};
+window.TALLER=window.TALLER||{};TALLER["sonido"]={"nombre":"Sonido","estado":"trabajando","tarea":"Midiendo la señal de cada capa","progreso":45,"log":["Asignado en PLAN_EQUIPOS.md","Motor de sonido escrito: 9 capas"],"t":1797541188076};
