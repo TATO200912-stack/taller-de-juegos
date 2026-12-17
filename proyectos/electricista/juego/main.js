@@ -144,7 +144,7 @@
     // diálogos y minijuegos se resuelven solos (se parchea el objeto en memoria, no ui.js)
     ui.dialog=function(nombre,texto,ops){log('diálogo «'+nombre+'»: '+String(texto).slice(0,60)+'…');
       let r=0;if(ops&&ops.length){const i=ops.findIndex(o=>/fusible|portezuela|continuar/i.test(o));r=i>=0?i:0}return new Promise(res=>setTimeout(()=>res(r),30))};
-    ui.minigame=function(tipo,o){o=o||{};const b=[true,true,true,true,true,true];
+    ui.minigame=function(tipo,o){o=o||{};const b=o.modo==='cortar'&&Array.isArray(o.estado)&&o.estado.length===6?o.estado.map(Boolean):[true,true,true,true,true,true];
       if(tipo==='cuadro'){if(o.modo==='cortar'&&o.cortar!=null)b[2+o.cortar]=false;if(o.modo==='buscar'&&o.averiada!=null)b[2+o.averiada]=false}
       ui.lastBreakers=b;log('minijuego '+tipo+(o.modo?' ('+o.modo+')':'')+' superado');return new Promise(res=>setTimeout(()=>res(true),30))};
     ui.missionComplete=function(t,e,x){log('MISIÓN CUMPLIDA: '+t+' (+'+e+' €, +'+x+' XP)');return Promise.resolve()};
@@ -211,14 +211,53 @@
       await dormir(80);await esperar(()=>!missions.isBusy()&&!ui.isBusy(),10000);
       log('M'+mi+' «'+step.texto+'» → '+(step.done?'OK':'pendiente')+' · aviso: '+(pv||'—')+(quien!=='missions'?' · (lo cogió la extensión '+quien+')':''));
     }
+    if(missions.state.missionIndex>=7&&window.VoltioMisiones2&&!/solo7/.test(HASH))fallos=fallos.concat(await pruebaMisionesExt());
     const ok=missions.state.missionIndex>=7&&!fallos.length;
     const st=missions.state;
     log((ok?'PRUEBA OK':'PRUEBA CON FALLOS')+': misión '+st.missionIndex+'/7 · '+st.money+' € · nivel '+st.level+' · '+st.xp+' XP · calambres '+st.shocks+' · '+((performance.now()-t0)/1000).toFixed(1)+' s');
     const i=renderer.info.render;log('render: '+i.calls+' draw calls · '+i.triangles+' triángulos · '+renderer.info.memory.textures+' texturas · extensiones: '+(EXT.map(e=>e.id).join(', ')||'ninguna'));
     restoreSave();
-    banner('VOLTIO · PRUEBA DE MISIONES\n\n'+informe.filter(t=>/MISIÓN|FALLO|PRUEBA|spawn|spots|render/.test(t)).join('\n'),ok);
+    banner('VOLTIO · PRUEBA DE MISIONES\n\n'+informe.filter(t=>/MISIÓN|MISIONES|FALLO|PRUEBA|spawn|spots|render|arranca/.test(t)).join('\n'),ok);
     window.VOLTIO_PRUEBA={ok,fallos,informe};
   }
+
+  // Misiones de extensiones (misiones2: 8-12). Bot genérico: va al spot que tenga aviso y pulsa E; si no avanza, prueba otro.
+  function resolverPanelExt(){const p=document.getElementById('m2-panel');if(!p||p._resuelto)return;p._resuelto=true;
+    if(p.querySelector('.orden')){const bs=[...p.querySelectorAll('.orden button')],n=bs.length,mez=[...Array(n).keys()];
+      for(let k=n-1;k>0;k--){const x=mez[k];mez[k]=mez[0];mez[0]=x}   // barajado con Math.random()=0
+      for(let s=0;s<n;s++)bs[mez.indexOf(s)].click();log('panel «orden» resuelto')}
+    else if(p.querySelector('.cargas')){const rep=[0,1,0,1,2,2,2,2,1];[...p.querySelectorAll('.carga')].forEach((r,i)=>{const b=r.querySelectorAll('button')[rep[i]];b&&b.click()});
+      const ok=p.querySelector('.pie button');ok&&ok.click();log('panel «fases» resuelto')}
+    else log('FALLO panel de extensión desconocido')}
+  async function esperarLibreExt(){for(let i=0;i<400;i++){resolverPanelExt();const m2=window.VoltioMisiones2;
+      if(!ui.isBusy()&&!missions.isBusy()&&!document.getElementById('m2-panel'))return true;await fotogramas(2)}return false}
+  async function pruebaMisionesExt(){const m2=window.VoltioMisiones2,fallos=[],rnd=Math.random;Math.random=()=>0;
+    try{
+      for(let i=0;i<120&&!m2.state.activa&&!m2.state.terminado;i++)await fotogramas(3);
+      if(!m2.state.activa&&!m2.state.terminado){fallos.push('misiones2 no arranca');log('FALLO misiones2 no arranca (faltan spots: '+(m2.faltan?m2.faltan().join(','):'?')+')');return fallos}
+      log('misiones2 arranca en la misión '+m2.state.missionIndex);
+      const inutil=new Set();let vueltas=0,ultimaM=m2.state.missionIndex;
+      while(!m2.state.terminado&&vueltas++<300){
+        await esperarLibreExt();
+        const pend=[...document.querySelectorAll('#mision-pasos li')].find(li=>!li.classList.contains('hecho'));
+        const firma=m2.state.missionIndex+'|'+document.querySelectorAll('#mision-pasos li.hecho').length;
+        if(pend&&/Ir al Pol/i.test(pend.textContent)&&spotMap.b2_furgo){ir(spotMap.b2_furgo,[2,2.5,3]);await fotogramas(4);
+          if(firma===m2.state.missionIndex+'|'+document.querySelectorAll('#mision-pasos li.hecho').length){fallos.push('no cuenta la llegada al polígono');log('FALLO no cuenta la llegada al polígono');break}
+          log('M'+m2.state.missionIndex+' llego al polígono');continue}
+        const cands=world.spots.filter(s=>!inutil.has(firma+'#'+s.id)).map(s=>({s,t:promptFor(s.id)})).filter(o=>o.t&&/^E/.test(o.t))
+          .sort((a,b)=>(/Hablar/.test(a.t)?1:0)-(/Hablar/.test(b.t)?1:0)||(/^b2_/.test(b.s.id)?1:0)-(/^b2_/.test(a.s.id)?1:0));
+        if(!cands.length){fallos.push('atascado en M'+m2.state.missionIndex+': '+(pend?pend.textContent:'?'));log('FALLO atascado en M'+m2.state.missionIndex+' «'+(pend?pend.textContent:'?')+'»');break}
+        const {s}=cands[0];if(!ir(s)){P.x=s.x;P.z=s.z}await fotogramas(3);
+        const pv=promptVisible(),mi=m2.state.missionIndex;interact(s.id);await fotogramas(2);await esperarLibreExt();
+        const nueva=m2.state.missionIndex+'|'+document.querySelectorAll('#mision-pasos li.hecho').length;
+        if(nueva===firma&&!m2.state.terminado)inutil.add(firma+'#'+s.id);
+        else log('M'+mi+' '+s.id+' → avanza · aviso: '+(pv||'— (FALLO sin aviso)'));
+        if(m2.state.missionIndex!==ultimaM){ultimaM=m2.state.missionIndex}
+      }
+      log((m2.state.terminado?'MISIONES 8-12 OK':'MISIONES 8-12 SIN TERMINAR')+' · misión '+m2.state.missionIndex+' · calambres polígono '+m2.state.calambres);
+      if(!m2.state.terminado&&!fallos.length)fallos.push('misiones2 sin terminar');
+    }finally{Math.random=rnd;try{localStorage.removeItem('voltio-save-2')}catch(e){}}
+    return fallos}
 
   async function pruebaExt(){
     const ids=EXT.map(e=>e.id);log('extensiones cargadas: '+(ids.join(', ')||'ninguna'));
