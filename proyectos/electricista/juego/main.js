@@ -39,11 +39,24 @@
       const dot=d<.6?1:(dx*fx+dz*fz)/d;if(dot<.35)continue;const sc=d*(1.6-dot);if(!best||sc<best.sc){best={s,sc}}}
     return best&&best.s}
 
-  ui.init(()=>{playing=true;missions.start();lock()});
+  // ---- extensiones (ver PLAN_EQUIPOS.md) ----
+  const ctx={THREE,scene,camera,renderer,world,missions,ui,player:P,
+    teleport(x,z,yaw){P.x=x;P.z=z;if(yaw!=null)P.yaw=yaw},
+    addSpot(s){world.spots.push(s);spotMap[s.id]=s},
+    addColliders(a){for(const c of a)world.colliders.push(c)}};
+  const EXT=[];
+  function call(e,f,...a){try{return e[f]?e[f](...a):undefined}catch(err){console.error('[ext '+e.id+'] '+f,err)}}
+  function syncExt(){const l=window.VOLTIO_EXT||[];for(const e of l)if(!EXT.includes(e)){EXT.push(e);call(e,'init',ctx);if(playing)call(e,'start',ctx)}}
+  function promptFor(id){for(const e of EXT){const t=call(e,'promptFor',id,ctx);if(t)return t}return missions.promptFor(id)}
+  function interact(id){for(const e of EXT)if(call(e,'interact',id,ctx)===true)return;missions.interact(id)}
+  window.VOLTIO=ctx;
+
+  ui.init(()=>{playing=true;missions.start();syncExt();for(const e of EXT)call(e,'start',ctx);lock()});
   if(/demo/.test(location.hash))setTimeout(()=>{const b=[...document.querySelectorAll('button')].find(b=>/empezar/i.test(b.textContent));b&&b.click()},400);
 
   let last=performance.now(),stepT=0;
   function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+    syncExt();
     if(playing){const busy=ui.isBusy();
       if(busy&&locked)document.exitPointerLock();
       const inp=ui.input||{};
@@ -53,9 +66,9 @@
         if(f||r){const sp=inp.run?5.5:3,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);let mx=fx*f+rx*r,mz=fz*f+rz*r;const l=Math.hypot(mx,mz);mx=mx/l*sp*dt;mz=mz/l*sp*dt;
           if(!blocked(P.x+mx,P.z))P.x+=mx;if(!blocked(P.x,P.z+mz))P.z+=mz;P.bob+=dt*sp*2.2;stepT-=dt*sp;if(stepT<0){stepT=1.6;ui.sfx&&ui.sfx.step&&ui.sfx.step()}}}
       const s=busy?null:nearestSpot();
-      ui.setPrompt(s?missions.promptFor(s.id):null);
-      if(inp.interact){inp.interact=false;if(s&&!busy)missions.interact(s.id)}
-      missions.update(dt,{x:P.x,z:P.z,yaw:P.yaw});syncTool()}
+      ui.setPrompt(s?promptFor(s.id):null);
+      if(inp.interact){inp.interact=false;if(s&&!busy)interact(s.id)}
+      missions.update(dt,{x:P.x,z:P.z,yaw:P.yaw});for(const e of EXT)call(e,'update',dt,ctx);syncTool()}
     camera.position.set(P.x,1.65+Math.sin(P.bob)*.03,P.z);camera.rotation.y=P.yaw;camera.rotation.x=P.pitch;
     renderer.render(scene,camera)}
   requestAnimationFrame(loop);
