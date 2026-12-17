@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"trabajando","tarea":"Agarre y remate de venados","progreso":10,"log":["Nuevo encargo","Venado agarrado por la rehala"],"t":1797542396808};
+window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"terminado","tarea":"Agarre y remate de venados","progreso":100,"log":["La rehala ya para venados","El venado berrea y cornea","Remate a cuchillo probado","Terminado"],"t":1797542567908};
