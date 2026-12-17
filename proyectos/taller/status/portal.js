@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["portal"]={"nombre":"Portal","estado":"esperando","tarea":"Esperando a que llegue Claude 1","progreso":0,"log":["Asignado en PLAN_EQUIPOS.md"],"t":1797540223630};
+window.TALLER=window.TALLER||{};TALLER["portal"]={"nombre":"Portal","estado":"trabajando","tarea":"Excepción: tarea de Teams (práctica de backup en una MV)","progreso":10,"log":["Reservado para Teams","Caso práctico 7 leído","MV Windows 11 y Server arrancadas"],"t":1797540914325};
