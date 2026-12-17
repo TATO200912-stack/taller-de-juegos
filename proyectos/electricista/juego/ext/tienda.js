@@ -39,7 +39,7 @@
     { id: 'rosa', nombre: 'Rosa chicle', hex: '#f7a1c4' }
   ];
 
-  var ctx = null, ui = null, listo = false, jugando = false, abierta = false;
+  var ctx = null, ui = null, listo = false, jugando = false, abierta = false, pulsado = false;
   var datos = vacio();
   var el = {};
 
@@ -182,7 +182,10 @@
     el.lista = document.getElementById('vt-lista');
     el.dinero = document.getElementById('vt-dinero');
     el.pie = document.getElementById('vt-pie');
+    // el toque que abre la tienda (botón E) termina con un «click» sobre el panel recién abierto: no cuenta
+    el.capa.addEventListener('pointerdown', function () { pulsado = true; });
     el.capa.addEventListener('click', function (e) {
+      if (!pulsado && e.detail > 0) return;
       var b = e.target.closest ? e.target.closest('button') : null;
       if (e.target === el.capa || (b && b.id === 'vt-cerrar')) { cerrar(); return; }
       if (!b) return;
@@ -230,6 +233,7 @@
 
   function abrir() {
     if (!listo || !jugando || abierta || ocupado() || !furgoCerca()) return false;
+    pulsado = false;
     abierta = true;                       // antes de soltar el ratón: así main.js no lo toma por una pausa
     var i = ui.input || {};
     i.fwd = i.back = i.left = i.right = i.run = i.interact = false; i.lookX = i.lookY = i.joyX = i.joyY = 0;
