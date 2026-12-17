@@ -62,6 +62,12 @@ function drawSign(){const x=sign.getContext('2d');x.fillStyle='#1e2a1c';x.fillRe
  const names=PROJ.map(p=>p.nombre);x.font=`400 ${names.length>1?64:84}px "Alfa Slab One",serif`;x.fillText(names.join(' · ')||'Taller de juegos',512,names.length>1?120:135,980);
  x.fillStyle='#e9dcbc';x.font='600 34px Barlow,sans-serif';x.fillText(PROJ.map(p=>p.lema).filter(Boolean).join(' · ').slice(0,80),512,200,980);signT.needsUpdate=true}
 
+// quién lleva cada agente: el equipo «Claude 2» es de Ángel y el resto de Esteban
+const DUENO=a=>a.equipo==='Claude 2'?{nombre:'Ángel',color:'#58a6ff'}:{nombre:'Esteban',color:'#ffb347'};
+function cartel(d){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
+ x.fillStyle='#140f0b';x.fillRect(0,0,512,128);x.strokeStyle=d.color;x.lineWidth=12;x.strokeRect(6,6,500,116);
+ x.fillStyle=d.color;x.font='700 80px Barlow,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(d.nombre,256,68,460);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),fog:false}));sp.scale.set(1.9,.475,1);sp.position.set(0,4.2,.95);return sp}
 let W={},WL=[];
 function wrap(x,t,X,Y,mw,lh,max){const ws=String(t).split(' ');let line='',n=0;for(const w of ws){const tt=line?line+' '+w:w;if(x.measureText(tt).width>mw&&line){x.fillText(line,X,Y+n*lh);n++;line=w;if(n>=max)return}else line=tt}if(n<max)x.fillText(line,X,Y+n*lh)}
 function drawScreen(w,s){const x=w.sc.getContext('2d'),col=hex(w.a.color);
@@ -93,6 +99,7 @@ function buildStations(){for(const w of WL){S.remove(w.g);maq.remove(w.tower)}W=
   const holo=new THREE.Group();holo.position.set(0,3.05,.95);g.add(holo);
   holo.add(new THREE.Mesh(new THREE.BoxGeometry(2.3,1.58,.04),L(0x151515)));
   for(let k=0;k<2;k++){const d=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.46),new THREE.MeshBasicMaterial({map:tex}));d.position.z=k?.025:-.025;d.rotation.y=k?0:Math.PI;holo.add(d)}
+  g.add(cartel(DUENO(a)));
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,2.3),dk);pole.position.set(0,1.15,1.0);g.add(pole);
   const tower=new THREE.Group();tower.position.set(Math.cos(ang)*1.9,0,Math.sin(ang)*1.9);
   const blocks=[];for(let k=0;k<10;k++){const b=new THREE.Mesh(new THREE.BoxGeometry(.34,.17,.34),L(a.color));b.position.y=.09+k*.175;b.rotation.y=k*.2;b.castShadow=true;b.visible=false;tower.add(b);blocks.push(b)}
@@ -106,7 +113,7 @@ function refresh(){let tot=0,n=0,html='';
  for(const gr of groups){if(gr.p)html+=`<div class="pj">${esc(gr.p.nombre)}<small>${esc(gr.p.lema||'')}</small></div>`;
   for(const w of gr.ws){const s=stOf(w.key);w.s=s;const k=JSON.stringify(s);if(k!==w.last){w.last=k;drawScreen(w,s)}
    if(w.a.id!=='director'){tot+=+s.progreso||0;n++;const m=Math.round((+s.progreso||0)/10);w.blocks.forEach((b,i)=>b.visible=i<m)}
-   const col=hex(w.a.color);html+=`<div class="ag"><b style="color:${col}">${esc(w.a.nombre)}${w.a.equipo?` <small style="color:#c9b894">· ${esc(w.a.equipo)}</small>`:''}</b><span class="bar"><i style="width:${+s.progreso||0}%;background:${col}"></i></span><span>${+s.progreso||0}%</span><small>${esc(s.tarea||'Esperando')}</small></div>`}}
+   const col=hex(w.a.color);html+=`<div class="ag"><b style="color:${col}">${esc(w.a.nombre)}<small style="display:block;margin:0;color:${DUENO(w.a).color}">${esc(DUENO(w.a).nombre)}</small></b><span class="bar"><i style="width:${+s.progreso||0}%;background:${col}"></i></span><span>${+s.progreso||0}%</span><small>${esc(s.tarea||'Esperando')}</small></div>`}}
  $('list').innerHTML=html||'Sin proyectos';const pct=n?Math.round(tot/n):0;$('tot').textContent=pct+'%';trophy.visible=n>0&&pct>=100}
 function loadScript(src){return new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=()=>{r(true);s.remove()};s.onerror=()=>{r(false);s.remove()};document.body.appendChild(s)})}
 function setProjects(list){PROJ=list.map(p=>({...p,agentes:(p.agentes||[]).map((a,i)=>({...a,color:typeof a.color==='number'?a.color:PAL[i%PAL.length]}))}));buildStations();refresh()}

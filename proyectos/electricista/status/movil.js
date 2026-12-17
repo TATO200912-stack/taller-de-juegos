@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["movil"]={"nombre":"Móvil","estado":"trabajando","tarea":"Estudiando la interfaz y el motor","progreso":8,"log":["Empiezo","Leo main.js, ui.js y world.js"],"t":1797540922802};
+window.TALLER=window.TALLER||{};TALLER["movil"]={"nombre":"Móvil","estado":"trabajando","tarea":"Corrigiendo lo que se solapa en la pantalla del móvil","progreso":20,"log":["Empiezo","Leo main.js, ui.js y world.js","Primeras capturas a 390×844 y 844×390","Detectados solapes en el HUD y los minijuegos"],"t":1797541130824};
