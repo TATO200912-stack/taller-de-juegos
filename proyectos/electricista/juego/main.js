@@ -143,7 +143,7 @@
       else localStorage.removeItem(SAVE_KEY)}catch(e){}
     // diálogos y minijuegos se resuelven solos (se parchea el objeto en memoria, no ui.js)
     ui.dialog=function(nombre,texto,ops){log('diálogo «'+nombre+'»: '+String(texto).slice(0,60)+'…');
-      let r=0;if(ops&&ops.length){const i=ops.findIndex(o=>/fusible|portezuela|continuar/i.test(o));r=i>=0?i:0}return new Promise(res=>setTimeout(()=>res(r),30))};
+      let r=0;if(ops&&ops.length){const i=ops.findIndex(o=>/fusible|portezuela|continuar|corto el|compruebo|10 mm|reglas de oro/i.test(o));r=i>=0?i:0}return new Promise(res=>setTimeout(()=>res(r),30))};
     ui.minigame=function(tipo,o){o=o||{};const b=o.modo==='cortar'&&Array.isArray(o.estado)&&o.estado.length===6?o.estado.map(Boolean):[true,true,true,true,true,true];
       if(tipo==='cuadro'){if(o.modo==='cortar'&&o.cortar!=null)b[2+o.cortar]=false;if(o.modo==='buscar'&&o.averiada!=null)b[2+o.averiada]=false}
       ui.lastBreakers=b;log('minijuego '+tipo+(o.modo?' ('+o.modo+')':'')+' superado');return new Promise(res=>setTimeout(()=>res(true),30))};
