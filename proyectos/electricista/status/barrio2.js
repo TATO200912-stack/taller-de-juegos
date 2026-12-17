@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["barrio2"]={"nombre":"Barrio 2","estado":"esperando","tarea":"Esperando a que llegue Claude 2","progreso":0,"log":["Asignado en PLAN_EQUIPOS.md"],"t":1797540223630};
+window.TALLER=window.TALLER||{};TALLER["barrio2"]={"nombre":"Barrio 2","estado":"trabajando","tarea":"Trazando el Polígono La Estrella","progreso":5,"log":["Empiezo","Plano del polígono decidido"],"t":1797541041297};
