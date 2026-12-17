@@ -58,8 +58,17 @@
     return{x,z}}
   {const f=freeNear(P.x,P.z);if(f.x!==P.x||f.z!==P.z)console.warn('[main] el spawn estaba dentro de un collider; movido a',f.x.toFixed(2),f.z.toFixed(2));P.x=f.x;P.z=f.z}
 
+  // ¿hay una pared entre el jugador y el spot? (para que no salgan avisos a través de las fachadas)
+  function segHits(c,x0,z0,x1,z1){let t0=0,t1=1;const dx=x1-x0,dz=z1-z0;
+    for(const [p,d,mn,mx] of [[x0,dx,c.minX,c.maxX],[z0,dz,c.minZ,c.maxZ]]){
+      if(Math.abs(d)<1e-9){if(p<=mn||p>=mx)return false;continue}
+      let a=(mn-p)/d,b=(mx-p)/d;if(a>b){const t=a;a=b;b=t}t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>=t1)return false}
+    return true}
+  function wallBetween(s,d){if(d<.35)return false;const k=Math.max(0,(d-.3)/d),ex=P.x+(s.x-P.x)*k,ez=P.z+(s.z-P.z)*k;
+    for(const c of world.colliders){if(c.noLOS)continue;if(segHits(c,P.x,P.z,ex,ez))return true}return false}
   function nearestSpot(){let best=null,bd=2.2;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);
     for(const s of world.spots){if(s.obj&&s.obj.visible===false&&s.id!=='c3_enchufe')continue;const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz);if(d>bd)continue;
+      if(wallBetween(s,d))continue;
       const dot=d<.6?1:(dx*fx+dz*fz)/d;if(dot<.35)continue;const sc=d*(1.6-dot);if(!best||sc<best.sc){best={s,sc}}}
     return best&&best.s}
 
