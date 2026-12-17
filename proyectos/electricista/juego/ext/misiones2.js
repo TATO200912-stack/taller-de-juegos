@@ -128,6 +128,7 @@
     roto = {};
     instalado = n > 10;
     ud('b2_cargador', 'setConectado', false);
+    ud('b2_nave_cuadro', 'setFases', n === 8 ? [true, false, false] : null);   // pilotos L1-L2-L3
     if (n === 8) cuadros.b2_nave_cuadro[0] = false;
     if (n <= 9) { cuadros.b2_inversor[0] = cuadros.b2_inversor[2] = false; roto.b2_inversor = true; }
     if (n <= 11) { roto.b2_colegio_farola2 = true; roto.b2_colegio_farola3 = true; }
@@ -361,7 +362,7 @@
               var r = await dialog('Cuadro trifásico', 'Hay que cambiar cables de borna. Entre dos fases hay 400 V. ¿Cómo empiezas?',
                 ['Los cambio ya, que hay prisa', 'Corto el IGA y compruebo que no hay tensión']);
               if (r !== 1) { calambre(40, 'En trifásica, corta siempre el IGA antes de mover cables.'); return false; }
-              cuadros[C] = [false, false, false, false, false, false]; refresh(); sfx('breaker');
+              cuadros[C] = [false, false, false, false, false, false]; ud(C, 'setFases', null); refresh(); sfx('breaker');
               setTool('destornillador');
               var ok = await equilibrarFases();
               if (!ok) toast('Dejas el reparto a medias.');
