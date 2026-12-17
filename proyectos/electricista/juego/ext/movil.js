@@ -261,13 +261,15 @@
     '}',
     '@media (max-width:360px){#vo-calidad{grid-template-columns:1fr 1fr}#vo-pie .btn{padding:11px 12px;font-size:15px}}',
 
+    'body.vo-tactil #prompt{z-index:14}',  /* el texto de acción por encima de la zona de mirar, para poder tocarlo */
+
     /* móvil en horizontal */
     '@media (max-height:500px) and (orientation:landscape){',
       '#mision{left:10px;top:10px;width:270px;padding:7px 12px}#mision-titulo{font-size:15px}#mision-cliente{font-size:12px;margin-bottom:3px}#mision-pasos{font-size:13px}#mision-pasos li{margin:3px 0}',
       '#mision-pasos li.hecho,#mision-pasos li.actual~li~li{display:none}',
       '#stats{right:10px;top:10px;flex-direction:row;gap:6px;align-items:stretch}#stats .chip{padding:4px 10px;gap:7px}#dinero{font-size:16px}#nivel-caja{min-width:120px}#nivel-num{font-size:12px}#xp{min-width:36px}#herramienta{font-size:14px}#herramienta .ico{font-size:16px}',
       '#toasts{top:52px;left:calc(50% + 60px)}.toast{font-size:15px;padding:7px 14px;max-width:46vw}',
-      'body.vo-tactil #prompt{z-index:14;bottom:calc(40px + 60px*var(--vo-tam));font-size:16px;width:max-content;max-width:calc(100vw - 72px - 280px*var(--vo-tam))}',
+      'body.vo-tactil #prompt{bottom:calc(40px + 60px*var(--vo-tam));font-size:16px;width:max-content;max-width:calc(100vw - 72px - 280px*var(--vo-tam))}',
       'body.vo-tactil #vt-abrir{bottom:12px;left:calc(150px + 140px*var(--vo-tam));transform:none}',
       '#dialogo{bottom:10px;padding:13px 16px 12px}#dialogo-texto{font-size:17px;line-height:1.3;min-height:44px}#dialogo-opciones{margin-top:8px}#dialogo-opciones .btn{padding:10px 16px}',
       '#menu .caja{padding:8px 20px}#menu h1{font-size:72px}#menu .sub{margin:6px 0 14px;font-size:17px}#menu .btn{font-size:20px;padding:11px 44px}#menu .controles{margin-top:16px;padding:8px 16px}#menu .pie{margin-top:8px}',
