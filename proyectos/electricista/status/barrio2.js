@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["barrio2"]={"nombre":"Barrio 2","estado":"trabajando","tarea":"Primera versión con todos los spots","progreso":25,"log":["Empiezo","Plano decidido","Spots b2_* en su sitio","Viaje con T listo"],"t":1797541169477};
+window.TALLER=window.TALLER||{};TALLER["barrio2"]={"nombre":"Barrio 2","estado":"trabajando","tarea":"Nave, colegio, casas solares y gasolinera levantadas","progreso":60,"log":["Spots b2_* en su sitio","Viaje con T listo","Todos los edificios construidos","Probando en el navegador"],"t":1797541689915};
