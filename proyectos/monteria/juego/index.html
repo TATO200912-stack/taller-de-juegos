@@ -526,18 +526,19 @@ function mkDeer(pts){const g=new THREE.Group(),f=furMat('deer','#7b5636','#4a321
     const am2=new THREE.Mesh(A.geo(),new THREE.MeshLambertMaterial({color:0xc2ab84,vertexColors:true}));g.add(am2)}
   g.userData.legs=[leg2(g,-.16,.98,.48,.98,.055,f,lt,ho),leg2(g,.16,.98,.48,.98,.055,f,lt,ho),leg2(g,-.16,1.0,-.5,1.0,.06,f,lt,ho,1),leg2(g,.16,1.0,-.5,1.0,.06,f,lt,ho,1)];
   return shade(g)}
+const RCOL=['#ff6a10','#2f7bff','#e3262b','#27b84a','#9b4dff','#f4d21a','#16c6d6','#ff4fb0'];const rcol=i=>RCOL[((i|0)%RCOL.length+RCOL.length)%RCOL.length];
 const DOGF=[['#c4904e','#8a5a2c','#e0b77a','liso'],['#ece4d2','#b8ad98','#ffffff','liso'],['#5a3a22','#2a1a10','#8a6040','stripe'],['#b57536','#7a4a1e','#e0a66a','liso'],['#2a2420','#0e0c0a','#5a5048','stripe']];
-function mkDog(ci){const g=new THREE.Group(),F=DOGF[ci],f=furMat('dog'+ci,F[0],F[1],F[2],F[3]),wh=furMat('dogW','#efe8da','#c9bfae','#ffffff','liso'),d=MS(0x1a1410),mast=ci===2||ci===4,col=MS(0xff6a10);
+function mkDog(ci,rc){const g=new THREE.Group(),F=DOGF[ci],f=furMat('dog'+ci,F[0],F[1],F[2],F[3]),wh=furMat('dogW','#efe8da','#c9bfae','#ffffff','liso'),d=MS(0x1a1410),mast=ci===2||ci===4,cc=new THREE.Color(rcol(rc)),col=new THREE.MeshLambertMaterial({color:cc,emissive:cc.clone().multiplyScalar(.35)});
   const pied=ci===0||ci===3,chest=pied?wh:f;
   if(!mast){part(g,SPH,f,0,.57,-.06,.34,.36,1.0);part(g,SPH,chest,0,.58,.2,.36,.46,.5);part(g,SPH,f,0,.6,-.3,.36,.38,.45);part(g,new THREE.CylinderGeometry(.065,.1,.32,8),f,0,.74,.36,1,1,1,.65);
     part(g,SPH,f,0,.86,.5,.22,.22,.28);part(g,new THREE.ConeGeometry(.058,.24,8),pied?wh:f,0,.83,.68,1,1,1,Math.PI/2+.1);part(g,new THREE.SphereGeometry(.025,6,4),d,0,.82,.8);
     for(const s of[-1,1]){part(g,new THREE.ConeGeometry(.06,.21,4),f,s*.065,1.0,.47,1,1,.35,-.1,0,s*.18);part(g,new THREE.SphereGeometry(.018,5,4),d,s*.07,.9,.6)}
-    part(g,new THREE.CylinderGeometry(.016,.007,.36,5),f,0,.72,-.58,1,1,1,-.95);part(g,new THREE.TorusGeometry(.085,.022,5,12),col,0,.74,.38,1,1,1,1.0);
+    part(g,new THREE.CylinderGeometry(.016,.007,.36,5),f,0,.72,-.58,1,1,1,-.95);part(g,new THREE.TorusGeometry(.085,.026,5,12),col,0,.74,.38,1,1,1,1.0);part(g,new THREE.CylinderGeometry(.205,.205,.4,12,1,true,-Math.PI*.8,Math.PI*1.6),col,0,.6,-.02,1,1.08,1,Math.PI/2,0,0);
     g.userData.legs=[leg2(g,-.08,.44,.25,.44,.042,f,pied?wh:f,d),leg2(g,.08,.44,.25,.44,.042,f,pied?wh:f,d),leg2(g,-.08,.46,-.26,.46,.045,f,f,d,1),leg2(g,.08,.46,-.26,.46,.045,f,f,d,1)]}
   else{part(g,SPH,f,0,.62,-.06,.46,.46,1.05);part(g,SPH,f,0,.66,.26,.5,.58,.56);part(g,new THREE.CylinderGeometry(.12,.16,.3,8),f,0,.8,.4,1,1,1,.6);
     part(g,SPH,f,0,.92,.52,.32,.3,.32);part(g,new THREE.CylinderGeometry(.085,.1,.16,8),f,0,.86,.7,1,1,1,Math.PI/2);part(g,new THREE.SphereGeometry(.04,6,4),d,0,.88,.78);
     for(const s of[-1,1]){part(g,SPH,f,s*.15,.88,.5,.06,.16,.12,0,0,s*.25);part(g,new THREE.SphereGeometry(.02,5,4),d,s*.08,.96,.65)}
-    part(g,new THREE.CylinderGeometry(.03,.018,.42,5),f,0,.6,-.58,1,1,1,-.35);part(g,new THREE.TorusGeometry(.12,.028,5,12),col,0,.82,.4,1,1,1,1.0);
+    part(g,new THREE.CylinderGeometry(.03,.018,.42,5),f,0,.6,-.58,1,1,1,-.35);part(g,new THREE.TorusGeometry(.12,.032,5,12),col,0,.82,.4,1,1,1,1.0);part(g,new THREE.CylinderGeometry(.27,.27,.48,12,1,true,-Math.PI*.8,Math.PI*1.6),col,0,.66,0,1,1.05,1,Math.PI/2,0,0);
     g.userData.legs=[leg2(g,-.11,.46,.28,.46,.06,f,f,d),leg2(g,.11,.46,.28,.46,.06,f,f,d),leg2(g,-.11,.48,-.3,.48,.062,f,f,d,1),leg2(g,.11,.48,-.3,.48,.062,f,f,d,1)]}
   return shade(g)}
 function nameTag(t,col='#fff'){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='700 30px Barlow,sans-serif';x.textAlign='center';x.fillStyle='rgba(0,0,0,.5)';x.fillRect(0,10,256,44);x.fillStyle=col;x.fillText(t,128,42);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false}));s.scale.set(2,.5,1);s.position.y=2.25;return s}
@@ -577,7 +578,7 @@ let AC=null,NB=null;
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();NB=AC.createBuffer(1,AC.sampleRate*1.5,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=rnd()*2-1}catch(e){AC=null}}else if(AC.state==='suspended')AC.resume();return AC}
 function env(g,a,v,dur){g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+dur)}
 function _shot(dist){const a=ac();if(!a)return;const s=a.createBufferSource();s.buffer=NB;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=dist>90?800:2600;const g=a.createGain();env(g,a,Math.min(1,1.3/(1+dist/70)),dist>90?1.5:.7);s.connect(f).connect(g).connect(a.destination);s.start()}
-function _bark(dist){const a=ac();if(!a||dist>260)return;const v=.22/(1+dist/22);for(let k=0;k<2;k++){const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=1600;o.type='square';const t=a.currentTime+k*.16;o.frequency.setValueAtTime(560+rnd()*120,t);o.frequency.exponentialRampToValueAtTime(300,t+.11);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.13);o.connect(f).connect(g).connect(a.destination);o.start(t);o.stop(t+.15)}}
+function _bark(dist){const a=ac();if(!a||dist>460)return;const v=.22/(1+dist/35);for(let k=0;k<2;k++){const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=1600;o.type='square';const t=a.currentTime+k*.16;o.frequency.setValueAtTime(560+rnd()*120,t);o.frequency.exponentialRampToValueAtTime(300,t+.11);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.13);o.connect(f).connect(g).connect(a.destination);o.start(t);o.stop(t+.15)}}
 function _grunt(dist){const a=ac();if(!a||dist>120)return;const o=a.createOscillator(),g=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(110,a.currentTime);o.frequency.exponentialRampToValueAtTime(55,a.currentTime+.45);env(g,a,.25/(1+dist/15),.5);const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=500;o.connect(f).connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.5)}
 function _horn(){const a=ac();if(!a)return;for(const fr of[196,294]){const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=1200;o.type='sawtooth';o.frequency.value=fr;const t=a.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.3);g.gain.setValueAtTime(.12,t+1.8);g.gain.linearRampToValueAtTime(0,t+2.4);o.connect(f).connect(g).connect(a.destination);o.start(t);o.stop(t+2.5)}}
 
@@ -585,7 +586,8 @@ function _horn(){const a=ac();if(!a)return;for(const fr of[196,294]){const o=a.c
 function SNDF(names){const S=window.MonteriaSonido;if(!S)return null;for(const n of names)if(typeof S[n]==='function')return S[n].bind(S);return null}
 function sndCall(names,fb,...a){const f=SNDF(names);if(f){try{f(...a);return}catch(e){}}fb(...a)}
 function playShot(dist){sndCall(['disparo','shot','playShot'],_shot,dist)}
-function playBark(dist){sndCall(['ladrido','bark','playBark'],_bark,dist)}
+function playBark(dist,tipo){sndCall(['ladrido','ladra','bark','playBark'],_bark,dist,tipo)}
+function playLatido(dist){sndCall(['latido'],d=>{for(let k=0;k<3;k++)setTimeout(()=>_bark(d*(.9+rnd()*.3)),k*260+rnd()*120)},dist)}
 function playGrunt(dist){sndCall(['gruñido','grunido','grunt','playGrunt'],_grunt,dist)}
 function playHorn(){sndCall(['caracola','horn','playHorn'],_horn)}
 // berrido del venado: ronco, largo y entrecortado (sintetizado si sonido.js no trae uno)
@@ -616,7 +618,8 @@ function spawnFor(p){if(p.role==='montero'&&p.puesto>=0){const q=PUESTOS[p.puest
 function addPlayer(id,name,role){
   const p={id,name:(name||'Montero').slice(0,16),role:role==='perrero'?'perrero':'montero',x:0,z:0,yaw:0,pitch:0,mv:0,puesto:-1};
   if(p.role==='montero')p.puesto=freePuesto();spawnFor(p);G.players[id]=p;
-  if(!G.scores[id])G.scores[id]={name:p.name,role:p.role,pts:0,pz:[],pen:0,rem:0,lost:0};
+  if(p.role==='perrero'){const used=new Set(Object.values(G.players).filter(q=>q.role==='perrero'&&q.id!==id).map(q=>q.rc));let c=0;while(used.has(c))c++;p.rc=c}else p.rc=-1;
+  if(!G.scores[id])G.scores[id]={name:p.name,role:p.role,pts:0,pz:[],pen:0,rem:0,lost:0};G.scores[id].rc=p.rc;
   if(p.role==='perrero')for(let k=0;k<6;k++)G.dogs.push({id:G.dseq++,owner:id,k,name:DOGN[(G.dseq*7)%DOGN.length],col:(G.dseq+k)%5,x:p.x+(rnd()-.5)*4,z:p.z+(rnd()-.5)*4,ry:0,st:'sigue',hp:100,tg:null,wp:null,mv:0});
   ev(`${p.name} llega como ${p.role}${p.puesto>=0?' · puesto '+PUESTOS[p.puesto].id:''}`);scoreDirty=true;
   return{t:'wel',id,puesto:p.puesto,x:p.x,z:p.z,yaw:p.yaw,role:p.role}}
@@ -696,8 +699,8 @@ function simulate(dt){
 }
 function snap(){return{t:'s',ph:G.phase,tl:Math.ceil(G.tl),
   A:G.animals.filter(a=>a.st!=='fuera').map(a=>[a.id,a.type,+a.x.toFixed(2),+a.z.toFixed(2),+a.ry.toFixed(2),a.st,a.mv|0,a.big?1:0,a.pts]),
-  D:G.dogs.map(d=>[d.id,d.owner,+d.x.toFixed(2),+d.z.toFixed(2),+d.ry.toFixed(2),d.st,Math.round(d.hp),d.name,d.col,d.mv|0]),
-  P:Object.values(G.players).map(p=>[p.id,p.name,p.role,+p.x.toFixed(2),+p.z.toFixed(2),+p.yaw.toFixed(2),p.mv,p.puesto])}}
+  D:G.dogs.map(d=>{const o=G.players[d.owner];return[d.id,d.owner,+d.x.toFixed(2),+d.z.toFixed(2),+d.ry.toFixed(2),d.st,Math.round(d.hp),d.name,d.col,d.mv|0,o?o.rc:0]}),
+  P:Object.values(G.players).map(p=>[p.id,p.name,p.role,+p.x.toFixed(2),+p.z.toFixed(2),+p.yaw.toFixed(2),p.mv,p.puesto,p.rc])}}
 
 // ================= CLIENTE =================
 function onHostMsg(m){if(!m||typeof m!=='object')return;
@@ -714,20 +717,23 @@ function applySnap(s){V.ph=s.ph;V.tl=s.tl;const seen=new Set();
   for(const [id,ty,x,z,ry,st,mv,big,pts] of s.A){seen.add('a'+id);const e=upsert(V.A,id,()=>{const o=ty==='j'?mkBoar(big):mkDeer(pts);o.position.set(x,H(x,z),z);o.rotation.y=ry;scene.add(o);return{o,ty,big,ph:rnd()*6,gr:2+rnd()*6}});
     if(e.st!=='agarre'&&st==='agarre')(ty==='j'?playGrunt:playBellow)(Math.hypot(x-me.x,z-me.z));Object.assign(e,{tx:x,tz:z,tr:ry,st,mv})}
   for(const [id,e] of V.A)if(!seen.has('a'+id)){scene.remove(e.o);V.A.delete(id)}
-  for(const [id,owner,x,z,ry,st,hp,name,col,mv] of s.D){seen.add('d'+id);const e=upsert(V.D,id,()=>{const o=mkDog(col);o.position.set(x,H(x,z),z);scene.add(o);return{o,ph:rnd()*6,bk:rnd()}});Object.assign(e,{owner,tx:x,tz:z,tr:ry,st,hp,name,mv})}
+  for(const [id,owner,x,z,ry,st,hp,name,col,mv,rc] of s.D){seen.add('d'+id);const e=upsert(V.D,id,()=>{const o=mkDog(col,rc);o.position.set(x,H(x,z),z);scene.add(o);return{o,ph:rnd()*6,bk:rnd(),col,rc}});Object.assign(e,{owner,tx:x,tz:z,tr:ry,st,hp,name,mv,rc:rc==null?0:rc})}
   for(const [id,e] of V.D)if(!seen.has('d'+id)){scene.remove(e.o);V.D.delete(id)}
-  for(const [id,name,role,x,z,yaw,mv,pu] of s.P){if(id===me.id){me.puesto=pu;continue}seen.add('p'+id);const e=upsert(V.P,id,()=>{const o=mkHuman(role,name);o.position.set(x,H(x,z),z);scene.add(o);return{o,ph:0}});Object.assign(e,{name,role,tx:x,tz:z,tr:yaw+Math.PI,mv,puesto:pu})}
+  for(const [id,name,role,x,z,yaw,mv,pu,rc] of s.P){if(id===me.id){me.puesto=pu;me.rc=rc;continue}seen.add('p'+id);const e=upsert(V.P,id,()=>{const o=mkHuman(role,name);o.position.set(x,H(x,z),z);scene.add(o);return{o,ph:0}});Object.assign(e,{name,role,tx:x,tz:z,tr:yaw+Math.PI,mv,puesto:pu,rc})}
   for(const [id,e] of V.P)if(!seen.has('p'+id)){scene.remove(e.o);V.P.delete(id)}}
 function angLerp(a,b,k){let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return a+d*k}
 function animLegs(e,dt,amp){const L=e.o.userData.legs;if(!L)return;e.ph+=dt*(e.mv||0)*1.7;const a=Math.min(.7,(e.mv||0)*.09)*amp;L.forEach((l,i)=>l.rotation.x=Math.sin(e.ph+([0,Math.PI,Math.PI,0][i]))*a)}
-function updateView(dt,T){const k=1-Math.exp(-dt*10);
+let barkTok=6,packT=0;
+function updateView(dt,T){const k=1-Math.exp(-dt*10);barkTok=Math.min(7,barkTok+dt*9);let packD=1e9;
   for(const e of V.A.values()){const o=e.o;o.position.x+=(e.tx-o.position.x)*k;o.position.z+=(e.tz-o.position.z)*k;
     const dead=e.st==='muerto';o.position.y=H(o.position.x,o.position.z)-(dead?(e.ty==='j'?.25:.45):0);
     o.rotation.y=angLerp(o.rotation.y,e.tr,k)+(e.st==='agarre'?(e.ty==='j'?Math.sin(T*18)*.12:Math.sin(T*9)*.16+Math.sin(T*23)*.05):0);if(e.ty==='v')o.rotation.x=e.st==='agarre'?Math.sin(T*7)*.08-.05:0;o.rotation.z+=((dead?Math.PI/2:0)-o.rotation.z)*k;animLegs(e,dt,dead?0:1);
     if(e.st==='agarre'){e.gr-=dt;if(e.gr<0){e.gr=e.ty==='j'?1.5+rnd()*2:2.6+rnd()*2.5;(e.ty==='j'?playGrunt:playBellow)(Math.hypot(o.position.x-me.x,o.position.z-me.z))}}}
   for(const e of V.D.values()){const o=e.o;o.position.x+=(e.tx-o.position.x)*k;o.position.z+=(e.tz-o.position.z)*k;const dead=e.st==='muerto';o.position.y=H(o.position.x,o.position.z)-(dead?.25:0);
     o.rotation.y=angLerp(o.rotation.y,e.tr,k);o.rotation.z+=((dead?Math.PI/2:0)-o.rotation.z)*k;animLegs(e,dt,dead?0:1);
-    if(!dead&&(e.st==='persigue'||e.st==='agarra')){e.bk-=dt;if(e.bk<0){e.bk=.35+rnd()*.9;playBark(Math.hypot(o.position.x-me.x,o.position.z-me.z))}}}
+    if(!dead&&(e.st==='persigue'||e.st==='agarra')){const dd=Math.hypot(o.position.x-me.x,o.position.z-me.z);if(dd<packD)packD=dd;e.bk-=dt;if(e.bk<0){const ag=e.st==='agarra';e.bk=ag?.25+rnd()*.45:.4+rnd()*.7;if(dd<330&&barkTok>=1){barkTok--;playBark(dd,e.col===2||e.col===4?1:rnd()<.3?2:0)}}}}
+  // latido de la rehala a lo lejos (el montero la oye venir)
+  packT-=dt;if(packD<450&&packD>60&&packT<=0){packT=2.6+rnd()*2;playLatido(packD)}
   for(const e of V.P.values()){const o=e.o;o.position.x+=(e.tx-o.position.x)*k;o.position.z+=(e.tz-o.position.z)*k;o.position.y=H(o.position.x,o.position.z);o.rotation.y=angLerp(o.rotation.y,e.tr,k);e.mv=e.mv?4:0;animLegs(e,dt,.8)}}
 
 // ================= JUGADOR LOCAL =================
@@ -778,7 +784,7 @@ function hud(dt){hudT-=dt;$('ph').textContent=PH[V.ph]||'';const t=Math.max(0,V.
   $('tl').textContent=`${me.name} · ${me.role==='montero'?'Montero'+(me.puesto>=0?' · puesto '+PUESTOS[me.puesto].id:''):'Perrero'}${roomCode?' · sala '+roomCode:''}`;
   if(me.role==='montero')$('br').innerHTML=`<div>Rifle</div><div id="ammo">${me.reload>0?'Cargando…':'▮'.repeat(me.ammo)+'▯'.repeat(3-me.ammo)}</div><div style="font-size:13px">Clic disparar · clic dcho. visor · R recargar</div>`;
   else{const mine=[...V.D.values()].filter(d=>d.owner===me.id);
-    $('br').innerHTML='<div><b>Tu rehala</b> · F soltar · R llamar</div>'+mine.map(d=>`<div class="dog"><span>${esc(d.name)}</span><span class="bar"><i style="width:${d.hp}%;background:${d.hp<35?'#e2452b':'#7bc043'}"></i></span><span>${DST[d.st]||''}</span></div>`).join('')}}
+    $('br').innerHTML='<div><b>Tu rehala</b> · F soltar · R llamar</div>'+mine.map(d=>`<div class="dog"><span style="color:${rcol(d.rc)};font-weight:700">${esc(d.name)}</span><span class="bar"><i style="width:${d.hp}%;background:${d.hp<35?'#e2452b':'#7bc043'}"></i></span><span>${DST[d.st]||''}</span></div>`).join('')}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function drawMap(){const c=$('map'),x=c.getContext('2d'),W=c.width,k=W/800,X=v=>(v+400)*k;
   x.clearRect(0,0,W,W);x.fillStyle='#4a5a2c';x.beginPath();x.arc(W/2,W/2,390*k,0,7);x.fill();
@@ -788,13 +794,15 @@ function drawMap(){const c=$('map'),x=c.getContext('2d'),W=c.width,k=W/800,X=v=>
   x.fillStyle='#f1ebdf';x.fillRect(X(-7),X(-352),14*k+2,8*k+2);
   const taken=new Set([...V.P.values()].map(p=>p.puesto));taken.add(me.puesto);
   for(const [i,p] of PUESTOS.entries()){x.fillStyle=i===me.puesto?'#ff6a10':taken.has(i)?'#ffe2a8':'#7a1a10';x.beginPath();x.arc(X(p.x),X(p.z),3,0,7);x.fill()}
-  for(const d of V.D.values())if(d.owner===me.id&&d.st!=='muerto'){x.fillStyle='#e9dcbc';x.fillRect(X(d.o.position.x)-1.5,X(d.o.position.z)-1.5,3,3)}
-  for(const p of V.P.values()){x.fillStyle=p.role==='perrero'?'#ffb27a':'#fff';x.beginPath();x.arc(X(p.o.position.x),X(p.o.position.z),3.5,0,7);x.fill()}
-  const px=X(me.x),pz=X(me.z),dx=-Math.sin(me.yaw),dz=-Math.cos(me.yaw);x.fillStyle='#ff6a10';x.beginPath();x.moveTo(px+dx*9,pz+dz*9);x.lineTo(px-dz*5-dx*4,pz+dx*5-dz*4);x.lineTo(px+dz*5-dx*4,pz-dx*5-dz*4);x.fill()}
+  for(const d of V.D.values()){const qx=X(d.o.position.x),qz=X(d.o.position.z);if(d.st==='muerto'){x.strokeStyle='#9a9a9a';x.lineWidth=1.5;x.beginPath();x.moveTo(qx-2.5,qz-2.5);x.lineTo(qx+2.5,qz+2.5);x.moveTo(qx+2.5,qz-2.5);x.lineTo(qx-2.5,qz+2.5);x.stroke();continue}
+    const r=d.owner===me.id?2.6:1.9;x.fillStyle=rcol(d.rc);x.strokeStyle='#111';x.lineWidth=.8;x.beginPath();x.arc(qx,qz,r,0,7);x.fill();x.stroke()}
+  for(const p of V.P.values()){x.fillStyle=p.role==='perrero'?rcol(p.rc):'#fff';x.strokeStyle='#fff';x.lineWidth=1.2;x.beginPath();x.arc(X(p.o.position.x),X(p.o.position.z),3.8,0,7);x.fill();if(p.role==='perrero')x.stroke()}
+  const px=X(me.x),pz=X(me.z),dx=-Math.sin(me.yaw),dz=-Math.cos(me.yaw);x.fillStyle=me.role==='perrero'?rcol(me.rc):'#ff6a10';x.strokeStyle='#fff';x.lineWidth=1;x.beginPath();x.moveTo(px+dx*9,pz+dz*9);x.lineTo(px-dz*5-dx*4,pz+dx*5-dz*4);x.lineTo(px+dz*5-dx*4,pz-dx*5-dz*4);x.closePath();x.fill();x.stroke()}
+function dot(r){return r.role==='perrero'&&r.rc!=null&&r.rc>=0?<span style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:middle;border:1px solid #fff;background:${rcol(r.rc)}"></span>:''}
 function rows(s){return Object.values(s).map(v=>({...v,tot:v.pts-v.pen})).sort((a,b)=>b.tot-a.tot)}
-function drawBoard(){$('board').innerHTML='<table><tr><th>Cazador</th><th>Piezas</th><th>Puntos</th></tr>'+rows(scores).map(r=>`<tr><td>${esc(r.name)} <small>(${r.role})</small></td><td>${r.pz.length}</td><td>${r.tot}</td></tr>`).join('')+'</table>'}
+function drawBoard(){$('board').innerHTML='<table><tr><th>Cazador</th><th>Piezas</th><th>Puntos</th></tr>'+rows(scores).map(r=>`<tr><td>${dot(r)}${esc(r.name)} <small>(${r.role})</small></td><td>${r.pz.length}</td><td>${r.tot}</td></tr>`).join('')+'</table>'}
 function showResults(s){resultsShown=true;scores=s;document.exitPointerLock?.();
-  $('rtab').innerHTML='<table><tr><th>Cazador</th><th>Trofeos</th><th>Remates</th><th>Perros perdidos</th><th>Penaliz.</th><th>Total</th></tr>'+rows(s).map((r,i)=>`<tr><td>${i===0?'<b>':''}${esc(r.name)}${i===0?'</b>':''}<br><small>${r.role}</small></td><td>${r.pz.length?r.pz.map(esc).join('<br>'):'—'}</td><td>${r.rem}</td><td>${r.role==='perrero'?r.lost:'—'}</td><td>${r.pen?'-'+r.pen:'0'}</td><td><b>${r.tot}</b></td></tr>`).join('')+'</table>';
+  $('rtab').innerHTML='<table><tr><th>Cazador</th><th>Trofeos</th><th>Remates</th><th>Perros perdidos</th><th>Penaliz.</th><th>Total</th></tr>'+rows(s).map((r,i)=>`<tr><td>${dot(r)}${i===0?'<b>':''}${esc(r.name)}${i===0?'</b>':''}<br><small>${r.role}</small></td><td>${r.pz.length?r.pz.map(esc).join('<br>'):'—'}</td><td>${r.rem}</td><td>${r.role==='perrero'?r.lost:'—'}</td><td>${r.pen?'-'+r.pen:'0'}</td><td><b>${r.tot}</b></td></tr>`).join('')+'</table>';
   $('bAgain').hidden=!isHost;$('rwait').textContent=isHost?'':'Esperando a que el anfitrión organice otra montería…';$('results').hidden=false;$('pause').hidden=true}
 
 // ================= ENTRADA =================
