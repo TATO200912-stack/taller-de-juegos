@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["director"]={"nombre":"Director","estado":"trabajando","tarea":"Juegos en pausa; instalando Git y GitHub","progreso":60,"log":["Modelos, Misiones e Interfaz listos","Mundo y Gráficos en pausa","Instalando Git y GitHub CLI"],"t":1797539773421};
+window.TALLER=window.TALLER||{};TALLER["director"]={"nombre":"Director","estado":"trabajando","tarea":"Plan de 10 agentes listo; esperando a Claude 2","progreso":65,"log":["Repositorio en GitHub","Web publicada","PLAN_EQUIPOS.md escrito","Esperando a Claude 2"],"t":1797540223630};

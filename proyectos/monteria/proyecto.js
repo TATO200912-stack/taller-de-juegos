@@ -1,1 +1,1 @@
-window.PROYECTO={nombre:"Montería",lema:"Gráficos realistas y monte mediterráneo",agentes:[{id:"graficos",nombre:"Gráficos",rol:"Zarzas, escobas, encinas y animales",color:0xc79a5b}]};
+window.PROYECTO={"nombre":"Montería","lema":"Caza española multijugador","agentes":[{"id":"graficos","nombre":"Gráficos","rol":"Monte mediterráneo y animales","equipo":"Claude 1","color":12950107},{"id":"sonido","nombre":"Sonido","rol":"Ambiente, rehala y disparos","equipo":"Claude 1"}]};

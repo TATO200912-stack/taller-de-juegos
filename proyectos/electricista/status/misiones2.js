@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["misiones2"]={"nombre":"Misiones 2","estado":"esperando","tarea":"Esperando a que llegue Claude 2","progreso":0,"log":["Asignado en PLAN_EQUIPOS.md"],"t":1797540223630};

@@ -1,0 +1,1 @@
+window.PROYECTO={"nombre":"Portal","lema":"Todos los juegos del taller","agentes":[{"id":"portal","nombre":"Portal","rol":"Página de juegos","equipo":"Claude 1","color":14725690}]};
