@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"terminado","tarea":"Monte, animales y cortijo terminados","progreso":100,"log":["Zarzas, escobas, jaras y encinas","Jabalí, venado, perros y monteros","Enganchado sonido.js","Terminado"],"t":1797541330170};
+window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"trabajando","tarea":"Agarre y remate de venados","progreso":10,"log":["Nuevo encargo","Venado agarrado por la rehala"],"t":1797542396808};
