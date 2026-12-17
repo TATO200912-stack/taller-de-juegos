@@ -95,7 +95,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;text-align:left;
       <p><b>La montería:</b> 60 s para colocarse; después suena la caracola y empieza la <b>suelta</b> (12 min). Los perreros entran con las rehalas a la mancha central; los jabalíes y venados huyen hacia las armadas, donde esperan los monteros. Al final, <b>junta de carne</b> con los trofeos de cada uno.</p>
       <p><b>Todos:</b> <kbd>W A S D</kbd> andar · <kbd>Shift</kbd> correr · ratón mirar · <kbd>Tab</kbd> marcador · <kbd>Enter</kbd> chat · <kbd>Esc</kbd> pausa</p>
       <p><b>Montero:</b> clic disparar · clic derecho visor · <kbd>R</kbd> recargar. No se sale del puesto (5 m). Nunca dispares hacia otro puesto ni a los perros.</p>
-      <p><b>Perrero:</b> <kbd>F</kbd> soltar la rehala · <kbd>R</kbd> llamar a los perros · clic cuchillo. Cuando los perros paran a un jabalí (agarre), acércate y remátalo antes de que te mate perros.</p>
+      <p><b>Perrero:</b> <kbd>F</kbd> soltar la rehala · <kbd>R</kbd> llamar a los perros · clic cuchillo. Cuando los perros paran a un jabalí o a un venado (agarre), acércate y remátalo a cuchillo antes de que te mate perros (+5 puntos). El venado cuesta más de parar: hacen falta tres perros, o que esté herido o cansado de correr, y se defiende con la cuerna.</p>
       <p><b>Anfitrión:</b> <kbd>H</kbd> da la suelta antes de tiempo. Pasa el código de sala a tus amigos; todos necesitáis internet y Chrome o Edge.</p>
     </details>
   </div>
@@ -120,7 +120,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;text-align:left;
     <p id="pcode"></p>
     <p><b>Todos:</b> <kbd>W A S D</kbd> andar · <kbd>Shift</kbd> correr · <kbd>Tab</kbd> marcador · <kbd>Enter</kbd> chat</p>
     <p><b>Montero:</b> clic disparar · clic derecho visor · <kbd>R</kbd> recargar</p>
-    <p><b>Perrero:</b> <kbd>F</kbd> soltar rehala · <kbd>R</kbd> llamar · clic cuchillo (en el agarre)</p>
+    <p><b>Perrero:</b> <kbd>F</kbd> soltar rehala · <kbd>R</kbd> llamar · clic cuchillo para rematar el jabalí o el venado agarrado</p>
     <p><b>Anfitrión:</b> <kbd>H</kbd> dar la suelta ya</p>
     <button class="b1" id="bRes">Volver al monte</button>
   </div>
@@ -588,6 +588,9 @@ function playShot(dist){sndCall(['disparo','shot','playShot'],_shot,dist)}
 function playBark(dist){sndCall(['ladrido','bark','playBark'],_bark,dist)}
 function playGrunt(dist){sndCall(['gruñido','grunido','grunt','playGrunt'],_grunt,dist)}
 function playHorn(){sndCall(['caracola','horn','playHorn'],_horn)}
+// berrido del venado: ronco, largo y entrecortado (sintetizado si sonido.js no trae uno)
+function _bellow(dist){const a=ac();if(!a||dist>220)return;const t=a.currentTime,v=.3/(1+dist/20);for(let k=0;k<3;k++){const o=a.createOscillator(),o2=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=420;f.Q.value=1.2;o.type='sawtooth';o2.type='sawtooth';const s=t+k*.55,d=k===2?1.1:.42;o.frequency.setValueAtTime(95,s);o.frequency.linearRampToValueAtTime(130,s+d*.3);o.frequency.exponentialRampToValueAtTime(70,s+d);o2.frequency.setValueAtTime(97,s);o2.frequency.exponentialRampToValueAtTime(72,s+d);g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.06);g.gain.setValueAtTime(v,s+d*.7);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(f);o2.connect(f);f.connect(g).connect(a.destination);o.start(s);o2.start(s);o.stop(s+d+.05);o2.stop(s+d+.05)}}
+function playBellow(dist){sndCall(['berrido','berrea','bramido','bellow'],_bellow,dist)}
 let sndStarted=false;
 function sndUpdate(dt){const S=window.MonteriaSonido;if(!S)return;try{const st={x:me.x,z:me.z,yaw:me.yaw,role:me.role,fase:V.ph,camera,THREE};
   if(!sndStarted){sndStarted=true;const f=SNDF(['iniciar','init','start']);f&&f(st)}const u=SNDF(['actualizar','update']);u&&u(dt,st)}catch(e){}}
@@ -709,7 +712,7 @@ function onHostMsg(m){if(!m||typeof m!=='object')return;
 function upsert(map,id,make){let e=map.get(id);if(!e){e=make();map.set(id,e)}return e}
 function applySnap(s){V.ph=s.ph;V.tl=s.tl;const seen=new Set();
   for(const [id,ty,x,z,ry,st,mv,big,pts] of s.A){seen.add('a'+id);const e=upsert(V.A,id,()=>{const o=ty==='j'?mkBoar(big):mkDeer(pts);o.position.set(x,H(x,z),z);o.rotation.y=ry;scene.add(o);return{o,ty,big,ph:rnd()*6,gr:2+rnd()*6}});
-    if(e.st!=='agarre'&&st==='agarre')playGrunt(Math.hypot(x-me.x,z-me.z));Object.assign(e,{tx:x,tz:z,tr:ry,st,mv})}
+    if(e.st!=='agarre'&&st==='agarre')(ty==='j'?playGrunt:playBellow)(Math.hypot(x-me.x,z-me.z));Object.assign(e,{tx:x,tz:z,tr:ry,st,mv})}
   for(const [id,e] of V.A)if(!seen.has('a'+id)){scene.remove(e.o);V.A.delete(id)}
   for(const [id,owner,x,z,ry,st,hp,name,col,mv] of s.D){seen.add('d'+id);const e=upsert(V.D,id,()=>{const o=mkDog(col);o.position.set(x,H(x,z),z);scene.add(o);return{o,ph:rnd()*6,bk:rnd()}});Object.assign(e,{owner,tx:x,tz:z,tr:ry,st,hp,name,mv})}
   for(const [id,e] of V.D)if(!seen.has('d'+id)){scene.remove(e.o);V.D.delete(id)}
@@ -720,8 +723,8 @@ function animLegs(e,dt,amp){const L=e.o.userData.legs;if(!L)return;e.ph+=dt*(e.m
 function updateView(dt,T){const k=1-Math.exp(-dt*10);
   for(const e of V.A.values()){const o=e.o;o.position.x+=(e.tx-o.position.x)*k;o.position.z+=(e.tz-o.position.z)*k;
     const dead=e.st==='muerto';o.position.y=H(o.position.x,o.position.z)-(dead?(e.ty==='j'?.25:.45):0);
-    o.rotation.y=angLerp(o.rotation.y,e.tr,k)+(e.st==='agarre'?Math.sin(T*18)*.12:0);o.rotation.z+=((dead?Math.PI/2:0)-o.rotation.z)*k;animLegs(e,dt,dead?0:1);
-    if(e.st==='agarre'){e.gr-=dt;if(e.gr<0){e.gr=1.5+rnd()*2;playGrunt(Math.hypot(o.position.x-me.x,o.position.z-me.z))}}}
+    o.rotation.y=angLerp(o.rotation.y,e.tr,k)+(e.st==='agarre'?(e.ty==='j'?Math.sin(T*18)*.12:Math.sin(T*9)*.16+Math.sin(T*23)*.05):0);if(e.ty==='v')o.rotation.x=e.st==='agarre'?Math.sin(T*7)*.08-.05:0;o.rotation.z+=((dead?Math.PI/2:0)-o.rotation.z)*k;animLegs(e,dt,dead?0:1);
+    if(e.st==='agarre'){e.gr-=dt;if(e.gr<0){e.gr=e.ty==='j'?1.5+rnd()*2:2.6+rnd()*2.5;(e.ty==='j'?playGrunt:playBellow)(Math.hypot(o.position.x-me.x,o.position.z-me.z))}}}
   for(const e of V.D.values()){const o=e.o;o.position.x+=(e.tx-o.position.x)*k;o.position.z+=(e.tz-o.position.z)*k;const dead=e.st==='muerto';o.position.y=H(o.position.x,o.position.z)-(dead?.25:0);
     o.rotation.y=angLerp(o.rotation.y,e.tr,k);o.rotation.z+=((dead?Math.PI/2:0)-o.rotation.z)*k;animLegs(e,dt,dead?0:1);
     if(!dead&&(e.st==='persigue'||e.st==='agarra')){e.bk-=dt;if(e.bk<0){e.bk=.35+rnd()*.9;playBark(Math.hypot(o.position.x-me.x,o.position.z-me.z))}}}
@@ -860,7 +863,15 @@ if(location.hash==='#demo-c')DEMOCAM=()=>{camera.position.set(14,H(14,-312)+3.2,
 if(location.hash==='#demo-z')DEMOCAM=()=>{camera.position.set(-48,H(-48,30)+2.2,30);camera.lookAt(-38,H(-38,20)+.5,20)};
 if(location.hash==='#demo-d')DEMOCAM=()=>{camera.position.set(me.x+4.5,H(me.x+4.5,me.z+4)+1.9,me.z+4);camera.lookAt(me.x,H(me.x,me.z)+.6,me.z)};
 if(location.hash==='#demo-d')setTimeout(()=>{me.x=-ARM;me.z=40;me.yaw=0;const w=addPlayer('demo2','Paco','montero');const q=G.players.demo2;q.x=me.x+1.5;q.z=me.z-1.5;q.yaw=2.4;const w2=addPlayer('demo3','Juan','perrero');const q2=G.players.demo3;q2.x=me.x-1.8;q2.z=me.z+.5;q2.yaw=-1.6;G.dogs.forEach((d,i)=>{d.st='sigue';d.x=me.x+Math.cos(i)*2.6;d.z=me.z+Math.sin(i)*2.6});for(const e of V.D.values())scene.remove(e.o);V.D.clear()},760);
-if(/^#demo/.test(location.hash)){const pr=location.hash==='#demo-p'||location.hash==='#demo-d';setTimeout(()=>{document.querySelector(`input[value=${pr?'perrero':'montero'}]`).checked=true;$('bSolo').click();setTimeout(()=>{startSuelta();send({t:'cmd',c:'suelta'});if(location.hash==='#demo-p'){me.x=-20;me.z=-60;me.yaw=Math.PI*.9}
+// #demo-agarre: un jabalí y un venado agarrados por la rehala junto al perrero (#demo-agarre-k además prueba el remate)
+if(location.hash.startsWith('#demo-agarre')){DEMOCAM=()=>{camera.position.set(me.x-1.5,H(me.x-1.5,me.z+6)+2.6,me.z+6);camera.lookAt(me.x,H(me.x,me.z)+.8,me.z-1)};
+ setTimeout(()=>{me.x=-ARM;me.z=40;me.yaw=0;for(const a of G.animals)a.st='fuera';const b=G.animals.find(a=>a.type==='j'),v=G.animals.find(a=>a.type==='v');
+  Object.assign(b,{x:-ARM+2.4,z:38,st:'agarre',bt:1,free:0,ry:-1.2});Object.assign(v,{x:-ARM-2.2,z:37.5,st:'agarre',bt:1,free:0,ry:1.4});
+  G.dogs.forEach((d,i)=>{const t=i<3?b:v;d.tg=t.id;d.st='agarra';const an=d.k*1.05,rr=t===v?1.45:1.1;d.x=t.x+Math.cos(an)*rr;d.z=t.z+Math.sin(an)*rr});
+  for(const e of V.A.values())scene.remove(e.o);V.A.clear();for(const e of V.D.values())scene.remove(e.o);V.D.clear();
+  if(location.hash==='#demo-agarre-k')setTimeout(()=>{const id=me.id,s0=G.scores[id].pts,np=nearAgarre();applyKnife(id,v.id);const s1=G.scores[id].pts;applyKnife(id,b.id);
+   console.log('INFO remate venado='+v.st+' (+'+(s1-s0)+' pts, '+v.pts+' puntas) jabali='+b.st+' total='+G.scores[id].pts+' prompt='+(np!=null)+' feed='+$('feed').textContent.slice(0,200))},1200)},760)}
+if(/^#demo/.test(location.hash)){const pr=location.hash==='#demo-p'||location.hash==='#demo-d'||location.hash.startsWith('#demo-agarre');setTimeout(()=>{document.querySelector(`input[value=${pr?'perrero':'montero'}]`).checked=true;$('bSolo').click();setTimeout(()=>{startSuelta();send({t:'cmd',c:'suelta'});if(location.hash==='#demo-p'){me.x=-20;me.z=-60;me.yaw=Math.PI*.9}
   if(location.hash==='#demo-v'){me.puesto=-1;G.players[me.id].puesto=-1;for(const a of G.animals)a.st='muerto';const b=G.animals.find(a=>a.type==='j'),v=G.animals.find(a=>a.type==='v');b.x=-ARM;b.z=100;b.st='encamado';b.ry=1.9;v.x=-ARM+4;v.z=103;v.st='encamado';v.ry=-1.2;me.x=-ARM-1;me.z=111;me.yaw=0;me.pitch=-.12;for(const e of V.A.values())scene.remove(e.o);V.A.clear()}
   setTimeout(()=>{$('pause').hidden=true;console.log('INFO demo me='+me.x.toFixed(1)+','+me.z.toFixed(1)+' p='+me.puesto+' gp='+G.players[me.id].puesto)},600)},400)},300)}
 status(window.Peer?'Listo. Elige papel y crea la montería o únete con un código.':'Listo para jugar solo (el modo en línea necesita internet).');
