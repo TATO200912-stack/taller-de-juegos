@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"esperando","tarea":"En pausa: seguirá cuando esté el otro Claude","progreso":75,"log":["Pausado por el usuario"],"t":1797539773421};
+window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"trabajando","tarea":"Pruebas finales en el repositorio","progreso":88,"log":["Juego movido al repositorio","Enganchado sonido.js","Vistas de prueba nuevas","Capturas finales"],"t":1797540998450};

@@ -138,6 +138,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;text-align:left;
 <input type="text" id="chat" maxlength="120" placeholder="Escribe y pulsa Enter" hidden>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="sonido.js" onerror="this.remove()"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -575,11 +576,21 @@ function gfxUpdate(T){const p=camera.position;skyG.position.copy(p);SKYU.T.value
 let AC=null,NB=null;
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();NB=AC.createBuffer(1,AC.sampleRate*1.5,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=rnd()*2-1}catch(e){AC=null}}else if(AC.state==='suspended')AC.resume();return AC}
 function env(g,a,v,dur){g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+dur)}
-function playShot(dist){const a=ac();if(!a)return;const s=a.createBufferSource();s.buffer=NB;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=dist>90?800:2600;const g=a.createGain();env(g,a,Math.min(1,1.3/(1+dist/70)),dist>90?1.5:.7);s.connect(f).connect(g).connect(a.destination);s.start()}
-function playBark(dist){const a=ac();if(!a||dist>260)return;const v=.22/(1+dist/22);for(let k=0;k<2;k++){const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=1600;o.type='square';const t=a.currentTime+k*.16;o.frequency.setValueAtTime(560+rnd()*120,t);o.frequency.exponentialRampToValueAtTime(300,t+.11);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.13);o.connect(f).connect(g).connect(a.destination);o.start(t);o.stop(t+.15)}}
-function playGrunt(dist){const a=ac();if(!a||dist>120)return;const o=a.createOscillator(),g=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(110,a.currentTime);o.frequency.exponentialRampToValueAtTime(55,a.currentTime+.45);env(g,a,.25/(1+dist/15),.5);const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=500;o.connect(f).connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.5)}
-function playHorn(){const a=ac();if(!a)return;for(const fr of[196,294]){const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=1200;o.type='sawtooth';o.frequency.value=fr;const t=a.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.3);g.gain.setValueAtTime(.12,t+1.8);g.gain.linearRampToValueAtTime(0,t+2.4);o.connect(f).connect(g).connect(a.destination);o.start(t);o.stop(t+2.5)}}
+function _shot(dist){const a=ac();if(!a)return;const s=a.createBufferSource();s.buffer=NB;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=dist>90?800:2600;const g=a.createGain();env(g,a,Math.min(1,1.3/(1+dist/70)),dist>90?1.5:.7);s.connect(f).connect(g).connect(a.destination);s.start()}
+function _bark(dist){const a=ac();if(!a||dist>260)return;const v=.22/(1+dist/22);for(let k=0;k<2;k++){const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=1600;o.type='square';const t=a.currentTime+k*.16;o.frequency.setValueAtTime(560+rnd()*120,t);o.frequency.exponentialRampToValueAtTime(300,t+.11);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.13);o.connect(f).connect(g).connect(a.destination);o.start(t);o.stop(t+.15)}}
+function _grunt(dist){const a=ac();if(!a||dist>120)return;const o=a.createOscillator(),g=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(110,a.currentTime);o.frequency.exponentialRampToValueAtTime(55,a.currentTime+.45);env(g,a,.25/(1+dist/15),.5);const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=500;o.connect(f).connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.5)}
+function _horn(){const a=ac();if(!a)return;for(const fr of[196,294]){const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=1200;o.type='sawtooth';o.frequency.value=fr;const t=a.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.3);g.gain.setValueAtTime(.12,t+1.8);g.gain.linearRampToValueAtTime(0,t+2.4);o.connect(f).connect(g).connect(a.destination);o.start(t);o.stop(t+2.5)}}
 
+// puente con sonido.js (window.MonteriaSonido); si no está, se usan los sonidos de arriba
+function SNDF(names){const S=window.MonteriaSonido;if(!S)return null;for(const n of names)if(typeof S[n]==='function')return S[n].bind(S);return null}
+function sndCall(names,fb,...a){const f=SNDF(names);if(f){try{f(...a);return}catch(e){}}fb(...a)}
+function playShot(dist){sndCall(['disparo','shot','playShot'],_shot,dist)}
+function playBark(dist){sndCall(['ladrido','bark','playBark'],_bark,dist)}
+function playGrunt(dist){sndCall(['gruñido','grunido','grunt','playGrunt'],_grunt,dist)}
+function playHorn(){sndCall(['caracola','horn','playHorn'],_horn)}
+let sndStarted=false;
+function sndUpdate(dt){const S=window.MonteriaSonido;if(!S)return;try{const st={x:me.x,z:me.z,yaw:me.yaw,role:me.role,fase:V.ph,camera,THREE};
+  if(!sndStarted){sndStarted=true;const f=SNDF(['iniciar','init','start']);f&&f(st)}const u=SNDF(['actualizar','update']);u&&u(dt,st)}catch(e){}}
 // ================= ESTADO =================
 const me={id:'host',name:'',role:'montero',x:0,z:0,yaw:0,pitch:0,puesto:-1,ammo:3,reload:0,scope:false,mv:false,stab:0,recoil:0,bob:0};
 let isHost=false,playing=false,locked=false,chatOpen=false,resultsShown=false,peer=null,hostConn=null,roomCode='';
@@ -832,7 +843,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
   if(playing){
     if(isHost){simulate(dt);snapT-=dt;if(snapT<=0){snapT=.1;const s=snap();applySnap(s);broadcast(s)}scT-=dt;if(scoreDirty&&scT<=0){scT=1;scoreDirty=false;scores=JSON.parse(JSON.stringify(G.scores));broadcast({t:'sc',s:G.scores})}}
     else{sendT-=dt;if(sendT<=0&&hostConn&&hostConn.open){sendT=1/15;hostConn.send({t:'st',x:+me.x.toFixed(2),z:+me.z.toFixed(2),yaw:+me.yaw.toFixed(3),pitch:+me.pitch.toFixed(3),mv:me.mv})}}
-    updateMe(dt);updateView(dt,T);hud(dt);drawMap();
+    updateMe(dt);updateView(dt,T);hud(dt);drawMap();sndUpdate(dt);
   }else{camera.rotation.y=Math.PI+Math.sin(T*.05)*.6}
   if(DEMOCAM)DEMOCAM();
   gfxUpdate(T);renderer.render(scene,camera);
