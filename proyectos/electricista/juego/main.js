@@ -248,7 +248,8 @@
           if(firma===m2.state.missionIndex+'|'+document.querySelectorAll('#mision-pasos li.hecho').length){fallos.push('no cuenta la llegada al polígono');log('FALLO no cuenta la llegada al polígono');break}
           log('M'+m2.state.missionIndex+' llego al polígono');continue}
         const cands=world.spots.filter(s=>!inutil.has(firma+'#'+s.id)).map(s=>({s,t:promptFor(s.id)})).filter(o=>o.t&&/^E/.test(o.t))
-          .sort((a,b)=>(/Hablar/.test(a.t)?1:0)-(/Hablar/.test(b.t)?1:0)||(/^b2_/.test(b.s.id)?1:0)-(/^b2_/.test(a.s.id)?1:0));
+          .filter(o=>(o.s.x>200)===(P.x>200))
+          .sort((a,b)=>(/Hablar/.test(a.t)?1:0)-(/Hablar/.test(b.t)?1:0));
         if(!cands.length){fallos.push('atascado en M'+m2.state.missionIndex+': '+(pend?pend.textContent:'?'));log('FALLO atascado en M'+m2.state.missionIndex+' «'+(pend?pend.textContent:'?')+'»');break}
         const {s}=cands[0];if(!ir(s)){P.x=s.x;P.z=s.z}await fotogramas(3);
         const pv=promptVisible(),mi=m2.state.missionIndex;interact(s.id);await fotogramas(2);await esperarLibreExt();
