@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["movil"]={"nombre":"Móvil","estado":"esperando","tarea":"Esperando a que llegue Claude 2","progreso":0,"log":["Asignado en PLAN_EQUIPOS.md"],"t":1797540223630};
+window.TALLER=window.TALLER||{};TALLER["movil"]={"nombre":"Móvil","estado":"trabajando","tarea":"Estudiando la interfaz y el motor","progreso":8,"log":["Empiezo","Leo main.js, ui.js y world.js"],"t":1797540922802};

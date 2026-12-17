@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["tienda"]={"nombre":"Tienda","estado":"esperando","tarea":"Esperando a que llegue Claude 2","progreso":0,"log":["Asignado en PLAN_EQUIPOS.md"],"t":1797540223630};
+window.TALLER=window.TALLER||{};TALLER["tienda"]={"nombre":"Tienda","estado":"trabajando","tarea":"Diseñando la tienda de la furgoneta","progreso":10,"log":["Empiezo","Leído el contrato y el código del juego"],"t":1797540939622};
