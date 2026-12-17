@@ -219,6 +219,7 @@
     '#vo-pie{display:flex;gap:12px;justify-content:space-between;padding:12px 20px 16px;background:rgba(0,0,0,.25)}',
     '#vo-pie .btn{font-size:16px;padding:11px 18px}',
     '@media (max-height:500px){#vo-panel{width:min(720px,100%)}#vo-cab{padding:8px 18px}#vo-cab h2{font-size:19px}.vo-fila{padding:7px 0}#vo-pie{padding:8px 20px 11px}#vo-pie .btn{padding:8px 18px}}',
+    '@media (max-height:500px) and (min-width:600px){#vo-lista{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}.vo-fila:first-child{grid-column:1/-1}}',
 
     /* controles táctiles con tamaño regulable */
     'body.vo-tactil #joy{left:28px;bottom:28px;transform:scale(var(--vo-tam));transform-origin:0 100%}',
@@ -230,6 +231,8 @@
     'body.vo-tactil #vt-luz{right:calc(34px + 78px*var(--vo-tam));bottom:calc(40px + 60px*var(--vo-tam))}',
     'body.vo-tactil #menu .controles:not(.vo-ayuda){display:none}',
     'body:not(.vo-tactil) .vo-ayuda{display:none!important}',
+    /* la animación original («tin») quita el centrado y el diálogo entra desde la derecha */
+    '#dialogo{animation-name:vo-dialogo}@keyframes vo-dialogo{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translateX(-50%)}}',
     '#prompt{max-width:min(92vw,620px);text-align:center;text-wrap:balance}',
 
     /* móvil en vertical */
@@ -239,6 +242,7 @@
       '#nivel-caja{flex:1 1 110px;min-width:110px}#nivel-num{font-size:13px}#xp{min-width:30px}#herramienta{font-size:14px}#herramienta .ico{font-size:16px}',
       '#mision{left:10px;top:54px;width:min(330px,100vw - 84px);padding:8px 12px}',
       '#mision-titulo{font-size:15px}#mision-pasos{font-size:14px}#mision-cliente{margin-bottom:4px}',
+      '#mision-pasos li.hecho,#mision-pasos li.actual~li~li~li{display:none}',
       '#toasts{top:calc(var(--vo-mision,200px) + 10px);width:94vw}',
       '#prompt{font-size:16px;width:max-content;bottom:calc(118px + 140px*var(--vo-tam))}',
       'body.vo-tactil #vt-abrir{bottom:calc(192px + 140px*var(--vo-tam))}',
@@ -260,18 +264,18 @@
     /* móvil en horizontal */
     '@media (max-height:500px) and (orientation:landscape){',
       '#mision{left:10px;top:10px;width:270px;padding:7px 12px}#mision-titulo{font-size:15px}#mision-cliente{font-size:12px;margin-bottom:3px}#mision-pasos{font-size:13px}#mision-pasos li{margin:3px 0}',
-      '#mision-pasos li.hecho{display:none}',
+      '#mision-pasos li.hecho,#mision-pasos li.actual~li~li{display:none}',
       '#stats{right:10px;top:10px;flex-direction:row;gap:6px;align-items:stretch}#stats .chip{padding:4px 10px;gap:7px}#dinero{font-size:16px}#nivel-caja{min-width:120px}#nivel-num{font-size:12px}#xp{min-width:36px}#herramienta{font-size:14px}#herramienta .ico{font-size:16px}',
       '#toasts{top:52px;left:calc(50% + 60px)}.toast{font-size:15px;padding:7px 14px;max-width:46vw}',
-      'body.vo-tactil #prompt{bottom:72px;font-size:16px;width:max-content;max-width:calc(100vw - 72px - 280px*var(--vo-tam))}',
-      'body.vo-tactil #vt-abrir{bottom:142px}',
+      'body.vo-tactil #prompt{bottom:calc(40px + 60px*var(--vo-tam));font-size:16px;width:max-content;max-width:calc(100vw - 72px - 280px*var(--vo-tam))}',
+      'body.vo-tactil #vt-abrir{bottom:12px}',
       '#dialogo{bottom:10px;padding:13px 16px 12px}#dialogo-texto{font-size:17px;line-height:1.3;min-height:44px}#dialogo-opciones{margin-top:8px}#dialogo-opciones .btn{padding:10px 16px}',
       '#menu .caja{padding:8px 20px}#menu h1{font-size:72px}#menu .sub{margin:6px 0 14px;font-size:17px}#menu .btn{font-size:20px;padding:11px 44px}#menu .controles{margin-top:16px;padding:8px 16px}#menu .pie{margin-top:8px}',
       '#mj-panel{width:100vw;max-height:100vh;height:100%;border-radius:0;border:0;padding:10px 14px;display:grid;grid-template-columns:210px minmax(0,1fr);grid-template-rows:auto 1fr;gap:8px 14px}',
       '#mj-cab{flex-direction:column;gap:8px;grid-area:1/1}#mj-cab .txt{flex:none}#mj-titulo{font-size:18px}#mj-instr{font-size:13px;line-height:1.25}',
       '#mj-cuerpo{grid-area:1/2/3/3;margin:0;align-items:center}#mj-cuerpo svg{max-height:calc(100vh - 20px)}',
       '#mj-pie{grid-area:2/1;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:8px;margin:0}#mj-msg{flex:none;font-size:15px;line-height:1.25}#mj-botones{flex-direction:column;gap:9px}#mj-botones .btn{padding:9px 10px;font-size:15px}',
-      '#cumplida .tarjeta{padding:14px 24px 16px}#cumplida .eti{font-size:24px}#cumplida .eti br{display:none}#cumplida-titulo{margin:4px 0 10px}#cumplida .premios{margin-bottom:12px}',
+      '#cumplida .tarjeta{padding:14px 24px 16px}#cumplida .eti{font-size:24px}#cumplida-titulo{margin:4px 0 10px}#cumplida .premios{margin-bottom:12px}',
       '#pausa .caja{padding:16px 30px}',
     '}',
     /* sitio del engranaje cuando hay palanca táctil */
