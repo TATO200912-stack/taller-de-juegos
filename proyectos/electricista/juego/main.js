@@ -79,6 +79,17 @@
   function pulsarEmpezar(){const b=document.getElementById('btn-empezar')||[...document.querySelectorAll('button')].find(b=>/empezar/i.test(b.textContent));b&&b.click()}
   if(/demo/.test(HASH)||AUTO)setTimeout(pulsarEmpezar,400);
 
+  // ---- interiores: suelo elevado y luz de relleno ligada al PIA de alumbrado de cada casa ----
+  const FLOOR_IN=.12,FRONT_Z=Math.max(...Object.values(world.houses||{}).map(h=>h.door?h.door.z:-7).concat([-99]));
+  function inside(x,z){const b=world.bounds;return z<FRONT_Z-.15&&(!b||(x>b.minX&&x<b.maxX&&z>b.minZ))}
+  const fillHouse=[];
+  for(const f of ((world.lights&&world.lights.fills)||[])){let best=null,bd=1e9;
+    for(const k in (world.houses||{})){const d=world.houses[k].door;if(!d)continue;const dd=Math.abs(d.x-f.position.x);if(dd<bd){bd=dd;best=k}}
+    fillHouse.push({f,house:bd<9?best:null})}
+  function syncFills(){const pw=missions.state&&missions.state.power;if(!pw)return;
+    for(const o of fillHouse){if(!o.house||!pw[o.house])continue;const base=world.night?.12:.35;o.f.intensity=pw[o.house].lineas&&pw[o.house].lineas[0]?base:0}}
+  let eyeFloor=0;
+
   let last=performance.now(),stepT=0,fpsT=0,fpsN=0;ctx.fps=60;
   function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
     fpsT+=dt;fpsN++;if(fpsT>=1){ctx.fps=fpsN/fpsT;fpsT=0;fpsN=0}
@@ -96,8 +107,10 @@
       const s=busy||paused?null:nearestSpot();
       ui.setPrompt(s?promptFor(s.id):null);
       if(inp.interact){inp.interact=false;if(s&&!busy)interact(s.id)}
-      missions.update(dt,{x:P.x,z:P.z,yaw:P.yaw});for(const e of EXT)call(e,'update',dt,ctx);syncTool()}
-    camera.position.set(P.x,1.65+Math.sin(P.bob)*.03,P.z);camera.rotation.y=P.yaw;camera.rotation.x=P.pitch;
+      missions.update(dt,{x:P.x,z:P.z,yaw:P.yaw});for(const e of EXT)call(e,'update',dt,ctx);syncTool();syncFills()}
+    if(world.update){try{world.update(dt,now/1000)}catch(e){}}
+    eyeFloor+=((inside(P.x,P.z)?FLOOR_IN:0)-eyeFloor)*Math.min(1,dt*10);
+    camera.position.set(P.x,eyeFloor+1.65+Math.sin(P.bob)*.03,P.z);camera.rotation.y=P.yaw;camera.rotation.x=P.pitch;
     renderer.render(scene,camera)}
   requestAnimationFrame(loop);
 

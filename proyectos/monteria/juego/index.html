@@ -492,7 +492,7 @@ function label(t,w=256,h=128,fs=78,bg='#f5efe0',fg='#7a1a10'){const c=document.c
 // ================= MODELOS =================
 const FUR={};
 function furMat(key,base,dark,light,opt){if(FUR[key])return FUR[key];const t=cvTex(128,128,(x,w)=>{x.fillStyle=base;x.fillRect(0,0,w,w);
-  for(let i=0;i<1800;i++){const px=TR()*w,py=TR()*w;x.strokeStyle=TR()<.55?dark:light;x.globalAlpha=.35+TR()*.3;x.lineWidth=1;x.beginPath();x.moveTo(px,py);x.lineTo(px+(TR()-.5)*3,py+4+TR()*6);x.stroke()}
+  for(let i=0;i<1800;i++){const px=TR()*w,py=TR()*w;x.strokeStyle=TR()<.55?dark:light;x.globalAlpha=(opt==='liso'||opt==='stripe'?.12:.35)+TR()*.3;x.lineWidth=1;x.beginPath();x.moveTo(px,py);x.lineTo(px+(TR()-.5)*3,py+4+TR()*6);x.stroke()}
   x.globalAlpha=1;if(opt==='stripe'){x.strokeStyle='rgba(20,14,10,.55)';x.lineWidth=3;for(let i=0;i<14;i++){const yy=TR()*w;x.beginPath();x.moveTo(0,yy);x.bezierCurveTo(w*.3,yy+8,w*.6,yy-8,w,yy+4);x.stroke()}}},true);
  return FUR[key]=new THREE.MeshLambertMaterial({map:t})}
 const SPH=new THREE.SphereGeometry(.5,16,12);
@@ -526,15 +526,15 @@ function mkDeer(pts){const g=new THREE.Group(),f=furMat('deer','#7b5636','#4a321
     const am2=new THREE.Mesh(A.geo(),new THREE.MeshLambertMaterial({color:0xc2ab84,vertexColors:true}));g.add(am2)}
   g.userData.legs=[leg2(g,-.16,.98,.48,.98,.055,f,lt,ho),leg2(g,.16,.98,.48,.98,.055,f,lt,ho),leg2(g,-.16,1.0,-.5,1.0,.06,f,lt,ho,1),leg2(g,.16,1.0,-.5,1.0,.06,f,lt,ho,1)];
   return shade(g)}
-const DOGF=[['#c4904e','#8a5a2c','#e0b77a'],['#ece4d2','#b8ad98','#ffffff'],['#5a3a22','#2a1a10','#8a6040','stripe'],['#b57536','#7a4a1e','#e0a66a'],['#2a2420','#0e0c0a','#5a5048','stripe']];
-function mkDog(ci){const g=new THREE.Group(),F=DOGF[ci],f=furMat('dog'+ci,F[0],F[1],F[2],F[3]),wh=furMat('dogW','#efe8da','#c9bfae','#ffffff'),d=MS(0x1a1410),mast=ci===2||ci===4,col=MS(0xff6a10);
+const DOGF=[['#c4904e','#8a5a2c','#e0b77a','liso'],['#ece4d2','#b8ad98','#ffffff','liso'],['#5a3a22','#2a1a10','#8a6040','stripe'],['#b57536','#7a4a1e','#e0a66a','liso'],['#2a2420','#0e0c0a','#5a5048','stripe']];
+function mkDog(ci){const g=new THREE.Group(),F=DOGF[ci],f=furMat('dog'+ci,F[0],F[1],F[2],F[3]),wh=furMat('dogW','#efe8da','#c9bfae','#ffffff','liso'),d=MS(0x1a1410),mast=ci===2||ci===4,col=MS(0xff6a10);
   const pied=ci===0||ci===3,chest=pied?wh:f;
-  if(!mast){part(g,SPH,f,0,.56,-.04,.44,.46,.98);part(g,SPH,chest,0,.58,.22,.42,.52,.52);part(g,new THREE.CylinderGeometry(.065,.1,.32,8),f,0,.74,.36,1,1,1,.65);
+  if(!mast){part(g,SPH,f,0,.57,-.06,.34,.36,1.0);part(g,SPH,chest,0,.58,.2,.36,.46,.5);part(g,SPH,f,0,.6,-.3,.36,.38,.45);part(g,new THREE.CylinderGeometry(.065,.1,.32,8),f,0,.74,.36,1,1,1,.65);
     part(g,SPH,f,0,.86,.5,.22,.22,.28);part(g,new THREE.ConeGeometry(.058,.24,8),pied?wh:f,0,.83,.68,1,1,1,Math.PI/2+.1);part(g,new THREE.SphereGeometry(.025,6,4),d,0,.82,.8);
     for(const s of[-1,1]){part(g,new THREE.ConeGeometry(.06,.21,4),f,s*.065,1.0,.47,1,1,.35,-.1,0,s*.18);part(g,new THREE.SphereGeometry(.018,5,4),d,s*.07,.9,.6)}
     part(g,new THREE.CylinderGeometry(.022,.01,.46,5),f,0,.74,-.6,1,1,1,-.85);part(g,new THREE.TorusGeometry(.085,.022,5,12),col,0,.74,.38,1,1,1,1.0);
     g.userData.legs=[leg2(g,-.08,.44,.25,.44,.042,f,pied?wh:f,d),leg2(g,.08,.44,.25,.44,.042,f,pied?wh:f,d),leg2(g,-.08,.46,-.26,.46,.045,f,f,d,1),leg2(g,.08,.46,-.26,.46,.045,f,f,d,1)]}
-  else{part(g,SPH,f,0,.6,-.04,.56,.56,1.0);part(g,SPH,f,0,.64,.26,.58,.66,.58);part(g,new THREE.CylinderGeometry(.12,.16,.3,8),f,0,.8,.4,1,1,1,.6);
+  else{part(g,SPH,f,0,.62,-.06,.46,.46,1.05);part(g,SPH,f,0,.66,.26,.5,.58,.56);part(g,new THREE.CylinderGeometry(.12,.16,.3,8),f,0,.8,.4,1,1,1,.6);
     part(g,SPH,f,0,.92,.52,.32,.3,.32);part(g,new THREE.CylinderGeometry(.085,.1,.16,8),f,0,.86,.7,1,1,1,Math.PI/2);part(g,new THREE.SphereGeometry(.04,6,4),d,0,.88,.78);
     for(const s of[-1,1]){part(g,SPH,f,s*.15,.88,.5,.06,.16,.12,0,0,s*.25);part(g,new THREE.SphereGeometry(.02,5,4),d,s*.08,.96,.65)}
     part(g,new THREE.CylinderGeometry(.03,.018,.42,5),f,0,.6,-.58,1,1,1,-.35);part(g,new THREE.TorusGeometry(.12,.028,5,12),col,0,.82,.4,1,1,1,1.0);

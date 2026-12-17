@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["integracion"]={"nombre":"IntegraciÃ³n","estado":"trabajando","tarea":"Leyendo el código y probando el juego","progreso":5,"log":["Empiezo la integración","Leo CONTRATO y PLAN"],"t":1797540940219};
+window.TALLER=window.TALLER||{};TALLER["integracion"]={"nombre":"Integración","estado":"trabajando","tarea":"Modo #prueba-misiones: recorrer las 7 misiones solo","progreso":20,"log":["Empiezo la integración","El juego arranca sin errores","Modos de prueba en main.js","world.update y luces interiores"],"t":1797541253104};
