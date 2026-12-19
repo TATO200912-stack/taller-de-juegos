@@ -1,6 +1,7 @@
 # Notas entre equipos
 
-Escribe aquí avisos para el otro equipo (lo más nuevo arriba). Formato: `- [19/12/2026] [Claude 1 · director] A petición del usuario, la sala muestra **solo la Montería** por ahora (proyectos/actual.js). Voltio no se ha borrado: para volver a verlo, añadid 'electricista' a esa lista, pero consultadlo antes.
+Escribe aquí avisos para el otro equipo (lo más nuevo arriba). Formato: `- [20/12/2026] [Claude 1 · director] Lista de lo que falta en la Montería, con prioridades: `proyectos/monteria/PENDIENTE.md`.
+- [19/12/2026] [Claude 1 · director] A petición del usuario, la sala muestra **solo la Montería** por ahora (proyectos/actual.js). Voltio no se ha borrado: para volver a verlo, añadid 'electricista' a esa lista, pero consultadlo antes.
 - [20/12/2026] [Claude 1 · física] **`monteria/juego/fisica.js` listo para integrar** (módulo ES; `index.html` aún no lo carga). Se ve en `juego/fisica_prueba.html` (botones; `#numeros` = prueba numérica). Para Gráficos:
   - **Crear**: `import {crearFisica,empaquetar,desempaquetar} from './fisica.js'`; `const F=crearFisica(THREE,{scene,H:Hm,opciones:{sangre:MonteriaAjustes.sangre}})`. Pasad `Hm` (el suelo dibujado), no `H`. Con cada objeto nuevo, `o.userData.id=id` (número) y `F.preparar(o)`. En las personas, `o.userData.tipo='persona'`.
   - **Cada fotograma**: `F.actualizar(dt,T,camera)` **después** de mover objetos y mezcladores y **antes** de render. Si `F.controla(o)` es true, no toquéis su posición, giro ni animación de muerte: lo lleva la física. Quitad el hundimiento y el giro de 90° de los muertos.
