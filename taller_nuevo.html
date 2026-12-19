@@ -56,7 +56,7 @@ h1{font:700 23px/1 'Barlow Condensed',Barlow,sans-serif;margin:0;flex:1}
  #hud{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));left:8px;right:8px;width:auto;max-height:52%}#plegar{min-height:50px}#pc{min-height:40px}#hud.cerrado #plegar svg{transform:none}#plegar svg{transform:rotate(180deg)}
  #clock{right:8px;left:8px;top:8px}#barra{width:auto;flex:1}#salas,.plegado #salas{left:8px;right:8px;top:62px}#salas button{flex:1;min-height:44px}.rot{font-size:11px;padding:1px 5px 1px 4px;gap:4px}.rot em{display:none}
  #ficha{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));left:8px;right:8px;width:auto;max-height:49%;scrollbar-width:none}.enfoque #hud{display:none}#aviso{bottom:72px}}
-@media(max-height:500px){.rot{font-size:11px;padding:1px 5px 1px 4px;gap:4px}.rot em{display:none}#hud{width:300px}#hud.cerrado{top:auto;bottom:8px;width:auto}#salas{left:324px}.plegado #salas{left:12px}#hud.cerrado #plegar svg{transform:none}#ficha{top:62px;max-height:calc(100% - 70px);width:310px}#ficha ol{margin-top:8px;padding-top:6px}}
+@media(max-height:500px){.rot{font-size:11px;padding:1px 5px 1px 4px;gap:4px}.rot em{display:none}#hud{width:300px}#hud.cerrado{top:auto;bottom:8px;width:auto}#salas{left:324px}.plegado #salas{left:12px}#hud.cerrado #plegar svg{transform:none}#ficha{top:62px;max-height:calc(100% - 70px);width:310px}#ficha ol{margin-top:8px;padding-top:6px}#ficha .mandos{position:sticky;bottom:-16px;margin:8px -16px -16px;padding:8px 16px 10px;background:#1d2124}.mandos .volver span{display:none}}
 @media(min-width:701px) and (max-width:1080px){#barra{display:none}#salas button{padding:0 9px}}
 @media(prefers-reduced-motion:reduce){#live{animation:none}.bar i,#plegar svg{transition:none}}
 </style>
@@ -120,7 +120,7 @@ function pintarFicha(){const w=WL.find(x=>x.key===foco);if(!w)return;const s=w.s
  <p class="tarea">${esc(s.tarea||'Esperando órdenes')}</p><span class="bar"><i style="width:${v}%;background:${hex(w.a.color)}"></i></span>
  <div class="dato"><span style="color:${e[1]}">${e[0]}</span><span>${c?`capa ${c[0]} de ${c[1]} · `:''}${v}%</span></div><div class="dato"><span>Último aviso</span><span>${hace(+s.t)}</span></div>
  ${l.length?`<ol>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
- <div class="mandos"><button data-m="-1" aria-label="Puesto anterior">←</button><button data-m="0" class="volver">Volver a la vista general</button><button data-m="1" aria-label="Puesto siguiente">→</button></div>`;
+ <div class="mandos"><button data-m="-1" aria-label="Puesto anterior">←</button><button data-m="0" class="volver">Volver<span> a la vista general</span></button><button data-m="1" aria-label="Puesto siguiente">→</button></div>`;
  if(h!==pintarFicha.h){pintarFicha.h=h;$('ficha').innerHTML=h}}
 function enfocar(k){foco=k;pintarFicha.h='';$('ficha').hidden=!k;document.body.classList.toggle('enfoque',!!k);refresh.h='';refresh();if(sala)sala.enfocar(k)}
 $('list').addEventListener('click',e=>{const b=e.target.closest('.ag');if(b)enfocar(b.dataset.k===foco?null:b.dataset.k)});
@@ -497,7 +497,7 @@ await Promise.race([cargaM(),new Promise(r=>setTimeout(r,4000))]);
 requestAnimationFrame(bucle);return API}
 elegida=!!deHash();verSala(deHash()||porPantalla(),false);
 try{sala=window.__sala=await crearSala()}catch(e){console.warn('3D no disponible:',e);$('aviso').textContent='No se ha podido abrir la sala 3D en este navegador; el panel sigue en directo.'}
-await arranque;if(sala){sala.montar(WL);refresh();const h=decodeURIComponent(location.hash.slice(1));if(/vista2/.test(h))sala.cam.yaw=2.4;if(/cerca/.test(h))sala.cam.dist=.6;const m=h.match(/puesto=([\w/-]+)/);if(m){const w=WL.find(w=>w.key===m[1]||w.a.id===m[1]);if(w)enfocar(w.key)}}
+await arranque;if(sala){sala.montar(WL);sala.ver();refresh();const h=decodeURIComponent(location.hash.slice(1));if(/vista2/.test(h))sala.cam.yaw=2.4;if(/cerca/.test(h))sala.cam.dist=.6;const m=h.match(/puesto=([\w/-]+)/);if(m){const w=WL.find(w=>w.key===m[1]||w.a.id===m[1]);if(w)enfocar(w.key)}}
 </script>
 </body>
 </html>

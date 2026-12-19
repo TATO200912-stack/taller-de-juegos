@@ -6,8 +6,8 @@ const BASE = new URL('./assets/', import.meta.url).href;
 // vel = velocidad (m/s) a la que cada animación no patina: accion.timeScale = velocidadReal / vel.
 export const INFO = {
   venado:  { archivo: 'venado.glb',  alto: 1.72, cruz: 1.01, largo: 1.48, frente: '+Z', vel: { Walk: .76, Trot: 2.07, Gallop: 8.15 }, realista: true },
-  cierva:  { archivo: 'cierva.glb',  alto: 1.13, cruz: .93,  largo: 1.36, frente: '+Z', vel: { Walk: .73, Trot: 1.95, Gallop: 7.78 }, realista: true },
-  jabali:  { archivo: 'jabali.glb',  alto: .86,  cruz: .83,  largo: 1.85, frente: '+Z', vel: { Walk: .48, Trot: 1.63, Gallop: 5.38 }, realista: true },
+  cierva:  { archivo: 'cierva.glb',  alto: 1.12, cruz: .93,  largo: 1.36, frente: '+Z', vel: { Walk: .73, Trot: 1.95, Gallop: 7.78 }, realista: true },
+  jabali:  { archivo: 'jabali.glb',  alto: .99,  cruz: .90,  largo: 1.87, frente: '+Z', vel: { Walk: .48, Trot: 1.63, Gallop: 5.38 }, realista: true },
   perro1:  { archivo: 'perro1.glb',  alto: .92,  cruz: .70,  largo: 1.20, frente: '+Z', vel: { Walk: .78, Trot: 2.50, Gallop: 8.03 }, raza: 'alano', collar: 'Collar', realista: true },
   perro2:  { archivo: 'perro2.glb',  alto: .82,  cruz: .58,  largo: 1.00, frente: '+Z', vel: { Walk: .65, Trot: 2.07, Gallop: 6.66 }, raza: 'podenco', collar: 'Collar', realista: true },
   rifle:   { archivo: 'rifle.glb',   largo: 1.23, frente: '-Z', agarre: [0, 0, 0], boca: [0, .03, -.93], culata: [0, -.06, .30], realista: true },
