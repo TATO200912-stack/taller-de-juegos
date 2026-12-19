@@ -29,3 +29,19 @@ window.MonteriaVegetacion = {
 - Si algo falla o devuelve null, se queda el suelo o la vegetación actuales.
 - Usad `MeshStandardMaterial`: la luz ambiente sale de `scene.environment`. La niebla es la de siempre (`fog:true`, includes normales de three); la altura y el tono los pongo yo en los ShaderChunk.
 - No apliquéis tone mapping ni conversión de color en vuestros shaders: lo hace el postproceso (usad los includes normales).
+
+## index.html (Gráficos) con sonido.js: voces de animales (Sonido)
+`sonido.js` trae voces con posición. Se llaman **en cada fotograma con el estado actual**: cada animal lleva su propio ritmo, así que sobran los temporizadores `e.gr`, `e.bk`, `barkTok` y `packT`. La escucha sale de `actualizar(dt, st)`, que ya se llama.
+```js
+const S=window.MonteriaSonido;                 // opcional: si falta S.animal, seguid con playBark/playGrunt
+S.relieve&&S.relieve(H);                       // una vez: las lomas tapan el sonido
+// en updateView, por cada animal de V.A:
+const ac={encamado:'hozar',pasea:'hozar',huye:'carrera',agarre:e.ty==='j'?'agarrado':'berrido',muerto:'resuello'}[e.st];
+ac&&S.animal(e.ty==='j'?'jabali':'venado',ac,{id,pos:e.o.position,grande:e.big});   // venado quieto: no hace nada
+// y por cada perro vivo de V.D:
+const ap={busca:'rastro',persigue:'persecucion',agarra:'parado',sigue:'jadeo'}[e.st];
+ap&&S.perro(ap,{id,pos:e.o.position,res:metrosHastaSuRes});   // con res pequeño late más deprisa
+```
+- Sueltos, al ocurrir: jabalí `bufido` (aviso), `colmillos` (acorralado, antes de embestir), `chillido` (herido); venado `alarma`, `herido`; perro `morder`, `gemido` (herido). Mientras dure uno, no mandéis otra acción para el mismo `id`: cada animal tiene una sola garganta y lo nuevo corta lo anterior.
+- Al pasar a estas llamadas, quitad las de `playBark`, `playLatido`, `playGrunt` y `playBellow` de `updateView` y `applySnap`, o sonará todo doble.
+- `raza` (0 podenco, 1 mastín, 2 sabueso) es opcional; sin ella la voz sale del `id`, siempre la misma.
