@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Progreso del taller nuevo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#1b1d1f;color:#f3f1ec;font:17px/1.45 "Segoe UI",system-ui,sans-serif;display:grid;place-items:center;padding:24px}
+main{width:min(760px,100%)}
+h1{font-size:clamp(24px,5vw,34px);margin:0 0 4px}
+#sub{margin:0 0 22px;color:#b9b6ae}
+#pct{font-size:clamp(64px,16vw,112px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:#ff9a3c}
+.bar{height:34px;border-radius:8px;background:#33373b;overflow:hidden;margin:14px 0 30px}
+.bar i{display:block;height:100%;width:0;background:#ff9a3c;transition:width 1.2s ease}
+.ag{border-top:1px solid #3b4045;padding:16px 0}
+.ag header{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:19px}
+.ag .bar{height:12px;margin:8px 0}
+.ag p{margin:0}.ag small{color:#b9b6ae;font-size:14px}
+a{color:#ffc58f}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Taller nuevo con impresoras 3D</h1>
+  <p id="sub">Conectando…</p>
+  <div id="pct">–</div>
+  <div class="bar" role="progressbar" aria-label="Progreso total" aria-valuemin="0" aria-valuemax="100"><i id="tot"></i></div>
+  <div id="ags"></div>
+  <p><a href="taller.html">Abrir el taller</a></p>
+</main>
+<script>
+{
+const AG=[['sala','Sala','La nave, las impresoras y los robots'],['maquetas','Maquetas','Las piezas que se imprimen']];
+const $=i=>document.getElementById(i),ui={},ST={};
+for(const [id,n,d] of AG){
+  const e=document.createElement('section');e.className='ag';
+  e.innerHTML='<header><span></span><span></span></header><div class="bar"><i></i></div><p></p><small></small>';
+  const s=e.querySelectorAll('header span');s[0].textContent=n+' · '+d;
+  ui[id]={p:s[1],b:e.querySelector('i'),t:e.querySelector('p'),m:e.querySelector('small')};$('ags').append(e)}
+const carga=src=>new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=()=>{s.remove();r(true)};s.onerror=()=>{s.remove();r(false)};document.body.append(s)});
+const hace=t=>{const s=Math.max(0,Math.round((Date.now()-t)/1000));return s<60?'hace '+s+' s':'hace '+Math.floor(s/60)+' min'};
+const EST={trabajando:'Trabajando',terminado:'Terminado',error:'Error',esperando:'En espera'};
+async function lee(){
+  let ok=0;
+  for(const [id] of AG){window.TALLER={};if(await carga('proyectos/taller/status/'+id+'.js?v='+Date.now())&&TALLER[id]){ST[id]=TALLER[id];ok++}}
+  pinta(ok);setTimeout(lee,2000)}
+function pinta(ok){
+  let suma=0,fin=0;
+  for(const [id] of AG){const s=ST[id]||{},p=Math.max(0,Math.min(100,+s.progreso||0)),u=ui[id];suma+=p;if(s.estado==='terminado')fin++;
+    u.p.textContent=p+' %';u.b.style.width=p+'%';u.t.textContent=s.tarea||'Aún no ha empezado';
+    u.m.textContent=s.t?(EST[s.estado]||'')+' · último aviso '+hace(s.t):''}
+  const tot=Math.round(suma/AG.length);
+  $('pct').textContent=tot+' %';$('tot').style.width=tot+'%';$('tot').parentNode.setAttribute('aria-valuenow',tot);
+  document.title=tot+' % · Taller nuevo';
+  $('sub').textContent=!ok?'Sin conexión con el taller: puede que el servidor esté apagado.':fin===AG.length?'¡Terminado! Ya puedes abrir el taller.':'En directo: se actualiza cada 2 segundos.'}
+lee();
+}
+</script>
+</body>
+</html>
