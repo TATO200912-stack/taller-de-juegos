@@ -235,7 +235,7 @@ function carpinteria(padre,vs){if(!vs.length)return;const l=new Lote(),c=0x2d323
 const let2=SALA.map(()=>{const c=cv(1024,320),t=cvT(c);return{c,t,m:new THREE.MeshStandardMaterial({map:t,roughness:.85})}});
 function rotulo(){SALA.forEach((s,i)=>{const {c,t}=let2[i],x=c.getContext('2d');x.fillStyle=i?'#172838':'#33231a';x.fillRect(0,0,1024,320);x.strokeStyle=s.color;x.lineWidth=8;x.strokeRect(16,16,992,288);x.textAlign='center';x.fillStyle=s.color;
  x.font='700 124px "Barlow Condensed",Barlow,sans-serif';x.fillText('Sala de '+s.nombre,512,164,930);x.fillStyle='#e6e4dd';x.font='500 48px Barlow,sans-serif';
- x.fillText([...new Set(WL.filter(w=>w.sl===i&&w.p).map(w=>w.p.nombre))].join(' · ')||'Sala vacía',512,246,930);t.needsUpdate=true})}
+ x.fillText([...new Set(WL.filter(w=>w.sl===i&&w.p).map(w=>w.p.nombre))].join(' · ')||(WL.some(w=>w.sl===i)?'':'Sala vacía'),512,246,930);t.needsUpdate=true})}
 const agu=cv(64,64);{const x=agu.getContext('2d');x.fillStyle='#c9b48e';x.fillRect(0,0,64,64);x.fillStyle='#4a3c28';x.beginPath();x.arc(32,32,6,0,7);x.fill()}
 const aguT=cvT(agu);aguT.wrapS=aguT.wrapT=THREE.RepeatWrapping;const aguM=new THREE.MeshStandardMaterial({map:aguT,roughness:.8});
 function crearNave(W,xp,z0,z1){
@@ -373,7 +373,7 @@ function montar(L0){
  const vert=innerWidth<innerHeight,f=JSON.stringify([vert,L0.map(w=>[w.key,w.a]),!!crearMaqueta]);
  const igual=f===firma;if(!igual){enc=[0,1].map(i=>distribuir(L0.filter(w=>w.sl===i).length,vert))}
  const WT=enc[0].w+enc[1].w,xp=enc[0].w-WT/2;enc[0].cx=xp-enc[0].w/2;enc[1].cx=xp+enc[1].w/2;puntos();dim.H=vert?10:8.8;
- let z1=10;for(const v in ptsV)for(const y of[-.2,0,.2]){const e=encaje(ptsV[v],y,innerWidth<innerHeight?.68:v==='dos'?.42:.62,v);z1=Math.max(z1,e.c.z+e.D*Math.cos(e.pit)*Math.cos(y)+.9)}z1=Math.min(36,Math.ceil(z1));
+ let z1=10;for(const v in ptsV)for(const y of[-.2,0,.2]){const e=encaje(ptsV[v],y,innerWidth<innerHeight?.6:v==='dos'?.42:.5,v);z1=Math.max(z1,e.c.z+e.D*Math.cos(e.pit)*Math.cos(y)+.9)}z1=Math.min(36,Math.ceil(z1));
  rotulo();if(igual&&z1<=dim.z1){W.forEach((w,i)=>{w.a=L0[i].a;w.p=L0[i].p;w.last=''});return}firma=f;cola=[];
  const antes={};for(const w of W){antes[w.key]=w.ver;limpiaPuesto(w)}W=[];if(fijo)limpia(fijo);fijo=new THREE.Group();est.add(fijo);
  crearNave(WT,xp,-(Math.max(enc[0].filas,enc[1].filas)-1)*enc[0].dz-3,z1);enc.forEach(vitrina);
@@ -449,7 +449,7 @@ function animar(dt,T){for(const w of W){const s=w.s,tr=s.estado==='trabajando',f
  for(const h of enc)if(h.vit)h.vit.tr.rotation.y=quieto?0:T*.5}
 
 // — cámara —
-const cam={yaw:.1,pit:.3,dist:1,dir:1,auto:true,t:null,pit0:()=>innerWidth<innerHeight?.68:vista==='dos'?.42:.62},obj=V(0,1,0),ob2=V(0,1,0),pos2=V(0,5,12);let modo=null,cf={yaw:0,pit:.25,dist:2};
+const cam={yaw:.1,pit:.3,dist:1,dir:1,auto:true,t:null,pit0:()=>innerWidth<innerHeight?.6:vista==='dos'?.42:.5},obj=V(0,1,0),ob2=V(0,1,0),pos2=V(0,5,12);let modo=null,cf={yaw:0,pit:.25,dist:2};
 const cerrado=()=>$('hud').classList.contains('cerrado'),esMo=()=>innerWidth<=700,bajo=()=>innerHeight<500;
 // parte de la pantalla que dejan libre los paneles
 const libre=()=>esMo()?{l:6,r:6,t:142,b:74}:{l:cerrado()?14:$('hud').offsetWidth+24,r:14,t:bajo()?84:92,b:bajo()?6:14};
