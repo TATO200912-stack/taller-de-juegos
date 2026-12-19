@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["maquetas"]={"nombre":"Maquetas","estado":"trabajando","tarea":"Última ronda: collar del perro, puerta del cuadro y peso de las piezas","progreso":85,"log":["18 maquetas modeladas","Primera revisión: todas se reconocen","Capas más finas y menos triángulos"],"t":1797714040820};
+window.TALLER=window.TALLER||{};TALLER["maquetas"]={"nombre":"Maquetas","estado":"terminado","tarea":"18 maquetas listas para imprimir","progreso":100,"log":["18 maquetas terminadas","Corte por capas probado","Página de prueba borrada"],"t":1797714060810};
