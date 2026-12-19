@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["vegetacion"]={"nombre":"Vegetación","estado":"trabajando","tarea":"Escribiendo el generador de encinas y matas","progreso":10,"log":["Nuevo encargo","Estudiado el terreno y los claros"],"t":1797714672548};
+window.TALLER=window.TALLER||{};TALLER["vegetacion"]={"nombre":"Vegetación","estado":"trabajando","tarea":"Primeras capturas del monte","progreso":35,"log":["Nuevo encargo","Estudiado el terreno y los claros","Módulo y página de prueba escritos"],"t":1797715260429};
