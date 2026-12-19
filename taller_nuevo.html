@@ -228,11 +228,11 @@ function rotulo(){SALA.forEach((s,i)=>{const {c,t}=let2[i],x=c.getContext('2d');
 const agu=cv(64,64);{const x=agu.getContext('2d');x.fillStyle='#c9b48e';x.fillRect(0,0,64,64);x.fillStyle='#4a3c28';x.beginPath();x.arc(32,32,6,0,7);x.fill()}
 const aguT=cvT(agu);aguT.wrapS=aguT.wrapT=THREE.RepeatWrapping;const aguM=new THREE.MeshStandardMaterial({map:aguT,roughness:.8});
 function crearNave(W,xp,z0,z1){
- if(nave)limpia(nave);nave=new THREE.Group();S.add(nave);const H=dim.H=innerWidth<innerHeight?8.4:7.2,D=z1-z0,zc=(z0+z1)/2,PI=Math.PI;Object.assign(dim,{W,D,z0,z1,xp});
+ if(nave)limpia(nave);nave=new THREE.Group();S.add(nave);const H=dim.H=innerWidth<innerHeight?10:8.8,D=z1-z0,zc=(z0+z1)/2,PI=Math.PI;Object.assign(dim,{W,D,z0,z1,xp});
  const zona=w=>[Math.min(4.2,w*.43),Math.min(4.8,w*.45)],[anc,va]=zona(xp+W/2),[ancB,vb]=zona(W/2-xp),lx=-W/2+.45+anc/2,ex=W/2-.45-ancB/2;
  const sg=new THREE.PlaneGeometry(W+1,D+1);{const p=sg.attributes.position,u=sg.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i),p.getY(i))}malla(nave,sg.rotateX(-PI/2),M.suelo,0,0,zc,false);
  {const l=new Lote();for(let x=-Math.floor(W/8)*4;x<W/2;x+=4)l.add(caja(.012,.002,D),0x55534f,x,.001,zc);for(let z=z0+4;z<z1;z+=4)l.add(caja(W,.002,.012),0x55534f,0,.001,z);malla(nave,l.fin(),M.pint,0,0,0,false)}
- const vFondo=[[xp-.45-va/2,1.25,va,3.9],[xp+.45+vb/2,1.25,vb,3.9]],nl=Math.max(2,Math.floor(D/5.2)),vIzq=[];for(let i=0;i<nl;i++)vIzq.push([-D/2+D*(i+.5)/nl,1.15,D/nl-1.5,4.3]);
+ const vFondo=[[xp-.45-va/2,1.25,va,4.7],[xp+.45+vb/2,1.25,vb,4.7]],nl=Math.max(2,Math.floor(D/5.2)),vIzq=[];for(let i=0;i<nl;i++)vIzq.push([-D/2+D*(i+.5)/nl,1.15,D/nl-1.5,5.1]);
  const pared=(w,vs,x,z,ry)=>{const g=new THREE.Group();malla(g,muro(w+.64,H,vs),M.muro);carpinteria(g,vs);malla(g,new THREE.PlaneGeometry(w,1.2),rinM,0,.6,.012,false);malla(g,new THREE.PlaneGeometry(w,1.1).rotateZ(PI).rotateX(-PI/2),rinM,0,.004,.55,false);g.position.set(x,0,z);g.rotation.y=ry;nave.add(g)};
  pared(W,vFondo,0,z0,0);pared(D,vIzq,-W/2,zc,PI/2);pared(D,[],W/2,zc,-PI/2);pared(W,[],0,z1,PI);
  {const l=new Lote(),c=0x3b4345;for(const [w,x,z,r] of [[W,0,z0+.02,0],[D,-W/2+.02,zc,PI/2],[D,W/2-.02,zc,PI/2],[W,0,z1-.02,0]])l.add(caja(w,.16,.04),0x4b5050,x,.08,z,0,r);
@@ -361,8 +361,8 @@ function puntos(){const g=enc.map(h=>{const l=[];for(const [x,z] of h.P)for(cons
 function montar(L0){
  const vert=innerWidth<innerHeight,f=JSON.stringify([vert,L0.map(w=>[w.key,w.a]),!!crearMaqueta]);
  const igual=f===firma;if(!igual){enc=[0,1].map(i=>distribuir(L0.filter(w=>w.sl===i).length,vert))}
- const WT=enc[0].w+enc[1].w,xp=enc[0].w-WT/2;enc[0].cx=xp-enc[0].w/2;enc[1].cx=xp+enc[1].w/2;puntos();dim.H=vert?8.4:7.2;
- let z1=10;for(const v in ptsV)for(const y of[-.2,0,.2]){const e=encaje(ptsV[v],y,cam.pit0(),v);z1=Math.max(z1,e.c.z+e.D*Math.cos(e.pit)*Math.cos(y)+.9)}z1=Math.min(36,Math.ceil(z1));
+ const WT=enc[0].w+enc[1].w,xp=enc[0].w-WT/2;enc[0].cx=xp-enc[0].w/2;enc[1].cx=xp+enc[1].w/2;puntos();dim.H=vert?10:8.8;
+ let z1=10;for(const v in ptsV)for(const y of[-.2,0,.2]){const e=encaje(ptsV[v],y,innerWidth<innerHeight?.58:v==='dos'?.4:.46,v);z1=Math.max(z1,e.c.z+e.D*Math.cos(e.pit)*Math.cos(y)+.9)}z1=Math.min(36,Math.ceil(z1));
  rotulo();if(igual&&z1<=dim.z1){W.forEach((w,i)=>{w.a=L0[i].a;w.p=L0[i].p;w.last=''});return}firma=f;cola=[];
  const antes={};for(const w of W){antes[w.key]=w.ver;limpiaPuesto(w)}W=[];if(fijo)limpia(fijo);fijo=new THREE.Group();est.add(fijo);
  crearNave(WT,xp,-(Math.max(enc[0].filas,enc[1].filas)-1)*enc[0].dz-3,z1);enc.forEach(vitrina);
@@ -403,7 +403,7 @@ function vitrina(h,k){const {por,A}=h,sp=.64,z=2.45,g=new THREE.Group();g.positi
  const s=new THREE.Mesh(somG,somM);s.scale.set(A*1.25,1,1.95);s.position.y=.006;g.add(s);
  vit.c=cv(1536,160);vit.t=cvT(vit.c);malla(g,new THREE.PlaneGeometry(A-.1,(A-.1)*160/1536),new THREE.MeshBasicMaterial({map:vit.t,transparent:true,toneMapped:false}),0,.42,.677,false);
  vit.fr=[0,1].map(k=>{const c=cv(2048,72),t=cvT(c),q=malla(g,new THREE.PlaneGeometry(A-.1,(A-.1)*72/2048),new THREE.MeshStandardMaterial({map:t,transparent:true,roughness:.7}),0,k?.9:.752,k?-.0185:.57,false);if(!k)q.rotation.x=-Math.PI/2;return{c,t}});
- const tr=vit.tr=new THREE.Group(),or=new THREE.MeshStandardMaterial({color:0xf0b63c,metalness:1,roughness:.22});malla(tr,new THREE.LatheGeometry([[0,0],[.1,0],[.1,.03],[.03,.06],[.02,.15],[.06,.19],[.13,.3],[.14,.4],[.125,.4],[.11,.3],[0,.2]].map(a=>new THREE.Vector2(...a)),40),or);for(const s of[-1,1])malla(tr,new THREE.TorusGeometry(.065,.011,10,24),or,s*.15,.31,0);tr.position.y=1.69;tr.visible=false;g.add(tr)}
+ const tr=vit.tr=new THREE.Group(),or=new THREE.MeshStandardMaterial({color:0xf0b63c,metalness:1,roughness:.22});malla(tr,new THREE.LatheGeometry([[0,0],[.1,0],[.1,.03],[.03,.06],[.02,.15],[.06,.19],[.13,.3],[.14,.4],[.125,.4],[.11,.3],[0,.2]].map(a=>new THREE.Vector2(...a)),40),or);for(const s of[-1,1])malla(tr,new THREE.TorusGeometry(.065,.011,10,24),or,s*.15,.31,0);tr.position.set(A/2-.32,1.69,-.42);tr.scale.setScalar(.8);tr.visible=false;g.add(tr)}
 const sitio=w=>{const v=w.sala.vit,k=w.si<v.por?0:1,c=w.si%v.por;return V(w.sala.cx+(c-(v.por-1)/2)*v.sp,k?1.041:.751,v.z+(k?-.33:.29))};
 function rotuloVitrina(){enc.forEach((h,i)=>{const vit=h.vit,t=W.filter(w=>w.sl===i&&w.enVit),k=t.map(w=>w.key).join()+h.n;if(vit.k===k)return;vit.k=k;const x=vit.c.getContext('2d'),f=1536/(vit.A-.1);x.clearRect(0,0,1536,160);x.textAlign='center';x.fillStyle=h.n?'#f3efe4':'#aab0ae';x.font='700 96px "Barlow Condensed",Barlow,sans-serif';x.fillText(h.n?`Terminadas: ${t.length} de ${h.n}`:'Sala vacía',768,114,1400);vit.t.needsUpdate=true;
  vit.fr.forEach(({c,t:tt},q)=>{const y=c.getContext('2d');y.clearRect(0,0,2048,72);y.textAlign='center';y.fillStyle='#24282a';const e=2048/(vit.A-.1);y.font=`600 ${Math.min(50,e*.1)}px Barlow,sans-serif`;for(const w of t)if((w.si<vit.por?0:1)===q)y.fillText(w.a.nombre,1024+(sitio(w).x-h.cx)*e,52,vit.sp*e*.92);tt.needsUpdate=true})})}
@@ -438,7 +438,7 @@ function animar(dt,T){for(const w of W){const s=w.s,tr=s.estado==='trabajando',f
  for(const h of enc)if(h.vit)h.vit.tr.rotation.y=quieto?0:T*.5}
 
 // — cámara —
-const cam={yaw:.1,pit:.3,dist:1,dir:1,auto:true,t:null,pit0:()=>innerWidth<innerHeight?.46:.3},obj=V(0,1,0),ob2=V(0,1,0),pos2=V(0,5,12);let modo=null,cf={yaw:0,pit:.25,dist:2};
+const cam={yaw:.1,pit:.3,dist:1,dir:1,auto:true,t:null,pit0:()=>innerWidth<innerHeight?.58:vista==='dos'?.4:.46},obj=V(0,1,0),ob2=V(0,1,0),pos2=V(0,5,12);let modo=null,cf={yaw:0,pit:.25,dist:2};
 const cerrado=()=>$('hud').classList.contains('cerrado'),esMo=()=>innerWidth<=700;
 // parte de la pantalla que dejan libre los paneles
 const libre=()=>esMo()?{l:6,r:6,t:142,b:74}:{l:cerrado()?14:$('hud').offsetWidth+24,r:14,t:92,b:14};
@@ -447,8 +447,8 @@ function encuadrar(){const w=innerWidth,h=innerHeight,m=libre();let ox,oy;if(mod
  C.aspect=w/h;C.fov=fov();C.setViewOffset(w,h,ox,oy,w,h);C.updateProjectionMatrix()}
 // distancia y centro mínimos para que todos los puntos quepan en la zona libre
 function encaje(P,yaw,pit){const m=libre(),k=Math.tan(fov()*Math.PI/360)/innerHeight,tx=k*(innerWidth-m.l-m.r),ty=k*(innerHeight-m.t-m.b),c=V(0,1,0),d=V(0,0,0),r=V(0,0,0),u=V(0,0,0),q=V(0,0,0),ym=dim.H-1.5;let D=10;for(const p of P)c.addScaledVector(p,1/P.length);
- for(let v=0;v<10;v++){d.set(Math.sin(yaw)*Math.cos(pit),Math.sin(pit),Math.cos(yaw)*Math.cos(pit));r.set(Math.cos(yaw),0,-Math.sin(yaw));u.crossVectors(d,r);let a=-1e9,b=-1e9,e=-1e9,f=-1e9;for(const p of P){q.copy(p).sub(c);const n=q.dot(d),x=q.dot(r)/tx,y=q.dot(u)/ty;a=Math.max(a,n-x);b=Math.max(b,n+x);e=Math.max(e,n-y);f=Math.max(f,n+y)}
-  D=Math.max(a,b,e,f,5);c.addScaledVector(r,(b-a)*tx/2).addScaledVector(u,(f-e)*ty/2);if(c.y+D*Math.sin(pit)>ym)pit=Math.max(.06,Math.asin(clamp((ym-c.y)/D,0,1)))}
+ for(let v=0;v<16;v++){d.set(Math.sin(yaw)*Math.cos(pit),Math.sin(pit),Math.cos(yaw)*Math.cos(pit));r.set(Math.cos(yaw),0,-Math.sin(yaw));u.crossVectors(d,r);let a=9,b=-9,e=9,f=-9,N=5;for(const p of P){q.copy(p).sub(c);const n=q.dot(d),x=q.dot(r)/tx,y=q.dot(u)/ty,z=Math.max(1,D-n);a=Math.min(a,x/z);b=Math.max(b,x/z);e=Math.min(e,y/z);f=Math.max(f,y/z);N=Math.max(N,n+Math.abs(x),n+Math.abs(y))}
+  c.addScaledVector(r,(a+b)/2*tx*D*.9).addScaledVector(u,(e+f)/2*ty*D*.9);D=v?N:Math.max(N,9);if(c.y+D*Math.sin(pit)>ym)pit=Math.max(.06,Math.asin(clamp((ym-c.y)/D,0,1)))}
  return{c,D:D*1.02,pit}}
 function ver(){cam.dist=1;cam.pit=cam.pit0();cam.yaw=vista==='angel'?-.08:.08;cam.auto=true;encuadrar()}
 function enfocarC(k){modo=k?W.find(w=>w.key===k)||null:null;if(modo)cf={yaw:-.3,pit:.3,dist:esMo()?2.9:2.45};$('rotulos').style.visibility=modo?'hidden':'';encuadrar()}
