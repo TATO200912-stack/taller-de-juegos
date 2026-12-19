@@ -29,21 +29,38 @@ const seco = (x, z) => sst(.36, .64, fbm(x / 70 + 9, z / 70 + 3));
 // arbol/mata: [inicio del aclareo, paso a versión media, paso a impostor, banda de fundido] en metros
 const CALIDAD = {
   baja: { arbol: [7, 20, 62, 8], mata: [5, 14, 40, 6], sombraMata: false, rSombra: 45, hierba: 20, dens: 2.2, sombraF: .3 },
-  media: { arbol: [10, 30, 92, 12], mata: [7, 20, 62, 9], sombraMata: true, rSombra: 62, hierba: 34, dens: 3.6, sombraF: .38 },
-  alta: { arbol: [15, 42, 130, 16], mata: [10, 28, 88, 12], sombraMata: true, rSombra: 78, hierba: 46, dens: 4.6, sombraF: .5 },
+  media: { arbol: [10, 30, 92, 12], mata: [7, 20, 62, 9], sombraMata: true, rSombra: 85, hierba: 34, dens: 3.6, sombraF: .38 },
+  alta: { arbol: [15, 42, 130, 16], mata: [10, 28, 88, 12], sombraMata: true, rSombra: 95, hierba: 46, dens: 4.6, sombraF: .5 },
 };
 const FRAC = .3, DLEJOS = .16; // fracción de ramilletes en la versión media y en su extremo lejano
 
 // ================= atlas de hojas: color + normales =================
 const NC = 4;
 const CEL = { encina: [0, 0], encina2: [1, 0], alcornoque: [2, 0], jara: [3, 0], lentisco: [0, 1], zarza: [1, 1], zarza2: [2, 1], retama: [3, 1], retama2: [0, 2], romero: [1, 2], hierba: [2, 2], pasto: [3, 2], densa: [0, 3], densaMata: [1, 3], hierba2: [2, 3], solido: [3, 3] };
-function pintarAtlas(THREE, renderer, lado) {
+// Ramas fotografiadas (Poly Haven, CC0) sacadas de assets/modelos/*.glb: 4 por imagen, limpias y con su mapa de normales.
+async function ramasFoto(archivo) {
+  const b = await (await fetch(new URL('./assets/modelos/' + archivo, import.meta.url))).arrayBuffer(), dv = new DataView(b), l = dv.getUint32(12, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, l)));
+  const v = j.bufferViews[j.images[0].bufferView], im = await createImageBitmap(new Blob([new Uint8Array(b, 28 + l + (v.byteOffset || 0), v.byteLength)], { type: j.images[0].mimeType })), q = 512, out = [];
+  for (let k = 0; k < 4; k++) {
+    const c = document.createElement('canvas'), n = document.createElement('canvas'); c.width = c.height = n.width = n.height = q; const x = c.getContext('2d', { willReadFrequently: true }), y = n.getContext('2d'); x.drawImage(im, (k % 2) * im.width / 2, (k >> 1) * im.height / 2, im.width / 2, im.height / 2, 0, 0, q, q);
+    const I = x.getImageData(0, 0, q, q), D = I.data, et = new Int32Array(q * q), pila = new Int32Array(q * q); let num = 0, mejor = 0, may = 0; // se queda el trozo conectado más grande
+    for (let i = 0; i < q * q; i++) { if (et[i] || D[i * 4 + 3] < 40) continue; num++; let p = 0, t = 0; pila[p++] = i; et[i] = num; while (p) { const e = pila[--p], ex = e % q; t++; for (const [w, ok] of [[e - 1, ex > 0], [e + 1, ex < q - 1], [e - q, e >= q], [e + q, e < q * q - q]]) if (ok && !et[w] && D[w * 4 + 3] >= 40) { et[w] = num; pila[p++] = w } } if (t > may) { may = t; mejor = num } }
+    const L = new Float32Array(q * q); for (let i = 0; i < q * q; i++) { if (et[i] !== mejor) D[i * 4 + 3] = 0; L[i] = D[i * 4 + 3] ? D[i * 4] * .3 + D[i * 4 + 1] * .6 + D[i * 4 + 2] * .1 : 0 }
+    x.putImageData(I, 0, 0); const N = y.createImageData(q, q); let bx = 0, bn = 0;
+    for (let r = 2; r < q - 2; r++) for (let i = 2; i < q - 2; i++) { const e = r * q + i, a = D[e * 4 + 3]; if (!a) continue; if (r > q - 14) { bx += i; bn++ } const dx = L[e - 2] - L[e + 2], dy = L[e - 2 * q] - L[e + 2 * q]; N.data[e * 4] = lim(128 + dx * 1.1, 45, 210); N.data[e * 4 + 1] = lim(128 + dy * 1.1, 45, 210); N.data[e * 4 + 2] = 225; N.data[e * 4 + 3] = a }
+    y.putImageData(N, 0, 0); out.push({ c, n, bx: bn ? bx / bn : q / 2 });
+  }
+  return out;
+}
+// color medio (sRGB) de las celdas hechas con fotos
+const TONO = { encina: [70, 77, 44], encina2: [78, 84, 52], alcornoque: [88, 97, 54], lentisco: [80, 95, 44], jara: [78, 90, 52] };
+function pintarAtlas(THREE, renderer, lado, fotos) {
   const C = lado / NC, K = C / 512, mk = () => { const c = document.createElement('canvas'); c.width = c.height = lado; return c.getContext('2d', { willReadFrequently: true }) };
   const a = mk(), b = mk(), r = rng(20261);
   b.fillStyle = 'rgb(128,128,255)'; b.fillRect(0, 0, lado, lado);
   const hsl = (h, s, l, o = 1) => `hsla(${h},${s}%,${l}%,${o})`;
   const nor = (x, y) => { const z = Math.sqrt(Math.max(.05, 1 - x * x - y * y)); return `rgb(${128 + 127 * x | 0},${128 + 127 * y | 0},${128 + 127 * z | 0})` };
-  function celda(n, fn) { const [i, j] = CEL[n]; for (const c of [a, b]) { c.save(); c.beginPath(); c.rect(i * C, j * C, C, C); c.clip(); c.translate(i * C, j * C); c.scale(K, K) } fn(); for (const c of [a, b]) c.restore() }
+  let celda = (n, fn) => { const [i, j] = CEL[n]; for (const c of [a, b]) { c.save(); c.beginPath(); c.rect(i * C, j * C, C, C); c.clip(); c.translate(i * C, j * C); c.scale(K, K) } fn(); for (const c of [a, b]) c.restore() };
   // media hoja a lo largo de +x (s = lado), con dientes opcionales
   function borde(c, L, W, p, d, s) {
     c.beginPath(); c.moveTo(0, 0);
@@ -80,6 +97,16 @@ function pintarAtlas(THREE, renderer, lado) {
     for (const [x, y, g, z] of hs) { const L = o.L * (.7 + r() * .5); if (x < L * .9 + 4 || x > 508 - L * .9 || y < L * .9 + 4) continue; o.hoja(x, y, L, g, .62 + .5 * z) }
   }
   const encina = gris => (x, y, L, g, z) => { const e = r() < gris; hoja(x, y, L, L * (.25 + r() * .07), g, e ? [74, 13, (32 + r() * 9) * z] : [76 + r() * 22, 24 + r() * 15, (15 + r() * 9) * z], { p: .85 }) };
+  function conFotos(l, o) { // ramillete compuesto en tres planos; el de atrás, más oscuro
+    const tr = curva(256, 510, -Math.PI / 2, o.alto, (r() - .5) * .3, 14); tallo(tr, 5, 2, [26, 20, 26]);
+    for (let p = 0; p < 3; p++) {
+      for (let i = 0; i < o.n; i++) { const t = (i + r()) / o.n * .92, [x, y] = tr[t * 14 | 0], s = (i + p) % 2 ? 1 : -1, g = s * (o.abre * (1.1 - .75 * t) + (r() - .5) * .35), e = o.esc * (1.12 - .35 * t) * (.85 + r() * .3), q = l[r() * l.length | 0], m = r() < .5 ? -1 : 1; for (const [c, im] of [[a, q.c], [b, q.n]]) { c.save(); c.translate(x, y); c.rotate(g); c.scale(e * m, e); c.drawImage(im, -q.bx, -508); c.restore() } }
+      if (p < 2) { a.save(); a.globalCompositeOperation = 'source-atop'; a.fillStyle = `rgba(8,10,3,${p ? .28 : .42})`; a.fillRect(0, 0, 512, 512); a.restore() }
+    }
+  }
+  const FA = fotos && fotos.arbusto, FJ = fotos && fotos.jara, dib = celda, hechas = new Set(); // con fotos manda la foto; si no, el dibujo
+  if (FA) { const pon = (n, o, l) => { dib(n, () => conFotos(l, o)); hechas.add(n) }; pon('encina', { alto: 330, n: 8, abre: 1.0, esc: .4 }, FA); pon('encina2', { alto: 300, n: 7, abre: 1.3, esc: .42 }, FA); pon('alcornoque', { alto: 330, n: 7, abre: 1.05, esc: .47 }, FA); pon('lentisco', { alto: 280, n: 5, abre: .9, esc: .58 }, FA); if (FJ) pon('jara', { alto: 190, n: 6, abre: .5, esc: .68 }, FJ) }
+  celda = (n, fn) => { if (!hechas.has(n)) dib(n, fn) };
   celda('encina', () => ramillete({ alto: 430, n: 13, lat: 215, abre: .95, sub: 1, paso: 15, llena: .86, ang: .85, L: 31, madera: [32, 16, 26], hoja: encina(.13) }));
   celda('encina2', () => ramillete({ alto: 400, n: 11, lat: 235, abre: 1.15, sub: 1, paso: 15, llena: .8, ang: .95, L: 30, madera: [32, 14, 28], hoja: encina(.2) }));
   celda('alcornoque', () => ramillete({ alto: 430, n: 11, lat: 215, abre: .95, sub: 1, paso: 18, llena: .78, ang: .85, L: 37, madera: [28, 20, 28], hoja: (x, y, L, g, z) => { const e = r() < .16; hoja(x, y, L, L * (.27 + r() * .07), g, e ? [72, 15, (36 + r() * 8) * z] : [72 + r() * 20, 27 + r() * 14, (19 + r() * 10) * z], { p: .8, d: r() < .35 }) } }));
@@ -129,6 +156,8 @@ function pintarAtlas(THREE, renderer, lado) {
     const x0 = i * C, y0 = j * C; let R = 0, G = 0, Z = 0, n = 0;
     for (let y = y0; y < y0 + C; y += 3) for (let x = x0; x < x0 + C; x += 3) { const k = (y * lado + x) * 4; if (A[k + 3] > 200) { R += A[k]; G += A[k + 1]; Z += A[k + 2]; n++ } }
     if (n) { R /= n; G /= n; Z /= n }
+    const no = Object.keys(CEL).find(k => CEL[k][0] === i && CEL[k][1] === j), T = hechas.has(no) && TONO[no];
+    if (T) { const f = [T[0] / R, T[1] / G, T[2] / Z]; for (let y = y0; y < y0 + C; y++) for (let x = x0; x < x0 + C; x++) { const k = (y * lado + x) * 4; if (A[k + 3]) for (let c = 0; c < 3; c++) A[k + c] = Math.min(255, A[k + c] * f[c]) } [R, G, Z] = T }
     for (let y = y0; y < y0 + C; y++) for (let x = x0; x < x0 + C; x++) { const k = (y * lado + x) * 4, q = A[k + 3]; if (q < 250) { const t = q / 250; A[k] = R + (A[k] - R) * t; A[k + 1] = G + (A[k + 1] - G) * t; A[k + 2] = Z + (A[k + 2] - Z) * t } }
   }
   const tex = (D, srgb) => { const t = new THREE.DataTexture(new Uint8Array(D.buffer), lado, lado, THREE.RGBAFormat); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t };
@@ -222,7 +251,7 @@ function mata(THREE, semilla, o, cerca) {
   const r = rng(semilla), G = malla(), cy = o.ry * .72, lob = []; for (let i = 0; i < 6; i++) lob.push([r() * 6.28, .78 + r() * .44, .8 + r() * .38]);
   const bulto = (a, i) => { let s = 0, t = 0; for (const l of lob) { const w = Math.pow(.5 + .5 * Math.cos(a - l[0]), 6) + .02; s += w * l[i]; t += w } return s / t };
   for (let i = 0; i < o.tallos; i++) {
-    const a = r() * 6.28, f = .45 + r() * .5, ca = Math.cos(a) * bulto(a, 1), sa = Math.sin(a) * bulto(a, 1), h = o.ry * (o.arcos ? 1.25 + r() * .45 : 1.15 + r() * .5), R = o.rx * (.75 + r() * .5), q = [];
+    const a = r() * 6.28, f = .45 + r() * .5, ca = Math.cos(a) * bulto(a, 1), sa = Math.sin(a) * bulto(a, 1), h = o.ry * (o.arcos ? 1.2 + r() * .35 : .8 + r() * .4), R = o.rx * (.75 + r() * .5), q = [];
     if (o.arcos) for (let k = 0; k <= 6; k++) { const t = k / 6; q.push([ca * R * t, Math.sin(Math.PI * Math.min(1, t * .86 + .02)) * h, sa * R * t]) }
     else for (let k = 0; k <= 3; k++) { const t = k / 3, e = .08 + o.rx * f * Math.pow(t, .8); q.push([ca * e, -.08 + h * t, sa * e]) }
     if (cerca || i < 5) tubo(G, cerca ? q : [q[0], q[q.length >> 1], q[q.length - 1]], cerca ? q.map((_, k) => (o.arcos ? .011 : .02) * (1.15 - k / q.length)) : [.02, .016, .008], cerca ? 4 : 3, o.tipo, p => .35 + .6 * sst(.1, 1.2, p[1] / o.ry), 1, o.flex);
@@ -277,16 +306,23 @@ function conTraslucidez(THREE, color) {
 const SALIDA = '#include <opaque_fragment>\n gl_FragColor.a=cob;';
 const sinVolteo = THREE => THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '');
 
-export function crearVegetacion(THREE, { scene, H, TREES, ARM = 165, renderer, calidad = 'media', texturas = null, suelo = null, PUESTOS = null, msaa = null, terreno = { n: 256, lado: LADO } }) {
+const NIVEL = c => typeof c === 'number' ? ['baja', 'media', 'alta'][c] || 'media' : CALIDAD[c] ? c : 'media';
+let ultimoSuelo = null; // para pasarle la máscara de umbría aunque no se indique
+// Devuelve una promesa: { grupo, actualizar(dt,t,camara,sol), calidad(nivel), liberar() }
+export async function crearVegetacion(THREE, o) {
+  let fotos = null; try { const [arbusto, jara] = await Promise.all([ramasFoto('arbusto.glb'), ramasFoto('jara.glb')]); fotos = { arbusto, jara } } catch (e) { console.warn('Vegetación: ramas dibujadas (' + e.message + ')') }
+  return montar(THREE, { suelo: ultimoSuelo, ...o, fotos });
+}
+function montar(THREE, { scene, H, TREES, ARM = 165, renderer, calidad = 'media', suelo = null, PUESTOS = null, msaa = null, terreno = { n: 256, lado: LADO }, fotos = null }) {
   const grupo = new THREE.Group(); grupo.name = 'vegetacion'; scene.add(grupo);
   const desechar = [], at = renderer.getContext().getContextAttributes(), a2c = msaa == null ? !!(at && at.antialias) : msaa;
-  let nivelQ = CALIDAD[calidad] ? calidad : 'media', Q = CALIDAD[nivelQ];
+  let nivelQ = NIVEL(calidad), Q = CALIDAD[nivelQ];
   // altura exacta de la malla del terreno (por triángulos), no la de la función continua
   const TN = terreno.n, TL = terreno.lado / 2, TS = terreno.lado / TN, W = TN + 1, TH = new Float32Array(W * W); for (let j = 0; j <= TN; j++) for (let i = 0; i <= TN; i++) TH[j * W + i] = H(i * TS - TL, j * TS - TL);
   const Hm = (x, z) => { const fx = (x + TL) / TS, fz = (z + TL) / TS, ix = Math.floor(fx), iz = Math.floor(fz); if (ix < 0 || iz < 0 || ix >= TN || iz >= TN) return H(x, z); const u = fx - ix, v = fz - iz, a = TH[iz * W + ix], b = TH[(iz + 1) * W + ix], c = TH[(iz + 1) * W + ix + 1], d = TH[iz * W + ix + 1]; return u + v <= 1 ? a + (d - a) * u + (b - a) * v : c + (b - c) * (1 - u) + (d - c) * (1 - v) };
   const puestos = PUESTOS || [-1, 1].flatMap(s => Array.from({ length: 8 }, (_, i) => ({ x: s * ARM + (vn(i * 3, s * 7) - .5) * 6, z: -210 + i * 60 })));
 
-  const atlas = pintarAtlas(THREE, renderer, 2048), corteza = pintarCorteza(THREE, renderer); desechar.push(atlas.hojas, atlas.normales, corteza);
+  const atlas = pintarAtlas(THREE, renderer, 2048, fotos), corteza = pintarCorteza(THREE, renderer); desechar.push(atlas.hojas, atlas.normales, corteza);
   const U = { uT: { value: 0 }, uCam: { value: new THREE.Vector3() }, uZoom: { value: 1 }, uN: { value: atlas.normales }, uBk: { value: corteza } };
   const UL = { arbol: { value: new THREE.Vector4() }, mata: { value: new THREE.Vector4() }, hierba: { value: new THREE.Vector4() } };
 
@@ -301,7 +337,7 @@ export function crearVegetacion(THREE, { scene, H, TREES, ARM = 165, renderer, c
         .replace('#include <map_fragment>', `
  if(vV.z<ruidoPx())discard;
  aoV=vV.x; esHoja=vV.y<.5?1.:0.; reliB=0.;
- if(esHoja>.5){ vec4 tx=texture2D(map,vMapUv); tx.a*=1.+.22*nivel(vMapUv*2048.); diffuseColor*=tx; diffuseColor.rgb*=mix(.4,1.12,aoV); }
+ if(esHoja>.5){ vec4 tx=texture2D(map,vMapUv); tx.a*=1.+.22*nivel(vMapUv*2048.); diffuseColor*=tx; diffuseColor.rgb*=mix(.55,1.12,aoV); }
  else{ float bk=texture2D(uBk,vB).r; reliB=bk;
   vec3 t=vV.y<1.5?vec3(.30,.265,.225):vV.y<2.5?vec3(.40,.345,.275):vV.y<3.5?vec3(.33,.135,.066):vV.y<4.5?vec3(.16,.10,.07):vec3(.20,.085,.075);
   float k=vV.y>2.5&&vV.y<3.5?mix(.75,1.1,bk):mix(.22,1.25,bk*bk);
@@ -313,7 +349,7 @@ export function crearVegetacion(THREE, { scene, H, TREES, ARM = 165, renderer, c
  if(esHoja>.5){vec3 nt=texture2D(uN,vMapUv).xyz*2.-1.; normal=normalize(normal+vec3(nt.xy,0.)*mix(.85,.3,smoothstep(8.,45.,vV.w)));}
  else{ vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition); float hx=dFdx(reliB),hy=dFdy(reliB); vec3 r1=cross(py,normal),r2=cross(normal,px); float de=dot(px,r1); normal=normalize(abs(de)*normal-.022*sign(de)*(hx*r1+hy*r2)); }`)
         .replace('#include <lights_fragment_begin>', conTraslucidez(THREE, 'vec3(1.5,1.45,.5)'))
-        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse*=mix(.35,1.,aoV); reflectedLight.directSpecular*=aoV*.55; reflectedLight.indirectSpecular*=aoV*aoV*.35;')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse*=mix(.5,1.,aoV); reflectedLight.directSpecular*=aoV*.55; reflectedLight.indirectSpecular*=aoV*aoV*.35;')
         .replace('#include <opaque_fragment>', SALIDA);
     };
     m.customProgramCacheKey = () => 'veg-planta' + a2c;
@@ -380,7 +416,7 @@ export function crearVegetacion(THREE, { scene, H, TREES, ARM = 165, renderer, c
       side: THREE.DoubleSide, uniforms: { map: { value: atlas.hojas }, uBk: U.uBk, uN: U.uN, uQ: { value: 0 } },
       vertexShader: 'attribute vec3 aC;attribute vec4 aD;varying vec2 vu,vB;varying vec4 vV;varying vec3 vN;void main(){vu=uv;vB=aC.xy;vV=aD;vN=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `uniform sampler2D map,uBk,uN;uniform float uQ;varying vec2 vu,vB;varying vec4 vV;varying vec3 vN;void main(){vec4 c;vec3 n=normalize(vN);
-       if(vV.w<.5){c=texture2D(map,vu);if(c.a<.4)discard;c.rgb*=mix(.4,1.12,vV.y);vec3 q=texture2D(uN,vu).xyz*2.-1.;n=normalize(n+vec3(q.x,0.,q.y)*.45);}
+       if(vV.w<.5){c=texture2D(map,vu);if(c.a<.4)discard;c.rgb*=mix(.55,1.12,vV.y);vec3 q=texture2D(uN,vu).xyz*2.-1.;n=normalize(n+vec3(q.x,0.,q.y)*.45);}
        else{float b=texture2D(uBk,vB).r;vec3 t=vV.w<1.5?vec3(.30,.265,.225):vV.w<2.5?vec3(.40,.345,.275):vV.w<3.5?vec3(.33,.135,.066):vec3(.16,.10,.07);c=vec4(t*mix(.3,1.2,b*b)*mix(.45,1.,vV.y),1.);}
        gl_FragColor=uQ<.5?vec4(sqrt(c.rgb),1.):vec4(n*.5+.5,vV.y);}` });
     const es = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 60), me = new THREE.Mesh(ESP[0].geo[0], mat); me.frustumCulled = false; es.add(me);
@@ -421,7 +457,7 @@ attribute vec4 aI,aQ; uniform vec3 uCam; uniform float uZoom,uT; uniform vec4 uL
         .replace('#include <alphatest_fragment>', GL_ALFA(false))
         .replace('#include <normal_fragment_maps>', ' vec3 no=nB.xyz*2.-1.; float cy=cos(vF.y),sy=sin(vF.y); no=vec3(no.x*cy+no.z*sy,no.y,-no.x*sy+no.z*cy); normal=normalize((viewMatrix*vec4(no,0.)).xyz);')
         .replace('#include <lights_fragment_begin>', conTraslucidez(THREE, 'vec3(1.5,1.45,.5)*.55'))
-        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse*=mix(.55,1.,aoV); reflectedLight.indirectDiffuse*=mix(.35,1.,aoV); reflectedLight.directSpecular*=0.; reflectedLight.indirectSpecular*=.1*aoV;')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse*=mix(.55,1.,aoV); reflectedLight.indirectDiffuse*=mix(.5,1.,aoV); reflectedLight.directSpecular*=0.; reflectedLight.indirectSpecular*=.1*aoV;')
         .replace('#include <opaque_fragment>', SALIDA);
     };
     m.customProgramCacheKey = () => 'veg-imp'; im.frustumCulled = false; im.name = 'impostores'; desechar.push(g); grupo.add(im);
@@ -433,7 +469,7 @@ attribute vec4 aI,aQ; uniform vec3 uCam; uniform float uZoom,uT; uniform vec4 uL
   function celdaH(i, j) {
     const k = i * 10007 + j; let e = celdas.get(k); if (e) { celdas.delete(k); celdas.set(k, e); return e }
     const r = rng(501 + i * 7919 + j * 104729), n = Math.round(TC * TC * DH), a = [];
-    for (let q = 0; q < n; q++) { const x = (i + r()) * TC, z = (j + r()) * TC, o = r(), p = r(), s = r(), u = r(); if (r() > denHierba(x, z)) continue; const sq = seco(x, z), pa = p < .16 + .3 * sq, t = pa ? [.92 + .2 * u, .86 + .16 * u, .7] : [(.6 + .5 * sq) * (.85 + .3 * u), (.78 + .16 * sq) * (.85 + .3 * u), .42 + .16 * u]; a.push([o, x, Hm(x, z) - .03, z, r() * 6.28, pa ? .5 + s * .35 : .42 + s * .34, pa ? .34 + s * .42 : .13 + s * s * .3, pa ? 3 : s < .5 ? 0 : 1, ...t]) }
+    for (let q = 0; q < n; q++) { const x = (i + r()) * TC, z = (j + r()) * TC, o = r(), p = r(), s = r(), u = r(); if (r() > denHierba(x, z)) continue; const sq = seco(x, z), pa = p < .16 + .3 * sq, t = pa ? [.92 + .2 * u, .86 + .16 * u, .7] : [(.82 + .4 * sq) * (.85 + .3 * u), (.84 + .1 * sq) * (.85 + .3 * u), .4 + .14 * u]; a.push([o, x, Hm(x, z) - .03, z, r() * 6.28, pa ? .42 + s * .3 : .42 + s * .34, pa ? .34 + s * .42 : .13 + s * s * .3, pa ? 3 : s < .5 ? 0 : 1, ...t]) }
     a.sort((p, q) => p[0] - q[0]); e = { n: a.length, P: new Float32Array(a.flatMap(v => v.slice(1, 5))), S: new Float32Array(a.flatMap(v => [v[5], v[6], v[7], v[0]])), C: new Float32Array(a.flatMap(v => v.slice(8, 11))) };
     celdas.set(k, e); if (celdas.size > 700) celdas.delete(celdas.keys().next().value); return e;
   }
@@ -493,21 +529,23 @@ attribute vec4 iP,iS; attribute vec3 iC; uniform float uT; uniform vec3 uCam; un
       }
     }
   }
-  function actualizar(dt, t, camara) {
+  function actualizar(dt, t, camara) { // también vale actualizar(t, camara)
+    if (t && t.isCamera) { camara = t; t = dt }
+   
     U.uT.value = t; camara.updateWorldMatrix(true, false); camara.matrixWorld.decompose(p1, q1, e1); U.uCam.value.copy(p1); const fov = camara.fov || 70, zo = Math.min(1.25, Math.tan(fov * Math.PI / 360) / Math.tan(35 * Math.PI / 180)); U.uZoom.value = zo;
     if (sucio || p1.distanceToSquared(p0) > 1 || q1.angleTo(q0) > .07 || Math.abs(zo - z0) > .02) {
       sucio = false; p0.copy(p1); q0.copy(q1); z0 = zo; cam2.fov = Math.min(150, fov + 12); cam2.aspect = (camara.aspect || 1.7) * 1.08; cam2.near = .05; cam2.far = 900; cam2.updateProjectionMatrix(); cam2.matrixWorld.copy(camara.matrixWorld); cam2.matrixWorldInverse.copy(cam2.matrixWorld).invert(); repartir();
     }
     llenarHierba(p1.x, p1.z);
   }
-  function ponerCalidad(n) { if (!CALIDAD[n]) return nivelQ; nivelQ = n; Q = CALIDAD[n]; UL.arbol.value.fromArray(Q.arbol); UL.mata.value.fromArray(Q.mata); UL.hierba.value.set(Q.hierba, Q.dens / DH, 0, 0); MAT.arbol.uFijo.value = MAT.mata.uFijo.value = Q.sombraF; crearHierba(); sucio = true; return n }
+  function ponerCalidad(n) { n = NIVEL(n); if (hierba && n === nivelQ) return n; nivelQ = n; Q = CALIDAD[n]; UL.arbol.value.fromArray(Q.arbol); UL.mata.value.fromArray(Q.mata); UL.hierba.value.set(Q.hierba, Q.dens / DH, 0, 0); MAT.arbol.uFijo.value = MAT.mata.uFijo.value = Q.sombraF; crearHierba(); sucio = true; return n }
   ponerCalidad(nivelQ);
   return { grupo, actualizar, calidad: ponerCalidad, mascara, cuenta, atlas, liberar() { scene.remove(grupo); hierba.geometry.dispose(); for (const e of ESP) for (const m of e.mesh) m.dispose(); for (const d of desechar) d.dispose(); celdas.clear() } };
 }
 
 // ================= suelo =================
 const CAPAS = ['tierra', 'hojarasca', 'pasto', 'roca'];
-export function crearMaterialSuelo(THREE, { texturas = 'assets/texturas/', renderer, ARM = 165 } = {}) {
+export function crearMaterialSuelo(THREE, { texturas = new URL('./assets/texturas/', import.meta.url).href, renderer, ARM = 165 } = {}) {
   const aniso = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
   const arr = (D, w, srgb) => { const t = new THREE.DataArrayTexture(D, w, w, 4); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t };
   // respaldo propio, por si no llegan las fotos
@@ -571,5 +609,8 @@ vec3 tono(float l,vec3 c,vec4 zo){ float y=dot(c,LU); if(l<.5)return c*mix(vec3(
     } catch (e) { console.warn('Suelo: uso el respaldo propio (' + e.message + ')'); return false }
   })();
   m.addEventListener('dispose', () => { uC.value.dispose(); uNo.value.dispose(); zona.dispose(); vacia.dispose() });
-  return m;
+  return ultimoSuelo = m;
 }
+
+// Puente con index.html (contrato de proyectos/monteria/NOTAS.md)
+if (typeof window !== 'undefined') window.MonteriaVegetacion = { crearVegetacion: c => crearVegetacion(c.THREE, c), crearMaterialSuelo: async c => { const m = crearMaterialSuelo(c.THREE, { renderer: c.renderer, ARM: c.ARM }); await m.userData.listo; return m } };

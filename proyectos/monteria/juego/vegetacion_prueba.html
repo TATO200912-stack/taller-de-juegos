@@ -15,7 +15,7 @@ function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t
 const TREES=[];{const r=rng(7);let n=0;while(TREES.length<1500&&n<30000){n++;const x=(r()-.5)*760,z=(r()-.5)*760;
   if(Math.hypot(x,z)>372)continue;if(Math.abs(Math.abs(x)-ARM)<13&&Math.abs(z)<262)continue;if(Math.abs(z+256)<9&&Math.abs(x)<ARM+8)continue;if(Math.abs(x)<9&&z<-250)continue;if(Math.hypot(x-CORT.x,z-CORT.z)<34)continue;
   const inner=Math.abs(x)<ARM-12;if(r()>(inner?.8:.38))continue;TREES.push({x,z,s:.7+r()*.75})}}
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(renderer.domElement);
 const FOGC=new THREE.Color(0xd2cdbd),scene=new THREE.Scene();scene.fog=new THREE.Fog(FOGC,90,560);scene.background=FOGC;
 const camera=new THREE.PerspectiveCamera(+Pm.get('fov')||70,innerWidth/innerHeight,.05,1500);camera.rotation.order='YXZ';scene.add(camera);
 const SUND=new THREE.Vector3(-.58,.40,.71).normalize();scene.add(new THREE.HemisphereLight(0xc6d8ee,0x6b5636,1.25));
@@ -26,7 +26,7 @@ const sun=new THREE.DirectionalLight(0xffd8a8,2.9);sun.castShadow=true;sun.shado
  }`}));sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky)}
 const suelo=crearMaterialSuelo(THREE,{texturas:Pm.get('tex')==='no'?null:'assets/texturas/',renderer});
 {const g=new THREE.PlaneGeometry(800,800,256,256);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,H(p.getX(i),p.getZ(i)));g.computeVertexNormals();const t=new THREE.Mesh(g,suelo);t.receiveShadow=true;scene.add(t)}
-const t0=performance.now(),veg=crearVegetacion(THREE,{scene,H,TREES,ARM,renderer,calidad:Pm.get('q')||'media',suelo});
+const t0=performance.now(),veg=await crearVegetacion(THREE,{scene,H,TREES,ARM,renderer,calidad:Pm.get('q')||'media',suelo});
 console.log('VEG creada en',Math.round(performance.now()-t0),'ms',JSON.stringify(veg.cuenta));
 const yawSol=Math.atan2(-SUND.x,-SUND.z),cerca=(x,z,f)=>TREES.filter(f||(()=>1)).map(t=>[Math.hypot(t.x-x,t.z-z),t]).sort((a,b)=>a[0]-b[0])[0][1];
 const pon=(x,z,yaw,pit=0,h=1.68)=>{camera.position.set(x,H(x,z)+h,z);camera.rotation.set(pit,yaw,0)};
