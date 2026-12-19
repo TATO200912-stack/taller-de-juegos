@@ -452,7 +452,9 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
     else { a5.copy(g.cF).add(g.cR).multiplyScalar(.5); G2.copy(M.cFR).sub(M.cRR).multiplyScalar(.5).applyQuaternion(q4); I.cF.copy(a5).add(G2); I.cR.copy(a5).sub(G2); const b = M.cFR.y - M.panza * .72; I.cF.y = H(I.cF.x, I.cF.z) + b + .06 * M.alto; I.cR.y = H(I.cR.x, I.cR.z) + b }
     I.qF.copy(q4); I.qR.copy(q4); I.qH.copy(q4); I.poll.copy(M.pollR).sub(M.cFR).applyQuaternion(q4).add(I.cF);
     for (let i = 0; i < n; i++) { const C = M.cad[i]; if (C.brazo) { a1.copy(C.hipR).sub(M.cFR).applyQuaternion(q4).add(I.cF); I.ft[i].set(C.sx * .1, -(C.Ls + C.Li) * .8, .3 * C.Ls).applyQuaternion(q4).add(a1); I.kn[i].copy(a1).lerp(I.ft[i], .5); continue } a1.copy(C.hipR).sub(C.cl ? M.cRR : M.cFR); a1.z += M.bip ? (C.sx > 0 ? .3 : .02) * M.alto * .6 : (C.cl ? .12 : .1) * M.alto; a1.applyAxisAngle(EJE_Y, yaw).add(C.cl ? I.cR : I.cF); I.ft[i].set(a1.x, H(a1.x, a1.z) + .01, a1.z); I.kn[i].copy(C.cl ? I.cR : I.cF).lerp(I.ft[i], .5) }
+    return yaw;
   }
+  const gira = (v, c, a) => { const x = v.x - c.x, z = v.z - c.z, k = Math.cos(a), s = Math.sin(a); v.x = c.x + x * k + z * s; v.z = c.z - x * s + z * k };
   function mezcla(M, P, a, b, kf, kr) { // P = de a hacia b; pecho y grupa con su propio ritmo
     P.qF.slerpQuaternions(a.qF, b.qF, kf); P.qR.slerpQuaternions(a.qR, b.qR, kr); P.qH.slerpQuaternions(a.qH, b.qH, kf); P.cR.lerpVectors(a.cR, b.cR, kr); const y = lerp(a.cF.y, b.cF.y, kf), px = lerp(a.cF.x, b.cF.x, kf), pz = lerp(a.cF.z, b.cF.z, kf);
     P.cF.set(px, y, pz).sub(P.cR); const L = M.cFR.distanceTo(M.cRR); a1.set(0, M.bip ? 1 : 0, M.bip ? 0 : 1).applyQuaternion(P.qF).multiplyScalar(L); P.cF.lerp(a1, M.bip ? 1 : .6).setLength(L).add(P.cR); // el tronco no se acorta
@@ -513,13 +515,14 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
     } else for (let i = 0; i < n; i++) M.cad[i].col = false;
     // --- levantarse tras la caída: donde cayó, y después vuelve andando a su sitio ---
     if (L.lev) {
-      const l = L.lev, g = M.G; l.t += dt; const k = l.t / l.dur; L.off.set(l.x - M.p0.x, 0, l.z - M.p0.z); let d = L.off.length(); if (k > .6 && d > 0) { const nd = Math.max(0, d - dt * 3.2 * suave((k - .6) * 2.5)); L.off.multiplyScalar(nd / d); d = nd; l.x = M.p0.x + L.off.x; l.z = M.p0.z + L.off.z }
+      const l = L.lev, g = M.G; l.t += dt; const k = l.t / l.dur; if (!l.I) { l.I = true; const y = incorporado(M, g, M.I || (M.I = pose(n))); a1.set(0, 0, 1).applyQuaternion(M.q0); l.dy = giro(y - Math.atan2(a1.x, a1.z)) }
+      if (k > 1) l.dy -= clamp(l.dy, -dt * 4.5, dt * 4.5); if (l.dy) { gira(P.cF, M.p0, l.dy); gira(P.cR, M.p0, l.dy); gira(P.poll, M.p0, l.dy); for (let i = 0; i < n; i++) { gira(P.ft[i], M.p0, l.dy); gira(P.kn[i], M.p0, l.dy) } q4.setFromAxisAngle(EJE_Y, l.dy); P.qF.premultiply(q4); P.qR.premultiply(q4); P.qH.premultiply(q4) } L.off.set(l.x - M.p0.x, 0, l.z - M.p0.z); let d = L.off.length(); if (k > 1 && d > 0) { const nd = Math.max(0, d - dt * 3.2 * suave((k - 1) * 3 + .25)); L.off.multiplyScalar(nd / d); d = nd; l.x = M.p0.x + L.off.x; l.z = M.p0.z + L.off.z }
       corre(P.cF, L.off); corre(P.cR, L.off); corre(P.poll, L.off); for (let i = 0; i < n; i++) { corre(P.ft[i], L.off); corre(P.kn[i], L.off) }
       if (k < 1) {
         // primero se incorpora (perro: se echa; persona: se sienta y pone un pie) y luego se pone de pie
-        if (!l.I) { l.I = true; incorporado(M, g, M.I || (M.I = pose(n))) } const I = M.I, c1 = .46;
+        const I = M.I, c1 = .46;
         if (k < c1) { const u = k / c1; mezcla(M, P, g, I, suave(u), suave(u * 1.15 - .1)) } else { const u = (k - c1) / (1 - c1); mezcla(M, P, I, P, suave(u * 1.25), suave(M.bip ? u * 1.25 : u * 1.25 - .25)) }
-      } else if (d > .05) planta = .12; else { L.lev = null; avisa('enpie', o, {}) }
+      } else if (d > .05 || Math.abs(l.dy) > .02) planta = .12; else { L.lev = null; avisa('enpie', o, {}) }
     }
     if (planta) plantar(L, P, dt, planta * h, L.mo > 0 ? .12 : .15); else L.plantados = false;
     if (!mov && !L.herida && L.ag <= 0 && L.mo <= 0 && L.av <= 0 && L.em <= 0 && L.gT <= 0 && !L.lev) { soltar(M); vivos.delete(o); return }
