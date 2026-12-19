@@ -386,7 +386,7 @@ const TREES=[];
  for(let i=0;i<10900;i++){const x=(R2()-.5)*744,z=(R2()-.5)*744;if(inMancha(x,z)||blocked(x,z,9)||R2()>.42)continue;const k=R2();
   if(k<.38)put(R2()<.4?'escF':'esc',x,z,.8+R2()*.7,.8+R2()*.8);else if(k<.55)put(R2()<.5?'jaraA':'jaraB',x,z,.7+R2()*.5);else if(k<.7)put(R2()<.5?'lentA':'lentB',x,z,.7+R2()*.6);else put('rom',x,z,.7+R2()*.9)}
  // zarzales: a lo largo de la vaguada y en rodales
- const zz=(cx,cz,n,rad)=>{for(let k=0;k<n;k++){const x=cx+(R2()-.5)*rad*2,z=cz+(R2()-.5)*rad*2;if(blocked(x,z,8))continue;put(R2()<.5?'zarA':'zarB',x,z,.8+R2()*.7,.8+R2()*.5)}};
+ const zz=(cx,cz,n,rad)=>{for(let k=0;k<n;k++){const x=cx+(R2()-.5)*rad*2,z=cz+(R2()-.5)*rad*2;if(blocked(x,z,8)||PUESTOS.some(p=>Math.hypot(p.x-x,p.z-z)<15))continue;put(R2()<.5?'zarA':'zarB',x,z,.8+R2()*.7,.8+R2()*.5)}};
  for(let z=-292;z<292;z+=6.4+R2()*9)zz(ARR(z),z,2+(R2()*3|0),4);
  for(let i=0;i<55;i++)zz((R2()-.5)*2*(ARM-25),(R2()-.5)*560,3+(R2()*4|0),5);
  for(let i=0;i<31;i++){const x=(R2()-.5)*720,z=(R2()-.5)*720;if(!inMancha(x,z))zz(x,z,2+(R2()*3|0),4)}
@@ -621,7 +621,7 @@ const knife=new THREE.Group();{const K=new THREE.Group();knife.add(K);knife.user
   for(let k=0;k<4;k++){const z=-.037+k*.0215,r=.0103-(k===3?.0016:0);dedo(K,V3(.022,-.016,z),V3(.004,-.0255,z-.001),V3(-.0205,-.013,z-.001),r);dedo(K,V3(-.0205,-.013,z-.001),V3(-.0215,.001,z),V3(-.016,.008,z),r*.95)}
   dedo(K,V3(.020,.020,.018),V3(.006,.0265,-.010),V3(-.012,.0225,-.030),.0112);
   tubo(K,V3(.022,-.004,.035),V3(.034,-.022,.095),.026,.031,GUANTE);tubo(K,V3(.033,-.020,.088),V3(.075,-.10,.33),.039,.058,MANGA)}
- K.position.set(-.035,.055,-.05);K.rotation.order='YXZ';K.rotation.set(.30,.42,.75);knife.position.set(.22,-.22,-.38);knife.rotation.x=.2}
+ K.position.set(-.035,.055,-.05);K.rotation.order='YXZ';K.rotation.set(.34,.62,1.15);knife.position.set(.22,-.22,-.38);knife.rotation.x=.2}
 camera.add(rifle,knife);
 // enganche opcional: si assets.js trae modelos.rifle / modelos.cuchillo, sustituyen a los de arriba
 // (Object3D o gltf {scene}; metros, cañón/hoja hacia -z, Y arriba, origen en la empuñadura)
@@ -938,7 +938,7 @@ if(location.hash==='#demo-d')setTimeout(()=>{me.x=-ARM;me.z=40;me.yaw=0;const w=
 // #demo-agarre: un jabalí y un venado agarrados por la rehala junto al perrero (#demo-agarre-k además prueba el remate)
 if(location.hash.startsWith('#demo-agarre')){DEMOCAM=()=>{camera.position.set(me.x-1.5,H(me.x-1.5,me.z+6)+2.6,me.z+6);camera.lookAt(me.x,H(me.x,me.z)+.8,me.z-1)};
  setTimeout(()=>{me.x=-ARM;me.z=40;me.yaw=0;for(const a of G.animals)a.st='fuera';const b=G.animals.find(a=>a.type==='j'),v=G.animals.find(a=>a.type==='v');
-  Object.assign(b,{x:-ARM+2.4,z:38,st:'agarre',bt:1,free:0,ry:-1.2});Object.assign(v,{x:-ARM-2.2,z:37.5,st:'agarre',bt:1,free:0,ry:1.4});
+  Object.assign(b,{x:-ARM+2.4,z:38.7,st:'agarre',bt:1,free:0,ry:-1.2});Object.assign(v,{x:-ARM-2.2,z:38.4,st:'agarre',bt:1,free:0,ry:1.4});
   G.dogs.forEach((d,i)=>{const t=i<3?b:v;d.tg=t.id;d.st='agarra';const an=d.k*1.05,rr=t===v?1.45:1.1;d.x=t.x+Math.cos(an)*rr;d.z=t.z+Math.sin(an)*rr});
   for(const e of V.A.values())scene.remove(e.o);V.A.clear();for(const e of V.D.values())scene.remove(e.o);V.D.clear();
   if(location.hash==='#demo-agarre-k')setTimeout(()=>{const id=me.id,s0=G.scores[id].pts,np=nearAgarre();applyKnife(id,v.id);const s1=G.scores[id].pts;applyKnife(id,b.id);
