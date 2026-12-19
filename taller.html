@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Taller de juegos en directo</title>
 <meta name="claude:search" content="Taller 3D realista en directo donde varios agentes de IA, representados como robots en sus bancos de trabajo, construyen videojuegos. Cada puesto tiene una impresora 3D que fabrica una maqueta capa a capa según el progreso real del agente; las piezas terminadas pasan a una vitrina. Al tocar un puesto se ven su tarea y su registro. Sirve para cualquier proyecto de juego.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 2h12v12H2zM5 5v6h6V5z' fill='%23ff9d42' fill-rule='evenodd'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{--fondo:rgba(24,27,30,.86);--linea:rgba(255,255,255,.12);--texto:#f1f3f2;--suave:#b3bab8;--foco:#ff9d42}
@@ -47,7 +48,8 @@ h1{font:700 23px/1 'Barlow Condensed',Barlow,sans-serif;margin:0;flex:1}
 @media(max-width:700px){
  #hud{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));left:8px;right:8px;width:auto;max-height:52%}#plegar{min-height:50px}#hud.cerrado #plegar svg{transform:none}#plegar svg{transform:rotate(180deg)}
  #clock{right:8px;left:8px;top:8px}#barra{width:auto;flex:1}.rot{font-size:11px;padding:1px 5px 1px 4px;gap:4px}.rot em{display:none}
- #ficha{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));left:8px;right:8px;width:auto;max-height:46%}.enfoque #hud{display:none}#aviso{bottom:72px}}
+ #ficha{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));left:8px;right:8px;width:auto;max-height:49%;scrollbar-width:none}.enfoque #hud{display:none}#aviso{bottom:72px}}
+@media(max-height:500px){.rot{font-size:11px;padding:1px 5px 1px 4px;gap:4px}.rot em{display:none}#hud{width:290px}}
 @media(prefers-reduced-motion:reduce){#live{animation:none}.bar i,#plegar svg{transition:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -410,7 +412,7 @@ const cam={yaw:.22,pit:.42,dist:15,dir:1,auto:true,t:null,zc:0},obj=V(0,1,0),ob2
 const cerrado=()=>$('hud').classList.contains('cerrado');
 function encuadrar(){const w=innerWidth,h=innerHeight,mo=w<=700;let ox=0,oy=0;if(mo)oy=modo?h*.2:cerrado()?10:h*.2;else ox=(cerrado()?0:-171)+(modo?176:0);
  C.aspect=w/h;C.fov=mo?54:40;C.setViewOffset(w,h,ox,oy,w,h);C.updateProjectionMatrix()}
-function ajusta(){const w=innerWidth,h=innerHeight,mo=w<=700,ut=(mo?w:w-(cerrado()?0:342))/h,f=Math.tan((mo?54:40)*Math.PI/360)*ut;cam.dist=clamp((enc.cols*enc.dx/2+.1)/f+(enc.filas-1)*enc.dz*(enc.vert?.12:.26)+1.3,6,26);cam.pit=enc.vert?.46:.31;cam.zc=-(enc.filas-1)*enc.dz*(enc.vert?.2:.34)+.5}
+function ajusta(){const w=innerWidth,h=innerHeight,mo=w<=700,ut=(mo?w:w-(cerrado()?0:342))/h,f=Math.tan((mo?54:40)*Math.PI/360)*ut;cam.dist=clamp((enc.cols*enc.dx/2+.1)/f+(enc.filas-1)*enc.dz*(enc.vert?.12:.26)+(enc.vert?2.4:1.3),8.5,26);cam.pit=enc.vert?.46:.31;cam.zc=-(enc.filas-1)*enc.dz*(enc.vert?.2:.34)+.5}
 function enfocarC(k){modo=k?W.find(w=>w.key===k)||null:null;if(modo)cf={yaw:-.3,pit:.3,dist:innerWidth<=700?2.7:2.45};$('rotulos').style.visibility=modo?'hidden':'';encuadrar()}
 const pt=new Map();let arr=null,piz=0;const el=R.domElement,ctl=()=>modo?cf:cam;
 const zoom=(c,d)=>c.dist=modo?clamp(d,.75,4):clamp(d,4,30);
@@ -429,12 +431,12 @@ function mover(dt,ya){if(cam.auto&&!quieto&&!modo){const li=enc.vert?.13:.38;if(
 const pv=V(0,0,0);
 function rotulos(){if(modo)return;for(const w of W){pv.set(w.px,1.98,w.pz).project(C);const v=pv.z<1&&Math.abs(pv.x)<1.1;w.rot.style.display=v?'':'none';if(v)w.rot.style.transform=`translate(${((pv.x+1)/2*innerWidth).toFixed(1)}px,${((1-pv.y)/2*innerHeight).toFixed(1)}px) translate(-50%,-100%)`}}
 const API={montar,actualizar,enfocar:enfocarC,encuadrar:()=>{ajusta();encuadrar()},capas:k=>{const w=W.find(x=>x.key===k);return w&&w.geo!==VACIA?[Math.max(0,w.capa),w.capas]:null},R,cam,fps:0,puestos:()=>W};
-let ult=0,cu=0,lento=0,cuad=0,tm=0,prim=true;
+let calma=0,ult=0,cu=0,lento=0,cuad=0,tm=0,prim=true;
 function bucle(now){requestAnimationFrame(bucle);if(!W.length)return;const real=(now-ult)/1000,dt=Math.min(.1,real||.016);ult=now;
  if(cola.length&&(cu%2===0||!prim))ponPieza(cola.shift());
  animar(dt,now/1000);mover(dt,prim);prim=false;if(++cu%(movil?6:2)===0)R.shadowMap.needsUpdate=true;R.render(S,C);rotulos();
  // calidad automática: baja la resolución si va a tirones
- if(real<1){cuad++;tm+=real}if(tm>3){API.fps=cuad/tm;cuad=tm=0;if(API.fps<27&&pr>.8){if(++lento>1){pr=Math.max(.8,pr*.82);R.setPixelRatio(pr);lento=0}}else lento=0}}
+ if(cola.length)calma=now+6000;if(real<4&&now>calma){cuad++;tm+=real}if(tm>3){API.fps=cuad/tm;cuad=tm=0;if(API.fps<27&&pr>.8){if(++lento>1){pr=Math.max(.8,pr*.82);R.setPixelRatio(pr);lento=0}}else lento=0}}
 new GLTFLoader().load(A+'herramientas.glb',g=>{props=g.scene;props.traverse(o=>{if(o.isMesh&&o.material.map)o.material.map.anisotropy=4});amueblar()},undefined,()=>{});
 Promise.all(espera).then(entorno);
 document.fonts.ready.then(()=>{for(const w of W)w.last='';if(vit)vit.k='';rotulo(PROJ);if(W.length)actualizar(total)});
