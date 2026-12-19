@@ -470,7 +470,7 @@ attribute vec4 aI,aQ; uniform vec3 uCam; uniform float uZoom,uT; uniform vec4 uL
   hito('impostores');
   // ---------- hierba y pasto por bloques reciclados ----------
   const TC = 6, DH = 4.8, celdas = new Map(); let hierba = null, hk = '';
-  function denHierba(x, z) { if (Math.hypot(x, z) > 385) return 0; let d = enMancha(x, z, ARM) ? .62 : 1; if (Math.abs(z) < 300 && Math.abs(x - ARR(z)) < 6) d = 1.25; const c = camino(x, z, ARM), lomo = Math.abs(Math.abs(x) - ARM) < .7 ? .22 : .05; return d * (1 - c * (1 - lomo)) * (.35 + .95 * sst(.3, .62, vn(x / 3.1 + 40, z / 3.1))) }
+  function denHierba(x, z) { if (Math.hypot(x, z) > 385) return 0; let d = enMancha(x, z, ARM) ? .62 : 1; if (Math.abs(z) < 300 && Math.abs(x - ARR(z)) < 6) d = 1.25; const c = camino(x, z, ARM), lomo = Math.abs(Math.abs(x) - ARM) < .8 ? .34 : .08; return d * (1 - c * (1 - lomo)) * (.35 + .95 * sst(.3, .62, vn(x / 3.1 + 40, z / 3.1))) }
   function celdaH(i, j) {
     const k = i * 10007 + j; let e = celdas.get(k); if (e) { celdas.delete(k); celdas.set(k, e); return e }
     const r = rng(501 + i * 7919 + j * 104729), n = Math.round(TC * TC * DH), a = [];

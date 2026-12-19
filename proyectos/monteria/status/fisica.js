@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["fisica"]={"nombre":"Física","estado":"trabajando","tarea":"Explicando a Gráficos cómo integrarlo","progreso":92,"log":["144 caídas de prueba sin fallos","6 cuerpos a la vez: 1 ms por fotograma","Animales muertos ya quedan relajados"],"t":1797723106435};
+window.TALLER=window.TALLER||{};TALLER["fisica"]={"nombre":"Física","estado":"terminado","tarea":"Física lista para meterla en el juego","progreso":100,"log":["144 caídas de prueba sin fallos","6 cuerpos a la vez: 1 ms por fotograma","Instrucciones en NOTAS.md"],"t":1797723141398};
