@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["sonido"]={"nombre":"Sonido","estado":"trabajando","tarea":"Voces de jabalí, venado y perros","progreso":10,"log":["Nuevo encargo: sonidos de animales","Revisando cómo los llama el juego"],"t":1797714952991};
+window.TALLER=window.TALLER||{};TALLER["sonido"]={"nombre":"Sonido","estado":"trabajando","tarea":"Midiendo las voces: niveles, picos y clics","progreso":55,"log":["Jabalí: 7 voces; venado: 5","Perros: 6 voces y timbre propio por id","Estéreo según la cámara y relieve","Midiendo con OfflineAudioContext"],"t":1797715112550};

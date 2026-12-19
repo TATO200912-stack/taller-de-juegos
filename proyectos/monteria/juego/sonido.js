@@ -12,6 +12,17 @@
      caracola()                     toque de caracola (suelta / fin)
      pasos(superficie)              'tierra' | 'hojas' | 'piedra' | 'hierba' | 'agua'
      volumen(v 0..1), silencio(bool)
+   FAUNA (se puede llamar en cada fotograma con el estado actual: cada animal lleva su propio ritmo)
+     animal(tipo, accion, {id, pos, grande})
+        'jabali': hozar, bufido, colmillos (castañeteo, antes de embestir), carrera, chillido (herido), agarrado, resuello
+        'venado': berrido (agarre), alarma, carrera, herido, resuello
+     perro(accion, {id, pos, res, raza})
+        rastro, persecucion (se acelera según res = metros hasta la res), parado, morder, gemido, jadeo
+        raza opcional: 0 podenco, 1 mastín, 2 sabueso; sin ella sale del id. Mismo id = misma voz.
+     pos: {x,z} o Vector3 (si es el del modelo, la voz lo sigue). grande: navajero / venado grande, más grave.
+     relieve(fn)                    fn(x,z) = altura del suelo; las lomas tapan el sonido. También vale st.altura
+     berrido(dist)                  berrido suelto, sin posición
+     La escucha (posición y giro) sale de actualizar(dt, st).
    Si no hay AudioContext, todas las funciones existen y no hacen nada (nunca lanzan errores). */
 (function () {
   'use strict';
@@ -66,6 +77,14 @@
     return b;
   }
 
+  function curvaLimite() {
+    var n = 8193, k = new Float32Array(n);
+    for (var i = 0; i < n; i++) {
+      var x = (i / (n - 1) * 2 - 1) * 4, a = Math.abs(x);
+      k[i] = a <= 0.6 ? x : (x < 0 ? -1 : 1) * (0.6 + 0.28 * Math.tanh((a - 0.6) / 0.28));
+    }
+    return k;
+  }
   function init(ac) {
     if (S.ctx) return true;
     var c = esCtx(ac) ? ac : crearCtx();
@@ -73,15 +92,23 @@
     try {
       S.ctx = c;
       S.master = gain(S.mudo ? 0 : S.vol); S.master.connect(c.destination);
-      S.sfx = gain(1); S.sfx.connect(S.master);
-      S.amb = gain(0.55); S.amb.connect(S.master);
+      // mezcla → limitador suave (recto hasta 0,6 y nunca pasa de 0,88) → volumen
+      S.mezcla = gain(1);
+      var pre = gain(0.25), lim = c.createWaveShaper(); lim.curve = curvaLimite();
+      S.mezcla.connect(pre); pre.connect(lim); lim.connect(S.master);
+      // los animales pasan antes por un compresor: con la rehala entera no se comen lo demás
+      var com = c.createDynamicsCompressor(), post = gain(0.5);
+      com.threshold.value = -16; com.knee.value = 10; com.ratio.value = 4; com.attack.value = 0.004; com.release.value = 0.18;
+      S.ani = gain(1); S.ani.connect(com); com.connect(post); post.connect(S.mezcla);
+      S.sfx = gain(1); S.sfx.connect(S.mezcla);
+      S.amb = gain(0.55); S.amb.connect(S.mezcla);
       S.white = ruido(3, false);
       S.brown = ruido(5, true);
       S.convIn = gain(1);
       if (typeof c.createConvolver === 'function') {
         var conv = c.createConvolver(); conv.buffer = impulso(3.4);
         var lp = filt('lowpass', 3200, 0.5), cg = gain(0.55);
-        S.convIn.connect(conv); conv.connect(lp); lp.connect(cg); cg.connect(S.master);
+        S.convIn.connect(conv); conv.connect(lp); lp.connect(cg); cg.connect(S.mezcla);
       }
       gesto();
       return true;
@@ -267,6 +294,318 @@
       toca(so, tt, sd); toca(vib, tt, sd);
     }
   }
+
+  // ---------- fauna con posición: jabalíes, venados y perros ----------
+  // Cada voz se coloca respecto a la cámara (izquierda/derecha, delante/detrás), se atenúa y apaga con la
+  // distancia y el relieve, y compite por un tope de voces según su prioridad y cercanía.
+  var TOPE = 22;
+  var F = { voces: [], oido: { x: 0, y: null, z: 0, rx: 1, rz: 0 }, ritmo: {}, altura: null, usaPerros: false };
+
+  function ponOido(st) {
+    var o = F.oido, x = +st.x, z = +st.z, yaw = num(st.yaw, 0);
+    if (isFinite(x) && isFinite(z)) { o.x = x; o.z = z; }
+    if (typeof st.altura === 'function') F.altura = st.altura;
+    o.rx = Math.cos(yaw); o.rz = -Math.sin(yaw); o.y = null;
+    var m = st.camera && st.camera.matrixWorld && st.camera.matrixWorld.elements;
+    if (m) {                                // eje «derecha» real de la cámara
+      var l = Math.hypot(m[0], m[2]);
+      if (st.yaw == null && l > 0.01) { o.rx = m[0] / l; o.rz = m[2] / l; }
+      if (st.camera.position) o.y = num(st.camera.position.y, null);
+    }
+  }
+  function xz(pos) {
+    if (!pos) return null;
+    var x = Array.isArray(pos) ? +pos[0] : +pos.x, z = Array.isArray(pos) ? +pos[pos.length - 1] : +pos.z;
+    return isFinite(x) && isFinite(z) ? [x, z] : null;
+  }
+  // cuánto tapa el monte la línea entre el oído y el animal: 0 nada, 1 del todo
+  function tapado(x, z, d) {
+    if (!F.altura || d < 12) return 0;
+    var o = F.oido, y0 = o.y == null ? F.altura(o.x, o.z) + 1.65 : o.y, y1 = F.altura(x, z) + 0.7, peor = 0;
+    for (var i = 1; i < 8; i++) {
+      var k = i / 8, ex = F.altura(o.x + (x - o.x) * k, o.z + (z - o.z) * k) - (y0 + (y1 - y0) * k);
+      if (ex > peor) peor = ex;
+    }
+    return isFinite(peor) ? clamp(peor / 6, 0, 1) : 0;
+  }
+  function punto(pos, dist) {
+    var p = xz(pos), o = F.oido;
+    if (!p) return { d: Math.max(0, num(dist, 25)), pan: rr(-0.5, 0.5), detras: 0, x: null };
+    var dx = p[0] - o.x, dz = p[1] - o.z, d = Math.hypot(dx, dz), n = Math.max(d, 0.001);
+    var lado = (dx * o.rx + dz * o.rz) / n, frente = (dx * o.rz - dz * o.rx) / n;
+    // muy cerca, la dirección se suaviza para que no salte de un oído a otro
+    return { d: d, pan: lado * 0.9 * Math.min(1, d / 3), detras: Math.max(0, -frente), x: p[0], z: p[1] };
+  }
+  function nivel(p, v) { return v.amp / (1 + p.d / v.k) * (1 - 0.55 * v.tapa) * (1 - 0.18 * p.detras); }
+  function corte(p, v) { return clamp(17000 * Math.exp(-p.d / 70) * (1 - 0.75 * v.tapa) * (1 - 0.45 * p.detras), 320, 17000); }
+
+  function cortar(v, t) {
+    if (v.fin <= t) return;
+    v.out.gain.setTargetAtTime(0, t, 0.012); v.fin = t + 0.07;
+  }
+  function limpiar() {
+    var t = S.ctx.currentTime;
+    F.voces = F.voces.filter(function (v) {
+      if (v.suelta + 0.3 > t) return true;
+      try { v.pan.disconnect(); v.wet.disconnect(); } catch (e) {}
+      return false;
+    });
+  }
+  // abre una voz; devuelve el nodo donde tocar, o null si está lejos o hay otras más importantes
+  function abrir(id, o, t, dur, a) {
+    var p = punto(o.pos, o.dist);
+    if (p.d > a.max) return null;
+    limpiar();
+    var v = { id: id, ini: t, fin: t + dur, suelta: t + dur, amp: a.amp, k: a.k, pos: o.pos, tapa: p.x == null ? 0 : tapado(p.x, p.z, p.d) };
+    v.punt = a.pri + 5 / (1 + p.d / 25);
+    var vivas = F.voces.filter(function (w) { return w.ini < v.fin && w.fin > t; });
+    // cada animal tiene una sola garganta
+    if (id != null) vivas = vivas.filter(function (w) { if (w.id !== id) return true; cortar(w, t); return false; });
+    if (vivas.length >= TOPE) {
+      vivas.sort(function (x, y) { return x.punt - y.punt; });
+      if (vivas[0].punt >= v.punt) return null;
+      for (var i = 0; i <= vivas.length - TOPE; i++) cortar(vivas[i], t);
+    }
+    var inp = gain(1), n = nivel(p, v);
+    v.lp = filt('lowpass', corte(p, v), 0.5); v.out = gain(1); v.dry = gain(n);
+    v.wet = gain(n * a.wet * (0.35 + Math.min(1.4, p.d / 110)));
+    v.pan = pan(p.pan);
+    inp.connect(v.lp); v.lp.connect(v.out); v.out.connect(v.dry); v.dry.connect(v.pan); v.pan.connect(S.ani);
+    v.out.connect(v.wet); v.wet.connect(S.convIn);
+    F.voces.push(v);
+    return inp;
+  }
+  // al girar la cámara o moverse el animal, la voz que está sonando lo sigue
+  function recolocar() {
+    var t = S.ctx.currentTime;
+    for (var i = 0; i < F.voces.length; i++) {
+      var v = F.voces[i];
+      if (v.fin < t || !v.pos) continue;
+      var p = punto(v.pos);
+      if (p.x == null) continue;
+      if (v.pan.pan) v.pan.pan.setTargetAtTime(p.pan, t, 0.03);
+      v.dry.gain.setTargetAtTime(nivel(p, v), t, 0.05);
+      v.lp.frequency.setTargetAtTime(corte(p, v), t, 0.05);
+    }
+  }
+
+  // piezas: un tono de garganta y un soplo de aire
+  function cola(p, t, d, o) {
+    var a = Math.min(o.a || 0.02, d * 0.4), h = (d - a) * (o.h == null ? 0.4 : o.h);
+    env(p, t, a, h, d - a - h, o.amp);
+  }
+  function tono(dest, t, d, o) {
+    var s = osc(o.tipo || 'sawtooth', o.f[0][1]), i;
+    s.frequency.setValueAtTime(o.f[0][1], t);
+    for (i = 1; i < o.f.length; i++) s.frequency.exponentialRampToValueAtTime(o.f[i][1], t + d * o.f[i][0]);
+    if (o.vib) { var v = osc('sine', o.vib[0]), vg = gain(o.vib[1]); v.connect(vg); vg.connect(s.frequency); toca(v, t, d); }
+    var n = s;
+    if (o.asp) {                            // aspereza: la garganta «rompe» la voz
+      var rg = gain(1 - o.asp[1] / 2), l = osc('triangle', o.asp[0]), lg = gain(o.asp[1] / 2);
+      l.connect(lg); lg.connect(rg.gain); s.connect(rg); toca(l, t, d); n = rg;
+    }
+    var e = gain(0.0001); cola(e.gain, t, d, o); e.connect(dest);
+    (o.bp || [[o.f[0][1] * 3, 0.7, 1]]).forEach(function (b) {
+      var fl = filt(b[3] || 'bandpass', b[0], b[1]), g = gain(b[2]); n.connect(fl); fl.connect(g); g.connect(e);
+    });
+    toca(s, t, d);
+  }
+  function soplo(dest, t, d, o) {
+    var s = ruidoEn(t, d), f = filt(o.tipo || 'bandpass', o.f[0], o.q == null ? 1 : o.q), e = gain(0.0001);
+    f.frequency.setValueAtTime(o.f[0], t);
+    if (o.f[1]) f.frequency.exponentialRampToValueAtTime(o.f[1], t + d);
+    cola(e.gain, t, d, o); s.connect(f); f.connect(e); e.connect(dest);
+  }
+  function casco(dest, t, amp, peso) {
+    tono(dest, t, 0.1, { tipo: 'sine', f: [[0, 95 * peso], [1, 48 * peso]], a: 0.004, h: 0.1, amp: 0.6 * amp, bp: [[300, 0.7, 1, 'lowpass']] });
+    soplo(dest, t, 0.07, { tipo: 'lowpass', f: [900], a: 0.003, h: 0.1, amp: 0.4 * amp });
+    if (R() < 0.6) soplo(dest, t + rr(0, 0.04), 0.03, { f: [rr(2200, 4200)], q: 1.5, a: 0.002, h: 0.1, amp: 0.25 * amp });
+  }
+
+  // --- voz propia según el id: siempre la misma para el mismo animal ---
+  function semilla(id) {
+    var n = +id;
+    if (id == null || !isFinite(n)) { n = 7; var s = String(id); for (var i = 0; i < s.length; i++) n = (n * 31 + s.charCodeAt(i)) % 100003; }
+    return Math.abs(n) + 1;
+  }
+  function frac(n, k) { var x = n * k; return x - Math.floor(x); }
+  var cachePerro = {};
+  var TONOS = [[590, 980], [130, 220], [320, 540]];
+  function vozPerro(id, raza) {
+    var cl = id + '|' + raza;
+    if (cachePerro[cl]) return cachePerro[cl];
+    // pasos áureos: los perros de una misma rehala (ids seguidos) caen lejos unos de otros
+    var n = semilla(id), a = frac(n, 0.6180339), b = frac(n, 0.7548777), c = frac(n, 0.5698403);
+    var tp = raza == null || !isFinite(+raza) ? (b < 0.5 ? 0 : b < 0.8 ? 2 : 1) : Math.abs(Math.floor(+raza)) % 3;
+    var B = RAZAS[tp], f = TONOS[tp][0] * Math.pow(TONOS[tp][1] / TONOS[tp][0], a), g = 0.84 + 0.36 * c;
+    return (cachePerro[cl] = {
+      n: B.n, tp: tp, f: [f * 0.975, f * 1.025], d: [B.d[0] * (0.9 + 0.3 * b), B.d[1] * (0.9 + 0.3 * b)],
+      fo: [B.fo[0] * g, B.fo[1] * g], q: B.q * (0.8 + 0.5 * a), amp: B.amp, rough: clamp(B.rough * (0.6 + 0.9 * c), 0.05, 0.6), ritmo: 0.9 + 0.25 * c
+    });
+  }
+  function variante(r, tonoK, durK, ampK) {
+    return { n: r.n, f: [r.f[0] * tonoK, r.f[1] * tonoK], d: [r.d[0] * durK, r.d[1] * durK], fo: r.fo, q: r.q, amp: r.amp * ampK, rough: r.rough };
+  }
+
+  // --- acciones. cada(o) = segundos entre sonidos si se llama en cada fotograma; una = solo una vez seguida ---
+  // pri: prioridad 1-9 · max: alcance en metros · k: distancia a la que cae a la mitad · dur: segundos
+  var JABALI = {
+    hozar: { pri: 1, max: 55, k: 9, amp: 0.5, wet: 0.05, dur: 1.5, cada: function () { return rr(3, 8); }, toca: function (D, t, g) {
+      var n = ri(2, 4), tt = t;
+      for (var i = 0; i < n; i++) {
+        var d = rr(0.12, 0.24);
+        tono(D, tt, d, { f: [[0, 78 * g], [0.4, 92 * g], [1, 60 * g]], asp: [24, 0.8], amp: 0.5, bp: [[420, 1, 1, 'lowpass'], [700 * g, 3, 0.8]] });
+        soplo(D, tt + 0.03, d, { tipo: 'lowpass', f: [900, 400], a: 0.04, amp: 0.2 });       // hocico en la tierra
+        tt += d + rr(0.08, 0.2);
+      }
+    } },
+    bufido: { pri: 6, max: 130, k: 18, amp: 1, wet: 0.2, dur: 0.55, cada: function () { return rr(2.2, 4); }, toca: function (D, t, g) {
+      soplo(D, t, 0.42, { f: [950 * g, 380 * g], q: 0.8, a: 0.012, h: 0.25, amp: 1.1 });
+      soplo(D, t, 0.1, { tipo: 'highpass', f: [2400], a: 0.006, h: 0.2, amp: 0.18 });
+      tono(D, t + 0.02, 0.45, { f: [[0, 85 * g], [1, 52 * g]], asp: [30, 0.9], amp: 0.55, bp: [[500, 1, 1, 'lowpass']] });
+    } },
+    colmillos: { pri: 7, max: 90, k: 15, amp: 1, wet: 0.15, dur: 1.35, cada: function () { return rr(1.8, 3); }, toca: function (D, t, g) {
+      var n = ri(8, 12), tt = t;
+      for (var i = 0; i < n; i++) {        // golpes de hueso, irregulares, acelerando
+        var a = rr(0.6, 1);
+        soplo(D, tt, 0.028, { f: [2300 * Math.sqrt(g) * rr(0.9, 1.1)], q: 5, a: 0.0015, h: 0.1, amp: 1.5 * a });
+        tono(D, tt, 0.035, { tipo: 'triangle', f: [[0, 1150 * g], [1, 850 * g]], a: 0.0015, h: 0.05, amp: 0.4 * a, bp: [[1000 * g, 1.5, 1]] });
+        tt += rr(0.085, 0.13) * (1 - i / n * 0.35);
+      }
+      tono(D, t, 1.1, { f: [[0, 58 * g], [1, 66 * g]], asp: [21, 0.9], a: 0.15, amp: 0.3, bp: [[380, 1, 1, 'lowpass']] });
+    } },
+    carrera: { pri: 4, max: 110, k: 15, amp: 0.85, wet: 0.15, dur: 1.1, cada: function () { return rr(1.05, 1.3); }, toca: function (D, t, g) {
+      var z = rr(0.24, 0.29);
+      for (var i = 0; i < 4; i++) {        // un gruñido corto por tranco
+        var tt = t + i * z;
+        casco(D, tt, 0.55, g); casco(D, tt + 0.07, 0.45, g);
+        if (i === 0 || R() < 0.75) tono(D, tt + 0.03, 0.14, { f: [[0, 105 * g], [0.3, 125 * g], [1, 78 * g]], asp: [32, 0.8], a: 0.01, amp: 0.65, bp: [[600, 1, 1, 'lowpass'], [900 * g, 2.5, 0.7]] });
+      }
+    } },
+    chillido: { pri: 8, max: 320, k: 24, amp: 0.85, wet: 0.35, dur: 0.95, cada: function () { return rr(1.3, 2.4); }, toca: function (D, t, g) {
+      var d = rr(0.6, 0.9), f = 1000 * g * rr(0.93, 1.07);
+      tono(D, t, d, { f: [[0, f * 0.8], [0.15, f * 1.45], [0.5, f * 1.3], [1, f * 0.7]], vib: [11, 45 * g], asp: [58, 0.55], a: 0.02, h: 0.55, amp: 0.6, bp: [[1500 * g, 1.6, 1.1], [3100 * g, 2.5, 0.7]] });
+      soplo(D, t, d, { f: [2600 * g], q: 1.2, a: 0.03, h: 0.5, amp: 0.12 });
+    } },
+    agarrado: { pri: 8, max: 320, k: 24, amp: 0.85, wet: 0.3, dur: 1.6, cada: function () { return rr(1.8, 3); }, toca: function (D, t, g) {
+      var n = ri(2, 3), tt = t;
+      for (var i = 0; i < n; i++) {
+        var d = rr(0.28, 0.45), f = 900 * g * rr(0.9, 1.15);
+        tono(D, tt, d, { f: [[0, f * 0.85], [0.3, f * 1.4], [1, f * 0.8]], vib: [13, 50 * g], asp: [64, 0.6], a: 0.015, h: 0.5, amp: 0.55, bp: [[1400 * g, 1.6, 1.1], [2900 * g, 2.5, 0.6]] });
+        tt += d + rr(0.03, 0.1);
+      }
+      tono(D, Math.min(tt, t + 1.2), 0.3, { f: [[0, 95 * g], [1, 60 * g]], asp: [26, 0.9], amp: 0.8, bp: [[600, 1, 1, 'lowpass']] });
+    } },
+    resuello: { pri: 6, max: 45, k: 9, amp: 0.65, wet: 0.08, dur: 5, una: true, toca: function (D, t, g) { resuello(D, t, 430 * g, 62 * g); } }
+  };
+  function resuello(D, t, f, gr) {          // respiración que se va espaciando y apagando
+    var tt = t;
+    [1, 0.75, 0.5, 0.28].forEach(function (a, i) {
+      var d = 0.6 + i * 0.1;
+      soplo(D, tt, d, { f: [f * 1.3, f * 0.8], q: 1.1, a: 0.12, h: 0.2, amp: 0.8 * a });
+      tono(D, tt + 0.05, d * 0.8, { f: [[0, gr], [1, gr * 0.75]], asp: [15, 1], a: 0.08, h: 0.2, amp: 0.35 * a, bp: [[350, 1, 1, 'lowpass']] });
+      tt += d + 0.35 + i * 0.2;
+    });
+  }
+  var VENADO = {
+    berrido: { pri: 8, max: 320, k: 26, amp: 0.95, wet: 0.35, dur: 1.5, cada: function () { return rr(2.4, 4.2); }, toca: function (D, t, g) {
+      var d = rr(0.95, 1.4), f = 235 * g;
+      tono(D, t, d, { f: [[0, f * 0.75], [0.2, f * 1.3], [0.6, f * 1.15], [1, f * 0.7]], vib: [6.5, 9 * g], asp: [34, 0.5], a: 0.05, h: 0.5, amp: 0.65, bp: [[620 * g, 1.8, 1.4], [1350 * g, 2.5, 0.9], [300, 0.7, 0.5, 'lowpass']] });
+      soplo(D, t, d, { f: [1100 * g, 700 * g], q: 1, a: 0.06, h: 0.4, amp: 0.13 });
+    } },
+    alarma: { pri: 6, max: 280, k: 26, amp: 0.95, wet: 0.4, dur: 0.32, cada: function () { return rr(2.5, 5); }, toca: function (D, t, g) {
+      tono(D, t, 0.25, { f: [[0, 310 * g], [0.15, 440 * g], [1, 190 * g]], asp: [48, 0.5], a: 0.008, h: 0.2, amp: 0.75, bp: [[750 * g, 1.5, 1.3], [1600 * g, 2, 0.8]] });
+      soplo(D, t, 0.18, { f: [1300 * g, 800 * g], q: 0.9, a: 0.005, h: 0.15, amp: 0.35 });
+    } },
+    carrera: { pri: 3, max: 90, k: 14, amp: 0.85, wet: 0.12, dur: 1.15, cada: function () { return rr(1.05, 1.15); }, toca: function (D, t, g) {
+      for (var i = 0; i < 2; i++) {        // galope: cuatro cascos y un vuelo
+        var b = t + i * 0.52;
+        casco(D, b, 0.8, 1.15 * g); casco(D, b + 0.07, 0.65, 1.2 * g); casco(D, b + 0.2, 0.9, 1.05 * g); casco(D, b + 0.28, 0.7, 1.1 * g);
+      }
+    } },
+    herido: { pri: 8, max: 250, k: 22, amp: 0.9, wet: 0.3, dur: 0.6, cada: function () { return rr(2, 3.5); }, toca: function (D, t, g) {
+      tono(D, t, 0.5, { f: [[0, 380 * g], [0.25, 560 * g], [1, 260 * g]], vib: [9, 14], asp: [42, 0.5], a: 0.02, h: 0.35, amp: 0.65, bp: [[900 * g, 1.6, 1.3], [1900 * g, 2.5, 0.8]] });
+    } },
+    resuello: { pri: 6, max: 45, k: 9, amp: 0.6, wet: 0.08, dur: 5, una: true, toca: function (D, t, g) { resuello(D, t, 560 * g, 80 * g); } }
+  };
+  var PERRO = {
+    rastro: { pri: 3, max: 300, k: 22, amp: 0.8, wet: 0.35, cada: function () { return rr(1.4, 3.4); }, dur: 1, toca: function (D, t, r) {
+      var l = r.n !== 'mastin' && R() < 0.3;   // a veces «llora» el rastro con un latido largo
+      unLadrido(t, D, l ? variante(r, 1, 0.9, 0.9) : r, rr(0.8, 1), l);
+      if (!l && R() < 0.4) unLadrido(t + r.d[1] + rr(0.1, 0.2), D, r, 0.8, false);
+    } },
+    persecucion: { pri: 5, max: 380, k: 25, amp: 0.85, wet: 0.35, dur: 0.4, cada: function (o, r) {
+      return (0.85 - 0.55 * cercania(o)) * r.ritmo * rr(0.85, 1.15) + (R() < 0.1 ? rr(0.4, 0.9) : 0);   // de vez en cuando coge aire
+    }, toca: function (D, t, r, o) { unLadrido(t, D, variante(r, 1 + 0.14 * cercania(o), 1, 1), rr(0.8, 1), false); } },
+    parado: { pri: 7, max: 380, k: 27, amp: 1, wet: 0.35, dur: 0.55, cada: function (o, r) { return rr(0.4, 0.52) * r.ritmo; }, toca: function (D, t, r) {
+      unLadrido(t, D, variante(r, 0.78, 1.35, 1.1), rr(0.9, 1), false);
+    } },
+    morder: { pri: 6, max: 70, k: 12, amp: 0.8, wet: 0.1, dur: 1.1, cada: function () { return rr(1.2, 2.2); }, toca: function (D, t, r) {
+      var f = Math.pow(r.f[0], 0.45) * 7, d = rr(0.7, 1.05);
+      tono(D, t, d, { f: [[0, f], [0.4, f * 1.25], [1, f * 0.9]], asp: [27 + r.ritmo * 6, 0.85], vib: [7, 8], a: 0.05, h: 0.6, amp: 0.6, bp: [[r.fo[0] * 0.5, 1.5, 1.2], [r.fo[1] * 0.6, 2, 0.6], [350, 0.7, 0.6, 'lowpass']] });
+      soplo(D, t, d, { f: [r.fo[0]], q: 1, a: 0.06, h: 0.5, amp: 0.1 });
+    } },
+    gemido: { pri: 8, max: 160, k: 18, amp: 0.8, wet: 0.25, dur: 1.5, cada: function () { return rr(2, 4); }, toca: function (D, t, r) {
+      var f = 420 + r.f[0] * 0.75, tt = t, n = ri(2, 4);
+      for (var i = 0; i < n; i++) {
+        var d = i ? rr(0.18, 0.32) : 0.22, a = i ? 0.35 : 0.65;   // primero el grito, luego gime
+        tono(D, tt, d, { tipo: 'triangle', f: [[0, f * 1.1], [0.2, f * (i ? 1.25 : 1.6)], [1, f * 0.75]], vib: [10, 18], a: 0.015, h: 0.35, amp: a, bp: [[f * 1.5, 0.8, 1.3]] });
+        tt += d + rr(0.06, 0.14);
+      }
+    } },
+    jadeo: { pri: 1, max: 22, k: 5, amp: 0.5, wet: 0.02, dur: 1.3, cada: function () { return rr(1.3, 2); }, toca: function (D, t, r) {
+      var p = 0.15 * r.ritmo, f = r.fo[0];
+      for (var i = 0; i < 8; i++) soplo(D, t + i * p, p * 0.85, { f: [i % 2 ? f * 0.8 : f * 1.25], q: 1.3, a: 0.03, h: 0.2, amp: i % 2 ? 0.45 : 0.28 });
+    } }
+  };
+  function cercania(o) { return 1 - clamp((num(o.res, 30) - 3) / 42, 0, 1); }   // 0 lejos de la res, 1 encima
+
+  // otros nombres que también valen
+  var ALIAS = {
+    jabali: { tranquilo: 'hozar', grunir: 'hozar', aviso: 'bufido', castaneteo: 'colmillos', embestir: 'colmillos', acorralado: 'colmillos', huye: 'carrera', correr: 'carrera', herido: 'chillido', agarre: 'agarrado', muerte: 'resuello', muerto: 'resuello' },
+    venado: { agarre: 'berrido', agarrado: 'berrido', ladrido: 'alarma', aviso: 'alarma', huye: 'carrera', correr: 'carrera', muerte: 'resuello', muerto: 'resuello' },
+    perro: { busca: 'rastro', ladra: 'rastro', persigue: 'persecucion', latido: 'persecucion', agarra: 'parado', aparado: 'parado', mordiendo: 'morder', grunido: 'morder', herido: 'gemido', vuelve: 'jadeo', sigue: 'jadeo' }
+  };
+  function llano(s) {
+    s = String(s == null ? '' : s).toLowerCase();
+    if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return s.replace(/[^a-z]/g, '');
+  }
+  function emitir(clase, tabla, accion, o, perfil) {
+    if (!listo()) return false;
+    o = o || {};
+    var nombre = llano(accion); nombre = tabla[nombre] ? nombre : ALIAS[clase][nombre];
+    var a = tabla[nombre]; if (!a) return false;
+    var directo = o.cuando != null;         // «cuando»: instante exacto del AudioContext (para pruebas)
+    if (!directo && !suena()) return false; // sin permiso de audio todavía: no acumular sonidos
+    var t = directo ? Math.max(0, +o.cuando) : ahora();
+    var id = o.id == null ? null : clase + o.id, q = id && F.ritmo[id];
+    if (id) {
+      if (q && q.accion === nombre) { if (t < q.sig) return false; }
+      else {
+        // al cambiar de estado suena pronto; lo repetitivo se desfasa para que no arranquen todos a la vez
+        var espera = !a.una && a.pri < 8 && a.pri !== 6 ? R() * Math.min(0.5, a.cada(o, perfil) * 0.5) : 0;
+        q = F.ritmo[id] = { accion: nombre, sig: t + espera };
+        if (espera > 0) return false;
+      }
+      q.sig = a.una ? Infinity : t + a.cada(o, perfil);
+    }
+    var D = abrir(id, o, t, a.dur, a);
+    if (!D) return false;
+    a.toca(D, t, perfil, o);
+    return true;
+  }
+  function animal(tipo, accion, o) {
+    o = o || {};
+    var T = llano(tipo), venado = /^(v$|ven|cier|gam|corz)/.test(T), n = semilla(o.id);
+    var g = (venado ? (o.grande ? 0.82 : 1) : (o.grande ? 0.68 : 1)) * (o.id == null ? rr(0.95, 1.05) : 0.93 + 0.14 * frac(n, 0.6180339));
+    return emitir(venado ? 'venado' : 'jabali', venado ? VENADO : JABALI, accion, o, g);
+  }
+  function perro(accion, o) {
+    o = o || {}; F.usaPerros = true;
+    return emitir('perro', PERRO, accion, o, vozPerro(o.id == null ? ri(0, 50) : o.id, o.raza));
+  }
+  function berrido(dist) { return animal('venado', 'berrido', { dist: dist }); }
 
   // ---------- caracola ----------
   function toque(t0, dur, f, dest) {
@@ -505,6 +844,7 @@
   function actualizar(dt, st) {
     if (!S.ctx || !st) return;
     dt = clamp(num(dt, 0), 0, 0.5);
+    ponOido(st); recolocar();
     // pasos del jugador
     var x = num(st.x, null), z = num(st.z, null);
     if (x != null && z != null) {
@@ -519,8 +859,8 @@
     }
     // la rehala se oye latiendo por la mancha durante la suelta
     var fase = st.fase || 'espera';
-    if (fase !== S.fase) { S.fase = fase; S.rehalaT = fase === 'suelta' ? rr(3, 6) : 1e9; }
-    if (fase === 'suelta' && suena()) {
+    if (fase !== S.fase) { S.fase = fase; if (fase === 'espera') F.ritmo = {}; S.rehalaT = fase === 'suelta' ? rr(3, 6) : 1e9; }
+    if (fase === 'suelta' && suena() && !F.usaPerros) {   // con perro() ya suenan los de verdad
       S.rehalaT -= dt;
       if (S.rehalaT <= 0) { S.rehalaT = rr(5, 12); latido(rr(140, 380)); }
     }
@@ -534,8 +874,11 @@
     init: seguro(init), iniciar: seguro(iniciar), actualizar: seguro(actualizar),
     ambiente: seguro(ambiente), ladra: seguro(ladra), latido: seguro(latido), disparo: seguro(disparo),
     'gruñido': seguro(grunido), grunido: seguro(grunido), caracola: seguro(caracola), pasos: seguro(pasos),
+    animal: seguro(animal), perro: seguro(perro), berrido: seguro(berrido),
+    relieve: seguro(function (fn) { F.altura = typeof fn === 'function' ? fn : null; }),
+    vozPerro: seguro(function (id, raza) { var r = vozPerro(id, raza); return { raza: r.n, tono: (r.f[0] + r.f[1]) / 2, timbre: r.fo[0] }; }),
     volumen: seguro(volumen), silencio: seguro(silencio),
-    estado: function () { return { ctx: S.ctx ? S.ctx.state : 'sin audio', voces: S.voces, ambiente: S.ambOn, hora: S.hora, volumen: S.vol, silencio: S.mudo, fase: S.fase }; }
+    estado: function () { return { ctx: S.ctx ? S.ctx.state : 'sin audio', voces: S.voces, fauna: F.voces.length, ambiente: S.ambOn, hora: S.hora, volumen: S.vol, silencio: S.mudo, fase: S.fase }; }
   };
   api.ladrido = function (dist, tipo) { return api.ladra(dist, tipo); };
   // alias en inglés que también acepta el puente de index.html
