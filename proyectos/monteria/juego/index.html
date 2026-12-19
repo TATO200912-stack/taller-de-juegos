@@ -111,7 +111,8 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;text-align:left;
       <p><b>La montería:</b> 60 s para colocarse; después suena la caracola y empieza la <b>suelta</b> (12 min). Los perreros entran con las rehalas a la mancha central; los jabalíes y venados huyen hacia las armadas, donde esperan los monteros. Al final, <b>junta de carne</b> con los trofeos de cada uno.</p>
       <p><b>Todos:</b> <kbd>W A S D</kbd> andar · <kbd>Shift</kbd> correr · ratón mirar · <kbd>Tab</kbd> marcador · <kbd>Enter</kbd> chat · <kbd>Esc</kbd> pausa</p>
       <p><b>Montero:</b> clic disparar · clic derecho visor · <kbd>R</kbd> recargar. No se sale del puesto (5 m). Nunca dispares hacia otro puesto ni a los perros.</p>
-      <p><b>Perrero:</b> <kbd>F</kbd> soltar la rehala · <kbd>R</kbd> llamar a los perros · clic cuchillo. Cuando los perros paran a un jabalí o a un venado (agarre), acércate y remátalo a cuchillo antes de que te mate perros (+5 puntos). El venado cuesta más de parar: hacen falta tres perros, o que esté herido o cansado de correr, y se defiende con la cuerna.</p>
+      <p><b>Perrero:</b> <kbd>F</kbd> soltar la rehala · <kbd>R</kbd> llamar a los perros · clic cuchillo. Cuando los perros paran a un jabalí o a un venado (agarre), acércate y remátalo a cuchillo antes de que te mate perros (+5 puntos). El venado cuesta más de parar: hacen falta tres perros, o que esté herido o cansado de correr, y se defiende con la cuerna. Cuando un perro late, los perros sueltos que lo oyen acuden a ayudarle.</p>
+      <p><b>¡Ojo con el jabalí!</b> Si tiene salida, huye. Pero acorralado (herido, con los perros encima o recién zafado) y contigo a menos de 5 m puede arrancarse: se encara, bufa y embiste en línea recta. Apártate a un lado, o páralo de un tiro o a cuchillo. Aguantas 3 golpes; la salud se recupera sola. Al tercero quedas fuera 20 segundos y pierdes 10 puntos.</p>
       <p><b>Anfitrión:</b> <kbd>H</kbd> da la suelta antes de tiempo. Pasa el código de sala a tus amigos; todos necesitáis internet y Chrome o Edge.</p>
     </details>
   </div>
@@ -163,6 +164,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;text-align:left;
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="sonido.js" onerror="this.remove()"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="vegetacion.js"></script>
 <script type="module">
 import * as THREE from 'three';
 window.__vivo=1;
@@ -200,7 +202,7 @@ const SUND=new THREE.Vector3(-.60,.33,.73).normalize();
 const gl3=v=>`vec3(${v.x.toFixed(4)},${v.y.toFixed(4)},${v.z.toFixed(4)})`;
 const NIEBLA=`vec3 aplicaNiebla(vec3 col,vec3 rel,float camY){float d=length(rel);vec3 v=rel/max(d,.001);
   float b=.034,dy=v.y*d*b,k=abs(dy)>1e-4?(1.-exp(-dy))/dy:1.;
-  float baja=.0019*exp(-(camY+6.)*b)*d*k;float od=baja+.00062*d;float f=1.-exp(-max(od-.012,0.));
+  float baja=.0013*exp(-(camY+6.)*b)*d*k;float od=baja+.00052*d;float f=1.-exp(-max(od-.012,0.));
   float s=max(dot(v,${gl3(SUND)}),0.);vec3 aire=mix(vec3(.40,.50,.66),vec3(.66,.67,.68),clamp(1.-v.y*5.,0.,1.));aire=mix(aire,vec3(1.35,.98,.64),.16*s+.55*pow(s,7.));
   return col*exp(-od*vec3(.85,1.,1.18))+aire*f;}`;
 THREE.ShaderChunk.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vFogW;\n#endif';
@@ -276,7 +278,7 @@ function blocked(x,z,m){return Math.hypot(x,z)>372||(Math.abs(Math.abs(x)-ARM)<m
 const sst=(e0,e1,v)=>{const t=Math.min(1,Math.max(0,(v-e0)/(e1-e0)));return t*t*(3-2*t)};
 
 // ---- terreno ---- (TERRENO.material lo puede cambiar vegetacion.js)
-let TERRENO=null,VEGX=null,PADRE=scene;
+let TERRENO=null,VEGX=null,PADRE=scene;const CAMINOS=[];
 const TN=256,TST=800/TN,THt=new Float32Array((TN+1)*(TN+1));
 function Hm(x,z){const fx=(x+400)/TST,fz=(z+400)/TST,ix=Math.floor(fx),iz=Math.floor(fz);if(ix<0||iz<0||ix>=TN||iz>=TN)return H(x,z);
   const u=fx-ix,v=fz-iz,W=TN+1,a=THt[iz*W+ix],b=THt[(iz+1)*W+ix],c=THt[(iz+1)*W+ix+1],d=THt[iz*W+ix+1];return u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v)}
@@ -314,7 +316,7 @@ const GTEX=cvTex(512,512,(x,w)=>{x.fillStyle='rgb(222,216,204)';x.fillRect(0,0,w
   for(let i=0;i<=n;i++){const t=i/n*L;for(let j=0;j<=4;j++){const o=(j/4-.5)*w,x=x0+dx*t-dz*o,z=z0+dz*t+dx*o;P.push(x,Hm(x,z)+.05,z);U.push(j/4,t/7)}
    if(i<n)for(let j=0;j<4;j++){const a=i*5+j;I.push(a,a+5,a+1,a+1,a+5,a+6)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
-  const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.renderOrder=1;scene.add(m)};
+  const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.renderOrder=1;scene.add(m);CAMINOS.push(m)};
  for(const s of[-1,1])rib(s*ARM,-262,s*ARM,262,13);rib(-ARM-6,-256,ARM+6,-256,8);rib(0,-252,0,-338,6.5)}
 
 // ---- sierra lejana con relieve de verdad, cubierta de monte ----
@@ -886,18 +888,24 @@ function kill(a,by,how){a.st='muerto';a.hp=0;a.mv=0;const s=G.scores[by];let pts
   if(s){s.pts+=pts;s.pz.push(desc+(how==='cuchillo'?' (a cuchillo)':''));if(how==='cuchillo')s.rem++}
   ev(`${s?s.name:'Alguien'} abate un ${desc}${how==='cuchillo'?' a cuchillo':''} (+${pts})`);scoreDirty=true;
   for(const d of G.dogs)if(d.tg===a.id&&d.st!=='muerto'){d.st='busca';d.tg=null;d.wp=null}}
-function applyHit(from,m){const s=G.scores[from];if(!s||G.phase==='fin')return;
+function impacto(m){broadcast(m);alImpacto(m)}
+const num3=v=>Array.isArray(v)&&v.length===3&&v.every(isFinite)?v.map(Number):null;
+function applyHit(from,m){const s=G.scores[from];if(!s||G.phase==='fin')return;{const p=G.players[from];if(p&&!enPie(p))return}
+  const im=(id,k,muere,vel)=>impacto({t:'imp',k,id,por:from,muere:muere?1:0,zona:String(m.zona||(m.head?'cabeza':'cuerpo')).slice(0,12),p:num3(m.p),d:num3(m.d),v:vel});
   if(G.phase==='espera'){s.pen+=10;ev(`${s.name}: tiro antes de la suelta (-10)`)}
-  if(m.k==='a'){const a=G.animals.find(x=>x.id===m.id);if(!a||a.st==='muerto'||a.st==='fuera')return;a.hp-=m.head?100:(a.type==='j'?55:60);
+  if(m.k==='a'){const a=G.animals.find(x=>x.id===m.id);if(!a||a.st==='muerto'||a.st==='fuera')return;a.hp-=m.head?100:(a.type==='j'?55:60);const vel=[+(a.vx*a.mv).toFixed(2),+(a.vz*a.mv).toFixed(2)];if(a.hp>0&&(a.st==='avisa'||a.st==='embiste')){a.st='huye';a.atT=12}im(a.id,'a',a.hp<=0,vel);
     if(a.hp<=0)kill(a,from,'tiro');else{if(a.st==='encamado'||a.st==='pasea')a.st='huye';a.calm=0;ev(`${s.name} ha herido un ${a.type==='j'?'jabalí':'venado'}`)}}
-  else if(m.k==='d'){const d=G.dogs.find(x=>x.id===m.id);if(!d||d.st==='muerto')return;d.st='muerto';d.hp=0;s.pen+=25;const o=G.scores[d.owner];if(o)o.lost++;ev(`¡${s.name} ha matado a ${d.name}, un perro de la rehala! (-25)`)}
+  else if(m.k==='d'){const d=G.dogs.find(x=>x.id===m.id);if(!d||d.st==='muerto')return;im(d.id,'d',1,[+(Math.sin(d.ry)*d.mv).toFixed(2),+(Math.cos(d.ry)*d.mv).toFixed(2)]);d.st='muerto';d.hp=0;s.pen+=25;const o=G.scores[d.owner];if(o)o.lost++;ev(`¡${s.name} ha matado a ${d.name}, un perro de la rehala! (-25)`)}
   else if(m.k==='p'){const t=G.players[m.id];if(!t)return;s.pen+=50;ev(`¡Accidente! ${s.name} ha alcanzado a ${t.name}. Tiro peligroso (-50)`)}
   scoreDirty=true}
-function applyKnife(from,id){const p=G.players[from];if(!p||p.role!=='perrero')return;const a=G.animals.find(x=>x.id===id);if(!a||a.st!=='agarre')return;if(Math.hypot(a.x-p.x,a.z-p.z)>3.4)return;kill(a,from,'cuchillo')}
+function applyKnife(from,id){const p=G.players[from];if(!p||p.role!=='perrero')return;if(!enPie(p))return;const a=G.animals.find(x=>x.id===id);if(!a||!['agarre','avisa','embiste'].includes(a.st))return;if(Math.hypot(a.x-p.x,a.z-p.z)>3.4)return;
+  const l=Math.hypot(a.x-p.x,a.z-p.z)||1,d=[(a.x-p.x)/l,-.1,(a.z-p.z)/l];
+  if(a.st!=='agarre'){a.hp-=50;if(a.hp>0){a.st='huye';a.atT=12;impacto({t:'imp',k:'a',id,por:from,muere:0,zona:'pecho',p:null,d,v:[0,0],c:1});ev(`${p.name} para la embestida a cuchillo`);return}}
+  impacto({t:'imp',k:'a',id,por:from,muere:1,zona:'pecho',p:null,d,v:[0,0],c:1});kill(a,from,'cuchillo')}
 function dogCmd(from,c){const p=G.players[from];if(!p||p.role!=='perrero')return;
   if(c==='suelta'){if(G.phase!=='suelta'){const m='Aún no se ha dado la suelta: espera a la caracola';if(from===me.id)feed(m);else{const k=conns.get(from);k&&k.open&&k.send({t:'ev',m})}return}
     let n=0;for(const d of G.dogs)if(d.owner===from&&d.st==='sigue'){d.st='busca';d.wp=null;n++}if(n)ev(`${p.name} suelta su rehala`)}
-  if(c==='llama')for(const d of G.dogs)if(d.owner===from&&d.st!=='muerto'&&d.st!=='agarra'){d.st='sigue';d.tg=null}}
+  if(c==='llama')for(const d of G.dogs)if(d.owner===from&&d.st!=='muerto'&&d.st!=='agarra'){d.st='sigue';d.tg=null;d.pend=null;d.sordo=8}}
 function onMsg(from,m){
   if(!m||typeof m!=='object')return;
   if(m.t==='st'){const p=G.players[from];if(p&&isFinite(m.x)&&isFinite(m.z)){p.x=m.x;p.z=m.z;p.yaw=+m.yaw||0;p.pitch=+m.pitch||0;p.mv=m.mv?1:0}}
@@ -907,10 +915,36 @@ function onMsg(from,m){
   else if(m.t==='shot'){const sm={t:'shot',id:from,x:+m.x,z:+m.z};for(const [id,c] of conns)if(id!==from&&c.open)c.send(sm);if(from!==me.id)playShot(Math.hypot(sm.x-me.x,sm.z-me.z))}
   else if(m.t==='chat'){const p=G.players[from];if(p)ev(`${p.name}: ${String(m.m).slice(0,120)}`)}
 }
+// ¿se oye desde (bx,bz) una ladra en (ax,az)? 180 m en abierto, 110 con monte cerrado o una loma por medio; algo más si laten varios
+function oye(ax,az,bx,bz,n){const d=Math.hypot(ax-bx,az-bz),ex=Math.min(40,8*(n-1));if(d>180+ex)return -1;if(d>110+ex){const ha=H(ax,az)+1.2,hb=H(bx,bz)+1.2;let monte=0;const N=14;for(let i=1;i<N;i++){const t=i/N,x=ax+(bx-ax)*t,z=az+(bz-az)*t;if(H(x,z)>ha+(hb-ha)*t+1)return -1;if(inMancha(x,z))monte++}if(monte>N*.55)return -1}return d}
+let oidoT=0;
+function oidoRehala(dt){for(const d of G.dogs){if(d.sordo>0)d.sordo-=dt;if(d.fijo>0)d.fijo-=dt;
+   if(d.pend){d.pend.t-=dt;if(d.pend.t<=0){const a=G.animals.find(x=>x.id===d.pend.tg);if(a&&a.st!=='muerto'&&a.st!=='fuera'&&(d.st==='busca'||d.pend.cambia&&d.st==='persigue')&&!(d.sordo>0)){d.st='acude';d.tg=a.id;d.wp=null;d.fijo=6}d.pend=null}}}
+ oidoT-=dt;if(oidoT>0)return;oidoT=.25;const L=new Map();for(const d of G.dogs)if((d.st==='persigue'||d.st==='agarra')&&d.tg!=null){if(!L.has(d.tg))L.set(d.tg,[]);L.get(d.tg).push(d)}if(!L.size)return;
+ for(const d of G.dogs){if(d.pend||d.sordo>0||d.fijo>0||(d.st!=='busca'&&d.st!=='persigue'))continue;let mej=null,md=1e9,par=false;
+  for(const [tg,E] of L){if(tg===d.tg)continue;for(const q of E){const dd=oye(q.x,q.z,d.x,d.z,E.length);if(dd>=0&&dd<md){md=dd;mej=tg;par=q.st==='agarra'}}}if(mej==null)continue;
+  if(d.st==='persigue'){const a=G.animals.find(x=>x.id===d.tg),mio=a?Math.hypot(a.x-d.x,a.z-d.z):1e9;if(!(par&&mio>md+30))continue}
+  d.pend={tg:mej,t:.3+rnd()*1.2,cambia:d.st==='persigue'}}}
+const enPie=p=>!(p.caT>0)&&!(p.fueraT>0);
+function avisar(p,m){if(p.id===me.id)onHostMsg(m);else{const c=conns.get(p.id);if(c&&c.open)try{c.send(m)}catch(e){}}}
+// el jabalí solo ataca acorralado: persona a menos de 5 m y además herido, con 2+ perros encima o recién zafado
+function acorralado(a,P){if(a.type!=='j'||a.atT>0)return null;let p=null,md=5;for(const q of P){if(!enPie(q))continue;const d=Math.hypot(q.x-a.x,q.z-a.z);if(d<md){md=d;p=q}}if(!p)return null;
+ let n=0;for(const d of G.dogs)if(d.st!=='muerto'&&Math.hypot(d.x-a.x,d.z-a.z)<3.5)n++;return a.hp<100||n>=2||a.zaf>0?p:null}
+function golpea(a,p){const s=G.scores[p.id],dx=p.x-a.x,dz=p.z-a.z,l=Math.hypot(dx,dz)||1;p.vida=Math.max(0,(p.vida==null?3:p.vida)-1);const fuera=p.vida<.5;if(fuera){p.vida=0;p.fueraT=20;if(s){s.pen+=10;scoreDirty=true}ev(`El jabalí deja fuera de combate a ${p.name} (-10). Vuelve en 20 segundos`)}else{p.caT=2.5;ev(`¡El jabalí embiste a ${p.name}!`)}
+ avisar(p,{t:'golpe',v:p.vida,s:fuera?20:2.5,f:fuera?1:0,d:[+(dx/l).toFixed(2),+(dz/l).toFixed(2)]})}
 function simulate(dt){
+  oidoRehala(dt);
+  for(const p of Object.values(G.players)){if(p.vida==null)p.vida=3;if(p.caT>0)p.caT-=dt;if(p.fueraT>0){p.fueraT-=dt;if(p.fueraT<=0){p.vida=3;spawnFor(p);avisar(p,{t:'tp',x:p.x,z:p.z,yaw:p.yaw})}}else if(p.vida<3)p.vida=Math.min(3,p.vida+dt/25)}
   if(G.phase!=='fin'){G.tl-=dt;if(G.tl<=0){if(G.phase==='espera')startSuelta();else endHunt()}}
   const P=Object.values(G.players);
   for(const a of G.animals){if(a.st==='muerto'||a.st==='fuera')continue;
+    if(a.atT>0)a.atT-=dt;if(a.zaf>0)a.zaf-=dt;
+    if(a.st==='avisa'){a.mv=0;a.avT-=dt;const p=G.players[a.pre];if(!p||!enPie(p)||Math.hypot(p.x-a.x,p.z-a.z)>9){a.st='huye';a.atT=5;continue}
+      a.ry=Math.atan2(p.x-a.x,p.z-a.z);if(a.avT<=0){a.st='embiste';a.em=0;a.vx=Math.sin(a.ry);a.vz=Math.cos(a.ry)}continue}
+    if(a.st==='embiste'){const p=G.players[a.pre],v=10.5;if(p&&a.em<3.5){const w=Math.atan2(p.x-a.x,p.z-a.z);let g=w-a.ry;while(g>Math.PI)g-=2*Math.PI;while(g<-Math.PI)g+=2*Math.PI;if(Math.abs(g)<1)a.ry+=Math.max(-.7*dt,Math.min(.7*dt,g))}
+      a.vx=Math.sin(a.ry);a.vz=Math.cos(a.ry);a.x+=a.vx*v*dt;a.z+=a.vz*v*dt;a.mv=v;a.em+=v*dt;let dado=false;for(const q of P)if(enPie(q)&&Math.hypot(q.x-a.x-a.vx*.5,q.z-a.z-a.vz*.5)<.95){golpea(a,q);dado=true;break}
+      if(dado||a.em>12){a.st='huye';a.atT=12+rnd()*5;a.calm=0}continue}
+    if(a.st==='huye'||a.st==='pasea'||a.st==='encamado'){const p=acorralado(a,P);if(p&&rnd()<dt*(a.big?1.8:.75)){a.st='avisa';a.avT=.8+rnd()*.4;a.pre=p.id;a.pr=0;avisar(p,{t:'arranca'});continue}}
     let tx=0,tz=0,th=false;
     for(const d of G.dogs){if(d.st==='muerto')continue;const dx=a.x-d.x,dz=a.z-d.z,dd=Math.hypot(dx,dz);if(dd<45){tx+=dx/(dd+.1)*(45-dd);tz+=dz/(dd+.1)*(45-dd);th=true}}
     for(const p of P){const dx=a.x-p.x,dz=a.z-p.z,dd=Math.hypot(dx,dz),rr=p.role==='perrero'?22:9;if(dd<rr){tx+=dx/(dd+.1)*(rr-dd)*1.5;tz+=dz/(dd+.1)*(rr-dd)*1.5;th=true}}
@@ -923,23 +957,25 @@ function simulate(dt){
       vx+=Math.sign(a.x||rnd()-.5)*.35;a.wa+=(rnd()-.5)*dt*3;vx+=Math.cos(a.wa)*.3;vz+=Math.sin(a.wa)*.3;
       if(a.z>270)vz-=.9;if(a.z<-245)vz+=.9;
       const l2=Math.hypot(vx,vz)||1;vx/=l2;vz/=l2;const k=Math.min(1,dt*4);a.vx+=(vx-a.vx)*k;a.vz+=(vz-a.vz)*k;const l3=Math.hypot(a.vx,a.vz)||1;a.vx/=l3;a.vz/=l3;
-      const sp=(a.type==='j'?7.6:10.5)*(a.hp<100?.85:1);a.x+=a.vx*sp*dt;a.z+=a.vz*sp*dt;a.ry=Math.atan2(a.vx,a.vz);a.mv=sp;
+      a.arr=(a.arr==null?2+rnd()*4:a.arr)-dt;if(a.arr<-1.3)a.arr=5+rnd()*5;const sp=(a.type==='j'?7.6:10.5)*(a.hp<100?.85:1)*(a.arr<0&&th?1.27:1);a.x+=a.vx*sp*dt;a.z+=a.vz*sp*dt;a.ry=Math.atan2(a.vx,a.vz);a.mv=sp;
       {const J=a.type==='j';let c=0,near=0;for(const d of G.dogs)if(d.st!=='muerto'&&d.tg===a.id){const dd=Math.hypot(d.x-a.x,d.z-a.z);if(dd<(J?2.4:2.6))c++;if(dd<20)near++}
         // el venado cuesta más: 3 perros encima, o 2 si está herido o lleva rato perseguido (cansado)
         if(!J){if(near)a.ch=(a.ch||0)+dt;else a.ch=Math.max(0,(a.ch||0)-dt*.5)}
         const ok=J?c>=2:(c>=3||(c>=2&&(a.hp<100||a.ch>14)));
-        if(ok){a.pr+=dt*c;if(a.pr>(J?3:4.5)){a.st='agarre';a.pr=0;a.bt=1;a.free=0;a.mv=0;ev(J?'¡Agarre! La rehala ha parado un jabalí':'¡Agarre! La rehala ha parado un venado')}}else a.pr=Math.max(0,a.pr-dt)}
+        if(ok&&a.arr>0){a.pr+=dt*(.45+.28*Math.min(c,4));if(a.pr>(J?(a.big?3.4:2.4):3.2)){a.st='agarre';a.pr=0;a.bt=1;a.free=0;a.mv=0;ev(J?'¡Agarre! La rehala ha parado un jabalí':'¡Agarre! La rehala ha parado un venado')}}else a.pr=Math.max(0,a.pr-dt*(a.arr<0?.9:.5))}
       if(Math.hypot(a.x,a.z)>380){a.st='fuera';ev(a.type==='j'?'Un jabalí ha roto la armada y se ha ido':'Un venado se ha escapado de la mancha')}}
     else if(a.st==='agarre'){a.mv=0;a.bt-=dt;const hold=G.dogs.filter(d=>d.st==='agarra'&&d.tg===a.id);
       const J=a.type==='j',nm=J?'jabalí':'venado';
       // el jabalí navajea; el venado se defiende con la cuerna (hiere menos y más despacio)
-      if(a.bt<=0){a.bt=J?1.1+rnd()*.8:1.5+rnd()*1.1;if(hold.length){const d=hold[rnd()*hold.length|0];d.hp-=J?18+rnd()*30:10+rnd()*20;if(d.hp<=0){d.hp=0;d.st='muerto';const o=G.players[d.owner];ev(`El ${nm} ha matado a ${d.name}${o?' (rehala de '+o.name+')':''}`);if(G.scores[d.owner])G.scores[d.owner].lost++;scoreDirty=true}}}
-      if(hold.length<(J?1:2)){a.free+=dt;if(a.free>(J?3:2.5)){a.st='huye';a.free=0;a.ch=0;ev(`El ${nm} se ha zafado de los perros`)}}else a.free=0}
+      if(a.bt<=0){a.bt=J?1.4+rnd()*1:1.7+rnd()*1.2;if(hold.length){const d=hold[rnd()*hold.length|0];d.hp-=J?14+rnd()*24:9+rnd()*17;if(d.hp<=0){d.hp=0;d.st='muerto';const o=G.players[d.owner];ev(`El ${nm} ha matado a ${d.name}${o?' (rehala de '+o.name+')':''}`);if(G.scores[d.owner])G.scores[d.owner].lost++;scoreDirty=true}}}
+      if(hold.length<(J?1:2)){a.free+=dt;if(a.free>(J?3:2.5)){a.st='huye';a.free=0;a.ch=0;a.zaf=4;ev(`El ${nm} se ha zafado de los perros`)}}else a.free=0}
   }
   for(const d of G.dogs){if(d.st==='muerto')continue;const o=G.players[d.owner];if(!o)continue;let gx=d.x,gz=d.z,sp=0;
     if(d.st==='sigue'){const an=d.k/6*Math.PI*2;gx=o.x+Math.cos(an)*2.6;gz=o.z+Math.sin(an)*2.6;sp=Math.min(9,Math.hypot(gx-d.x,gz-d.z)*2)}
     else if(d.st==='busca'){if(!d.wp||Math.hypot(d.wp[0]-d.x,d.wp[1]-d.z)<4){const r=20+rnd()*85,an=rnd()*6.28;d.wp=[o.x+Math.cos(an)*r,o.z+Math.sin(an)*r]}gx=d.wp[0];gz=d.wp[1];sp=5.5;
       let best=null,bd=48;for(const a of G.animals){if(a.st==='muerto'||a.st==='fuera')continue;const dd=Math.hypot(a.x-d.x,a.z-d.z);if(dd<bd){bd=dd;best=a}}if(best){d.st='persigue';d.tg=best.id}}
+    else if(d.st==='acude'){const a=G.animals.find(x=>x.id===d.tg);if(!a||a.st==='muerto'||a.st==='fuera'||Math.hypot(d.x-o.x,d.z-o.z)>340){d.st='busca';d.tg=null;d.wp=null}
+      else{gx=a.x;gz=a.z;sp=8.8;if(Math.hypot(a.x-d.x,a.z-d.z)<45){d.st='persigue';d.fijo=6}}}
     else{const a=G.animals.find(x=>x.id===d.tg);
       if(!a||a.st==='muerto'||a.st==='fuera'){d.st='busca';d.tg=null;d.wp=null}
       else{const dd=Math.hypot(a.x-d.x,a.z-d.z);if(dd>150||Math.hypot(d.x-o.x,d.z-o.z)>260){d.st='busca';d.tg=null;d.wp=null}
@@ -950,26 +986,33 @@ function simulate(dt){
 function snap(){return{t:'s',ph:G.phase,tl:Math.ceil(G.tl),
   A:G.animals.filter(a=>a.st!=='fuera').map(a=>[a.id,a.type,+a.x.toFixed(2),+a.z.toFixed(2),+a.ry.toFixed(2),a.st,a.mv|0,a.big?1:0,a.pts]),
   D:G.dogs.map(d=>{const o=G.players[d.owner];return[d.id,d.owner,+d.x.toFixed(2),+d.z.toFixed(2),+d.ry.toFixed(2),d.st,Math.round(d.hp),d.name,d.col,d.mv|0,o?o.rc:0]}),
-  P:Object.values(G.players).map(p=>[p.id,p.name,p.role,+p.x.toFixed(2),+p.z.toFixed(2),+p.yaw.toFixed(2),p.mv,p.puesto,p.rc])}}
+  P:Object.values(G.players).map(p=>[p.id,p.name,p.role,+p.x.toFixed(2),+p.z.toFixed(2),+p.yaw.toFixed(2),p.mv,p.puesto,p.rc,p.fueraT>0?2:p.caT>0?1:0,+(p.vida==null?3:p.vida).toFixed(2)])}}
 
 // ================= CLIENTE =================
 function onHostMsg(m){if(!m||typeof m!=='object')return;
   if(m.t==='wel'){me.id=m.id;me.puesto=m.puesto;me.role=m.role;me.x=m.x;me.z=m.z;me.yaw=m.yaw;me.ammo=3;enterGame()}
-  else if(m.t==='tp'){me.x=m.x;me.z=m.z;me.yaw=m.yaw;me.pitch=0;me.ammo=3;resultsShown=false;$('results').hidden=true}
+  else if(m.t==='tp'){me.x=m.x;me.z=m.z;me.yaw=m.yaw;me.pitch=0;me.ammo=3;me.caido=null;$('golpe').style.opacity=0;$('aviso').hidden=true;if(resultsShown){resultsShown=false;$('results').hidden=true}}
   else if(m.t==='s')applySnap(m);
   else if(m.t==='ev')feed(String(m.m));
   else if(m.t==='sc'){scores=m.s||{};drawBoard()}
   else if(m.t==='shot'){if(m.id!==me.id)playShot(Math.hypot(m.x-me.x,m.z-me.z))}
+  else if(m.t==='imp')alImpacto(m);
+  else if(m.t==='arranca'){const a=$('aviso');a.textContent='¡El jabalí se arranca!';a.hidden=false;clearTimeout(a._t);a._t=setTimeout(()=>a.hidden=true,1600)}
+  else if(m.t==='golpe'){me.vida=+m.v||0;me.caido={t:0,s:+m.s||2.5,f:!!m.f,d:Array.isArray(m.d)?m.d:[0,0]};me.scope=false;$('golpe').style.transition='none';$('golpe').style.opacity=1;setTimeout(()=>{$('golpe').style.transition='opacity 1.4s';$('golpe').style.opacity=m.f?.55:0},120);playGrunt(1)}
   else if(m.t==='horn')playHorn();
   else if(m.t==='fin')showResults(m.s||{})}
+// llega un impacto (tiro o cuchillo): queda guardado en la res y se avisa a quien quiera animarlo
+function alImpacto(m){const e=(m.k==='a'?V.A:m.k==='d'?V.D:V.P).get(m.id);if(!e)return;e.imp={zona:m.zona,p:m.p,d:m.d,vel:m.v,muere:!!m.muere,cuchillo:!!m.c,t:performance.now()};
+ if(m.k==='a'){if(!m.muere||m.c)vozA(e,e.ty==='j'?'chillido':'herido',900)}else if(m.k==='d')vozD(e,'gemido',900);
+ try{const F=window.MonteriaFisica;F&&F.impacto&&F.impacto(e,e.imp)}catch(x){}}
 function upsert(map,id,make){let e=map.get(id);if(!e){e=make();map.set(id,e)}return e}
 function applySnap(s){V.ph=s.ph;V.tl=s.tl;const seen=new Set();
   for(const [id,ty,x,z,ry,st,mv,big,pts] of s.A){seen.add('a'+id);const e=upsert(V.A,id,()=>{const o=(ty==='j'?clonaAnimal('jabali',{esc:big?1.14:.96+id%5*.02}):clonaAnimal('venado',{pts,esc:.94+pts*.008}))||(ty==='j'?mkBoar(big):mkDeer(pts));o.position.set(x,H(x,z),z);o.rotation.y=ry;scene.add(o);return{o,ty,big,id,yaMuerto:st==='muerto',ph:rnd()*6,gr:2+rnd()*6}});
-    if(!VOZ()&&e.st!=='agarre'&&st==='agarre')(ty==='j'?playGrunt:playBellow)(Math.hypot(x-me.x,z-me.z));Object.assign(e,{tx:x,tz:z,tr:ry,st,mv})}
+    if(st==='avisa'&&e.st!=='avisa'&&e.o)vozA(e,'bufido',420);if(!VOZ()&&e.st!=='agarre'&&st==='agarre')(ty==='j'?playGrunt:playBellow)(Math.hypot(x-me.x,z-me.z));Object.assign(e,{tx:x,tz:z,tr:ry,st,mv})}
   for(const [id,e] of V.A)if(!seen.has('a'+id)){scene.remove(e.o);V.A.delete(id)}
   for(const [id,owner,x,z,ry,st,hp,name,col,mv,rc] of s.D){seen.add('d'+id);const e=upsert(V.D,id,()=>{const o=clonaAnimal(col===2||col===4?'perro1':'perro2',{rc,capa:col,esc:.95+id%4*.03})||mkDog(col,rc);o.position.set(x,H(x,z),z);scene.add(o);return{o,id,yaMuerto:st==='muerto',ph:rnd()*6,bk:rnd(),col,rc}});Object.assign(e,{owner,tx:x,tz:z,tr:ry,st,hp,name,mv,rc:rc==null?0:rc})}
   for(const [id,e] of V.D)if(!seen.has('d'+id)){scene.remove(e.o);V.D.delete(id)}
-  for(const [id,name,role,x,z,yaw,mv,pu,rc] of s.P){if(id===me.id){me.puesto=pu;me.rc=rc;continue}seen.add('p'+id);const e=upsert(V.P,id,()=>{const o=mkHuman(role,name);o.position.set(x,H(x,z),z);scene.add(o);return{o,ph:0}});Object.assign(e,{name,role,tx:x,tz:z,tr:yaw+Math.PI,mv,puesto:pu,rc})}
+  for(const [id,name,role,x,z,yaw,mv,pu,rc,ca,vi] of s.P){if(id===me.id){me.puesto=pu;me.rc=rc;if(vi!=null)me.vida=vi;continue}seen.add('p'+id);const e=upsert(V.P,id,()=>{const o=mkHuman(role,name);o.position.set(x,H(x,z),z);scene.add(o);return{o,ph:0}});Object.assign(e,{name,role,tx:x,tz:z,tr:yaw+Math.PI,mv,puesto:pu,rc,ca:ca||0})}
   for(const [id,e] of V.P)if(!seen.has('p'+id)){scene.remove(e.o);V.P.delete(id)}}
 function angLerp(a,b,k){let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return a+d*k}
 function animLegs(e,dt,amp){const L=e.o.userData.legs;if(!L)return;e.ph+=dt*(e.mv||0)*1.7;const a=Math.min(.7,(e.mv||0)*.09)*amp;L.forEach((l,i)=>l.rotation.x=Math.sin(e.ph+([0,Math.PI,Math.PI,0][i]))*a)}
@@ -992,12 +1035,13 @@ function updateView(dt,T){const k=1-Math.exp(-dt*10);barkTok=Math.min(7,barkTok+
     if(!VOZ()&&!dead&&(e.st==='persigue'||e.st==='agarra')){const dd=Math.hypot(o.position.x-me.x,o.position.z-me.z);if(dd<packD)packD=dd;e.bk-=dt;if(e.bk<0){const ag=e.st==='agarra';e.bk=ag?.25+rnd()*.45:.4+rnd()*.7;if(dd<330&&barkTok>=1){barkTok--;playBark(dd,e.col===2||e.col===4?1:rnd()<.3?2:0)}}}}
   // latido de la rehala a lo lejos (el montero la oye venir)
   nAnim++;packT-=dt;if(!VOZ()&&packD<450&&packD>60&&packT<=0){packT=2.6+rnd()*2;playLatido(packD)}
-  for(const e of V.P.values()){const o=e.o;o.position.x+=(e.tx-o.position.x)*k;o.position.z+=(e.tz-o.position.z)*k;o.position.y=H(o.position.x,o.position.z);o.rotation.y=angLerp(o.rotation.y,e.tr,k);e.mv=e.mv?4:0;animLegs(e,dt,.8)}}
+  for(const e of V.P.values()){const o=e.o;o.position.x+=(e.tx-o.position.x)*k;o.position.z+=(e.tz-o.position.z)*k;o.position.y=H(o.position.x,o.position.z);o.rotation.y=angLerp(o.rotation.y,e.tr,k);{const c=e.ca?1:0;o.rotation.order='YXZ';o.rotation.x+=((c?-Math.PI/2:0)-o.rotation.x)*Math.min(1,dt*(c?7:4));o.position.y+=.22*Math.min(1,-o.rotation.x/1.57)}e.mv=e.mv&&!e.ca?4:0;animLegs(e,dt,.8)}}
 
 // ================= JUGADOR LOCAL =================
 const keys={};
 function updateMe(dt){
-  if(locked&&!chatOpen){const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+  const C=me.caido;if(C){C.t+=dt;if(C.t<.35){me.x+=C.d[0]*dt*3.2;me.z+=C.d[1]*dt*3.2}if(C.f){const a=$('aviso');a.hidden=false;a.textContent='Herido. Vuelves en '+Math.max(0,Math.ceil(C.s-C.t))+' s'}else if(C.t>=C.s)me.caido=null}
+  if(locked&&!chatOpen&&!me.caido){const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0);
     let sp=keys.ShiftLeft||keys.ShiftRight?7:4;if(me.scope)sp=1.2;
     const fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw),rx=Math.cos(me.yaw),rz=-Math.sin(me.yaw);let mx=fx*f+rx*r,mz=fz*f+rz*r;const l=Math.hypot(mx,mz);
     me.mv=l>0;if(l>0){me.x+=mx/l*sp*dt;me.z+=mz/l*sp*dt;me.bob+=dt*sp*1.8}}else me.mv=false;
@@ -1006,8 +1050,8 @@ function updateMe(dt){
   for(const t of TREES){const dx=me.x-t.x,dz=me.z-t.z,d2=dx*dx+dz*dz,r=.55*t.s;if(d2<r*r&&d2>1e-6){const d=Math.sqrt(d2);me.x=t.x+dx/d*r;me.z=t.z+dz/d*r}}
   if(me.reload>0){me.reload-=dt;if(me.reload<=0){me.ammo=3;feed('Rifle cargado')}}
   me.recoil=Math.max(0,me.recoil-dt*.4);me.stab=Math.max(0,me.stab-dt);
-  camera.position.set(me.x,H(me.x,me.z)+1.65+(me.mv?Math.sin(me.bob)*.035:0),me.z);camera.rotation.y=me.yaw;camera.rotation.x=me.pitch+me.recoil;
-  const mont=me.role==='montero';rifle.visible=mont&&!me.scope;knife.visible=!mont;
+  camera.position.set(me.x,H(me.x,me.z)+1.65+(me.mv?Math.sin(me.bob)*.035:0),me.z);camera.rotation.y=me.yaw;camera.rotation.x=me.pitch+me.recoil;camera.rotation.z=0;if(me.caido){const q=me.caido,b=Math.min(sst(0,.38,q.t),q.f?1:1-sst(q.s-.8,q.s,q.t)),r=q.t<.8?Math.sin(q.t*26)*.05*(1-q.t/.8):0;camera.position.y+=(.32-1.65)*b+Math.abs(r);camera.rotation.z=b*.95+r;camera.rotation.x+=b*.25+r}
+  const mont=me.role==='montero';rifle.visible=mont&&!me.scope&&!me.caido;knife.visible=!mont&&!me.caido;
   rifle.position.z=-.4+me.recoil*1.5;rifle.position.y=me.reload>0?-.34:-.22;knife.position.z=-.38-(me.stab>.15?(.3-me.stab)*1.6:me.stab*1.6);
   const fov=me.scope?17:70;if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}$('scope').hidden=!me.scope;
   if(isHost){const p=G.players[me.id];if(p){p.x=me.x;p.z=me.z;p.yaw=me.yaw;p.pitch=me.pitch;p.mv=me.mv?1:0}}}
@@ -1027,21 +1071,23 @@ function raycast(o,d){let best=null,bt=320;const test=(k,id,c,r,head,zona)=>{con
   for(const tr of TREES){const t=((tr.x-o.x)*d.x+(tr.z-o.z)*d.z)/h2;if(t<=0||t>=bt)continue;const px=o.x+d.x*t-tr.x,pz=o.z+d.z*t-tr.z;if(px*px+pz*pz<(.32*tr.s)**2&&o.y+d.y*t<H(tr.x,tr.z)+2.5*tr.s)return null}
   return best}
 function showHit(t){const h=$('hit');h.textContent=t;h.hidden=false;clearTimeout(showHit.t);showHit.t=setTimeout(()=>h.hidden=true,900)}
-function fire(){if(V.ph==='fin'||me.reload>0)return;if(me.ammo<=0){feed('Sin cartuchos: pulsa R para recargar');return}
+function fire(){if(me.caido)return;if(V.ph==='fin'||me.reload>0)return;if(me.ammo<=0){feed('Sin cartuchos: pulsa R para recargar');return}
   me.ammo--;me.recoil=.05;rifle.userData.fl.visible=true;setTimeout(()=>rifle.userData.fl.visible=false,60);playShot(0);send({t:'shot',x:me.x,z:me.z});
   const o=camera.getWorldPosition(new THREE.Vector3()),d=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
   const h=raycast(o,d);if(h){const q3=v=>[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)];send({t:'hit',k:h.k,id:h.id,head:!!h.head,zona:h.zona,p:q3(h.p),d:q3(h.d)});if(h.k==='a')showHit(h.head?'¡En la cabeza!':'¡Tocado!');else if(h.k==='d')showHit('¡Has dado a un perro!');else showHit('¡Cuidado!')}
   if(me.ammo===0)feed('Último cartucho: pulsa R')}
 function nearAgarre(){for(const [id,e] of V.A)if(e.st==='agarre'&&Math.hypot(e.o.position.x-me.x,e.o.position.z-me.z)<3)return id;return null}
-function stab(){if(me.stab>0)return;me.stab=.3;const id=nearAgarre();if(id!=null){send({t:'knife',id});showHit('¡Remate a cuchillo!')}}
+function nearArranque(){for(const [id,e] of V.A)if((e.st==='avisa'||e.st==='embiste')&&Math.hypot(e.o.position.x-me.x,e.o.position.z-me.z)<3.2)return id;return null}
+function stab(){if(me.stab>0||me.caido)return;me.stab=.3;const ar=nearArranque();if(ar!=null){send({t:'knife',id:ar});showHit('¡Lo paras a cuchillo!');return}const id=nearAgarre();if(id!=null){send({t:'knife',id});showHit('¡Remate a cuchillo!')}}
 
 // ================= HUD =================
 const PH={espera:'Colocación en puestos',suelta:'Montería en marcha',fin:'Montería terminada'};
-const DST={sigue:'Contigo',busca:'Busca',persigue:'Persigue',agarra:'¡Agarra!',muerto:'Muerto'};
+const DST={sigue:'Contigo',acude:'Acude',busca:'Busca',persigue:'Persigue',agarra:'¡Agarra!',muerto:'Muerto'};
 let hudT=0;
 function hud(dt){hudT-=dt;$('ph').textContent=PH[V.ph]||'';const t=Math.max(0,V.tl);$('tm').textContent=V.ph==='fin'?'Junta de carne':`${t/60|0}:${String(t%60|0).padStart(2,'0')}`;
   $('prompt').hidden=!(me.role==='perrero'&&nearAgarre()!=null);
   if(hudT>0)return;hudT=.25;
+  {const v=me.vida==null?3:me.vida,h=$('vida');h.hidden=v>=2.99;if(v<2.99)h.innerHTML=[0,1,2].map(i=>`<i><b style="width:${Math.round(Math.max(0,Math.min(1,v-i))*100)}%"></b></i>`).join('')}
   $('tl').textContent=`${me.name} · ${me.role==='montero'?'Montero'+(me.puesto>=0?' · puesto '+PUESTOS[me.puesto].id:''):'Perrero'}${roomCode?' · sala '+roomCode:''}`;
   if(me.role==='montero')$('br').innerHTML=`<div>Rifle</div><div id="ammo">${me.reload>0?'Cargando…':'▮'.repeat(me.ammo)+'▯'.repeat(3-me.ammo)}</div><div style="font-size:13px">Clic disparar · clic dcho. visor · R recargar</div>`;
   else{const mine=[...V.D.values()].filter(d=>d.owner===me.id);
@@ -1076,7 +1122,7 @@ window.MonteriaAjustes={sangre:true};try{window.MonteriaAjustes.sangre=localStor
 for(const c of document.querySelectorAll('.sangre')){c.checked=window.MonteriaAjustes.sangre;c.onchange=()=>{window.MonteriaAjustes.sangre=c.checked;for(const d of document.querySelectorAll('.sangre'))d.checked=c.checked;try{localStorage.setItem('mont-sangre',c.checked?'1':'0')}catch(e){}}}$('pause').onclick=e=>{if(e.target.id==='pause')lock()};
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(!locked)me.scope=false;$('pause').hidden=locked||!playing||resultsShown||chatOpen});
 document.addEventListener('mousemove',e=>{if(!locked)return;const s=.0022*(me.scope?.25:1);me.yaw-=e.movementX*s;me.pitch=Math.max(-1.45,Math.min(1.45,me.pitch-e.movementY*s))});
-document.addEventListener('mousedown',e=>{if(!locked)return;if(e.button===0){me.role==='montero'?fire():stab()}else if(e.button===2&&me.role==='montero'&&me.reload<=0)me.scope=true});
+document.addEventListener('mousedown',e=>{if(!locked)return;if(e.button===0){me.role==='montero'?fire():stab()}else if(e.button===2&&me.role==='montero'&&me.reload<=0&&!me.caido)me.scope=true});
 document.addEventListener('mouseup',e=>{if(e.button===2)me.scope=false});
 document.addEventListener('contextmenu',e=>{if(playing)e.preventDefault()});
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=true;if(!playing)return;
@@ -1102,7 +1148,7 @@ async function cargarTodo(){
  const cielo=(async()=>{try{const[L,G,U]=await Promise.all([import('three/addons/loaders/RGBELoader.js'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')]);ASS=await import('./assets.js');R=await limite(ASS.cargarRecursos(THREE,{GLTFLoader:G.GLTFLoader,RGBELoader:L.RGBELoader,SkeletonUtils:U},v=>{avance('modelos',v);avance('hdr',v)}),90000)}catch(e){R=null;console.warn('Sin recursos realistas:',e.message)}ponEntorno(R&&R.entorno);avance('hdr',1);avance('modelos',1)})();
  avance('hdr',.02,'Cargando el cielo, los animales y el monte…');
  const X=window.MonteriaVegetacion;
- if(X&&X.crearMaterialSuelo)try{const m=await limite(X.crearMaterialSuelo({...ctx,progreso:v=>avance('suelo',v)}),40000);if(m)TERRENO.material=m}catch(e){console.warn('Suelo:',e.message)}avance('suelo',1);
+ if(X&&X.crearMaterialSuelo)try{const m=await limite(X.crearMaterialSuelo({...ctx,progreso:v=>avance('suelo',v)}),40000);if(m){TERRENO.material=m;for(const c of CAMINOS)c.visible=false}}catch(e){console.warn('Suelo:',e.message)}avance('suelo',1);
  await cielo;avance('veg',.05,'Plantando encinas, jaras y zarzas…');await respiro();
  if(X&&X.crearVegetacion)try{VEGX=await limite(X.crearVegetacion({...ctx,progreso:v=>avance('veg',v)}),60000);if(VEGX&&VEGX.grupo&&!VEGX.grupo.parent)scene.add(VEGX.grupo)}catch(e){VEGX=null;console.warn('Vegetación:',e.message)}
  if(!VEGX)vegetacionPropia();avance('veg',1,'Soltando los animales…');
@@ -1148,7 +1194,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
   gfxUpdate(T);pintar(T);cuentaFps(now);
   if(/^#demo/.test(location.hash)&&++loop.n===40)console.log('INFO tris='+INFO.tris+' calls='+INFO.calls+' veg='+JSON.stringify(window.__vegCount)+' barks='+window.__barks+' rc='+[...V.D.values()].map(d=>d.rc).join(''))}
 loop.n=0;let DEMOCAM=null;
-if(/^#demo/.test(location.hash))window.__mt={R:()=>R,MOD,raycast,clonaAnimal,INFO,FPS,CAL,ponCalidad,sun,SKYU,FIM,calidad:()=>calN,G,V,me,scene,camera,renderer,rifle,knife,ARMAS_OK,stab,addPlayer,drawBoard,endHunt,rcol};
+if(/^#demo/.test(location.hash))window.__mt={simulate,applyKnife,applyHit,dogCmd,oye,snap,applySnap,newHunt,R:()=>R,MOD,raycast,clonaAnimal,INFO,FPS,CAL,ponCalidad,sun,SKYU,FIM,calidad:()=>calN,G,V,me,scene,camera,renderer,rifle,knife,ARMAS_OK,stab,addPlayer,drawBoard,endHunt,rcol};
 requestAnimationFrame(loop);
 await cargarTodo();
 if(location.hash==='#demo-a')DEMOCAM=()=>{camera.position.set(-205,H(-205,40)+38,70);camera.lookAt(-120,H(-120,0),0)};
@@ -1156,6 +1202,10 @@ if(location.hash==='#demo-c')DEMOCAM=()=>{camera.position.set(14,H(14,-312)+3.2,
 if(location.hash==='#demo-z')DEMOCAM=()=>{camera.position.set(-48,H(-48,30)+2.2,30);camera.lookAt(-38,H(-38,20)+.5,20)};
 if(location.hash==='#demo-d')DEMOCAM=()=>{camera.position.set(me.x+4.5,H(me.x+4.5,me.z+4)+2.6,me.z+4);camera.lookAt(me.x,H(me.x,me.z)+.6,me.z)};
 if(location.hash==='#demo-d')setTimeout(()=>{me.x=-ARM;me.z=40;me.yaw=0;const w=addPlayer('demo2','Paco','montero');const q=G.players.demo2;q.x=me.x+1.5;q.z=me.z-1.5;q.yaw=2.4;const w2=addPlayer('demo3','Juan','perrero');const q2=G.players.demo3;q2.x=me.x-1.8;q2.z=me.z+.5;q2.yaw=-1.6;G.dogs.forEach((d,i)=>{d.st='sigue';d.x=me.x+Math.cos(i)*2.6;d.z=me.z+Math.sin(i)*2.6});for(const e of V.D.values())scene.remove(e.o);V.D.clear()},760);
+// #demo-embestida: jabalí herido a 4 m que se arranca · #demo-rehala: late un perro y acuden los que lo oyen
+if(location.hash==='#demo-embestida')setTimeout(()=>{me.x=-ARM;me.z=40;Object.assign(G.players[me.id],{x:me.x,z:me.z});me.yaw=0;me.pitch=-.12;for(const a of G.animals)a.st='fuera';const b=G.animals.find(a=>a.type==='j');Object.assign(b,{x:-ARM,z:35.6,hp:45,big:true,st:'avisa',avT:1.2,pre:me.id,ry:0,arr:3});onHostMsg({t:'arranca'});G.dogs.length=0;for(const e of V.A.values())scene.remove(e.o);V.A.clear()},760);
+if(location.hash==='#demo-rehala')setTimeout(()=>{me.x=-ARM;me.z=40;me.yaw=-1.2;for(const a of G.animals)a.st='fuera';const b=G.animals.find(a=>a.type==='j');Object.assign(b,{x:-60,z:40,st:'huye',hp:100});
+ [[-70,40],[-110,60],[-100,-20],[-130,30],[60,200],[100,-230]].forEach(([x,z],i)=>Object.assign(G.dogs[i],{x,z,st:'busca',wp:[x,z],tg:null}));Object.assign(G.dogs[0],{st:'persigue',tg:b.id});for(const e of V.D.values())scene.remove(e.o);V.D.clear()},760);
 // #demo-agarre: un jabalí y un venado agarrados por la rehala junto al perrero (#demo-agarre-k además prueba el remate)
 if(location.hash.startsWith('#demo-agarre')){DEMOCAM=()=>{camera.position.set(me.x-1.5,H(me.x-1.5,me.z+6)+2.6,me.z+6);camera.lookAt(me.x,H(me.x,me.z)+.8,me.z-1)};
  setTimeout(()=>{me.x=-ARM;me.z=40;me.yaw=0;for(const a of G.animals)a.st='fuera';const b=G.animals.find(a=>a.type==='j'),v=G.animals.find(a=>a.type==='v');
@@ -1164,7 +1214,7 @@ if(location.hash.startsWith('#demo-agarre')){DEMOCAM=()=>{camera.position.set(me
   for(const e of V.A.values())scene.remove(e.o);V.A.clear();for(const e of V.D.values())scene.remove(e.o);V.D.clear();
   if(location.hash==='#demo-agarre-k')setTimeout(()=>{const id=me.id,s0=G.scores[id].pts,np=nearAgarre();applyKnife(id,v.id);const s1=G.scores[id].pts;applyKnife(id,b.id);
    console.log('INFO remate venado='+v.st+' (+'+(s1-s0)+' pts, '+v.pts+' puntas) jabali='+b.st+' total='+G.scores[id].pts+' prompt='+(np!=null)+' feed='+$('feed').textContent.slice(0,200))},1200)},760)}
-if(/^#demo/.test(location.hash)){const pr=location.hash==='#demo-p'||location.hash==='#demo-d'||location.hash.startsWith('#demo-agarre');setTimeout(()=>{document.querySelector(`input[value=${pr?'perrero':'montero'}]`).checked=true;$('bSolo').click();setTimeout(()=>{startSuelta();send({t:'cmd',c:'suelta'});if(location.hash==='#demo-p'){me.x=-20;me.z=-60;me.yaw=Math.PI*.9}
+if(/^#demo(?!-red)/.test(location.hash)){const pr=location.hash==='#demo-p'||location.hash==='#demo-d'||/^#demo-(agarre|embestida|rehala)/.test(location.hash);setTimeout(()=>{document.querySelector(`input[value=${pr?'perrero':'montero'}]`).checked=true;$('bSolo').click();setTimeout(()=>{startSuelta();send({t:'cmd',c:'suelta'});if(location.hash==='#demo-p'){me.x=-20;me.z=-60;me.yaw=Math.PI*.9}
   if(location.hash==='#demo-v'){me.puesto=-1;G.players[me.id].puesto=-1;for(const a of G.animals)a.st='muerto';const b=G.animals.find(a=>a.type==='j'),v=G.animals.find(a=>a.type==='v');b.x=-ARM;b.z=100;b.st='encamado';b.ry=1.9;v.x=-ARM+4;v.z=103;v.st='encamado';v.ry=-1.2;me.x=-ARM-1;me.z=111;me.yaw=0;me.pitch=-.12;for(const e of V.A.values())scene.remove(e.o);V.A.clear()}
   setTimeout(()=>{$('pause').hidden=true;console.log('INFO demo me='+me.x.toFixed(1)+','+me.z.toFixed(1)+' p='+me.puesto+' gp='+G.players[me.id].puesto)},600)},400)},300)}
 status(window.Peer?'Listo. Elige papel y crea la montería o únete con un código.':'Listo para jugar solo (el modo en línea necesita internet).');

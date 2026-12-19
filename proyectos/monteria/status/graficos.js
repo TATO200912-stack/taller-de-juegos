@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"trabajando","tarea":"La rehala acude a la ladra","progreso":70,"log":["Animales reales publicados","Voces con posición enlazadas","124, 97 y 70 fps según calidad"],"t":1797722238754};
+window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"trabajando","tarea":"Repasando visor, menú y físicas","progreso":85,"log":["Rehala acude a la ladra","El jabalí acorralado embiste","Monte nuevo a 82 fps en Alta","Partida en línea probada"],"t":1797722920613};

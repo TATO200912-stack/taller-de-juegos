@@ -53,7 +53,7 @@ async function ramasFoto(archivo) {
   return out;
 }
 // color medio (sRGB) de las celdas hechas con fotos
-const TONO = { encina: [70, 77, 44], encina2: [78, 84, 52], alcornoque: [88, 97, 54], lentisco: [80, 89, 48], jara: [78, 90, 52] };
+const TONO = { encina: [80, 88, 52], encina2: [88, 95, 60], alcornoque: [96, 105, 62], lentisco: [80, 89, 48], jara: [78, 90, 52] };
 function pintarAtlas(THREE, renderer, lado, fotos) {
   const C = lado / NC, K = C / 512, mk = () => { const c = document.createElement('canvas'); c.width = c.height = lado; return c.getContext('2d', { willReadFrequently: true }) };
   const a = mk(), b = mk(), r = rng(20261);
