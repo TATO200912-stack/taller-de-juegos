@@ -414,7 +414,7 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
   }
   /** Agarre: llamar cada fotograma mientras dure. perros = objetos que muerden */
   function agarre(o, perros) {
-    const L = vivo(o); if (!L) return false; L.agT = reloj; for (let i = 0; i < perros.length; i++) { const D = perros[i] && vivo(perros[i]); if (!D) continue; D.moT = reloj; if (D.presa !== L) { D.presa = L; D.sitio = sitio(L, perros[i]); avisa('mordisco', perros[i], { por: o }) } } return true;
+    const L = vivo(o); if (!L) return false; L.agT = reloj; for (let i = 0; i < perros.length; i++) { const D = perros[i] && vivo(perros[i]); if (!D || D.lev) continue; D.moT = reloj; if (D.presa !== L) { D.presa = L; D.sitio = sitio(L, perros[i]); avisa('mordisco', perros[i], { por: o }) } } return true;
   }
   /** Aviso del jabalí acorralado: se encara, baja la cabeza, eriza la crin y escarba. Llamar cada fotograma. hacia = {x,z} */
   function aviso(o, hacia) { const L = vivo(o); if (!L) return false; if (reloj - L.avT > 1) avisa('aviso', o, {}); L.avT = reloj; if (hacia) L.hacia.set(hacia.x, 0, hacia.z); L.mira = !!hacia; return true }
@@ -596,7 +596,7 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
     if (!OP.sangre) return; let r = rastros.get(id); if (!r) { r = { x: pos.x, z: pos.z, p: .3, t: 0, R: azar(semillaDe(id) * 97 + 11), ux: 0, uz: 0 }; rastros.set(id, r) }
     const dx = pos.x - r.x, dz = pos.z - r.z, l = Math.hypot(dx, dz); r.x = pos.x; r.z = pos.z; if (l > 8) return; r.t += dt; r.p -= l + dt * .22; if (l > .001) { r.ux += (dx / l - r.ux) * .2; r.uz += (dz / l - r.uz) * .2 }
     if (r.p > 0) return; const R = r.R, f = (op && op.fuerza != null ? op.fuerza : 1) * Math.max(.45, 1 - r.t / 90), v = l / Math.max(dt, .001); r.p = (.35 + R() * 1.1) / f; const n = R() < .28 ? 3 : 1;
-    for (let i = 0; i < n; i++) { const la = (op && op.lado || (R() < .5 ? -1 : 1)) * (.1 + R() * .14), at = (R() - .5) * .5; marca(pos.x + r.uz * la + r.ux * at, pos.z - r.ux * la + r.uz * at, (.035 + R() * R() * .085) * (.7 + f * .3), v > 3 ? 2 : R() < .35 ? 1 : 0, OP.vidaRastro, 0, v > 3 ? Math.atan2(r.ux, r.uz) : R() * 6.28, v > 3 ? 1.25 : 1) }
+    for (let i = 0; i < n; i++) { const la = (op && op.lado || (R() < .5 ? -1 : 1)) * (.1 + R() * .14), at = (R() - .5) * .5; marca(pos.x + r.uz * la + r.ux * at, pos.z - r.ux * la + r.uz * at, (.1 + R() * R() * .19) * (.7 + f * .3), v > 3 ? 2 : R() < .35 ? 1 : 0, OP.vidaRastro, 0, v > 3 ? Math.atan2(r.ux, r.uz) : R() * 6.28, v > 3 ? 1.25 : 1) }
   }
   function tickCharco(c, dt) { // mancha oscura que se extiende despacio bajo el abatido
     if (!c.charco || !OP.sangre || c.chN >= 9 || (!c.dormido && (c.vmax > .8 || !c.suelo))) return; c.chT -= dt; if (c.chT > 0 && !c.chI) return;
