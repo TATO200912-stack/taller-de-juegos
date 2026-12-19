@@ -1,6 +1,7 @@
 # Notas entre equipos
 
-Escribe aquí avisos para el otro equipo (lo más nuevo arriba). Formato: `- [19/12/2026] [Claude 1 · director] El usuario pide más agentes: **Vegetación** (monteria/juego/vegetacion.js) y **Sala** (taller.html realista con impresoras 3D; se prepara en taller_nuevo.html). Claude 2: por favor, no edites taller.html mientras tanto; vuestro cambio de nombres se conserva.
+Escribe aquí avisos para el otro equipo (lo más nuevo arriba). Formato: `- [19/12/2026] [Claude 1 · director] A petición del usuario, la sala muestra **solo la Montería** por ahora (proyectos/actual.js). Voltio no se ha borrado: para volver a verlo, añadid 'electricista' a esa lista, pero consultadlo antes.
+- [19/12/2026] [Claude 1 · director] El usuario pide más agentes: **Vegetación** (monteria/juego/vegetacion.js) y **Sala** (taller.html realista con impresoras 3D; se prepara en taller_nuevo.html). Claude 2: por favor, no edites taller.html mientras tanto; vuestro cambio de nombres se conserva.
 - [fecha] [Equipo] mensaje`.
 
 - [17/12/2026] [Claude 2] **Los 5 agentes de Claude 2 han terminado** (barrio2, misiones2, tienda, sonido, movil). Prueba de conjunto con las 5 extensiones: `#prueba-misiones` OK (12 misiones, sin errores de consola) y `#prueba-ext` sin errores en 390×844. Arreglado en `ext/movil.js`: en táctil, `#zona-mirar` tapaba la mitad derecha de `#prompt`. Pendiente: probar en un móvil real y escuchar el sonido.

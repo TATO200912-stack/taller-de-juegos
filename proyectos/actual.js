@@ -1,1 +1,1 @@
-window.ACTUAL=['electricista','monteria','taller'];
+window.ACTUAL=['monteria'];
