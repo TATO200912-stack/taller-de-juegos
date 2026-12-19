@@ -288,16 +288,18 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
   function meta(c, g, q, k) { const X = c.X; for (let j = 0; j < g.ix.length; j++) { const i = g.ix[j] * 3; b4.set(g.re[j * 3], g.re[j * 3 + 1], g.re[j * 3 + 2]).applyQuaternion(q); X[i] += (g.c.x + b4.x - X[i]) * k; X[i + 1] += (g.c.y + b4.y - X[i + 1]) * k; X[i + 2] += (g.c.z + b4.z - X[i + 2]) * k } }
   function limGiro(c, A, B, max) { q1.copy(A.q).invert().multiply(B.q); if (q1.w < 0) q1.set(-q1.x, -q1.y, -q1.z, -q1.w); const an = 2 * Math.acos(clamp(q1.w, -1, 1)); if (an <= max) return; q2.copy(IDQ).slerp(q1, max / an); q3.copy(A.q).multiply(q2); const k = A.M / (A.M + B.M); q4.copy(B.q).slerp(q3, k * .6); meta(c, B, q4, .5); q2.invert(); q3.copy(B.q).multiply(q2); q4.copy(A.q).slerp(q3, (1 - k) * .6); meta(c, A, q4, .5) }
   function dist(c, i, j, L) { const X = c.X, a = i * 3, b = j * 3, dx = X[b] - X[a], dy = X[b + 1] - X[a + 1], dz = X[b + 2] - X[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, s = (d - L) / d / (c.w[i] + c.w[j]), u = s * c.w[i], v = s * c.w[j]; X[a] += dx * u; X[a + 1] += dy * u; X[a + 2] += dz * u; X[b] -= dx * v; X[b + 1] -= dy * v; X[b + 2] -= dz * v }
+  // unión de la cadera: la pata tira del tronco, pero casi no lo sostiene (un animal muerto no se apoya)
+  function cadera(c, i, L, ap) { const X = c.X, a = i * 3, b = a + 3, dx = X[b] - X[a], dy = X[b + 1] - X[a + 1], dz = X[b + 2] - X[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, wi = d < L ? c.w[i] * ap : c.w[i], s = (d - L) / d / (wi + c.w[i + 1]), u = s * wi, v = s * c.w[i + 1]; X[a] += dx * u; X[a + 1] += dy * u; X[a + 2] += dz * u; X[b] -= dx * v; X[b + 1] -= dy * v; X[b + 2] -= dz * v }
   function exacta(c, i, L) { const X = c.X, u = i * 3, v = u + 3, dx = X[v] - X[u], dy = X[v + 1] - X[u + 1], dz = X[v + 2] - X[u + 2], f = L / (Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6); X[v] = X[u] + dx * f; X[v + 1] = X[u + 1] + dy * f; X[v + 2] = X[u + 2] + dz * f }
-  function haciaDir(c, i, j, L, d, k) { // lleva j hacia i + d·L repartiendo según las masas
-    const X = c.X, a = i * 3, b = j * 3, s = k / (c.w[i] + c.w[j]), u = s * c.w[i], v = s * c.w[j], ex = X[a] + d.x * L - X[b], ey = X[a + 1] + d.y * L - X[b + 1], ez = X[a + 2] + d.z * L - X[b + 2]; X[b] += ex * v; X[b + 1] += ey * v; X[b + 2] += ez * v; X[a] -= ex * u; X[a + 1] -= ey * u; X[a + 2] -= ez * u }
+  function haciaDir(c, i, j, L, d, k, ap = 1) { // lleva j hacia i + d·L repartiendo según las masas
+    const X = c.X, a = i * 3, b = j * 3, wi = c.w[i] * ap, s = k / (wi + c.w[j]), u = s * wi, v = s * c.w[j], ex = X[a] + d.x * L - X[b], ey = X[a + 1] + d.y * L - X[b + 1], ez = X[a + 2] + d.z * L - X[b + 2]; X[b] += ex * v; X[b + 1] += ey * v; X[b + 2] += ez * v; X[a] -= ex * u; X[a + 1] -= ey * u; X[a + 2] -= ez * u }
   const dirDe = (out, lat, sag, sx) => { const k = Math.cos(lat); return out.set(sx * Math.sin(lat), -k * Math.cos(sag), k * Math.sin(sag)) };
-  function pata(c, i, tono, flojo) {
+  function pata(c, i, tono, flojo, ap) {
     const bip = c.M.bip, C = c.M.cad[i], b = 14 + 3 * i, q = c.cl[C.cl].q; q1.copy(q).invert(); const X = c.X;
     a1.set(X[b * 3 + 3] - X[b * 3], X[b * 3 + 4] - X[b * 3 + 1], X[b * 3 + 5] - X[b * 3 + 2]).applyQuaternion(q1).normalize(); a2.set(X[b * 3 + 6] - X[b * 3 + 3], X[b * 3 + 7] - X[b * 3 + 4], X[b * 3 + 8] - X[b * 3 + 5]).applyQuaternion(q1).normalize();
     let la = Math.asin(clamp(a1.x * C.sx, -1, 1)), sa = Math.atan2(a1.z, -a1.y); const li = C.brazo ? -.4 : -.28, ls = C.brazo ? 1.5 : .55, rg = C.brazo ? 2.6 : bip ? 1.2 : 1.15;
     let sa2 = clamp(giro(sa - C.sag0), -rg, rg) + C.sag0, la2 = clamp(la, li, ls); if (tono) { sa2 += giro(C.sag0 * .5 - sa2) * tono; la2 -= la2 * tono }
-    if (sa2 !== sa || la2 !== la) { dirDe(a3, la2, sa2, C.sx).applyQuaternion(q); haciaDir(c, b, b + 1, C.Ls, a3, .5); la = la2; sa = sa2 }
+    if (sa2 !== sa || la2 !== la) { dirDe(a3, la2, sa2, C.sx).applyQuaternion(q); haciaDir(c, b, b + 1, C.Ls, a3, .5, ap); la = la2; sa = sa2 }
     if (C.recta) { dirDe(a3, la, sa, C.sx).applyQuaternion(q); haciaDir(c, b + 1, b + 2, C.Li, a3, .6); return }
     const lb = Math.asin(clamp(a2.x * C.sx, -1, 1)), sb = Math.atan2(a2.z, -a2.y), fl = giro(sb - sa - C.fl0); let f2 = clamp(fl, C.f0, C.f1); const l2 = clamp(lb, la - .16, la + .16); if (tono) f2 += ((C.f0 + C.f1) * .16 - f2) * tono; if (flojo && !C.brazo) f2 += ((C.f0 + C.f1) * .85 - f2) * flojo;
     if (f2 !== fl || l2 !== lb) { dirDe(a3, l2, sa + C.fl0 + f2, C.sx).applyQuaternion(q); haciaDir(c, b + 1, b + 2, C.Li, a3, .45) }
@@ -319,9 +321,9 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
       const k = i * 3, a = i < 14 ? am : am * pq; V[k] *= a; V[k + 1] = V[k + 1] * a - G * h; V[k + 2] *= a; if (pie && (i === 2 || i === 5 || i === 8)) { V[k] += b2.x * pie; V[k + 2] += b2.z * pie }
       const s = Math.sqrt(V[k] * V[k] + V[k + 1] * V[k + 1] + V[k + 2] * V[k + 2]); if (s > 15) { const f = 15 / s; V[k] *= f; V[k + 1] *= f; V[k + 2] *= f } P[k] = X[k]; P[k + 1] = X[k + 1]; P[k + 2] = X[k + 2]; X[k] += V[k] * h; X[k + 1] += V[k + 1] * h; X[k + 2] += V[k + 2] * h
     }
-    c.toca.fill(0); const tono = c.tono > 0 ? .05 * Math.min(1, c.tono / .2) : .0035; c.tono -= h; const flojo = c.vuelo || c.tono > 0 ? 0 : .05 * Math.max(0, M.bip ? .5 : b1.y);
+    c.toca.fill(0); const tono = c.tono > 0 ? .05 * Math.min(1, c.tono / .2) : .0035; c.tono -= h; const ap = clamp(c.tono * 2, .04, .6), flojo = c.vuelo || c.tono > 0 ? 0 : .025 * Math.max(0, M.bip ? .5 : b1.y);
     for (let it = 0; it < ITER; it++) {
-      dist(c, 9, 10, c.Ln); for (let i = 0; i < nc; i++) { const b = 14 + 3 * i, C = M.cad[i]; dist(c, b, b + 1, C.Ls); dist(c, b + 1, b + 2, C.Li); pata(c, i, tono, flojo) }
+      dist(c, 9, 10, c.Ln); for (let i = 0; i < nc; i++) { const b = 14 + 3 * i, C = M.cad[i]; cadera(c, b, C.Ls, ap); dist(c, b + 1, b + 2, C.Li); pata(c, i, tono, flojo, ap) }
       // cuello: cono alrededor de su dirección natural
       sac(a1, X, 10).sub(sac(a2, X, 9)).normalize(); a3.copy(c.dn).applyQuaternion(c.cl[0].q); const an = Math.acos(clamp(a1.dot(a3), -1, 1)), mx = M.bip ? .7 : .85; if (an > mx) { a1.lerp(a3, 1 - mx / an).normalize(); haciaDir(c, 9, 10, c.Ln, a1, .4) }
       ajustar(c, c.cl[0], .95); ajustar(c, c.cl[1], .95); ajustar(c, c.cl[2], 1); limGiro(c, c.cl[0], c.cl[2], .75); limGiro(c, c.cl[0], c.cl[1], .4);
