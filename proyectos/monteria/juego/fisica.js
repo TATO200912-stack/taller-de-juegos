@@ -297,7 +297,7 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
   function pata(c, i, tono, flojo, ap) {
     const bip = c.M.bip, C = c.M.cad[i], b = 14 + 3 * i, q = c.cl[C.cl].q; q1.copy(q).invert(); const X = c.X;
     a1.set(X[b * 3 + 3] - X[b * 3], X[b * 3 + 4] - X[b * 3 + 1], X[b * 3 + 5] - X[b * 3 + 2]).applyQuaternion(q1).normalize(); a2.set(X[b * 3 + 6] - X[b * 3 + 3], X[b * 3 + 7] - X[b * 3 + 4], X[b * 3 + 8] - X[b * 3 + 5]).applyQuaternion(q1).normalize();
-    let la = Math.asin(clamp(a1.x * C.sx, -1, 1)), sa = Math.atan2(a1.z, -a1.y); const li = C.brazo ? -.4 : -.6, ls = C.brazo ? 1.5 : .55, rg = C.brazo ? 2.6 : bip ? 1.2 : 1.15;
+    let la = Math.asin(clamp(a1.x * C.sx, -1, 1)), sa = Math.atan2(a1.z, -a1.y); const li = C.brazo ? -.4 : -.85, ls = C.brazo ? 1.5 : .55, rg = C.brazo ? 2.6 : bip ? 1.2 : 1.15;
     let sa2 = clamp(giro(sa - C.sag0), -rg, rg) + C.sag0, la2 = clamp(la, li, ls); if (tono) { sa2 += giro(C.sag0 * .5 - sa2) * tono; la2 -= la2 * tono }
     if (sa2 !== sa || la2 !== la) { dirDe(a3, la2, sa2, C.sx).applyQuaternion(q); haciaDir(c, b, b + 1, C.Ls, a3, .5, ap); la = la2; sa = sa2 }
     if (C.recta) { dirDe(a3, la, sa, C.sx).applyQuaternion(q); haciaDir(c, b + 1, b + 2, C.Li, a3, .6); return }
@@ -325,7 +325,7 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
       const k = i * 3, a = i < 14 ? am : am * pq; V[k] *= a; V[k + 1] = V[k + 1] * a - G * h; V[k + 2] *= a; if (pie) { const x = X[k] - a4.x, y = X[k + 1] - a4.y, z = X[k + 2] - a4.z; V[k] += (b2.y * z - b2.z * y) * pie; V[k + 1] += (b2.z * x - b2.x * z) * pie; V[k + 2] += (b2.x * y - b2.y * x) * pie }
       const s = Math.sqrt(V[k] * V[k] + V[k + 1] * V[k + 1] + V[k + 2] * V[k + 2]); if (s > 15) { const f = 15 / s; V[k] *= f; V[k + 1] *= f; V[k + 2] *= f } P[k] = X[k]; P[k + 1] = X[k + 1]; P[k + 2] = X[k + 2]; X[k] += V[k] * h; X[k + 1] += V[k + 1] * h; X[k + 2] += V[k + 2] * h
     }
-    c.toca.fill(0); const tono = c.tono > 0 ? .05 * Math.min(1, c.tono / .2) : .0035; c.tono -= h; const ap = clamp(c.tono * 2, .04, .6), flojo = c.vuelo || c.tono > 0 ? 0 : .025 * Math.max(0, M.bip ? .12 : b1.y);
+    c.toca.fill(0); const tono = c.tono > 0 ? .05 * Math.min(1, c.tono / .2) : .0009; c.tono -= h; const ap = clamp(c.tono * 2, .04, .6), flojo = c.vuelo || c.tono > 0 ? 0 : .025 * Math.max(0, M.bip ? .12 : b1.y);
     for (let it = 0; it < ITER; it++) {
       dist(c, 9, 10, c.Ln); for (let i = 0; i < nc; i++) { const b = 14 + 3 * i, C = M.cad[i]; cadera(c, b, C.Ls, ap); dist(c, b + 1, b + 2, C.Li); pata(c, i, tono, flojo, ap) }
       // cuello: cono alrededor de su dirección natural
@@ -370,7 +370,7 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
     if (!op.cuchillo) { const peso = clamp(1.25 / Math.max(.5, M.alto), .5, 1.6); empujon(c, imp, dd, 1.15 * f * peso, M.alto * .45); for (let i = 0; i < n; i++) { V[i * 3] += dd.x * .22 * f * peso; V[i * 3 + 2] += dd.z * .22 * f * peso } }
     c.tono = zona === 'cabeza' ? 0 : op.cuchillo ? .5 : .18 + R() * .15;
     if (op.x != null && op.z != null) { c.des.set(op.x - M.p0.x, 0, op.z - M.p0.z); if (c.des.length() > 6) { desplazar(c, c.des); c.desT = 0 } else c.desT = .3 }
-    charco(c, op); if (op.yaMuerto) { c.avisaCaida = 0; for (let i = 0; i < 1100 && !c.dormido; i++) paso(c); c.avisaCaida = 0; dibujar(c) } else { salpicar(imp, dd, op.cuchillo ? .35 : f, R); avisa('impacto', o, { zona, fuerza: f, muere: true, cuchillo: !!op.cuchillo }) }
+    charco(c, op); if (op.yaMuerto) { c.avisaCaida = 0; for (let i = 0; i < 1100 && !c.dormido; i++) paso(c); c.avisaCaida = 0; if (op.x != null && op.z != null) { poseDe(c, M.B); c.des.copy(M.B.cF).add(M.B.cR).multiplyScalar(-.5); c.des.x += op.x; c.des.z += op.z; desplazar(c, c.des); ajustar(c, c.cl[0], 0); ajustar(c, c.cl[1], 0); ajustar(c, c.cl[2], 0); c.desT = 0 } dibujar(c) } else { salpicar(imp, dd, op.cuchillo ? .35 : f, R); avisa('impacto', o, { zona, fuerza: f, muere: true, cuchillo: !!op.cuchillo }) }
     return true;
   }
   function desplazar(c, d) { for (let i = 0; i < c.n; i++) { const x = c.X[i * 3], z = c.X[i * 3 + 2], dy = H(x + d.x, z + d.z) - H(x, z); c.X[i * 3] += d.x; c.X[i * 3 + 1] += dy; c.X[i * 3 + 2] += d.z } c.P.set(c.X); planos(c) }
