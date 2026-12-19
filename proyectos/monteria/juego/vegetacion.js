@@ -130,8 +130,8 @@ function pintarAtlas(THREE, renderer, lado, fotos) {
   celda('romero', () => {
     for (let i = 0; i < 24; i++) {
       const q = curva(256 + (r() - .5) * 120, 508, -Math.PI / 2 + (r() - .5) * 1.15, 260 + r() * 210, (r() - .5) * .4, 16), z = .65 + .45 * i / 24; tallo(q, 3.4, 1.5, [26, 18, 28 * z]);
-      for (let k = 2; k < 17; k++) for (let m = 0; m < 5; m++) { const [x0, y0] = q[k - 1], [x1, y1] = q[k], t = r(), g = Math.atan2(y1 - y0, x1 - x0) + (m % 2 ? 1 : -1) * (.55 + r() * .4); hoja(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, 22 + r() * 9, 2.1, g, [92 + r() * 30, 13 + r() * 10, (25 + r() * 15) * z], { p: .9 }) }
-      if (r() < .5) for (let k = 10; k < 16; k++) { a.fillStyle = hsl(236 + r() * 18, 32, 66); a.beginPath(); a.arc(q[k][0] + (r() - .5) * 13, q[k][1] + (r() - .5) * 10, 2.6, 0, 7); a.fill() }
+      for (let k = 2; k < 17; k++) for (let m = 0; m < 5; m++) { const [x0, y0] = q[k - 1], [x1, y1] = q[k], t = r(), g = Math.atan2(y1 - y0, x1 - x0) + (m % 2 ? 1 : -1) * (.55 + r() * .4); hoja(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, 22 + r() * 9, 2.1, g, [74 + r() * 24, 13 + r() * 9, (25 + r() * 15) * z], { p: .9 }) }
+      if (r() < .22) for (let k = 12; k < 16; k++) { a.fillStyle = hsl(236 + r() * 18, 32, 66); a.beginPath(); a.arc(q[k][0] + (r() - .5) * 13, q[k][1] + (r() - .5) * 10, 2.6, 0, 7); a.fill() }
     }
   });
   // hierba: se pinta clara y se tiñe por instancia
@@ -241,20 +241,20 @@ function arbol(THREE, semilla, corcho, cerca) {
   return G.cerrar(THREE);
 }
 const MATAS = {
-  jara: { rx: .78, ry: .86, n: 190, lar: .56, cel: ['jara'], alza: .95, tallos: 11, tipo: 4, flex: .05, nuc: .42 },
+  jara: { rx: .78, ry: .86, n: 190, lar: .56, cel: ['jara'], alza: .95, tallos: 11, tipo: 4, flex: .05, nuc: 0 },
   lentisco: { rx: 1.2, ry: .92, n: 260, lar: .55, cel: ['lentisco'], alza: .3, tallos: 7, tipo: 4, flex: .03, nuc: .52 },
   zarza: { rx: 1.75, ry: .95, n: 330, lar: .68, cel: ['zarza', 'zarza2'], alza: .12, tallos: 15, tipo: 5, flex: .04, nuc: .5, arcos: 1 },
   retama: { rx: .62, ry: 1.0, n: 64, lar: 1.45, cel: ['retama', 'retama2'], alza: 1, tallos: 9, tipo: 4, flex: .11, nuc: 0, haz: 1 },
-  romero: { rx: .48, ry: .42, n: 70, lar: .5, cel: ['romero'], alza: .9, tallos: 4, tipo: 4, flex: .03, nuc: .4 },
+  romero: { rx: .48, ry: .42, n: 70, lar: .5, cel: ['romero'], alza: .9, tallos: 4, tipo: 4, flex: .03, nuc: 0 },
 };
 function mata(THREE, semilla, o, cerca) {
   const r = rng(semilla), G = malla(), cy = o.ry * .72, lob = []; for (let i = 0; i < 6; i++) lob.push([r() * 6.28, .78 + r() * .44, .8 + r() * .38]);
   const bulto = (a, i) => { let s = 0, t = 0; for (const l of lob) { const w = Math.pow(.5 + .5 * Math.cos(a - l[0]), 6) + .02; s += w * l[i]; t += w } return s / t };
   for (let i = 0; i < o.tallos; i++) {
-    const a = r() * 6.28, f = .45 + r() * .5, ca = Math.cos(a) * bulto(a, 1), sa = Math.sin(a) * bulto(a, 1), h = o.ry * (o.arcos ? 1.2 + r() * .35 : .8 + r() * .4), R = o.rx * (.75 + r() * .5), q = [];
-    if (o.arcos) for (let k = 0; k <= 6; k++) { const t = k / 6; q.push([ca * R * t, Math.sin(Math.PI * Math.min(1, t * .86 + .02)) * h, sa * R * t]) }
+    const a = r() * 6.28, f = .45 + r() * .5, ca = Math.cos(a) * bulto(a, 1), sa = Math.sin(a) * bulto(a, 1), h = o.ry * (o.arcos ? .95 + r() * .4 : .6 + r() * .35), R = o.rx * (.75 + r() * .5), q = [];
+    if (o.arcos) for (let k = 0; k <= 11; k++) { const t = k / 11; q.push([ca * R * t, Math.sin(Math.PI * Math.min(1, t * .86 + .02)) * h, sa * R * t]) }
     else for (let k = 0; k <= 3; k++) { const t = k / 3, e = .08 + o.rx * f * Math.pow(t, .8); q.push([ca * e, -.08 + h * t, sa * e]) }
-    if (cerca || i < 5) tubo(G, cerca ? q : [q[0], q[q.length >> 1], q[q.length - 1]], cerca ? q.map((_, k) => (o.arcos ? .011 : .02) * (1.15 - k / q.length)) : [.02, .016, .008], cerca ? 4 : 3, o.tipo, p => .35 + .6 * sst(.1, 1.2, p[1] / o.ry), 1, o.flex);
+    if (cerca || i < 5) tubo(G, cerca ? q : [q[0], q[q.length >> 1], q[q.length - 1]], cerca ? q.map((_, k) => (o.arcos ? .008 : .015) * (1.15 - k / q.length)) : [.02, .016, .008], cerca ? 4 : 3, o.tipo, p => .35 + .6 * sst(.1, 1.2, p[1] / o.ry), 1, o.flex);
   }
   if (o.nuc) nucleo(G, [0, cy * .9, 0], o.rx * o.nuc, o.ry * o.nuc, CEL.densaMata, cerca ? 1 : 0, semilla, .3);
   const q = rng(semilla + 900), n = cerca ? o.n : nMedia(o.n);
@@ -498,7 +498,7 @@ attribute vec4 iP,iS; attribute vec3 iC; uniform float uT; uniform vec3 uCam; un
   const ATRH = [['iP', 4], ['iS', 4], ['iC', 3]];
   function crearHierba() {
     if (hierba) { grupo.remove(hierba); hierba.geometry.dispose() } hk = '';
-    const g = new THREE.InstancedBufferGeometry(), P = [], N = [], V = [], I = []; for (let c = 0; c < 3; c++) { const a = c * Math.PI / 3 + .2, ca = Math.cos(a), sa = Math.sin(a), b = P.length / 3, of = (c - 1) * .12; for (let i = 0; i < 2; i++) for (const s of [-.5, .5]) { P.push(ca * s - sa * of, i, sa * s + ca * of); N.push(-sa * .18, 1, ca * .18); V.push(.02 + (s + .5) * .96, 1 - i * .96) } I.push(b, b + 1, b + 2, b + 2, b + 1, b + 3) }
+    const g = new THREE.InstancedBufferGeometry(), P = [], N = [], V = [], I = []; for (let c = 0; c < 3; c++) { const a = c * Math.PI * 2 / 3 + .2, ca = Math.cos(a), sa = Math.sin(a), b = P.length / 3; for (let i = 0; i < 2; i++) for (const s of [-.5, .5]) { const of = .06 + i * .34; P.push(ca * s - sa * of, i, sa * s + ca * of); N.push(-sa * .18, 1, ca * .18); V.push(.02 + (s + .5) * .96, 1 - i * .96) } I.push(b, b + 1, b + 2, b + 2, b + 1, b + 3) }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(V, 2)); g.setIndex(I);
     const cap = Math.ceil(Math.PI * (Q.hierba + TC) ** 2 * DH); for (const [n, k] of ATRH) { const t = new THREE.InstancedBufferAttribute(new Float32Array(cap * k), k); t.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, t) }
     g.instanceCount = 0; hierba = new THREE.Mesh(g, matH); hierba.frustumCulled = false; hierba.receiveShadow = true; hierba.name = 'hierba'; hierba.userData.cap = cap; grupo.add(hierba);
