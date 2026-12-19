@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["sonido"]={"nombre":"Sonido","estado":"trabajando","tarea":"Voces del jabalí y de los perros","progreso":5,"log":["Nuevo encargo"],"t":1797714947598};
+window.TALLER=window.TALLER||{};TALLER["sonido"]={"nombre":"Sonido","estado":"trabajando","tarea":"Voces de jabalí, venado y perros","progreso":10,"log":["Nuevo encargo: sonidos de animales","Revisando cómo los llama el juego"],"t":1797714952991};
