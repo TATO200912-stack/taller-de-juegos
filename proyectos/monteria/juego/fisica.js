@@ -384,8 +384,8 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
     ponV(dd, op.dir); dd.y = 0; if (dd.lengthSq() < 1e-6) dd.set(R() - .5, 0, R() - .5); dd.normalize(); c.vivo = !op.muerto; c.R = R; c.tono = .35; c.lado = R() < .5 ? -1 : 1; if (op.muerto) charco(c, op);
     const V = c.V, n = c.n; b4.set(dd.z, 0, -dd.x); // eje: rueda en el sentido del vuelo
     if (M.bip) { // lo arrolla por las piernas: los pies se quedan y el tronco sale empujado
-      a1.copy(dd).applyQuaternion(q1.copy(M.q0).invert()); const at = a1.z < 0 ? 1 : .8; for (let i = 0; i < n; i++) { const a = clamp((c.X[i * 3 + 1] - M.p0.y) / M.alto, 0, 1); V[i * 3] = dd.x * (.5 + a * 2.5 * at) * f; V[i * 3 + 1] = (.75 - a * .3) * f; V[i * 3 + 2] = dd.z * (.5 + a * 2.5 * at) * f } M.cad.forEach((C, i) => { if (!C.brazo) for (const j of [1, 2]) { const k = (14 + 3 * i + j) * 3, s = .4 + R() * .6; V[k] -= dd.x * s * .6 * f; V[k + 2] -= dd.z * s * .6 * f; V[k + 1] += .4 * f } }); rotar(c, EJE_Y, (R() - .5) * 1.6); c.esp = op.suelo == null ? 1.35 : op.suelo; c.dur = 1.5 }
-    else { const vx = (1.9 + R() * .9) * f, vy = (2.6 + R() * .5) * Math.sqrt(f); for (let i = 0; i < n; i++) { V[i * 3] = dd.x * vx; V[i * 3 + 1] = vy; V[i * 3 + 2] = dd.z * vx } rotar(c, a4.copy(b4), (2.6 + R() * 2) * f); a3.set(0, 0, 1).applyQuaternion(M.q0); rotar(c, a3, c.lado * (2 + R() * 2.2) * f); c.esp = .45 + R() * .3; c.dur = .95 }
+      a1.copy(dd).applyQuaternion(q1.copy(M.q0).invert()); const at = a1.z < 0 ? 1 : .8; for (let i = 0; i < n; i++) { const a = clamp((c.X[i * 3 + 1] - M.p0.y) / M.alto, 0, 1); V[i * 3] = dd.x * (.5 + a * 2.5 * at) * f; V[i * 3 + 1] = (.75 - a * .3) * f; V[i * 3 + 2] = dd.z * (.5 + a * 2.5 * at) * f } M.cad.forEach((C, i) => { if (!C.brazo) for (const j of [1, 2]) { const k = (14 + 3 * i + j) * 3, s = .4 + R() * .6; V[k] -= dd.x * s * .6 * f; V[k + 2] -= dd.z * s * .6 * f; V[k + 1] += .4 * f } }); rotar(c, EJE_Y, (R() - .5) * 1.6); c.esp = op.suelo == null ? 1.35 : op.suelo; c.dur = 1.9 }
+    else { const vx = (1.9 + R() * .9) * f, vy = (2.6 + R() * .5) * Math.sqrt(f); for (let i = 0; i < n; i++) { V[i * 3] = dd.x * vx; V[i * 3 + 1] = vy; V[i * 3 + 2] = dd.z * vx } rotar(c, a4.copy(b4), (2.6 + R() * 2) * f); a3.set(0, 0, 1).applyQuaternion(M.q0); rotar(c, a3, c.lado * (2 + R() * 2.2) * f); c.esp = .45 + R() * .3; c.dur = 1.15 }
     c.vuelo = true; if (op.sangre !== false && !M.bip) { sac(imp, c.X, 4); salpicar(imp, a2.copy(dd).setY(.5).normalize(), .35 * f, R) }
     if (op.por) golpear(op.por, o); avisa(M.bip ? 'derribo' : 'navajazo', o, { por: op.por || null, fuerza: f, muere: !!op.muerto }); return true;
   }
@@ -446,6 +446,19 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
       d.copy(C.plan);
     } L.plantados = true;
   }
+  function incorporado(M, g, I) { // postura intermedia, en el sitio donde quedó tendido
+    const n = M.cad.length; G1.set(0, M.bip ? 1 : 0, M.bip ? 0 : 1).applyQuaternion(g.qF); if (M.bip && G2.set(0, 0, 1).applyQuaternion(g.qF).y > 0) G1.negate(); G1.y = 0; if (G1.lengthSq() < .02) G1.set(0, 0, 1).applyQuaternion(M.q0).setY(0); const yaw = Math.atan2(G1.x, G1.z); q4.setFromEuler(E.set(M.bip ? .55 : 0, yaw, 0, 'YXZ'));
+    if (M.bip) { I.cR.copy(g.cR); I.cR.y = H(I.cR.x, I.cR.z) + M.alto * .24; I.cF.copy(M.cFR).sub(M.cRR).applyQuaternion(q4).add(I.cR) }
+    else { a5.copy(g.cF).add(g.cR).multiplyScalar(.5); G2.copy(M.cFR).sub(M.cRR).multiplyScalar(.5).applyQuaternion(q4); I.cF.copy(a5).add(G2); I.cR.copy(a5).sub(G2); const b = M.cFR.y - M.panza * .72; I.cF.y = H(I.cF.x, I.cF.z) + b + .06 * M.alto; I.cR.y = H(I.cR.x, I.cR.z) + b }
+    I.qF.copy(q4); I.qR.copy(q4); I.qH.copy(q4); I.poll.copy(M.pollR).sub(M.cFR).applyQuaternion(q4).add(I.cF);
+    for (let i = 0; i < n; i++) { const C = M.cad[i]; if (C.brazo) { a1.copy(C.hipR).sub(M.cFR).applyQuaternion(q4).add(I.cF); I.ft[i].set(C.sx * .1, -(C.Ls + C.Li) * .8, .3 * C.Ls).applyQuaternion(q4).add(a1); I.kn[i].copy(a1).lerp(I.ft[i], .5); continue } a1.copy(C.hipR).sub(C.cl ? M.cRR : M.cFR); a1.z += M.bip ? (C.sx > 0 ? .3 : .02) * M.alto * .6 : (C.cl ? .12 : .1) * M.alto; a1.applyAxisAngle(EJE_Y, yaw).add(C.cl ? I.cR : I.cF); I.ft[i].set(a1.x, H(a1.x, a1.z) + .01, a1.z); I.kn[i].copy(C.cl ? I.cR : I.cF).lerp(I.ft[i], .5) }
+  }
+  function mezcla(M, P, a, b, kf, kr) { // P = de a hacia b; pecho y grupa con su propio ritmo
+    P.qF.slerpQuaternions(a.qF, b.qF, kf); P.qR.slerpQuaternions(a.qR, b.qR, kr); P.qH.slerpQuaternions(a.qH, b.qH, kf); P.cR.lerpVectors(a.cR, b.cR, kr); const y = lerp(a.cF.y, b.cF.y, kf), px = lerp(a.cF.x, b.cF.x, kf), pz = lerp(a.cF.z, b.cF.z, kf);
+    P.cF.set(px, y, pz).sub(P.cR); const L = M.cFR.distanceTo(M.cRR); a1.set(0, M.bip ? 1 : 0, M.bip ? 0 : 1).applyQuaternion(P.qF).multiplyScalar(L); P.cF.lerp(a1, M.bip ? 1 : .6).setLength(L).add(P.cR); // el tronco no se acorta
+    G1.lerpVectors(a.poll, b.poll, kf); a1.copy(M.nb).applyQuaternion(P.qF).add(P.cF); a2.copy(G1).sub(a1); a3.copy(M.pollR).sub(M.nbR).applyQuaternion(P.qF); a2.lerp(a3, .5 * Math.sin(Math.PI * clamp(kf, 0, 1))); P.poll.copy(a1).addScaledVector(a2, M.Ln / Math.max(.01, a2.length()));
+    for (let i = 0; i < M.cad.length; i++) { const u = suave((M.cad[i].cl ? kr : kf) * 1.3); P.ft[i].lerpVectors(a.ft[i], b.ft[i], u); P.kn[i].lerpVectors(a.kn[i], b.kn[i], u); if (u > 0 && u < 1 && !M.cad[i].brazo) P.ft[i].y = Math.max(P.ft[i].y, H(P.ft[i].x, P.ft[i].z) + Math.sin(u * Math.PI) * .04 * M.alto) }
+  }
   function corre(v, off) { const y = H(v.x + off.x, v.z + off.z) - H(v.x, v.z); v.x += off.x; v.z += off.z; v.y += y }
   function tickVivo(L, dt) {
     const M = L.M, o = L.o; if (!o.parent) { soltar(M); vivos.delete(o); return } capturar(M); const A = M.A, P = M.B, n = M.cad.length, h = M.alto; copiaPose(P, A);
@@ -503,10 +516,9 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
       const l = L.lev, g = M.G; l.t += dt; const k = l.t / l.dur; L.off.set(l.x - M.p0.x, 0, l.z - M.p0.z); let d = L.off.length(); if (k > .6 && d > 0) { const nd = Math.max(0, d - dt * 3.2 * suave((k - .6) * 2.5)); L.off.multiplyScalar(nd / d); d = nd; l.x = M.p0.x + L.off.x; l.z = M.p0.z + L.off.z }
       corre(P.cF, L.off); corre(P.cR, L.off); corre(P.poll, L.off); for (let i = 0; i < n; i++) { corre(P.ft[i], L.off); corre(P.kn[i], L.off) }
       if (k < 1) {
-        const kf = suave(k * 1.35), kr = suave(k * 1.35 - .33); P.cF.lerpVectors(g.cF, P.cF, kf); P.qF.slerpQuaternions(g.qF, P.qF, kf); P.cR.lerpVectors(g.cR, P.cR, kr); P.qR.slerpQuaternions(g.qR, P.qR, kr); P.qH.slerpQuaternions(g.qH, P.qH, kf); P.poll.lerpVectors(g.poll, P.poll, kf);
-        if (M.bip) { const a = Math.sin(clamp(k, 0, 1) * Math.PI); a1.copy(P.cR).sub(P.cF); const L0 = M.cFR.y - M.cRR.y; P.cF.copy(P.cR).addScaledVector(a1.normalize(), -L0); P.cF.y += a * .02 }
-        for (let i = 0; i < n; i++) { const u = suave((M.cad[i].cl ? kr : kf) * 1.6); P.ft[i].lerpVectors(g.ft[i], P.ft[i], u); P.kn[i].lerpVectors(g.kn[i], P.kn[i], u) }
-        a1.copy(M.nb).applyQuaternion(P.qF).add(P.cF); a2.copy(P.poll).sub(a1); P.poll.copy(a1).addScaledVector(a2, M.Ln / Math.max(.01, a2.length()));
+        // primero se incorpora (perro: se echa; persona: se sienta y pone un pie) y luego se pone de pie
+        if (!l.I) { l.I = true; incorporado(M, g, M.I || (M.I = pose(n))) } const I = M.I, c1 = .46;
+        if (k < c1) { const u = k / c1; mezcla(M, P, g, I, suave(u), suave(u * 1.15 - .1)) } else { const u = (k - c1) / (1 - c1); mezcla(M, P, I, P, suave(u * 1.25), suave(M.bip ? u * 1.25 : u * 1.25 - .25)) }
       } else if (d > .05) planta = .12; else { L.lev = null; avisa('enpie', o, {}) }
     }
     if (planta) plantar(L, P, dt, planta * h, L.mo > 0 ? .12 : .15); else L.plantados = false;
@@ -608,7 +620,7 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
     orden.length = 0; for (const L of vivos.values()) if (!L.presa) orden.push(L); for (const L of vivos.values()) if (L.presa) orden.push(L); for (const L of orden) tickVivo(L, dt);
     tickSangre(dt); ms += (performance.now() - t0 - ms) * .05;
   }
-  function levantar(o, c) { const g = c.M.G; poseDe(c, g); cuerpos.delete(o); soltar(c.M); o.userData.fisica = false; const L = vivo(o); if (L) L.lev = { t: 0, dur: c.dur, x: (g.cF.x + g.cR.x) / 2, z: (g.cF.z + g.cR.z) / 2 } }
+  function levantar(o, c) { const g = c.M.G; poseDe(c, g); cuerpos.delete(o); soltar(c.M); o.userData.fisica = false; const L = vivo(o); if (L) L.lev = { I: false, t: 0, dur: c.dur, x: (g.cF.x + g.cR.x) / 2, z: (g.cF.z + g.cR.z) / 2 } }
   /** Deja el objeto como estaba (al reciclarlo o quitarlo de la escena) */
   function liberar(o) { const M = modelos.get(o); cuerpos.delete(o); vivos.delete(o); if (M) { soltar(M); if (M.crin) { o.remove(M.crin); M.crin.geometry.dispose(); M.crin.material.dispose() } } if (o.userData) o.userData.fisica = false; modelos.delete(o) }
   /** Cacería nueva: suelta todo y borra la sangre */
