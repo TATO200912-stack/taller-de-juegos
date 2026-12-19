@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["sala"]={"nombre": "Sala", "estado": "trabajando", "tarea": "Eligiendo texturas reales para la nave", "progreso": 4, "log": ["Leída la sala actual", "Plan: cortar las maquetas capa a capa"], "t": 1797713330985};
+window.TALLER=window.TALLER||{};TALLER["sala"]={"nombre": "Sala", "estado": "trabajando", "tarea": "Preparando herramientas y texturas CC0 de Poly Haven", "progreso": 8, "log": ["Plan: cortar las maquetas capa a capa", "Herramientas reales encontradas (CC0)"], "t": 1797713391208};
