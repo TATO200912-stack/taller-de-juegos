@@ -457,9 +457,9 @@ const fov=()=>esMo()?54:40;
 function encuadrar(){const w=innerWidth,h=innerHeight,m=libre();let ox,oy;if(modo){ox=esMo()?0:(cerrado()?0:-171)+176;oy=esMo()?h*.17:0}else{ox=(m.r-m.l)/2;oy=(m.b-m.t)/2}
  C.aspect=w/h;C.fov=fov();C.setViewOffset(w,h,ox,oy,w,h);C.updateProjectionMatrix()}
 // distancia y centro mínimos para que todos los puntos quepan en la zona libre
-function encaje(P,yaw,pit){const m=libre(),k=Math.tan(fov()*Math.PI/360)/innerHeight,tx=k*(innerWidth-m.l-m.r),ty=k*(innerHeight-m.t-m.b),c=V(0,1,0),d=V(0,0,0),r=V(0,0,0),u=V(0,0,0),q=V(0,0,0),ym=dim.H-1.5;let D=10;for(const p of P)c.addScaledVector(p,1/P.length);
- for(let v=0;v<16;v++){d.set(Math.sin(yaw)*Math.cos(pit),Math.sin(pit),Math.cos(yaw)*Math.cos(pit));r.set(Math.cos(yaw),0,-Math.sin(yaw));u.crossVectors(d,r);let a=9,b=-9,e=9,f=-9,N=5;for(const p of P){q.copy(p).sub(c);const n=q.dot(d),x=q.dot(r)/tx,y=q.dot(u)/ty,z=Math.max(1,D-n);a=Math.min(a,x/z);b=Math.max(b,x/z);e=Math.min(e,y/z);f=Math.max(f,y/z);N=Math.max(N,n+Math.abs(x),n+Math.abs(y))}
-  c.addScaledVector(r,(a+b)/2*tx*D*.9).addScaledVector(u,(e+f)/2*ty*D*.9);D=v?N:Math.max(N,9);if(c.y+D*Math.sin(pit)>ym)pit=Math.max(.06,Math.asin(clamp((ym-c.y)/D,0,1)))}
+function encaje(P,yaw,pit){const m=libre(),k=Math.tan(fov()*Math.PI/360)/innerHeight,tx=k*(innerWidth-m.l-m.r),ty=k*(innerHeight-m.t-m.b),c=V(0,1,0),d=V(0,0,0),r=V(0,0,0),u=V(0,0,0),q=V(0,0,0),ym=dim.H-1.5,p0=pit;let D=14;for(const p of P)c.addScaledVector(p,1/P.length);
+ for(let v=0;v<22;v++){d.set(Math.sin(yaw)*Math.cos(pit),Math.sin(pit),Math.cos(yaw)*Math.cos(pit));r.set(Math.cos(yaw),0,-Math.sin(yaw));u.crossVectors(d,r);let a=9,b=-9,e=9,f=-9,N=5;for(const p of P){q.copy(p).sub(c);const n=q.dot(d),x=q.dot(r)/tx,y=q.dot(u)/ty,z=Math.max(1,D-n);a=Math.min(a,x/z);b=Math.max(b,x/z);e=Math.min(e,y/z);f=Math.max(f,y/z);N=Math.max(N,n+Math.abs(x),n+Math.abs(y))}
+  c.addScaledVector(r,(a+b)/2*tx*D*.9).addScaledVector(u,(e+f)/2*ty*D*.9);D=v?N:Math.max(N,9);const pq=Math.min(p0,Math.max(.06,Math.asin(clamp((ym-c.y)/D,0,1))));pit+=(pq-pit)*.6}
  return{c,D:D*1.02,pit}}
 function ver(){cam.dist=1;cam.pit=cam.pit0();cam.yaw=vista==='angel'?-.08:.08;cam.auto=true;encuadrar()}
 function enfocarC(k){modo=k?W.find(w=>w.key===k)||null:null;if(modo)cf={yaw:-.3,pit:.3,dist:esMo()?2.9:2.45};$('rotulos').style.visibility=modo?'hidden':'';encuadrar()}
