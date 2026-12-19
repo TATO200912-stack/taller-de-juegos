@@ -435,7 +435,7 @@ function bucle(now){requestAnimationFrame(bucle);if(!W.length)return;const real=
  if(cola.length&&(cu%2===0||!prim))ponPieza(cola.shift());
  animar(dt,now/1000);mover(dt,prim);prim=false;if(++cu%(movil?6:2)===0)R.shadowMap.needsUpdate=true;R.render(S,C);rotulos();
  // calidad automática: baja la resolución si va a tirones
- if(real<1){cuad++;tm+=real}if(tm>3){API.fps=cuad/tm;cuad=tm=0;if(API.fps<27&&pr>.8){if(++lento>1){pr=Math.max(.8,pr*.82);R.setPixelRatio(pr);lento=0}}else lento=0}}
+ if(real<4){cuad++;tm+=real}if(tm>3){API.fps=cuad/tm;cuad=tm=0;if(API.fps<27&&pr>.8){if(++lento>1){pr=Math.max(.8,pr*.82);R.setPixelRatio(pr);lento=0}}else lento=0}}
 new GLTFLoader().load(A+'herramientas.glb',g=>{props=g.scene;props.traverse(o=>{if(o.isMesh&&o.material.map)o.material.map.anisotropy=4});amueblar()},undefined,()=>{});
 Promise.all(espera).then(entorno);
 document.fonts.ready.then(()=>{for(const w of W)w.last='';if(vit)vit.k='';rotulo(PROJ);if(W.length)actualizar(total)});
