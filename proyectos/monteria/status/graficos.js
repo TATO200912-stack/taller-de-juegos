@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"trabajando","tarea":"Rifle y cuchillo reales, menos maleza","progreso":45,"log":["Rehalas con color propio","Ladridos más fuertes","Sigo con las armas"],"t":1797712962881};
+window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"esperando","tarea":"En pausa: primero el taller nuevo","progreso":45,"log":["Rehalas con color propio","Ladridos más fuertes","Sigo con las armas"],"t":1797712962881};

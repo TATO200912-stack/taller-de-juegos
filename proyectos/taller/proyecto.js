@@ -1,1 +1,1 @@
-window.PROYECTO={"nombre":"Taller","lema":"La sala, ahora realista","agentes":[{"id":"sala","nombre":"Sala","rol":"Taller realista e impresoras 3D","equipo":"Claude 1","color":14725690}]};
+window.PROYECTO={"nombre":"Taller","lema":"La sala, ahora realista","agentes":[{"id":"sala","nombre":"Sala","rol":"Taller realista e impresoras 3D","equipo":"Claude 1","color":14725690},{"id":"maquetas","nombre":"Maquetas","rol":"Piezas que se imprimen","equipo":"Claude 1","color":4173744}]};

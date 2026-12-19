@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["vegetacion"]={"nombre":"Vegetación","estado":"trabajando","tarea":"Empezando con el monte realista","progreso":1,"log":["Nuevo encargo"],"t":1797713202272};
+window.TALLER=window.TALLER||{};TALLER["vegetacion"]={"nombre":"Vegetación","estado":"esperando","tarea":"En pausa: primero el taller nuevo","progreso":1,"log":["Nuevo encargo"],"t":1797713202272};
