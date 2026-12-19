@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"trabajando","tarea":"Repasando visor, menú y físicas","progreso":85,"log":["Rehala acude a la ladra","El jabalí acorralado embiste","Monte nuevo a 82 fps en Alta","Partida en línea probada"],"t":1797722920613};
+window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"trabajando","tarea":"Manos, mira telescópica y cerrojo","progreso":88,"log":["La bala va donde marca la retícula","Partida en línea probada"],"t":1797723232344};
