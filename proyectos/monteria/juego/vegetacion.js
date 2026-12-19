@@ -210,7 +210,7 @@ function nucleo(G, c, rx, ry, cel, det, semilla, ao) {
   for (let d = 0; d < det; d++) { const F2 = [], m = (p, q) => { V.push(uni(sum(V[p], V[q]))); return V.length - 1 }; for (const [a, b, e] of F) { const x = m(a, b), y = m(b, e), z = m(e, a); F2.push([a, x, z], [b, y, x], [e, z, y], [x, y, z]) } F = F2 }
   for (const f of F) G.I.push(...f.map((k, i) => { const n = V[k], h = .78 + .44 * hsh(Math.round(n[0] * 50) + semilla, Math.round(n[1] * 50) * 77 + Math.round(n[2] * 50)), p = [c[0] + n[0] * rx * h, c[1] + n[1] * ry * h, c[2] + n[2] * rx * h]; return G.v(p, n, (cel[0] + [.04, .96, .5][i]) / NC, (cel[1] + [.04, .1, .96][i]) / NC, p, [-1, ao, 0, 0]) }));
 }
-const NA = 640, nMedia = n => Math.round(n * FRAC * 1.1);
+const NA = 900, nMedia = n => Math.round(n * FRAC * 1.1);
 function arbol(THREE, semilla, corcho, cerca) {
   const r = rng(semilla), G = malla(), lx = (r() - .5) * .42, lz = (r() - .5) * .42, hf = 1.95 + r() * .3;
   const tipo = corcho ? p => p[1] < 1.72 && Math.hypot(p[0], p[2]) < .6 ? 3 : 2 : 1, aoM = p => lim(1.05 - sst(1.5, 3.4, p[1]) * .6, .3, 1) * (.72 + .28 * sst(0, .5, p[1]));
@@ -228,12 +228,12 @@ function arbol(THREE, semilla, corcho, cerca) {
   }
   cm.push([[lx + (r() - .5) * .5, 4.3 + r() * .35, lz + (r() - .5) * .5], 1.25, 1.0], [[lx, 3.55, lz], 1.4, .95]);
   tubo(G, [[lx, hf - .2, lz], [lx * 1.1, 3.2, lz], cm[cm.length - 2][0]], [.2, .12, .04], cerca ? 6 : 4, corcho ? 2 : 1, aoM, 1);
-  cm.forEach(([c, a, b], i) => nucleo(G, c, a * .52, b * .5, CEL.densa, cerca ? 1 : 0, semilla * 13 + i, .2));
+  cm.forEach(([c, a, b], i) => nucleo(G, c, a * .4, b * .38, CEL.densa, cerca ? 1 : 0, semilla * 13 + i, .4));
   const q = rng(semilla + 900), cen = [lx, 3.05, lz], total = cm.reduce((s, c) => s + c[1] * c[1], 0), n = cerca ? NA : nMedia(NA);
   for (let k = 0; k < n; k++) {
     let w = q() * total, i = 0; while (i < cm.length - 1 && (w -= cm[i][1] * cm[i][1]) > 0) i++;
-    const [c, a, b] = cm[i], o = esf(q); if (o[1] < -.35) o[1] *= -.6; const f = .62 + .36 * Math.sqrt(q()), p = [c[0] + o[0] * a * f, c[1] + o[1] * b * f, c[2] + o[2] * a * f];
-    const D = uni(sum(sum([o[0] * .75, o[1] * .55 + .12, o[2] * .75], esf(q), .85), [0, -.12, 0])), S = uni(cruz(D, sum(o, esf(q), .55))), lar = .82 + q() * .42, B = sum(p, D, -lar * .5);
+    const [c, a, b] = cm[i], o = esf(q); if (o[1] < -.7) o[1] *= -.8; const f = .62 + .36 * Math.sqrt(q()), p = [c[0] + o[0] * a * f, c[1] + o[1] * b * f, c[2] + o[2] * a * f];
+    const D = uni(sum(sum([o[0] * .75, o[1] * .55 + .12, o[2] * .75], esf(q), .85), [0, -.12, 0])), S = uni(cruz(D, sum(o, esf(q), .55))), lar = .68 + q() * .38, B = sum(p, D, -lar * .5);
     const fue = uni([p[0] - cen[0], (p[1] - cen[1]) * 1.25, p[2] - cen[2]]), no = uni(sum(sum(o, fue, 1.1), [0, .25, 0]));
     const rr = Math.hypot(p[0] - cen[0], (p[1] - cen[1]) * 1.6, p[2] - cen[2]) / 2.5, ao = lim((.34 + .66 * sst(.45, 1, rr)) * (.55 + .45 * sst(2.5, 4, p[1])) * (.62 + .38 * sst(.65, .95, f)), .12, 1);
     carta(G, B, D, S, lar, lar * .98, corcho ? (q() < .8 ? CEL.alcornoque : CEL.encina) : q() < .55 ? CEL.encina : CEL.encina2, k / NA, ao, .035, no, q, .12);
@@ -337,7 +337,7 @@ function montar(THREE, { scene, H, TREES, ARM = 165, renderer, calidad = 'media'
         .replace('#include <map_fragment>', `
  if(vV.z<ruidoPx())discard;
  aoV=vV.x; esHoja=vV.y<.5?1.:0.; reliB=0.;
- if(esHoja>.5){ vec4 tx=texture2D(map,vMapUv); tx.a*=1.+.22*nivel(vMapUv*2048.); diffuseColor*=tx; diffuseColor.rgb*=mix(.55,1.12,aoV); }
+ if(esHoja>.5){ vec4 tx=texture2D(map,vMapUv); tx.a*=1.+.22*nivel(vMapUv*2048.); if(vV.w<60.)tx.a*=smoothstep(.04,.3,abs(dot(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),normalize(vViewPosition)))); diffuseColor*=tx; diffuseColor.rgb*=mix(.55,1.12,aoV); }
  else{ float bk=texture2D(uBk,vB).r; reliB=bk;
   vec3 t=vV.y<1.5?vec3(.30,.265,.225):vV.y<2.5?vec3(.40,.345,.275):vV.y<3.5?vec3(.33,.135,.066):vV.y<4.5?vec3(.16,.10,.07):vec3(.20,.085,.075);
   float k=vV.y>2.5&&vV.y<3.5?mix(.75,1.1,bk):mix(.22,1.25,bk*bk);
@@ -414,15 +414,15 @@ function montar(THREE, { scene, H, TREES, ARM = 165, renderer, calidad = 'media'
   {
     const mat = new THREE.ShaderMaterial({
       side: THREE.DoubleSide, uniforms: { map: { value: atlas.hojas }, uBk: U.uBk, uN: U.uN, uQ: { value: 0 } },
-      vertexShader: 'attribute vec3 aC;attribute vec4 aD;varying vec2 vu,vB;varying vec4 vV;varying vec3 vN;void main(){vu=uv;vB=aC.xy;vV=aD;vN=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `uniform sampler2D map,uBk,uN;uniform float uQ;varying vec2 vu,vB;varying vec4 vV;varying vec3 vN;void main(){vec4 c;vec3 n=normalize(vN);
-       if(vV.w<.5){c=texture2D(map,vu);if(c.a<.4)discard;c.rgb*=mix(.55,1.12,vV.y);vec3 q=texture2D(uN,vu).xyz*2.-1.;n=normalize(n+vec3(q.x,0.,q.y)*.45);}
+      vertexShader: 'attribute vec3 aC;attribute vec4 aD;varying vec2 vu,vB;varying vec4 vV;varying vec3 vN,vP;void main(){vP=(modelViewMatrix*vec4(position,1.)).xyz;vu=uv;vB=aC.xy;vV=aD;vN=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `uniform sampler2D map,uBk,uN;uniform float uQ;varying vec2 vu,vB;varying vec4 vV;varying vec3 vN,vP;void main(){vec4 c;vec3 n=normalize(vN);
+       if(vV.w<.5){c=texture2D(map,vu);c.a*=smoothstep(.04,.3,abs(normalize(cross(dFdx(vP),dFdy(vP))).z));if(c.a<.4)discard;c.rgb*=mix(.55,1.12,vV.y);vec3 q=texture2D(uN,vu).xyz*2.-1.;n=normalize(n+vec3(q.x,0.,q.y)*.45);}
        else{float b=texture2D(uBk,vB).r;vec3 t=vV.w<1.5?vec3(.30,.265,.225):vV.w<2.5?vec3(.40,.345,.275):vV.w<3.5?vec3(.33,.135,.066):vec3(.16,.10,.07);c=vec4(t*mix(.3,1.2,b*b)*mix(.45,1.,vV.y),1.);}
        gl_FragColor=uQ<.5?vec4(sqrt(c.rgb),1.):vec4(n*.5+.5,vV.y);}` });
     const es = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 60), me = new THREE.Mesh(ESP[0].geo[0], mat); me.frustumCulled = false; es.add(me);
     const ant = renderer.getRenderTarget(), cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(), ac = renderer.autoClear, sa = renderer.shadowMap.autoUpdate; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
     [RA, RB].forEach((R, k) => {
-      R.scissorTest = true; R.viewport.set(0, 0, LI, LI); R.scissor.set(0, 0, LI, LI); R.texture.generateMipmaps = false; renderer.setRenderTarget(R); renderer.setClearColor(k ? 0x80c080 : 0x6b7048, 0); renderer.clear(); mat.uniforms.uQ.value = k;
+      R.scissorTest = true; R.viewport.set(0, 0, LI, LI); R.scissor.set(0, 0, LI, LI); R.texture.generateMipmaps = false; renderer.setRenderTarget(R); renderer.setClearColor(k ? 0x80c080 : 0x6b7048, k ? .8 : 0); renderer.clear(); mat.uniforms.uQ.value = k;
       ESP.forEach((e, i) => {
         const arb = i < A.length, t = arb ? 256 : 128, j = i - A.length, x0 = arb ? 0 : (j % 2) * 8 * t, y0 = arb ? i * t : A.length * 256 + (j >> 1) * t, y1 = e.alto * 1.02, b = t / 64; e.imp = [x0 / LI, y0 / LI, t / LI]; e.quad = [e.radio * 2.3, y1 * 1.08 + .25, -.25]; me.geometry = e.geo[0];
         cam.right = e.quad[0] / 2; cam.left = -cam.right; cam.top = e.quad[1] / 2; cam.bottom = -cam.top; cam.updateProjectionMatrix(); const cy = e.quad[1] / 2 - .25;
@@ -469,7 +469,7 @@ attribute vec4 aI,aQ; uniform vec3 uCam; uniform float uZoom,uT; uniform vec4 uL
   function celdaH(i, j) {
     const k = i * 10007 + j; let e = celdas.get(k); if (e) { celdas.delete(k); celdas.set(k, e); return e }
     const r = rng(501 + i * 7919 + j * 104729), n = Math.round(TC * TC * DH), a = [];
-    for (let q = 0; q < n; q++) { const x = (i + r()) * TC, z = (j + r()) * TC, o = r(), p = r(), s = r(), u = r(); if (r() > denHierba(x, z)) continue; const sq = seco(x, z), pa = p < .16 + .3 * sq, t = pa ? [.92 + .2 * u, .86 + .16 * u, .7] : [(.82 + .4 * sq) * (.85 + .3 * u), (.84 + .1 * sq) * (.85 + .3 * u), .4 + .14 * u]; a.push([o, x, Hm(x, z) - .03, z, r() * 6.28, pa ? .42 + s * .3 : .42 + s * .34, pa ? .34 + s * .42 : .13 + s * s * .3, pa ? 3 : s < .5 ? 0 : 1, ...t]) }
+    for (let q = 0; q < n; q++) { const x = (i + r()) * TC, z = (j + r()) * TC, o = r(), p = r(), s = r(), u = r(); if (r() > denHierba(x, z)) continue; const sq = seco(x, z), pa = p < .16 + .3 * sq, t = pa ? [.78 + .2 * u, .8 + .16 * u, .78] : [(.82 + .4 * sq) * (.85 + .3 * u), (.84 + .1 * sq) * (.85 + .3 * u), .4 + .14 * u]; a.push([o, x, Hm(x, z) - .03, z, r() * 6.28, pa ? .42 + s * .3 : .42 + s * .34, pa ? .34 + s * .42 : .13 + s * s * .3, pa ? 3 : s < .5 ? 0 : 1, ...t]) }
     a.sort((p, q) => p[0] - q[0]); e = { n: a.length, P: new Float32Array(a.flatMap(v => v.slice(1, 5))), S: new Float32Array(a.flatMap(v => [v[5], v[6], v[7], v[0]])), C: new Float32Array(a.flatMap(v => v.slice(8, 11))) };
     celdas.set(k, e); if (celdas.size > 700) celdas.delete(celdas.keys().next().value); return e;
   }
@@ -570,16 +570,16 @@ uniform highp sampler2DArray uC,uNo; uniform sampler2D uZ,uM; varying vec3 vPM,v
 float hh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float rv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1.,0.)),f.x),mix(hh(i+vec2(0.,1.)),hh(i+1.),f.x),f.y);}
 const mat2 RO=mat2(.819,.574,-.574,.819); const vec3 LU=vec3(.35,.5,.15);
-void capa(float l,vec2 p,float mz,float lej,out vec4 c,out vec3 n){ float e=l<.5?3.1:l<1.5?2.3:l<2.5?3.6:4.2; vec2 a=p/e,b=RO*p/(e*2.37)+.37;
+void capa(float l,vec2 p,float mz,float lej,out vec4 c,out vec3 n){ float e=l<.5?2.3:l<1.5?2.3:l<2.5?3.6:4.2; vec2 a=p/e,b=RO*p/(e*2.37)+.37;
  vec4 ca=texture(uC,vec3(a,l)),cb=texture(uC,vec3(b,l)); vec3 na=texture(uNo,vec3(a,l)).xyz*2.-1.,nb=texture(uNo,vec3(b,l)).xyz*2.-1.; nb.xy=vec2(nb.x*RO[0][0]-nb.y*RO[0][1],nb.x*RO[0][1]+nb.y*RO[0][0]);
- float k=mix(mz,.6,lej*.6); c=mix(ca,cb,k); n=mix(na,nb,k); }
+ float k=mix(mz,.6,lej*.6); c=mix(ca,cb,k); n=mix(na,nb,k); vec4 md=textureLod(uC,vec3(.5,.5,l),9.); c=mix(c,md,l<.5?mix(.5,.85,lej):lej*.75); if(l<.5)n.xy*=.55; }
 vec3 tono(float l,vec3 c,vec4 zo){ float y=dot(c,LU); if(l<.5)return c*mix(vec3(1.06,.88,.7),vec3(1.25,.86,.62),zo.b*.6); if(l<1.5)return mix(c,vec3(y),.25)*vec3(.74,.66,.6);
- if(l<2.5)return mix(mix(c,vec3(y),.45)*vec3(.86,1.,.95),y*vec3(1.75,1.4,.85),zo.g*.75); return c*vec3(.82,.8,.78); }`)
+ if(l<2.5)return mix(mix(c,vec3(y),.45)*vec3(.86,1.,.95),y*vec3(1.6,1.38,.86),zo.g*.6)*1.18; return c*vec3(.58,.56,.53); }`)
       .replace('#include <map_fragment>', `
  vec2 P=vPM.xz,zu=(P+${F(LADO / 2)})/${F(LADO)}; vec4 zo=texture2D(uZ,zu); float um=texture2D(uM,zu).r,dis=length(vViewPosition),lej=smoothstep(15.,90.,dis);
  float g1=rv(P*.11),g2=rv(P*.43+7.),g3=rv(P*1.9+3.),pen=1.-clamp(vNM.y,0.,1.);
- vec4 W; W.x=clamp(zo.b*1.5-.25+(g3-.5)*.6*step(.02,zo.b),0.,1.)*1.6+smoothstep(.56,.8,g1*.6+g2*.4)*.75;
- W.y=zo.r*(.5+.5*g2)+um*1.1*(1.-zo.b)+zo.a*.3; W.z=(1.-zo.r*.55)*(.45+.75*smoothstep(.25,.65,g1*.5+g2*.5))*(1.-.85*clamp(W.x,0.,1.)); W.w=smoothstep(.07,.2,pen+(g2-.5)*.09)*1.1+smoothstep(.79,.88,g2*.55+g1*.45)*(1.-zo.b);
+ vec4 W; W.x=clamp(zo.b*1.5-.25+(g3-.5)*.6*step(.02,zo.b),0.,1.)*mix(.75,1.6,smoothstep(.3,.6,g2*.6+g3*.4))+smoothstep(.56,.8,g1*.6+g2*.4)*.75;
+ W.y=zo.r*(.5+.5*g2)+um*1.1*(1.-zo.b)+zo.a*.3; W.z=(1.-zo.r*.55)*(.45+.75*smoothstep(.25,.65,g1*.5+g2*.5))*(1.-.6*clamp(W.x,0.,1.)); W.w=smoothstep(.07,.2,pen+(g2-.5)*.09)*1.1+smoothstep(.83,.92,g2*.55+g1*.45)*(1.-zo.b);
  float i0=0.,i1=1.,a0=-1.,a1=-1.,a2=-1.; for(int i=0;i<4;i++){float v=W[i]; if(v>a0){a2=a1;a1=a0;i1=i0;a0=v;i0=float(i);}else if(v>a1){a2=a1;a1=v;i1=float(i);}else if(v>a2)a2=v;}
  float mz=smoothstep(.3,.7,rv(P*.27+19.)); vec4 c0,c1; vec3 n0,n1; capa(i0,P,mz,lej,c0,n0); capa(i1,P,mz,lej,c1,n1);
  float h0=sqrt(dot(c0.rgb,LU)),h1=sqrt(dot(c1.rgb,LU)),b0=a0-a2+.001,b1=max(a1-a2,0.),t=b1/(b0+b1); t=smoothstep(.38,.62,t+(h1-h0)*.55*(1.-abs(2.*t-1.)))*step(1e-4,b1);
