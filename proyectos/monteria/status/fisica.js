@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["fisica"]={"nombre":"Física","estado":"trabajando","tarea":"Empezando con las caídas realistas","progreso":1,"log":["Nuevo encargo"],"t":1797714828328};
+window.TALLER=window.TALLER||{};TALLER["fisica"]={"nombre":"Física","estado":"esperando","tarea":"Esperando su turno","progreso":1,"log":["Nuevo encargo"],"t":1797714828328};

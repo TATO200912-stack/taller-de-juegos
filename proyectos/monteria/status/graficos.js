@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"trabajando","tarea":"Luz, cielo y sombras realistas","progreso":55,"log":["Niebla por altura","Postproceso: oclusión y color","Calidad Baja, Media y Alta"],"t":1797715140713};
+window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"esperando","tarea":"Esperando su turno","progreso":55,"log":["Niebla por altura","Postproceso: oclusión y color","Calidad Baja, Media y Alta"],"t":1797715140713};
