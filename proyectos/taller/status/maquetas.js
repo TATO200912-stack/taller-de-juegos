@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["maquetas"]={"nombre":"Maquetas","estado":"trabajando","tarea":"Puliendo: animales, capas más finas y menos triángulos","progreso":65,"log":["18 maquetas modeladas","Primera revisión: todas se reconocen"],"t":1797714019023};
+window.TALLER=window.TALLER||{};TALLER["maquetas"]={"nombre":"Maquetas","estado":"trabajando","tarea":"Última ronda: collar del perro, puerta del cuadro y peso de las piezas","progreso":85,"log":["18 maquetas modeladas","Primera revisión: todas se reconocen","Capas más finas y menos triángulos"],"t":1797714040820};
