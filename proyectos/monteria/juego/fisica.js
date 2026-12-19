@@ -292,14 +292,14 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
   function haciaDir(c, i, j, L, d, k) { // lleva j hacia i + d·L repartiendo según las masas
     const X = c.X, a = i * 3, b = j * 3, s = k / (c.w[i] + c.w[j]), u = s * c.w[i], v = s * c.w[j], ex = X[a] + d.x * L - X[b], ey = X[a + 1] + d.y * L - X[b + 1], ez = X[a + 2] + d.z * L - X[b + 2]; X[b] += ex * v; X[b + 1] += ey * v; X[b + 2] += ez * v; X[a] -= ex * u; X[a + 1] -= ey * u; X[a + 2] -= ez * u }
   const dirDe = (out, lat, sag, sx) => { const k = Math.cos(lat); return out.set(sx * Math.sin(lat), -k * Math.cos(sag), k * Math.sin(sag)) };
-  function pata(c, i, tono) {
+  function pata(c, i, tono, flojo) {
     const bip = c.M.bip, C = c.M.cad[i], b = 14 + 3 * i, q = c.cl[C.cl].q; q1.copy(q).invert(); const X = c.X;
     a1.set(X[b * 3 + 3] - X[b * 3], X[b * 3 + 4] - X[b * 3 + 1], X[b * 3 + 5] - X[b * 3 + 2]).applyQuaternion(q1).normalize(); a2.set(X[b * 3 + 6] - X[b * 3 + 3], X[b * 3 + 7] - X[b * 3 + 4], X[b * 3 + 8] - X[b * 3 + 5]).applyQuaternion(q1).normalize();
     let la = Math.asin(clamp(a1.x * C.sx, -1, 1)), sa = Math.atan2(a1.z, -a1.y); const li = C.brazo ? -.4 : -.28, ls = C.brazo ? 1.5 : .55, rg = C.brazo ? 2.6 : bip ? 1.2 : 1.15;
     let sa2 = clamp(giro(sa - C.sag0), -rg, rg) + C.sag0, la2 = clamp(la, li, ls); if (tono) { sa2 += giro(C.sag0 * .5 - sa2) * tono; la2 -= la2 * tono }
     if (sa2 !== sa || la2 !== la) { dirDe(a3, la2, sa2, C.sx).applyQuaternion(q); haciaDir(c, b, b + 1, C.Ls, a3, .5); la = la2; sa = sa2 }
     if (C.recta) { dirDe(a3, la, sa, C.sx).applyQuaternion(q); haciaDir(c, b + 1, b + 2, C.Li, a3, .6); return }
-    const lb = Math.asin(clamp(a2.x * C.sx, -1, 1)), sb = Math.atan2(a2.z, -a2.y), fl = giro(sb - sa - C.fl0); let f2 = clamp(fl, C.f0, C.f1); const l2 = clamp(lb, la - .16, la + .16); if (tono) f2 += ((C.f0 + C.f1) * .16 - f2) * tono;
+    const lb = Math.asin(clamp(a2.x * C.sx, -1, 1)), sb = Math.atan2(a2.z, -a2.y), fl = giro(sb - sa - C.fl0); let f2 = clamp(fl, C.f0, C.f1); const l2 = clamp(lb, la - .16, la + .16); if (tono) f2 += ((C.f0 + C.f1) * .16 - f2) * tono; if (flojo && !C.brazo) f2 += ((C.f0 + C.f1) * .85 - f2) * flojo;
     if (f2 !== fl || l2 !== lb) { dirDe(a3, l2, sa + C.fl0 + f2, C.sx).applyQuaternion(q); haciaDir(c, b + 1, b + 2, C.Li, a3, .45) }
   }
   function suelo(c, mu) {
@@ -308,25 +308,26 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
       X[k] += nx * d; X[k + 1] += ny * d; X[k + 2] += nz * d; let dx = X[k] - P[k], dy = X[k + 1] - P[k + 1], dz = X[k + 2] - P[k + 2]; const dn = dx * nx + dy * ny + dz * nz; dx -= dn * nx; dy -= dn * ny; dz -= dn * nz; const l = Math.sqrt(dx * dx + dy * dy + dz * dz); if (l < 1e-9) continue; const f = Math.min(1, mu * d / l); X[k] -= dx * f; X[k + 1] -= dy * f; X[k + 2] -= dz * f;
     }
   }
+  function subir(c, i) { const d = c.r[i] - altura(c, i), k = i * 3; if (d > 0) { c.X[k] += c.gn[k] * d; c.X[k + 1] += c.gn[k + 1] * d; c.X[k + 2] += c.gn[k + 2] * d } }
   function paso(c) {
     const h = PASO, X = c.X, P = c.P, V = c.V, n = c.n, M = c.M, nc = M.cad.length; if (c.np++ % 3 === 0) planos(c);
     c.t += h; const fin = Math.max(0, c.t - 2.6), am = Math.exp(-h * (.25 + (c.suelo ? 1.5 : 0) + fin * 3.2)), mu = .62 + fin * .5, pq = Math.exp(-h * (.6 + fin * 4));
     // mientras siga de pie y sin fuerza, vence hacia su lado
-    b1.set(0, M.bip ? 0 : 1, M.bip ? -1 : 0).applyQuaternion(c.cl[0].q); const pie = !M.bip && !c.vuelo && b1.y > .45 && c.t > .12 && c.t < 3 ? 5.5 * h * c.lado * Math.min(1, b1.y) : 0; b2.set(1, 0, 0).applyQuaternion(c.cl[0].q);
+    b1.set(0, M.bip ? 0 : 1, M.bip ? -1 : 0).applyQuaternion(c.cl[0].q); const pie = !M.bip && !c.vuelo && b1.y > .45 && c.t > .12 && c.t < 3 ? 9 * h * c.lado * Math.min(1, b1.y + .2) : 0; b2.set(1, 0, 0).applyQuaternion(c.cl[0].q);
     if (c.desT > 0) { const k = Math.min(c.desT, h) / c.desT, dx = c.des.x * k, dz = c.des.z * k; for (let i = 0; i < n; i++) { X[i * 3] += dx; X[i * 3 + 2] += dz } c.des.x -= dx; c.des.z -= dz; c.desT -= h; planos(c) }
     for (let i = 0; i < n; i++) {
       const k = i * 3, a = i < 14 ? am : am * pq; V[k] *= a; V[k + 1] = V[k + 1] * a - G * h; V[k + 2] *= a; if (pie && (i === 2 || i === 5 || i === 8)) { V[k] += b2.x * pie; V[k + 2] += b2.z * pie }
       const s = Math.sqrt(V[k] * V[k] + V[k + 1] * V[k + 1] + V[k + 2] * V[k + 2]); if (s > 15) { const f = 15 / s; V[k] *= f; V[k + 1] *= f; V[k + 2] *= f } P[k] = X[k]; P[k + 1] = X[k + 1]; P[k + 2] = X[k + 2]; X[k] += V[k] * h; X[k + 1] += V[k + 1] * h; X[k + 2] += V[k + 2] * h
     }
-    c.toca.fill(0); const tono = c.tono > 0 ? .05 * Math.min(1, c.tono / .2) : .0035; c.tono -= h;
+    c.toca.fill(0); const tono = c.tono > 0 ? .05 * Math.min(1, c.tono / .2) : .0035; c.tono -= h; const flojo = c.vuelo || c.tono > 0 ? 0 : .05 * Math.max(0, M.bip ? .5 : b1.y);
     for (let it = 0; it < ITER; it++) {
-      dist(c, 9, 10, c.Ln); for (let i = 0; i < nc; i++) { const b = 14 + 3 * i, C = M.cad[i]; dist(c, b, b + 1, C.Ls); dist(c, b + 1, b + 2, C.Li); pata(c, i, tono) }
+      dist(c, 9, 10, c.Ln); for (let i = 0; i < nc; i++) { const b = 14 + 3 * i, C = M.cad[i]; dist(c, b, b + 1, C.Ls); dist(c, b + 1, b + 2, C.Li); pata(c, i, tono, flojo) }
       // cuello: cono alrededor de su dirección natural
       sac(a1, X, 10).sub(sac(a2, X, 9)).normalize(); a3.copy(c.dn).applyQuaternion(c.cl[0].q); const an = Math.acos(clamp(a1.dot(a3), -1, 1)), mx = M.bip ? .7 : .85; if (an > mx) { a1.lerp(a3, 1 - mx / an).normalize(); haciaDir(c, 9, 10, c.Ln, a1, .4) }
       ajustar(c, c.cl[0], .95); ajustar(c, c.cl[1], .95); ajustar(c, c.cl[2], 1); limGiro(c, c.cl[0], c.cl[2], .75); limGiro(c, c.cl[0], c.cl[1], .4);
       suelo(c, mu);
     }
-    for (let i = 0; i < nc; i++) { const b = 14 + 3 * i, C = M.cad[i]; exacta(c, b, C.Ls); exacta(c, b + 1, C.Li) } // las patas no se estiran
+    for (let i = 0; i < nc; i++) { const b = 14 + 3 * i, C = M.cad[i]; for (let j = 0; j < 3; j++) { exacta(c, b, C.Ls); exacta(c, b + 1, C.Li); if (j < 2) { subir(c, b + 1); subir(c, b + 2) } } } // las patas no se estiran
     let mv = 0, to = 0, vn = 0; for (let i = 0; i < n; i++) { const k = i * 3; vn = Math.min(vn, V[k + 1]); V[k] = (X[k] - P[k]) / h; V[k + 1] = (X[k + 1] - P[k + 1]) / h; V[k + 2] = (X[k + 2] - P[k + 2]) / h; const s = V[k] * V[k] + V[k + 1] * V[k + 1] + V[k + 2] * V[k + 2]; if (s > mv) mv = s; if (i < 9) to |= c.toca[i] }
     c.suelo = to; if (to) { c.vuelo = false; if (!c.golpe) { c.golpe = true; c.avisaCaida = clamp(-vn / 4, .2, 1.5) } } c.vmax = Math.sqrt(mv); c.quieto = c.vmax < .16 + fin * .25 && to ? c.quieto + h : 0; if (c.quieto > .3 || c.t > 5.6) { c.dormido = true; V.fill(0) }
   }
@@ -367,6 +368,8 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
     return true;
   }
   function desplazar(c, d) { for (let i = 0; i < c.n; i++) { const x = c.X[i * 3], z = c.X[i * 3 + 2], dy = H(x + d.x, z + d.z) - H(x, z); c.X[i * 3] += d.x; c.X[i * 3 + 1] += dy; c.X[i * 3 + 2] += d.z } c.P.set(c.X); planos(c) }
+  /** Multijugador: acerca el cuerpo a la posición que manda el anfitrión (solo mientras aún se mueve) */
+  function corregir(o, x, z) { const c = cuerpos.get(o); if (!c || c.dormido || c.vivo || c.t < .9 || c.desT > 0) return; c.des.set(x - o.position.x, 0, z - o.position.z); const d = c.des.length(); if (d < .08 || d > 6) c.des.set(0, 0, 0); else { c.des.multiplyScalar(.6); c.desT = .25 } }
   function charco(c, op) { c.charco = 1; c.chN = 0; c.chT = .5; c.chI = op.yaMuerto ? 1 : 0; c.chCab = op.zona === 'cabeza' ? 1 : 0; if (!c.R) c.R = azar(7) }
 
   /** Voltea por el aire a un perro (navajazo/cornada) o derriba a una persona (embestida). op: {dir, fuerza=1, por, muerto, semilla, sangre, suelo} */
@@ -608,7 +611,7 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
   /** Zona y lado de un impacto a partir del punto (mundo). Para rellenar el mensaje de red */
   function zonaDe(o, p) { const M = modelo(o); if (!M) return { zona: 'panza', lado: 1, trasera: false }; o.updateWorldMatrix(true, false); o.matrixWorld.decompose(a1, q1, a2); ponV(a3, p).sub(a1).applyQuaternion(q1.invert()); const lado = a3.x < 0 ? -1 : 1; let zona = 'panza'; if (M.bip ? a3.y > M.alto * .84 : a3.z > lerp(M.nbR.z, M.pollR.z, .7) && a3.y > M.panza * .7) zona = 'cabeza'; else if (a3.y < M.panza * .92) zona = 'pata'; else if (!M.bip && a3.z > lerp(M.ejeB, M.ejeA, .62)) zona = 'codillo'; return { zona, lado, trasera: a3.z < (M.ejeA + M.ejeB) / 2 } }
   function estadisticas() { let ac = 0; for (const c of cuerpos.values()) if (!c.dormido) ac++; return { cuerpos: cuerpos.size, activos: ac, dormidos: cuerpos.size - ac, vivos: vivos.size, gotas: go.n, marcas: nM, ms: +ms.toFixed(3) } }
-  const api = { abatir, herir, agarre, voltear, derribar, aviso, embestida, golpear, derriboPropio, camaraDerribo, rastro, liberar, limpiar, actualizar, sangre, estadisticas, zonaDe, al,
+  const api = { abatir, herir, agarre, voltear, derribar, aviso, embestida, golpear, derriboPropio, camaraDerribo, rastro, liberar, limpiar, actualizar, sangre, estadisticas, zonaDe, al, corregir,
     controla: o => cuerpos.has(o), ocupado: o => cuerpos.has(o) || !!(vivos.get(o) && vivos.get(o).lev), preparar: o => !!modelo(o), cuerpo: o => cuerpos.get(o) || null, modelo };
   return api;
 }

@@ -120,8 +120,8 @@ function pintarAtlas(THREE, renderer, lado, fotos) {
     }
   });
   const zarza = sd => () => {
-    const L0 = []; ramillete({ alto: 440, n: 8 + sd, lat: 235, abre: 1.0 + sd * .1, paso: 40, llena: .74, ang: 1, L: 44, w: 6, w2: 4, madera: [350, 30, 27], hoja: (x, y, L, g, z) => L0.push([x, y, L, g, z]) });
-    for (const [x, y, L, g, z] of L0) { const k = r(), c = k < .1 ? [24 + r() * 16, 48, 30 * z] : k < .2 ? [54, 40, 34 * z] : [80 + r() * 24, 26 + r() * 15, (17 + r() * 11) * z], px = x + Math.cos(g) * 12, py = y + Math.sin(g) * 12; for (const [da, e] of [[-1.15, .88], [1.15, .88], [0, 1.12]]) hoja(px, py, L * e, L * .31 * e, g + da, [c[0], c[1], c[2] * (.9 + r() * .2)], { p: .82, d: 1, nervios: 1 }) }
+    const L0 = []; ramillete({ alto: 440, n: 10 + sd, lat: 235, abre: 1.0 + sd * .1, paso: 30, llena: .8, ang: 1, L: 43, w: 6, w2: 4, madera: [350, 30, 27], hoja: (x, y, L, g, z) => L0.push([x, y, L, g, z]) });
+    for (const [x, y, L, g, z] of L0) { const k = r(), c = k < .05 ? [16 + r() * 14, 34, 25 * z] : k < .11 ? [54, 30, 31 * z] : [76 + r() * 18, 22 + r() * 13, (17 + r() * 9) * z], q = L * .3, px = x + Math.cos(g) * q, py = y + Math.sin(g) * q; tallo([[x, y], [px + Math.cos(g) * q, py + Math.sin(g) * q]], 1.8, 1.2, [350, 24, 28]); for (const [da, e, m] of [[-1.25, .74, 0], [1.25, .74, 0], [0, .95, 1]]) hoja(px + Math.cos(g) * q * m, py + Math.sin(g) * q * m, L * e, L * .25 * e, g + da, [c[0], c[1], c[2] * (.88 + r() * .24)], { p: .86, d: 1, nervios: 1 }) }
     for (let i = 0; i < 5; i++) { const x = 90 + r() * 330, y = 70 + r() * 250; for (let k = 0; k < 11; k++) { a.fillStyle = hsl(r() < .75 ? 285 : 345, 22, 8 + r() * 10); a.beginPath(); a.arc(x + (r() - .5) * 12, y + (r() - .5) * 14, 3, 0, 7); a.fill() } }
   };
   celda('zarza', zarza(0)); celda('zarza2', zarza(1));
@@ -200,7 +200,7 @@ function tubo(G, pts, rad, seg, tipo, ao, rep, flex = 0) {
 }
 // ramillete: tarjeta curvada que nace en B y crece hacia D; normal = normal de volumen
 function carta(G, B, D, S, lar, anc, cel, orden, ao, flex, normal, r, comba) {
-  const Nc = uni(cruz(S, D)), e = .012, u0 = (cel[0] + e) / NC, u1 = (cel[0] + 1 - e) / NC, v0 = (cel[1] + e) / NC, v1 = (cel[1] + 1 - e) / NC, ids = [], inv = r() < .5;
+  const Nc = uni(cruz(S, D)), e = .022, u0 = (cel[0] + e) / NC, u1 = (cel[0] + 1 - e) / NC, v0 = (cel[1] + e) / NC, v1 = (cel[1] + 1 - e) / NC, ids = [], inv = r() < .5;
   for (let i = 0; i < 3; i++) { const t = i / 2, p = sum(sum(B, D, lar * t), Nc, -comba * lar * t * t); for (const s of [-1, 1]) ids.push(G.v(sum(p, S, s * anc * .5), uni(sum(normal, S, s * .22)), (s < 0) === inv ? u0 : u1, v1 + (v0 - v1) * t, B, [orden, ao, flex * (.35 + t), 0])) }
   for (let k = 0; k < 4; k += 2) G.I.push(ids[k], ids[k + 1], ids[k + 2], ids[k + 2], ids[k + 1], ids[k + 3]);
 }
@@ -221,14 +221,14 @@ function arbol(THREE, semilla, corcho, cerca) {
   for (let i = 0; i < nb; i++) {
     const a = a0 + (i + (r() - .5) * .5) / nb * 6.283, R = 1.35 + r() * .75, h = 3.0 + r() * .75, ca = Math.cos(a), sa = Math.sin(a), c = [lx + ca * R, h, lz + sa * R];
     const m1 = [lx + ca * R * .28, hf + .42 + r() * .15, lz + sa * R * .28], m2 = [lx + ca * R * .66 + (r() - .5) * .25, hf + (h - hf) * .72, lz + sa * R * .66 + (r() - .5) * .25];
-    tubo(G, [[lx * .9, hf - .22, lz * .9], m1, m2, c], [.21, .155, .1, .045], cerca ? 7 : 4, corcho ? 2 : 1, aoM, 1); cm.push([c, 1.05 + r() * .3, .8 + r() * .2]);
+    tubo(G, [[lx * .9, hf - .22, lz * .9], m1, m2, c], [.21, .155, .1, .045], cerca ? 7 : 4, corcho ? 2 : 1, aoM, 1); cm.push([c, 1.02 + r() * .3, .95 + r() * .25]);
     const b = a + (i % 2 ? .62 : -.62), c2 = [lx + Math.cos(b) * R * 1.12, h - .35 + r() * .75, lz + Math.sin(b) * R * 1.12], rr = r();
-    if (cerca) tubo(G, [m1, [(m1[0] + c2[0]) / 2, (m1[1] + c2[1]) / 2 + .12, (m1[2] + c2[2]) / 2], c2], [.1, .07, .03], 5, 1, aoM, 1); cm.push([c2, .78 + rr * .3, .62 + rr * .2]);
+    if (cerca) tubo(G, [m1, [(m1[0] + c2[0]) / 2, (m1[1] + c2[1]) / 2 + .12, (m1[2] + c2[2]) / 2], c2], [.1, .07, .03], 5, 1, aoM, 1); cm.push([c2, .78 + rr * .3, .7 + rr * .25]);
     for (let k = 0; k < 3; k++) { const q = sum(m2, [(r() - .5) * 1.3, .3 + r() * .6, (r() - .5) * 1.3]); if (cerca) tubo(G, [m2, q], [.05, .018], 4, 1, aoM, 1) }
   }
-  cm.push([[lx + (r() - .5) * .5, 4.15 + r() * .3, lz + (r() - .5) * .5], 1.3, .85], [[lx, 3.5, lz], 1.35, .8]);
+  cm.push([[lx + (r() - .5) * .5, 4.3 + r() * .35, lz + (r() - .5) * .5], 1.25, 1.0], [[lx, 3.55, lz], 1.4, .95]);
   tubo(G, [[lx, hf - .2, lz], [lx * 1.1, 3.2, lz], cm[cm.length - 2][0]], [.2, .12, .04], cerca ? 6 : 4, corcho ? 2 : 1, aoM, 1);
-  cm.forEach(([c, a, b], i) => nucleo(G, c, a * .6, b * .58, CEL.densa, cerca ? 1 : 0, semilla * 13 + i, .16));
+  cm.forEach(([c, a, b], i) => nucleo(G, c, a * .6, b * .58, CEL.densa, cerca ? 1 : 0, semilla * 13 + i, .3));
   const q = rng(semilla + 900), cen = [lx, 3.05, lz], total = cm.reduce((s, c) => s + c[1] * c[1], 0), n = cerca ? NA : nMedia(NA);
   for (let k = 0; k < n; k++) {
     let w = q() * total, i = 0; while (i < cm.length - 1 && (w -= cm[i][1] * cm[i][1]) > 0) i++;
@@ -242,8 +242,8 @@ function arbol(THREE, semilla, corcho, cerca) {
 }
 const MATAS = {
   jara: { rx: .78, ry: .86, n: 190, lar: .56, cel: ['jara'], alza: .95, tallos: 11, tipo: 4, flex: .05, nuc: .42 },
-  lentisco: { rx: 1.2, ry: .92, n: 260, lar: .55, cel: ['lentisco'], alza: .3, tallos: 7, tipo: 4, flex: .03, nuc: .66 },
-  zarza: { rx: 1.75, ry: .95, n: 330, lar: .68, cel: ['zarza', 'zarza2'], alza: .12, tallos: 15, tipo: 5, flex: .04, nuc: .62, arcos: 1 },
+  lentisco: { rx: 1.2, ry: .92, n: 260, lar: .55, cel: ['lentisco'], alza: .3, tallos: 7, tipo: 4, flex: .03, nuc: .52 },
+  zarza: { rx: 1.75, ry: .95, n: 330, lar: .68, cel: ['zarza', 'zarza2'], alza: .12, tallos: 15, tipo: 5, flex: .04, nuc: .5, arcos: 1 },
   retama: { rx: .62, ry: 1.0, n: 64, lar: 1.45, cel: ['retama', 'retama2'], alza: 1, tallos: 9, tipo: 4, flex: .11, nuc: 0, haz: 1 },
   romero: { rx: .48, ry: .42, n: 70, lar: .5, cel: ['romero'], alza: .9, tallos: 4, tipo: 4, flex: .03, nuc: .4 },
 };
@@ -256,7 +256,7 @@ function mata(THREE, semilla, o, cerca) {
     else for (let k = 0; k <= 3; k++) { const t = k / 3, e = .08 + o.rx * f * Math.pow(t, .8); q.push([ca * e, -.08 + h * t, sa * e]) }
     if (cerca || i < 5) tubo(G, cerca ? q : [q[0], q[q.length >> 1], q[q.length - 1]], cerca ? q.map((_, k) => (o.arcos ? .011 : .02) * (1.15 - k / q.length)) : [.02, .016, .008], cerca ? 4 : 3, o.tipo, p => .35 + .6 * sst(.1, 1.2, p[1] / o.ry), 1, o.flex);
   }
-  if (o.nuc) nucleo(G, [0, cy * .9, 0], o.rx * o.nuc, o.ry * o.nuc, CEL.densaMata, cerca ? 1 : 0, semilla, .13);
+  if (o.nuc) nucleo(G, [0, cy * .9, 0], o.rx * o.nuc, o.ry * o.nuc, CEL.densaMata, cerca ? 1 : 0, semilla, .3);
   const q = rng(semilla + 900), n = cerca ? o.n : nMedia(o.n);
   for (let k = 0; k < n; k++) {
     let B, D, S, no, ao, lar = o.lar * (.78 + q() * .45);
@@ -301,7 +301,7 @@ function conTraslucidez(THREE, color) {
   return s.slice(0, f) + `
  {float esp=pow(saturate(dot(-geometryViewDir,directLight.direction)),4.),det=saturate(.55-.6*dot(geometryNormal,directLight.direction));
   vec3 luz=mix(directLight.color,directionalLight.color,.2*aoV*aoV);
-  reflectedLight.directDiffuse+=luz*RECIPROCAL_PI*diffuseColor.rgb*${color}*(.5*det+2.6*esp)*aoV*esHoja;}` + s.slice(f);
+  reflectedLight.directDiffuse+=luz*RECIPROCAL_PI*diffuseColor.rgb*${color}*(.5*det+1.7*esp)*aoV*esHoja;}` + s.slice(f);
 }
 const SALIDA = '#include <opaque_fragment>\n gl_FragColor.a=cob;';
 const sinVolteo = THREE => THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '');
@@ -348,7 +348,7 @@ function montar(THREE, { scene, H, TREES, ARM = 165, renderer, calidad = 'media'
         .replace('#include <normal_fragment_maps>', `
  if(esHoja>.5){vec3 nt=texture2D(uN,vMapUv).xyz*2.-1.; normal=normalize(normal+vec3(nt.xy,0.)*mix(.85,.3,smoothstep(8.,45.,vV.w)));}
  else{ vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition); float hx=dFdx(reliB),hy=dFdy(reliB); vec3 r1=cross(py,normal),r2=cross(normal,px); float de=dot(px,r1); normal=normalize(abs(de)*normal-.022*sign(de)*(hx*r1+hy*r2)); }`)
-        .replace('#include <lights_fragment_begin>', conTraslucidez(THREE, 'vec3(1.5,1.45,.5)'))
+        .replace('#include <lights_fragment_begin>', conTraslucidez(THREE, 'vec3(1.3,1.4,.55)'))
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse*=mix(.5,1.,aoV); reflectedLight.directSpecular*=aoV*.55; reflectedLight.indirectSpecular*=aoV*aoV*.35;')
         .replace('#include <opaque_fragment>', SALIDA);
     };
@@ -424,8 +424,8 @@ function montar(THREE, { scene, H, TREES, ARM = 165, renderer, calidad = 'media'
     [RA, RB].forEach((R, k) => {
       R.scissorTest = true; R.viewport.set(0, 0, LI, LI); R.scissor.set(0, 0, LI, LI); R.texture.generateMipmaps = false; renderer.setRenderTarget(R); renderer.setClearColor(k ? 0x80c080 : 0x6b7048, 0); renderer.clear(); mat.uniforms.uQ.value = k;
       ESP.forEach((e, i) => {
-        const arb = i < A.length, t = arb ? 256 : 128, j = i - A.length, x0 = arb ? 0 : (j % 2) * 8 * t, y0 = arb ? i * t : A.length * 256 + (j >> 1) * t, y1 = e.alto * 1.02, b = t / 64; e.imp = [x0 / LI, y0 / LI, t / LI]; e.quad = [e.radio * 2.06, y1 + .25, -.25]; me.geometry = e.geo[0];
-        cam.right = e.quad[0] / 2; cam.left = -cam.right; cam.top = e.quad[1] / 2; cam.bottom = -cam.top; cam.updateProjectionMatrix(); const cy = (y1 - .25) / 2;
+        const arb = i < A.length, t = arb ? 256 : 128, j = i - A.length, x0 = arb ? 0 : (j % 2) * 8 * t, y0 = arb ? i * t : A.length * 256 + (j >> 1) * t, y1 = e.alto * 1.02, b = t / 64; e.imp = [x0 / LI, y0 / LI, t / LI]; e.quad = [e.radio * 2.3, y1 * 1.08 + .25, -.25]; me.geometry = e.geo[0];
+        cam.right = e.quad[0] / 2; cam.left = -cam.right; cam.top = e.quad[1] / 2; cam.bottom = -cam.top; cam.updateProjectionMatrix(); const cy = e.quad[1] / 2 - .25;
         for (let v = 0; v < 8; v++) { const a = v * Math.PI / 4; cam.position.set(Math.sin(a) * 25, cy, Math.cos(a) * 25); cam.lookAt(0, cy, 0); R.viewport.set(x0 + v * t + b, y0 + b, t - 2 * b, t - 2 * b); R.scissor.copy(R.viewport); if (v === 7 && i === ESP.length - 1) R.texture.generateMipmaps = true; renderer.setRenderTarget(R); renderer.render(es, cam) }
       });
       R.viewport.set(0, 0, LI, LI); R.scissor.set(0, 0, LI, LI);
@@ -451,12 +451,12 @@ attribute vec4 aI,aQ; uniform vec3 uCam; uniform float uZoom,uT; uniform vec4 uL
  vU=vec4(aI.xy+q,vi,aI.z); vF=vec2(ap,aI.w);`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tA,tB; varying vec4 vU; varying vec2 vF; float aoV,esHoja; vec4 nB;' + GL_UTIL)
         .replace('#include <map_fragment>', `
- float rp=ruidoPx(); if(rp<=1.-vF.x)discard; float ve=mod(floor(vU.z+fract(rp*7.31)),8.); vec2 iu=vU.xy+vec2(ve*vU.w,0.),gx=dFdx(vU.xy),gy=dFdy(vU.xy);
+ float rp=ruidoPx(); if(rp<=1.-vF.x)discard; float ve=mod(floor(vU.z+fract(rp*7.31)),8.); vec2 iu=vU.xy+vec2(ve*vU.w,0.),gx=dFdx(vU.xy),gy=dFdy(vU.xy); float gm=max(length(gx),length(gy)),gl=vU.w/14.; if(gm>gl){gx*=gl/gm;gy*=gl/gm;}
  vec4 tx=textureGrad(tA,iu,gx,gy); nB=textureGrad(tB,iu,gx,gy); tx.a*=1.+.16*nivel(vU.xy*${F(LI)});
  diffuseColor*=vec4(tx.rgb*tx.rgb,tx.a); aoV=nB.a; esHoja=1.;`)
         .replace('#include <alphatest_fragment>', GL_ALFA(false))
         .replace('#include <normal_fragment_maps>', ' vec3 no=nB.xyz*2.-1.; float cy=cos(vF.y),sy=sin(vF.y); no=vec3(no.x*cy+no.z*sy,no.y,-no.x*sy+no.z*cy); normal=normalize((viewMatrix*vec4(no,0.)).xyz);')
-        .replace('#include <lights_fragment_begin>', conTraslucidez(THREE, 'vec3(1.5,1.45,.5)*.55'))
+        .replace('#include <lights_fragment_begin>', conTraslucidez(THREE, 'vec3(1.3,1.4,.55)*.55'))
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse*=mix(.55,1.,aoV); reflectedLight.indirectDiffuse*=mix(.5,1.,aoV); reflectedLight.directSpecular*=0.; reflectedLight.indirectSpecular*=.1*aoV;')
         .replace('#include <opaque_fragment>', SALIDA);
     };
@@ -493,7 +493,7 @@ attribute vec4 iP,iS; attribute vec3 iC; uniform float uT; uniform vec3 uCam; un
   const ATRH = [['iP', 4], ['iS', 4], ['iC', 3]];
   function crearHierba() {
     if (hierba) { grupo.remove(hierba); hierba.geometry.dispose() } hk = '';
-    const g = new THREE.InstancedBufferGeometry(), P = [], N = [], V = [], I = []; for (let c = 0; c < 3; c++) { const a = c * Math.PI / 3 + .2, ca = Math.cos(a), sa = Math.sin(a), b = P.length / 3, of = (c - 1) * .12; for (let i = 0; i < 2; i++) for (const s of [-.5, .5]) { P.push(ca * s - sa * of, i, sa * s + ca * of); N.push(-sa * .18, 1, ca * .18); V.push(.01 + (s + .5) * .98, 1 - i * .99) } I.push(b, b + 1, b + 2, b + 2, b + 1, b + 3) }
+    const g = new THREE.InstancedBufferGeometry(), P = [], N = [], V = [], I = []; for (let c = 0; c < 3; c++) { const a = c * Math.PI / 3 + .2, ca = Math.cos(a), sa = Math.sin(a), b = P.length / 3, of = (c - 1) * .12; for (let i = 0; i < 2; i++) for (const s of [-.5, .5]) { P.push(ca * s - sa * of, i, sa * s + ca * of); N.push(-sa * .18, 1, ca * .18); V.push(.02 + (s + .5) * .96, 1 - i * .96) } I.push(b, b + 1, b + 2, b + 2, b + 1, b + 3) }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(V, 2)); g.setIndex(I);
     const cap = Math.ceil(Math.PI * (Q.hierba + TC) ** 2 * DH); for (const [n, k] of ATRH) { const t = new THREE.InstancedBufferAttribute(new Float32Array(cap * k), k); t.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, t) }
     g.instanceCount = 0; hierba = new THREE.Mesh(g, matH); hierba.frustumCulled = false; hierba.receiveShadow = true; hierba.name = 'hierba'; hierba.userData.cap = cap; grupo.add(hierba);
