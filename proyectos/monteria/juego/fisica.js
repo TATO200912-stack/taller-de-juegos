@@ -315,10 +315,10 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
     const h = PASO, X = c.X, P = c.P, V = c.V, n = c.n, M = c.M, nc = M.cad.length; if (c.np++ % 3 === 0) planos(c);
     c.t += h; const fin = Math.max(0, c.t - 2.6), am = Math.exp(-h * (.25 + (c.suelo ? 1.5 : 0) + fin * 3.2)), mu = .62 + fin * .5, pq = Math.exp(-h * (.6 + fin * 4));
     // mientras siga de pie y sin fuerza, vence hacia su lado
-    b1.set(0, M.bip ? 0 : 1, M.bip ? -1 : 0).applyQuaternion(c.cl[0].q); const pie = !M.bip && !c.vuelo && b1.y > .45 && c.t > .12 && c.t < 3 ? 9 * h * c.lado * Math.min(1, b1.y + .2) : 0; b2.set(1, 0, 0).applyQuaternion(c.cl[0].q);
+    b1.set(0, M.bip ? 0 : 1, M.bip ? -1 : 0).applyQuaternion(c.cl[0].q); const pie = !M.bip && !c.vuelo && b1.y > .3 && c.t > .12 && c.t < 3 ? -22 * h * c.lado * Math.min(1, b1.y + .3) : 0; if (pie) { b2.set(0, 0, 1).applyQuaternion(c.cl[0].q); a4.copy(c.cl[0].c).add(c.cl[1].c).multiplyScalar(.5) }
     if (c.desT > 0) { const k = Math.min(c.desT, h) / c.desT, dx = c.des.x * k, dz = c.des.z * k; for (let i = 0; i < n; i++) { X[i * 3] += dx; X[i * 3 + 2] += dz } c.des.x -= dx; c.des.z -= dz; c.desT -= h; planos(c) }
     for (let i = 0; i < n; i++) {
-      const k = i * 3, a = i < 14 ? am : am * pq; V[k] *= a; V[k + 1] = V[k + 1] * a - G * h; V[k + 2] *= a; if (pie && (i === 2 || i === 5 || i === 8)) { V[k] += b2.x * pie; V[k + 2] += b2.z * pie }
+      const k = i * 3, a = i < 14 ? am : am * pq; V[k] *= a; V[k + 1] = V[k + 1] * a - G * h; V[k + 2] *= a; if (pie && i < 9) { const x = X[k] - a4.x, y = X[k + 1] - a4.y, z = X[k + 2] - a4.z; V[k] += (b2.y * z - b2.z * y) * pie; V[k + 1] += (b2.z * x - b2.x * z) * pie; V[k + 2] += (b2.x * y - b2.y * x) * pie }
       const s = Math.sqrt(V[k] * V[k] + V[k + 1] * V[k + 1] + V[k + 2] * V[k + 2]); if (s > 15) { const f = 15 / s; V[k] *= f; V[k + 1] *= f; V[k + 2] *= f } P[k] = X[k]; P[k + 1] = X[k + 1]; P[k + 2] = X[k + 2]; X[k] += V[k] * h; X[k + 1] += V[k + 1] * h; X[k + 2] += V[k + 2] * h
     }
     c.toca.fill(0); const tono = c.tono > 0 ? .05 * Math.min(1, c.tono / .2) : .0035; c.tono -= h; const ap = clamp(c.tono * 2, .04, .6), flojo = c.vuelo || c.tono > 0 ? 0 : .025 * Math.max(0, M.bip ? .5 : b1.y);
@@ -330,7 +330,7 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
       suelo(c, mu);
     }
     for (let i = 0; i < nc; i++) { const b = 14 + 3 * i, C = M.cad[i]; for (let j = 0; j < 3; j++) { exacta(c, b, C.Ls); exacta(c, b + 1, C.Li); if (j < 2) { subir(c, b + 1); subir(c, b + 2) } } } // las patas no se estiran
-    let mv = 0, to = 0, vn = 0; for (let i = 0; i < n; i++) { const k = i * 3; vn = Math.min(vn, V[k + 1]); V[k] = (X[k] - P[k]) / h; V[k + 1] = (X[k + 1] - P[k + 1]) / h; V[k + 2] = (X[k + 2] - P[k + 2]) / h; const s = V[k] * V[k] + V[k + 1] * V[k + 1] + V[k + 2] * V[k + 2]; if (s > mv) mv = s; if (i < 9) to |= c.toca[i] }
+    let mv = 0, to = 0, vn = 0; for (let i = 0; i < n; i++) { const k = i * 3; vn = Math.min(vn, V[k + 1]); V[k] = (X[k] - P[k]) / h; V[k + 1] = (X[k + 1] - P[k + 1]) / h; V[k + 2] = (X[k + 2] - P[k + 2]) / h; const s = V[k] * V[k] + V[k + 1] * V[k + 1] + V[k + 2] * V[k + 2]; if (s > mv) mv = s; if (i < 10 || (i > 13 && (i - 14) % 3 === 0)) to |= c.toca[i] }
     c.suelo = to; if (to) { c.vuelo = false; if (!c.golpe) { c.golpe = true; c.avisaCaida = clamp(-vn / 4, .2, 1.5) } } c.vmax = Math.sqrt(mv); c.quieto = c.vmax < .16 + fin * .25 && to ? c.quieto + h : 0; if (c.quieto > .3 || c.t > 5.6) { c.dormido = true; V.fill(0) }
   }
   function poseDe(c, P) { // partículas -> pose

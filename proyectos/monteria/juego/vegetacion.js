@@ -53,7 +53,7 @@ async function ramasFoto(archivo) {
   return out;
 }
 // color medio (sRGB) de las celdas hechas con fotos
-const TONO = { encina: [70, 77, 44], encina2: [78, 84, 52], alcornoque: [88, 97, 54], lentisco: [80, 95, 44], jara: [78, 90, 52] };
+const TONO = { encina: [70, 77, 44], encina2: [78, 84, 52], alcornoque: [88, 97, 54], lentisco: [80, 89, 48], jara: [78, 90, 52] };
 function pintarAtlas(THREE, renderer, lado, fotos) {
   const C = lado / NC, K = C / 512, mk = () => { const c = document.createElement('canvas'); c.width = c.height = lado; return c.getContext('2d', { willReadFrequently: true }) };
   const a = mk(), b = mk(), r = rng(20261);
@@ -144,7 +144,7 @@ function pintarAtlas(THREE, renderer, lado, fotos) {
   celda('hierba', hierba(120, 430)); celda('hierba2', hierba(75, 360));
   celda('pasto', () => {
     for (let i = 0; i < 70; i++) brizna(70 + r() * 372, 110 + r() * 170, 2.2 + r() * 1.6, -Math.PI / 2 + (r() - .5) * .9, (r() - .5) * 1.6, 44, 26 + r() * 10, 32, 55 + r() * 16);
-    for (let i = 0; i < 30; i++) { const q = brizna(100 + r() * 312, 250 + r() * 220, 1.5, -Math.PI / 2 + (r() - .5) * .42, (r() - .5) * .8, 43, 32, 40, 64 + r() * 12), p = q[9], g = q.ang; for (let k = 0; k < 9; k++) hoja(p[0] - Math.cos(g) * k * 6, p[1] - Math.sin(g) * k * 6, 14, 2.6, g + (k % 2 ? .4 : -.4), [42, 34, 58 + r() * 16], { p: .9 }) }
+    for (let i = 0; i < 30; i++) { const q = brizna(100 + r() * 312, 250 + r() * 200, 2.6, -Math.PI / 2 + (r() - .5) * .42, (r() - .5) * .8, 43, 32, 40, 64 + r() * 12), p = q[9], g = q.ang; for (let k = 0; k < 11; k++) hoja(p[0] - Math.cos(g) * k * 4.2, p[1] - Math.sin(g) * k * 4.2, 10, 1.7, g + (k % 2 ? .4 : -.4), [42, 30, 50 + r() * 14], { p: .9 }) }
   });
   const densa = (fn, n, L) => () => { a.fillStyle = hsl(90, 20, 6); a.fillRect(0, 0, 512, 512); for (let i = 0; i < n; i++) { const z = .35 + .5 * i / n; fn(r() * 512, r() * 512, L * (.8 + r() * .5), r() * 6.28, z) } };
   celda('densa', densa(encina(.08), 1500, 30));
@@ -228,7 +228,7 @@ function arbol(THREE, semilla, corcho, cerca) {
   }
   cm.push([[lx + (r() - .5) * .5, 4.3 + r() * .35, lz + (r() - .5) * .5], 1.25, 1.0], [[lx, 3.55, lz], 1.4, .95]);
   tubo(G, [[lx, hf - .2, lz], [lx * 1.1, 3.2, lz], cm[cm.length - 2][0]], [.2, .12, .04], cerca ? 6 : 4, corcho ? 2 : 1, aoM, 1);
-  cm.forEach(([c, a, b], i) => nucleo(G, c, a * .6, b * .58, CEL.densa, cerca ? 1 : 0, semilla * 13 + i, .3));
+  cm.forEach(([c, a, b], i) => nucleo(G, c, a * .52, b * .5, CEL.densa, cerca ? 1 : 0, semilla * 13 + i, .2));
   const q = rng(semilla + 900), cen = [lx, 3.05, lz], total = cm.reduce((s, c) => s + c[1] * c[1], 0), n = cerca ? NA : nMedia(NA);
   for (let k = 0; k < n; k++) {
     let w = q() * total, i = 0; while (i < cm.length - 1 && (w -= cm[i][1] * cm[i][1]) > 0) i++;
@@ -376,7 +376,7 @@ function montar(THREE, { scene, H, TREES, ARM = 165, renderer, calidad = 'media'
     for (let i = 0; i < 14800; i++) {
       const x = (R2() - .5) * 2 * (ARM - 12), z = (R2() - .5) * 600; if (vedado(x, z, 9, ARM) || Math.abs(x - ARR(z)) < 5) continue; const q = fbm(x / 26 + 5, z / 26 + 9), k = R2();
       if (q < .36 && k < .55) { if (k < .3) put('romero', x, z, .8 + R2() * .8); continue }
-      if (k < .13) { R2(); put('retama', x, z, .8 + R2() * .6, .8 + R2() * .7) } else if (q > .56 || k < .33) { R2(); put('lentisco', x, z, .8 + R2() * .6, .8 + R2() * .5) } else { R2(); put('jara', x, z, .95 + R2() * .55, .95 + R2() * .6) }
+      if (k < .13) { R2(); put('retama', x, z, .8 + R2() * .6, .8 + R2() * .7) } else if (q > .56 || k < .33) { R2(); put('lentisco', x, z, .85 + R2() * .6, .95 + R2() * .6) } else { R2(); put('jara', x, z, 1.05 + R2() * .55, 1.1 + R2() * .65) }
     }
     for (let i = 0; i < 10900; i++) { const x = (R2() - .5) * 744, z = (R2() - .5) * 744; if (enMancha(x, z, ARM) || vedado(x, z, 9, ARM) || R2() > .42) continue; const k = R2(); if (k < .7) R2(); if (k < .38) put('retama', x, z, .8 + R2() * .7, .8 + R2() * .8); else if (k < .55) put('jara', x, z, .8 + R2() * .5); else if (k < .7) put('lentisco', x, z, .7 + R2() * .6); else put('romero', x, z, .7 + R2() * .9) }
     const zz = (cx, cz, n, rad) => { for (let k = 0; k < n; k++) { const x = cx + (R2() - .5) * rad * 2, z = cz + (R2() - .5) * rad * 2; if (vedado(x, z, 8, ARM) || puestos.some(p => Math.hypot(p.x - x, p.z - z) < 15)) continue; R2(); put('zarza', x, z, .8 + R2() * .7, .8 + R2() * .5) } };

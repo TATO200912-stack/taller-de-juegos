@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"trabajando","tarea":"Poniendo los animales realistas","progreso":60,"log":["Arreglado el aviso de error","Luz y cielo nuevos publicados","Venado, jabalí y perros reales"],"t":1797721837180};
+window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"trabajando","tarea":"La rehala acude a la ladra","progreso":70,"log":["Animales reales publicados","Voces con posición enlazadas","124, 97 y 70 fps según calidad"],"t":1797722238754};
