@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["maquetas"]={"nombre":"Maquetas","estado":"trabajando","tarea":"Puliendo: animales, capas más finas y menos triángulos","progreso":65,"log":["18 maquetas modeladas","Primera revisión: todas se reconocen"],"t":1797714019023};
