@@ -49,6 +49,7 @@ h1{font:700 23px/1 'Barlow Condensed',Barlow,sans-serif;margin:0;flex:1}
  #hud{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));left:8px;right:8px;width:auto;max-height:52%}#plegar{min-height:50px}#hud.cerrado #plegar svg{transform:none}#plegar svg{transform:rotate(180deg)}
  #clock{right:8px;left:8px;top:8px}#barra{width:auto;flex:1}.rot{font-size:11px;padding:1px 5px 1px 4px;gap:4px}.rot em{display:none}
  #ficha{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));left:8px;right:8px;width:auto;max-height:49%;scrollbar-width:none}.enfoque #hud{display:none}#aviso{bottom:72px}}
+@media(max-height:500px){.rot{font-size:11px;padding:1px 5px 1px 4px;gap:4px}.rot em{display:none}#hud{width:290px}}
 @media(prefers-reduced-motion:reduce){#live{animation:none}.bar i,#plegar svg{transition:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -430,12 +431,12 @@ function mover(dt,ya){if(cam.auto&&!quieto&&!modo){const li=enc.vert?.13:.38;if(
 const pv=V(0,0,0);
 function rotulos(){if(modo)return;for(const w of W){pv.set(w.px,1.98,w.pz).project(C);const v=pv.z<1&&Math.abs(pv.x)<1.1;w.rot.style.display=v?'':'none';if(v)w.rot.style.transform=`translate(${((pv.x+1)/2*innerWidth).toFixed(1)}px,${((1-pv.y)/2*innerHeight).toFixed(1)}px) translate(-50%,-100%)`}}
 const API={montar,actualizar,enfocar:enfocarC,encuadrar:()=>{ajusta();encuadrar()},capas:k=>{const w=W.find(x=>x.key===k);return w&&w.geo!==VACIA?[Math.max(0,w.capa),w.capas]:null},R,cam,fps:0,puestos:()=>W};
-let ult=0,cu=0,lento=0,cuad=0,tm=0,prim=true;
+let calma=0,ult=0,cu=0,lento=0,cuad=0,tm=0,prim=true;
 function bucle(now){requestAnimationFrame(bucle);if(!W.length)return;const real=(now-ult)/1000,dt=Math.min(.1,real||.016);ult=now;
  if(cola.length&&(cu%2===0||!prim))ponPieza(cola.shift());
  animar(dt,now/1000);mover(dt,prim);prim=false;if(++cu%(movil?6:2)===0)R.shadowMap.needsUpdate=true;R.render(S,C);rotulos();
  // calidad automática: baja la resolución si va a tirones
- if(real<4){cuad++;tm+=real}if(tm>3){API.fps=cuad/tm;cuad=tm=0;if(API.fps<27&&pr>.8){if(++lento>1){pr=Math.max(.8,pr*.82);R.setPixelRatio(pr);lento=0}}else lento=0}}
+ if(cola.length)calma=now+6000;if(real<4&&now>calma){cuad++;tm+=real}if(tm>3){API.fps=cuad/tm;cuad=tm=0;if(API.fps<27&&pr>.8){if(++lento>1){pr=Math.max(.8,pr*.82);R.setPixelRatio(pr);lento=0}}else lento=0}}
 new GLTFLoader().load(A+'herramientas.glb',g=>{props=g.scene;props.traverse(o=>{if(o.isMesh&&o.material.map)o.material.map.anisotropy=4});amueblar()},undefined,()=>{});
 Promise.all(espera).then(entorno);
 document.fonts.ready.then(()=>{for(const w of W)w.last='';if(vit)vit.k='';rotulo(PROJ);if(W.length)actualizar(total)});
