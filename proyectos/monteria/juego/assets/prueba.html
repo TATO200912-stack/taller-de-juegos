@@ -1,0 +1,33 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Montería — prueba de recursos</title>
+<style>body{margin:0;overflow:hidden;font:14px system-ui;color:#fff}#t{position:fixed;left:12px;top:10px;text-shadow:0 1px 3px #000}</style><div id="t">Cargando…</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+// ?fijo=1: pose quieta y sin bucle (capturas) · ?vista=perros|venado|jabali|armas|monte · ?anim=Gallop
+import * as THREE from 'three';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { RGBELoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/RGBELoader.js';
+import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
+import { cargarRecursos, clonarAnimado, INFO } from '../assets.js';
+const q = new URLSearchParams(location.search), T = document.getElementById('t');
+const R = await cargarRecursos(THREE, { GLTFLoader, RGBELoader, SkeletonUtils }, (p, n) => T.textContent = `Cargando ${Math.round(p * 100)} % · ${n}`);
+const faltan = Object.keys(R.modelos).filter(k => !R.modelos[k]);
+console.log('modelos:', Object.keys(R.modelos).filter(k => R.modelos[k]).join(), '| null:', faltan.join(), '| texturas:', Object.keys(R.texturas).filter(k => R.texturas[k]).join(), '| HDR:', !!R.entorno);
+T.textContent = 'Recursos de Montería' + (faltan.length ? ' · sin modelo: ' + faltan.join(', ') : '');
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .8; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; document.body.prepend(r.domElement);
+const s = new THREE.Scene(); s.background = R.entorno; s.environment = R.entorno; s.fog = new THREE.Fog(0xc9b79c, 30, 140);
+const sol = new THREE.DirectionalLight(0xffdcae, 2.6); sol.position.set(14, 13, 16); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -16, right: 16, top: 14, bottom: -14, far: 60 }); sol.shadow.bias = -.0004; sol.shadow.normalBias = .02; s.add(sol);
+const L = R.texturas.hojarasca, g = new THREE.PlaneGeometry(260, 260); g.attributes.uv.array.forEach((v, i, a) => a[i] = v * 260 / L.repetir);
+const suelo = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: L.map, normalMap: L.normalMap, roughnessMap: L.roughnessMap })); suelo.rotation.x = -Math.PI / 2; suelo.receiveShadow = true; s.add(suelo);
+const mix = [];
+function animal(n, x, z, giro, anim, t, color) { const m = R.modelos[n]; if (!m) return; const c = clonarAnimado(m, { color }); c.scene.position.set(x, 0, z); c.scene.rotation.y = giro; s.add(c.scene); const M = new THREE.AnimationMixer(c.scene), a = THREE.AnimationClip.findByName(c.animations, q.get('anim') || anim) || c.animations[0]; M.clipAction(a).play(); M.setTime(t); mix.push(M); }
+function cosa(n, x, y, z, giro, k = 1) { const m = R.modelos[n]; if (!m) return; const c = m.scene.clone(true); c.position.set(x, y, z); c.rotation.y = giro; c.scale.setScalar(k); s.add(c); return c; }
+animal('venado', -4.6, 0, 1.0, 'Alerta', .6); animal('cierva', -2.9, -1.3, .8, 'Eating', 2.4); animal('jabali', -.4, .5, 1.0, 'Trot', .12);
+animal('perro1', 1.7, 1.0, -1.1, 'Bark', .18, 0xff5a00); animal('perro2', 2.9, 0, -1.2, 'Gallop', .1, 0x1e66ff); animal('perro2', 4.1, 1.2, -.9, 'Idle', .5, 0x2fbf4a);
+cosa('encina', -7, 0, -8, 0); cosa('encina', 8, 0, -11, 2, 1.1); cosa('encina', 1, 0, -22, 4, 1.1); cosa('arbusto', 5.8, 0, -2.4, 1); cosa('arbusto', -1.2, 0, -5, 3); cosa('jara', 2.6, 0, -4.2, 0); cosa('roca', 4.2, 0, -2.8, 1.2); cosa('roca2', -11, 0, -4, .6, .7);
+const mesa = new THREE.Mesh(new THREE.BoxGeometry(1.7, .06, .5), new THREE.MeshStandardMaterial({ color: 0x4a3624, roughness: .9 })); mesa.position.set(.2, .72, 3.2); mesa.castShadow = mesa.receiveShadow = true; s.add(mesa);
+cosa('rifle', -.05, .95, 3.2, Math.PI / 2 * 3); cosa('cuchillo', .0, .80, 3.36, Math.PI / 2 * 3).rotation.z = 0;
+const V = { todo: [[.2, 1.75, 8.4], [-.1, .95, 0], 45], venado: [[-2, 1.5, 4.2], [-4.1, .85, -.4], 38], jabali: [[1.6, .9, 3.6], [-.3, .45, .5], 34], perros: [[2.6, .8, 5], [2.9, .45, .6], 38], armas: [[.2, 1.15, 4.9], [.25, .88, 3.2], 34], monte: [[0, 2.2, 14], [0, 2.4, 0], 55] }[q.get('vista') || 'todo'];
+const cam = new THREE.PerspectiveCamera(V[2], innerWidth / innerHeight, .05, 400); cam.position.set(...V[0]); cam.lookAt(...V[1]);
+addEventListener('resize', () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
+if (q.get('fijo')) { r.render(s, cam); window.LISTO = true; } else { const k = new THREE.Clock(); r.setAnimationLoop(() => { const d = k.getDelta(); mix.forEach(m => m.update(d)); r.render(s, cam); window.LISTO = true; }); }
+</script></html>

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Taller de juegos en directo</title>
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#24282b">
 <meta name="claude:search" content="Taller 3D realista en directo donde varios agentes de IA, representados como robots en sus bancos de trabajo, construyen videojuegos en dos salas contiguas, la de Esteban y la de Ángel. Cada puesto tiene una impresora 3D que fabrica una maqueta capa a capa según el progreso real del agente; las piezas terminadas pasan a una vitrina. Al tocar un puesto se ven su tarea y su registro. Sirve para cualquier proyecto de juego.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 2h12v12H2zM5 5v6h6V5z' fill='%23ff9d42' fill-rule='evenodd'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
@@ -16,7 +17,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible{outline:2px solid var(--foco);outline-offset:2px}
 .caja{position:fixed;z-index:5;background:var(--fondo);border:1px solid var(--linea);border-radius:10px;backdrop-filter:blur(10px)}
 #hud{left:12px;top:12px;width:330px;max-height:calc(100% - 24px);display:flex;flex-direction:column;overflow:hidden}
-#plegar{display:flex;width:100%;align-items:center;gap:10px;padding:11px 14px;text-align:left;flex:none}
+#cab{display:flex;align-items:center;flex:none;padding-right:8px}#pc{flex:none;min-height:34px;padding:0 10px;border:1px solid var(--linea);border-radius:7px;font-size:13px;font-weight:600;white-space:nowrap}#pc:hover{background:rgba(255,255,255,.1)}#pc[hidden]{display:none}
+#plegar{display:flex;min-width:0;flex:1;align-items:center;gap:10px;padding:11px 14px;text-align:left}
 h1{font:700 23px/1 'Barlow Condensed',Barlow,sans-serif;margin:0;flex:1}
 #plegar svg{transition:transform .25s}#hud.cerrado #plegar svg{transform:rotate(180deg)}
 #hud.cerrado #list{display:none}
@@ -51,10 +53,10 @@ h1{font:700 23px/1 'Barlow Condensed',Barlow,sans-serif;margin:0;flex:1}
 .mandos .volver{flex:1;background:var(--foco);color:#1d1409;font-weight:700;border-color:transparent}.mandos .volver:hover{background:#ffb169}
 #aviso{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:4;padding:7px 13px;border-radius:8px;background:var(--fondo);font-size:14px;max-width:calc(100vw - 24px)}#aviso:empty{display:none}
 @media(max-width:700px){
- #hud{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));left:8px;right:8px;width:auto;max-height:52%}#plegar{min-height:50px}#hud.cerrado #plegar svg{transform:none}#plegar svg{transform:rotate(180deg)}
+ #hud{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));left:8px;right:8px;width:auto;max-height:52%}#plegar{min-height:50px}#pc{min-height:40px}#hud.cerrado #plegar svg{transform:none}#plegar svg{transform:rotate(180deg)}
  #clock{right:8px;left:8px;top:8px}#barra{width:auto;flex:1}#salas,.plegado #salas{left:8px;right:8px;top:62px}#salas button{flex:1;min-height:44px}.rot{font-size:11px;padding:1px 5px 1px 4px;gap:4px}.rot em{display:none}
  #ficha{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));left:8px;right:8px;width:auto;max-height:49%;scrollbar-width:none}.enfoque #hud{display:none}#aviso{bottom:72px}}
-@media(max-height:500px){.rot{font-size:11px;padding:1px 5px 1px 4px;gap:4px}.rot em{display:none}#hud{width:290px}#salas,.plegado #salas{left:314px}}
+@media(max-height:500px){.rot{font-size:11px;padding:1px 5px 1px 4px;gap:4px}.rot em{display:none}#hud{width:300px}#hud.cerrado{top:auto;bottom:8px;width:auto}#salas{left:324px}.plegado #salas{left:12px}#hud.cerrado #plegar svg{transform:none}#ficha{top:62px;max-height:calc(100% - 70px);width:310px}#ficha ol{margin-top:8px;padding-top:6px}}
 @media(min-width:701px) and (max-width:1080px){#barra{display:none}#salas button{padding:0 9px}}
 @media(prefers-reduced-motion:reduce){#live{animation:none}.bar i,#plegar svg{transition:none}}
 </style>
@@ -62,7 +64,7 @@ h1{font:700 23px/1 'Barlow Condensed',Barlow,sans-serif;margin:0;flex:1}
 </head>
 <body>
 <div id="vista"></div><div id="rotulos"></div>
-<div id="hud" class="caja"><button id="plegar" aria-expanded="true" aria-controls="list"><h1>Taller de juegos</h1><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 11.5 9 6.5l5 5"/></svg></button><div id="list">Cargando el taller…</div></div>
+<div id="hud" class="caja"><div id="cab"><button id="plegar" aria-expanded="true" aria-controls="list"><h1>Taller de juegos</h1><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 11.5 9 6.5l5 5"/></svg></button><button id="pc">Pantalla completa</button></div><div id="list">Cargando el taller…</div></div>
 <nav id="salas" class="caja" aria-label="Salas"><button data-s="esteban">Esteban</button><button data-s="angel">Ángel</button><button data-s="dos">Las dos</button></nav>
 <div id="clock" class="caja"><span><span id="live"></span><span id="mode">EN DIRECTO</span></span><span id="barra" class="bar" role="progressbar" aria-label="Avance total del taller" aria-valuemin="0" aria-valuemax="100"><i></i></span><b id="tot">0%</b><span id="tm"></span></div>
 <section id="ficha" class="caja" hidden></section><div id="aviso" role="status"></div>
@@ -84,7 +86,7 @@ const salaDe=a=>DUENO(a).nombre==='Ángel'?1:0;
 const ESTADOS={trabajando:['Imprimiendo','#ffb052'],terminado:['Terminado','#7ddc74'],error:['Error','#ff6a5a'],esperando:['En espera','#b3bab8']};
 const estado=s=>Object.hasOwn(ESTADOS,s.estado)?ESTADOS[s.estado]:ESTADOS.esperando;
 const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let CRUDO=[],ocultos=[],vista='dos',WL=[],foco=null,sala=null,total=0;
+let CRUDO=[],ocultos=[],vista='dos',elegida=false,WL=[],foco=null,sala=null,total=0;
 const stOf=k=>STATUS[k]||{estado:'esperando',progreso:0,log:[]};
 const hace=t=>{const m=Math.round((Date.now()-t)/60000);return !(t>0)?'sin datos':m<1?'ahora mismo':m<60?`hace ${m} min`:m<2880?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} días`};
 
@@ -109,9 +111,10 @@ function refresh(nuevos){
  if(sala){if(nuevos)sala.montar(WL);sala.actualizar()}
  if(foco)pintarFicha()}
 function verSala(v,guardar=true){vista=['esteban','angel'].includes(v)?v:'dos';for(const b of $('salas').children)b.setAttribute('aria-pressed',String(b.dataset.s===vista));if(foco)enfocar(null);if(sala)sala.ver();if(guardar)history.replaceState(null,'','#sala='+vista)}
-$('salas').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)verSala(b.dataset.s)});
+$('salas').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){elegida=true;verSala(b.dataset.s)}});
+const porPantalla=()=>innerWidth>innerHeight?'dos':'esteban';
 const deHash=()=>{const m=location.hash.match(/sala=(esteban|angel|dos)/);return m&&m[1]};
-addEventListener('hashchange',()=>{const s=deHash();if(s)verSala(s,false)});
+addEventListener('hashchange',()=>{const s=deHash();if(s){elegida=true;verSala(s,false)}});
 function pintarFicha(){const w=WL.find(x=>x.key===foco);if(!w)return;const s=w.s||{},e=estado(s),v=pct(s),d=DUENO(w.a),c=sala&&sala.capas(w.key),l=logDe(s);
  const h=`<h2>${esc(w.a.nombre)}</h2><p><span style="color:${d.color}">${esc(d.nombre)}</span>${w.a.equipo?' · '+esc(w.a.equipo):''}${w.p?' · '+esc(w.p.nombre):''}</p><p>${esc(w.a.rol||'')}</p>
  <p class="tarea">${esc(s.tarea||'Esperando órdenes')}</p><span class="bar"><i style="width:${v}%;background:${hex(w.a.color)}"></i></span>
@@ -124,7 +127,15 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('.ag');if(b)enfo
 $('ficha').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=+b.dataset.m;if(!m)return enfocar(null);const l=WL.filter(w=>w.sl===WL.find(x=>x.key===foco).sl),i=l.findIndex(w=>w.key===foco);enfocar(l[(i+m+l.length)%l.length].key)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&foco)enfocar(null)});
 function plegar(c){$('hud').classList.toggle('cerrado',c);document.body.classList.toggle('plegado',c);$('plegar').setAttribute('aria-expanded',String(!c));if(sala)sala.encuadrar()}
-$('plegar').addEventListener('click',()=>plegar(!$('hud').classList.contains('cerrado')));if(innerWidth<=700)plegar(true);
+$('plegar').addEventListener('click',()=>plegar(!$('hud').classList.contains('cerrado')));if(innerWidth<=700||innerHeight<500)plegar(true);
+// pantalla completa: en el móvil además lo pone en horizontal, como en el PC
+let avT;const avisar=m=>{$('aviso').textContent=m;clearTimeout(avT);avT=setTimeout(()=>$('aviso').textContent='',7000)};
+const enPC=()=>document.fullscreenElement||document.webkitFullscreenElement;
+$('pc').addEventListener('click',async()=>{const d=document,e=d.documentElement;if(enPC())return (d.exitFullscreen||d.webkitExitFullscreen).call(d);const f=e.requestFullscreen||e.webkitRequestFullscreen;
+ if(!f)return avisar('En iPhone: gira el móvil en horizontal, o usa Compartir → Añadir a pantalla de inicio para verlo a pantalla completa.');
+ try{await f.call(e);if(matchMedia('(pointer:coarse)').matches)await screen.orientation?.lock?.('landscape')}catch(x){if(!enPC())avisar('Este navegador no deja ponerlo a pantalla completa.');else avisar('Gira el móvil en horizontal para verlo como en el PC.')}});
+for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>{$('pc').textContent=enPC()?'Salir':'Pantalla completa'});
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('pc').hidden=true;
 
 function loadScript(src){return new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=()=>{r(true);s.remove()};s.onerror=()=>{r(false);s.remove()};document.body.appendChild(s)})}
 let pollT=null;
@@ -165,8 +176,8 @@ const [{RoundedBoxGeometry},{mergeGeometries},{GLTFLoader},{RoomEnvironment}]=aw
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),A='taller_assets/';
 const movil=matchMedia('(pointer:coarse)').matches||innerWidth<=700;
 const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-let pr=Math.min(devicePixelRatio,movil?1.6:1.5);R.setPixelRatio(pr);R.setSize(innerWidth,innerHeight);
-R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.16;R.shadowMap.enabled=true;R.shadowMap.type=movil?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;R.localClippingEnabled=true;
+let pr=Math.min(devicePixelRatio,movil?2:1.5);R.setPixelRatio(pr);R.setSize(innerWidth,innerHeight);
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.16;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;R.localClippingEnabled=true;
 $('vista').append(R.domElement);
 const S=new THREE.Scene();S.background=new THREE.Color(0xbfd4e2);
 const C=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.05,120);
@@ -182,7 +193,7 @@ const caja=(x,y,z)=>new THREE.BoxGeometry(x,y,z),rcaja=(x,y,z,r=.01,s=2)=>new Ro
 // perfil de aluminio ranurado en T
 const perfil=(a,l)=>{const s=new THREE.Shape(),h=a/2,r=a*.12,d=a*.22,pts=[];for(let k=0;k<4;k++){const c=Math.cos(k*Math.PI/2),n=Math.sin(k*Math.PI/2);for(const [x,y] of [[h,-h+.001],[h,-r],[h-d,-r],[h-d,r],[h,r],[h,h-.001]])pts.push(new THREE.Vector2(x*c-y*n,x*n+y*c))}s.setFromPoints(pts);return new THREE.ExtrudeGeometry(s,{depth:l,bevelEnabled:false}).translate(0,0,-l/2)};
 const tl=new THREE.TextureLoader(),espera=[];
-const tex=(f,srgb,r=1)=>{let ok;espera.push(new Promise(x=>ok=x));const t=tl.load(A+f,ok,undefined,ok);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(r,r);t.anisotropy=movil?2:8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t};
+const tex=(f,srgb,r=1)=>{let ok;espera.push(new Promise(x=>ok=x));const t=tl.load(A+f,ok,undefined,ok);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(r,r);t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t};
 const pbr=(n,r,o={})=>new THREE.MeshStandardMaterial({map:tex(n+'_color.jpg',1,r),normalMap:tex(n+'_normal.jpg',0,r),roughnessMap:tex(n+'_rough.jpg',0,r),...o});
 const M={
  plast:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.48}),
@@ -210,8 +221,8 @@ const mx=(x,y,z,ry=0,s=1)=>new THREE.Matrix4().compose(V(x,y,z),new THREE.Quater
 
 // — luces —
 const cielo=new THREE.HemisphereLight(0xdfeaf2,0x8a7a68,.75);S.add(cielo);
-const sol=new THREE.DirectionalLight(0xffecd2,4.4);sol.castShadow=true;sol.shadow.mapSize.setScalar(movil?1536:4096);sol.shadow.bias=-.0004;sol.shadow.normalBias=.02;S.add(sol,sol.target);
-const focos=[];for(let i=0;i<(movil?1:4);i++){const l=new THREE.PointLight(0xffe8cb,movil?40:24,15,1.8);focos.push(l);S.add(l)}
+const sol=new THREE.DirectionalLight(0xffecd2,4.4);sol.castShadow=true;sol.shadow.mapSize.setScalar(movil?2048:4096);sol.shadow.bias=-.0004;sol.shadow.normalBias=.02;S.add(sol,sol.target);
+const focos=[];for(let i=0;i<4;i++){const l=new THREE.PointLight(0xffe8cb,24,15,1.8);focos.push(l);S.add(l)}
 {const t=tl.load(A+'exterior.jpg',()=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;S.background=t;S.backgroundIntensity=1.5;entorno()})}
 
 // — nave —
@@ -241,7 +252,7 @@ function crearNave(W,xp,z0,z1){
    for(const s of[-1,1]){l.add(caja(.16,H,.02),c,s*(W/2-.1),H/2,z-.08).add(caja(.016,H,.16),c,s*(W/2-.1),H/2,z).add(caja(.16,H,.02),c,s*(W/2-.1),H/2,z+.08)}}
   for(let x=-W/2+1.2;x<W/2;x+=2.2)l.add(caja(.08,.16,D),0x566062,x,H-.02,zc);
   l.add(cil(.24,D-1,20),0xb9bfc0,W/2-1.5,H-1.55,zc,PI/2);for(let z=z0+1;z<z1;z+=1.6)l.add(cil(.255,.05,20),0x9aa1a2,W/2-1.5,H-1.55,z,PI/2);
-  malla(nave,l.fin(),M.pint,0,0,0,!movil)}
+  malla(nave,l.fin(),M.pint)}
  malla(nave,caja(W+1,.1,D+1),M.techo,0,H+.1,zc);
  [[lx,anc],[ex,ancB]].forEach(([x,a],i)=>{malla(nave,caja(a+.08,a*.3125+.08,.05),M.marco,x,4.1,z0+.04);malla(nave,new THREE.PlaneGeometry(a,a*.3125),let2[i].m,x,4.1,z0+.067,false)});
  // tabique acristalado con paso, y pintura de cada sala
@@ -253,10 +264,10 @@ function crearNave(W,xp,z0,z1){
  const lam=[];for(const x of[(xp-W/2)/2,(xp+W/2)/2])for(let z=z0+3;z<.5;z+=3.6)lam.push([x,z]);
  {const l=new Lote();for(const [x,z] of lam)l.add(cil(.008,.7,6),0x222222,x,H-.4,z);malla(nave,l.fin(),M.pint,0,0,0,false);nave.add(inst(new THREE.SphereGeometry(.085,14,10),M.luz,lam.map(([x,z])=>mx(x,H-1.92,z)),false))}
  Object.assign(nave.userData,{lam,lx,anc,ex,ancB,vFondo});
- focos.forEach((l,i)=>l.position.set((i%2?1:-1)*W*(movil?0:.22),4.2,z0+2.5+(i>>1)*5.5));
+ focos.forEach((l,i)=>l.position.set((i%2?1:-1)*W*.22,4.2,z0+2.5+(i>>1)*5.5));
  sol.target.position.set(0,0,zc-2);sol.position.copy(sol.target.position).add(V(-16,11.5,6));const c=sol.shadow.camera,k=Math.max(W,D)*.62+1;Object.assign(c,{left:-k,right:k,top:k*.72,bottom:-k*.72,near:.5,far:60});c.updateProjectionMatrix();
  amueblar()}
-function pon(n,ms,som=true,filtro){const o=props&&props.getObjectByName(n);if(!o||!ms.length)return;for(const h of o.children)if(!filtro||filtro(h.name))h.traverse(m=>{if(m.isMesh)nave.add(inst(m.geometry,m.material,ms,som&&!movil))})}
+function pon(n,ms,som=true,filtro){const o=props&&props.getObjectByName(n);if(!o||!ms.length)return;for(const h of o.children)if(!filtro||filtro(h.name))h.traverse(m=>{if(m.isMesh)nave.add(inst(m.geometry,m.material,ms,som))})}
 // bobinas de filamento
 const boG=(()=>{const l=new Lote();for(const s of[-1,1])l.add(new THREE.TorusGeometry(.098,.005,8,32),0x2a2d2f,0,0,s*.036).add(cil(.098,.004,32),0x2a2d2f,0,0,s*.037,Math.PI/2).add(cil(.03,.006,20),0x0f1112,0,0,s*.0385,Math.PI/2);return l.add(cil(.03,.08,16),0x15181a,0,0,0,Math.PI/2).fin()})();
 const hiG=(()=>{const p=[];for(let i=0;i<=16;i++)p.push(new THREE.Vector2(.086+.0024*(i%2),-.034+.068*i/16));return new THREE.LatheGeometry(p,32).rotateX(Math.PI/2)})();
@@ -278,7 +289,7 @@ function amueblar(){if(!props||!nave||nave.userData.amueblada)return;nave.userDa
  entorno()}
 // reflejos: se fotografía la propia nave y se filtra con PMREM
 let cubo=null;
-function entorno(){clearTimeout(entorno.t);entorno.t=setTimeout(()=>{if(!nave)return;const rt=new THREE.WebGLCubeRenderTarget(movil?128:256,{type:THREE.HalfFloatType}),cc=new THREE.CubeCamera(.1,80,rt);cc.position.set(0,2.6,(dim.z0+dim.z1)/2-2);est.visible=false;R.shadowMap.needsUpdate=true;S.add(cc);cc.update(R,S);cc.removeFromParent();est.visible=true;const e=pm.fromCubemap(rt.texture);S.environment=e.texture;if(cubo)cubo.dispose();cubo=e;rt.dispose();cielo.intensity=.55;R.shadowMap.needsUpdate=true},250)}
+function entorno(){clearTimeout(entorno.t);entorno.t=setTimeout(()=>{if(!nave)return;const rt=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType}),cc=new THREE.CubeCamera(.1,80,rt);cc.position.set(0,2.6,(dim.z0+dim.z1)/2-2);est.visible=false;R.shadowMap.needsUpdate=true;S.add(cc);cc.update(R,S);cc.removeFromParent();est.visible=true;const e=pm.fromCubemap(rt.texture);S.environment=e.texture;if(cubo)cubo.dispose();cubo=e;rt.dispose();cielo.intensity=.55;R.shadowMap.needsUpdate=true},250)}
 
 // — puesto: piezas repetidas (instanciadas) —
 const SX=.46,CAPA=.0065,CAMA=.138,PX=-.5,PZ=.06,BY=.93;// tamaño de maqueta, altura de capa, cama, posición de la impresora, altura del banco
@@ -355,14 +366,14 @@ function pantalla(w){const s=w.s,x=w.sc.getContext('2d'),col=hex(w.a.color),d=DU
 function lcd(w){if(w.geo===VACIA)return;const x=w.lc.getContext('2d'),e=estado(w.s),v=Math.floor(w.ver);x.fillStyle='#0d2430';x.fillRect(0,0,192,96);x.fillStyle='#dff4ff';x.font='700 38px "Barlow Condensed",Barlow,sans-serif';x.fillText(v+'%',12,40);x.font='500 17px Barlow,sans-serif';x.fillText(`capa ${Math.max(0,w.capa)}/${w.capas}`,88,36,96);x.fillStyle=e[1];x.fillText(e[0],12,64);x.fillStyle='#24485a';x.fillRect(12,76,168,9);x.fillStyle=e[1];x.fillRect(12,76,168*v/100,9);w.lcT.needsUpdate=true}
 function distribuir(n,vert){const cols=vert?Math.min(2,Math.max(1,n)):n<=1?1:n<=6?2:n<=12?3:4,filas=Math.max(1,Math.ceil(n/cols)),dx=vert?2.7:2.95,dz=vert?2.75:2.9,P=[];
  for(let i=0;i<n;i++){const f=Math.floor(i/cols),c=i%cols,enF=f===filas-1?n-f*cols:cols;P.push([(c-(enF-1)/2)*dx+(filas>1&&!vert&&enF===cols?(f%2?.28:-.28):0),-f*dz])}
- const por=Math.max(1,Math.ceil(n/2)),A=Math.max(2.2,por*.64+.35);return{n,P,cols,filas,dz,por,A,w:Math.max(vert?7:7.8,cols*dx+(vert?1.6:2.3),A+1.6)}}
+ const por=Math.max(1,Math.ceil(n/2)),A=Math.max(2.2,por*.64+.35);return{n,P,cols,filas,dz,por,A,w:Math.max(7,cols*dx+(vert?1.6:1.5),A+1.6)}}
 // puntos que deben verse enteros en cada vista
 function puntos(){const g=enc.map(h=>{const l=[];for(const [x,z] of h.P)for(const a of[-1.15,1.15])l.push([h.cx+x+a,0,z+.5],[h.cx+x+a,2.05,z-.3]);for(const a of[-.5,.5])for(const z of[-.68,.68])l.push([h.cx+a*h.A,0,2.45+z],[h.cx+a*h.A,1.7,2.45+z]);return l.map(p=>V(...p))});ptsV={esteban:g[0],angel:g[1],dos:g[0].concat(g[1])}}
 function montar(L0){
  const vert=innerWidth<innerHeight,f=JSON.stringify([vert,L0.map(w=>[w.key,w.a]),!!crearMaqueta]);
  const igual=f===firma;if(!igual){enc=[0,1].map(i=>distribuir(L0.filter(w=>w.sl===i).length,vert))}
  const WT=enc[0].w+enc[1].w,xp=enc[0].w-WT/2;enc[0].cx=xp-enc[0].w/2;enc[1].cx=xp+enc[1].w/2;puntos();dim.H=vert?10:8.8;
- let z1=10;for(const v in ptsV)for(const y of[-.2,0,.2]){const e=encaje(ptsV[v],y,innerWidth<innerHeight?.58:v==='dos'?.4:.46,v);z1=Math.max(z1,e.c.z+e.D*Math.cos(e.pit)*Math.cos(y)+.9)}z1=Math.min(36,Math.ceil(z1));
+ let z1=10;for(const v in ptsV)for(const y of[-.2,0,.2]){const e=encaje(ptsV[v],y,innerWidth<innerHeight?.68:v==='dos'?.42:.62,v);z1=Math.max(z1,e.c.z+e.D*Math.cos(e.pit)*Math.cos(y)+.9)}z1=Math.min(36,Math.ceil(z1));
  rotulo();if(igual&&z1<=dim.z1){W.forEach((w,i)=>{w.a=L0[i].a;w.p=L0[i].p;w.last=''});return}firma=f;cola=[];
  const antes={};for(const w of W){antes[w.key]=w.ver;limpiaPuesto(w)}W=[];if(fijo)limpia(fijo);fijo=new THREE.Group();est.add(fijo);
  crearNave(WT,xp,-(Math.max(enc[0].filas,enc[1].filas)-1)*enc[0].dz-3,z1);enc.forEach(vitrina);
@@ -438,10 +449,10 @@ function animar(dt,T){for(const w of W){const s=w.s,tr=s.estado==='trabajando',f
  for(const h of enc)if(h.vit)h.vit.tr.rotation.y=quieto?0:T*.5}
 
 // — cámara —
-const cam={yaw:.1,pit:.3,dist:1,dir:1,auto:true,t:null,pit0:()=>innerWidth<innerHeight?.58:vista==='dos'?.4:.46},obj=V(0,1,0),ob2=V(0,1,0),pos2=V(0,5,12);let modo=null,cf={yaw:0,pit:.25,dist:2};
-const cerrado=()=>$('hud').classList.contains('cerrado'),esMo=()=>innerWidth<=700;
+const cam={yaw:.1,pit:.3,dist:1,dir:1,auto:true,t:null,pit0:()=>innerWidth<innerHeight?.68:vista==='dos'?.42:.62},obj=V(0,1,0),ob2=V(0,1,0),pos2=V(0,5,12);let modo=null,cf={yaw:0,pit:.25,dist:2};
+const cerrado=()=>$('hud').classList.contains('cerrado'),esMo=()=>innerWidth<=700,bajo=()=>innerHeight<500;
 // parte de la pantalla que dejan libre los paneles
-const libre=()=>esMo()?{l:6,r:6,t:142,b:74}:{l:cerrado()?14:$('hud').offsetWidth+24,r:14,t:92,b:14};
+const libre=()=>esMo()?{l:6,r:6,t:142,b:74}:{l:cerrado()?14:$('hud').offsetWidth+24,r:14,t:bajo()?84:92,b:bajo()?6:14};
 const fov=()=>esMo()?54:40;
 function encuadrar(){const w=innerWidth,h=innerHeight,m=libre();let ox,oy;if(modo){ox=esMo()?0:(cerrado()?0:-171)+176;oy=esMo()?h*.17:0}else{ox=(m.r-m.l)/2;oy=(m.b-m.t)/2}
  C.aspect=w/h;C.fov=fov();C.setViewOffset(w,h,ox,oy,w,h);C.updateProjectionMatrix()}
@@ -461,7 +472,7 @@ const suelta=e=>{if(!pt.delete(e.pointerId))return;if(pt.size){const [p]=pt.valu
 el.addEventListener('pointerup',suelta);el.addEventListener('pointercancel',suelta);
 el.addEventListener('wheel',e=>{e.preventDefault();const c=ctl();zoom(c,c.dist*Math.exp(e.deltaY*.001))},{passive:false});
 const rc=new THREE.Raycaster();function tocar(e){rc.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),C);const h=rc.intersectObjects([...W.map(w=>w.hit),...W.filter(w=>w.enVit).map(w=>w.exp)])[0];if(!h)return;const k=h.object.userData.key||W.find(w=>w.exp===h.object).key;if(k!==foco)enfocar(k)}
-let reT=null;addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);encuadrar();clearTimeout(reT);reT=setTimeout(()=>{montar(WL);actualizar();cam.pit=cam.pit0();if(foco)enfocarC(foco)},200)});
+let reT=null;addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);encuadrar();clearTimeout(reT);reT=setTimeout(()=>{montar(WL);actualizar();if(!elegida&&!foco&&vista!==porPantalla())verSala(porPantalla(),false);cam.pit=cam.pit0();if(foco)enfocarC(foco)},200)});
 function mover(dt,ya){if(cam.auto&&!quieto&&!modo){const li=innerWidth<innerHeight?.09:.17;if(cam.yaw>li)cam.dir=-1;if(cam.yaw<-li)cam.dir=1;cam.yaw+=cam.dir*dt*(Math.abs(cam.yaw)>li*1.3?.25:.014)}
  const c=ctl();let pit=c.pit,t=c.dist;if(modo)ob2.set(modo.px+PX+(esMo()?.12:.22),1.31,modo.pz+PZ);else{const e=encaje(ptsV[vista],c.yaw,pit);ob2.copy(e.c);t*=e.D;pit=e.pit}
  const d=V(Math.sin(c.yaw)*Math.cos(pit),Math.sin(pit),Math.cos(c.yaw)*Math.cos(pit));
@@ -472,19 +483,19 @@ const pv=V(0,0,0);
 function rotulos(dt){if(modo)return;const m=libre(),l=[];for(const w of W){pv.set(w.px,1.95,w.pz).project(C);const x=(pv.x+1)/2*innerWidth,y=(1-pv.y)/2*innerHeight,v=(vista==='dos'||SALA[w.sl].id===vista)&&pv.z<1&&x>m.l-20&&x<innerWidth+10&&y>0&&y<innerHeight;w.rot.style.display=v?'':'none';if(v){if(!w.ra)w.ra=w.rot.offsetWidth,w.rl=w.rot.offsetHeight;l.push({w,x:clamp(x,m.l+w.ra/2,innerWidth-4-w.ra/2),y})}}
  l.sort((a,b)=>b.y-a.y);const pu=[];for(const e of l){const a=e.w.ra/2+3,h=e.w.rl+2;let y=e.y;for(let k=0;k<30;k++){const c=pu.find(q=>Math.abs(q.x-e.x)<q.a+a&&y>q.y-q.h&&y-h<q.y);if(!c)break;y=c.y-c.h}pu.push({x:e.x,y,a,h});e.w.sub+=((e.y-y)-e.w.sub)*Math.min(1,dt*8);e.w.rot.style.transform=`translate(${e.x.toFixed(1)}px,${(e.y-e.w.sub).toFixed(1)}px) translate(-50%,-100%)`}}
 const API={montar,actualizar,enfocar:enfocarC,encuadrar,ver,capas:k=>{const w=W.find(x=>x.key===k);return w&&w.geo!==VACIA?[Math.max(0,w.capa),w.capas]:null},R,cam,fps:0,puestos:()=>W};
-let calma=0,ult=0,cu=0,lento=0,cuad=0,tm=0,prim=true;
+let cadaS=2,nivel=0,calma=0,ult=0,cu=0,lento=0,cuad=0,tm=0,prim=true;
 function bucle(now){requestAnimationFrame(bucle);if(!W.length)return;const real=(now-ult)/1000,dt=Math.min(.1,real||.016);ult=now;
  if(cola.length&&(cu%2===0||!prim))ponPieza(cola.shift());
- animar(dt,now/1000);mover(dt,prim);prim=false;if(++cu%(movil?6:2)===0)R.shadowMap.needsUpdate=true;R.render(S,C);rotulos(dt);
+ animar(dt,now/1000);mover(dt,prim);prim=false;if(++cu%cadaS===0)R.shadowMap.needsUpdate=true;R.render(S,C);rotulos(dt);
  // calidad automática: baja la resolución si va a tirones
- if(cola.length)calma=now+6000;if(real<4&&now>calma){cuad++;tm+=real}if(tm>3){API.fps=cuad/tm;cuad=tm=0;if(API.fps<27&&pr>.8){if(++lento>1){pr=Math.max(.8,pr*.82);R.setPixelRatio(pr);lento=0}}else lento=0}}
+ if(cola.length)calma=now+6000;if(real<4&&now>calma){cuad++;tm+=real}if(tm>3){API.fps=cuad/tm;cuad=tm=0;if(API.fps<27){if(++lento>1){lento=0;nivel++;if(nivel===1)cadaS=5;else if(nivel===3){focos.forEach((l,i)=>{l.visible=i===0});focos[0].position.x=0;focos[0].intensity=60}else if(nivel===4){sol.shadow.mapSize.setScalar(1024);if(sol.shadow.map){sol.shadow.map.dispose();sol.shadow.map=null}}else if(pr>.8){pr=Math.max(.8,pr*.8);R.setPixelRatio(pr)}}}else lento=0}}
 new GLTFLoader().load(A+'herramientas.glb',g=>{props=g.scene;props.traverse(o=>{if(o.isMesh&&o.material.map)o.material.map.anisotropy=4});amueblar()},undefined,()=>{});
 Promise.all(espera).then(entorno);
 document.fonts.ready.then(()=>{for(const w of W)w.last='';for(const h of enc)if(h.vit)h.vit.k='';rotulo();if(W.length)actualizar()});
 const cargaM=async()=>{try{const r=await fetch(A+'maquetas.js',{cache:'no-cache'});if(!r.ok)throw 0;const m=await import(new URL(A+'maquetas.js?v='+(r.headers.get('etag')||String(Date.now())).replace(/\W/g,''),location.href).href);if(typeof m.crearMaqueta!=='function')throw 0;crearMaqueta=m.crearMaqueta;if(W.length){montar(WL);actualizar();if(foco)enfocarC(foco)}}catch(e){if(e&&e.message)console.warn('maquetas:',e.message);setTimeout(cargaM,25000)}};
 await Promise.race([cargaM(),new Promise(r=>setTimeout(r,4000))]);
 requestAnimationFrame(bucle);return API}
-verSala(deHash()||(innerWidth<900?'esteban':'dos'),false);
+elegida=!!deHash();verSala(deHash()||porPantalla(),false);
 try{sala=window.__sala=await crearSala()}catch(e){console.warn('3D no disponible:',e);$('aviso').textContent='No se ha podido abrir la sala 3D en este navegador; el panel sigue en directo.'}
 await arranque;if(sala){sala.montar(WL);refresh();const h=decodeURIComponent(location.hash.slice(1));if(/vista2/.test(h))sala.cam.yaw=2.4;if(/cerca/.test(h))sala.cam.dist=.6;const m=h.match(/puesto=([\w/-]+)/);if(m){const w=WL.find(w=>w.key===m[1]||w.a.id===m[1]);if(w)enfocar(w.key)}}
 </script>

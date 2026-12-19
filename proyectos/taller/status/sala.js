@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["sala"]={"nombre": "Sala", "estado": "trabajando", "tarea": "Ajustando la cámara de cada sala", "progreso": 45, "log": ["Tabique acristalado y dos vitrinas", "Botones Esteban, Ángel y Las dos", "Panel agrupado por sala"], "t": 1797715038088};
+window.TALLER=window.TALLER||{};TALLER["sala"]={"nombre": "Sala", "estado": "trabajando", "tarea": "Igualando el móvil al PC y pantalla completa", "progreso": 70, "log": ["Botones Esteban, Ángel y Las dos", "Panel agrupado por sala", "Cámara ajustada a cada sala"], "t": 1797721591742};
