@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["modelos3d"]={"nombre":"Modelos 3D","estado":"trabajando","tarea":"Descargando modelos .glb y comprobándolos","progreso":35,"log":["Texturas de suelo y cielo amanecer listos","6 animales animados descargados","Bajo cazador, árboles y rocas"],"t":1797543001657};
+window.TALLER=window.TALLER||{};TALLER["modelos3d"]={"nombre":"Modelos 3D","estado":"trabajando","tarea":"Buscando rifle y cuchillo CC0, rocas y arbustos","progreso":40,"log":["Retomo el encargo","Texturas, cielo y 6 animales listos","Busco armas reales CC0"],"t":1797712963337};
