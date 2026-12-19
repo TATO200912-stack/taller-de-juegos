@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["director"]={"nombre":"Director","estado":"trabajando","tarea":"Plan de 10 agentes listo; esperando a Claude 2","progreso":65,"log":["Repositorio en GitHub","Web publicada","PLAN_EQUIPOS.md escrito","Esperando a Claude 2"],"t":1797540223630};
+window.TALLER=window.TALLER||{};TALLER["director"]={"nombre":"Director","estado":"trabajando","tarea":"Montería realista y taller con impresoras 3D","progreso":40,"log":["4 agentes en marcha"],"t":1797713202272};

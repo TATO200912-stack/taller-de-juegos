@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["sala"]={"nombre":"Sala","estado":"trabajando","tarea":"Diseñando el taller realista","progreso":1,"log":["Nuevo encargo"],"t":1797713202272};
