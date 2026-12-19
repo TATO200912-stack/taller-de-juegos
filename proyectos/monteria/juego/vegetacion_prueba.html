@@ -26,7 +26,7 @@ const sun=new THREE.DirectionalLight(0xffd8a8,2.9);sun.castShadow=true;sun.shado
  }`}));sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky)}
 const suelo=crearMaterialSuelo(THREE,{texturas:Pm.get('tex')==='no'?null:'assets/texturas/',renderer});
 {const g=new THREE.PlaneGeometry(800,800,256,256);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,H(p.getX(i),p.getZ(i)));g.computeVertexNormals();const t=new THREE.Mesh(g,suelo);t.receiveShadow=true;scene.add(t)}
-const t0=performance.now(),veg=await crearVegetacion(THREE,{scene,H,TREES,ARM,renderer,calidad:Pm.get('q')||'media',suelo});
+const t0=performance.now(),veg=await crearVegetacion(THREE,{scene,H,TREES,ARM,renderer,calidad:Pm.get('q')||'media',suelo,tiempos:true});
 console.log('VEG creada en',Math.round(performance.now()-t0),'ms',JSON.stringify(veg.cuenta));
 const yawSol=Math.atan2(-SUND.x,-SUND.z),cerca=(x,z,f)=>TREES.filter(f||(()=>1)).map(t=>[Math.hypot(t.x-x,t.z-z),t]).sort((a,b)=>a[0]-b[0])[0][1];
 const pon=(x,z,yaw,pit=0,h=1.68)=>{camera.position.set(x,H(x,z)+h,z);camera.rotation.set(pit,yaw,0)};

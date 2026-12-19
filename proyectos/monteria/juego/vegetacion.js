@@ -226,8 +226,8 @@ function arbol(THREE, semilla, corcho, cerca) {
     if (cerca) tubo(G, [m1, [(m1[0] + c2[0]) / 2, (m1[1] + c2[1]) / 2 + .12, (m1[2] + c2[2]) / 2], c2], [.1, .07, .03], 5, 1, aoM, 1); cm.push([c2, .78 + rr * .3, .7 + rr * .25]);
     for (let k = 0; k < 3; k++) { const q = sum(m2, [(r() - .5) * 1.3, .3 + r() * .6, (r() - .5) * 1.3]); if (cerca) tubo(G, [m2, q], [.05, .018], 4, 1, aoM, 1) }
   }
-  cm.push([[lx + (r() - .5) * .5, 4.3 + r() * .35, lz + (r() - .5) * .5], 1.25, 1.0], [[lx, 3.55, lz], 1.4, .95]);
-  tubo(G, [[lx, hf - .2, lz], [lx * 1.1, 3.2, lz], cm[cm.length - 2][0]], [.2, .12, .04], cerca ? 6 : 4, corcho ? 2 : 1, aoM, 1);
+  cm.push([[lx + (r() - .5) * .5, 4.3 + r() * .35, lz + (r() - .5) * .5], 1.25, 1.0], [[lx, 3.55, lz], 1.4, .95], [[lx + Math.cos(a0 + .8) * .95, 4.05 + r() * .3, lz + Math.sin(a0 + .8) * .95], 1.0, .9], [[lx + Math.cos(a0 + 3.6) * .95, 4.0 + r() * .3, lz + Math.sin(a0 + 3.6) * .95], 1.0, .9]);
+  tubo(G, [[lx, hf - .2, lz], [lx * 1.1, 3.2, lz], cm[cm.length - 4][0]], [.2, .12, .04], cerca ? 6 : 4, corcho ? 2 : 1, aoM, 1);
   cm.forEach(([c, a, b], i) => nucleo(G, c, a * .4, b * .38, CEL.densa, cerca ? 1 : 0, semilla * 13 + i, .4));
   const q = rng(semilla + 900), cen = [lx, 3.05, lz], total = cm.reduce((s, c) => s + c[1] * c[1], 0), n = cerca ? NA : nMedia(NA);
   for (let k = 0; k < n; k++) {
@@ -313,7 +313,7 @@ export async function crearVegetacion(THREE, o) {
   let fotos = null; try { const [arbusto, jara] = await Promise.all([ramasFoto('arbusto.glb'), ramasFoto('jara.glb')]); fotos = { arbusto, jara } } catch (e) { console.warn('Vegetación: ramas dibujadas (' + e.message + ')') }
   return montar(THREE, { suelo: ultimoSuelo, ...o, fotos });
 }
-function montar(THREE, { scene, H, TREES, ARM = 165, renderer, calidad = 'media', suelo = null, PUESTOS = null, msaa = null, terreno = { n: 256, lado: LADO }, fotos = null }) {
+function montar(THREE, { scene, H, TREES, ARM = 165, renderer, calidad = 'media', suelo = null, PUESTOS = null, msaa = null, terreno = { n: 256, lado: LADO }, fotos = null, tiempos = false }) {
   const grupo = new THREE.Group(); grupo.name = 'vegetacion'; scene.add(grupo);
   const desechar = [], at = renderer.getContext().getContextAttributes(), a2c = msaa == null ? !!(at && at.antialias) : msaa;
   let nivelQ = NIVEL(calidad), Q = CALIDAD[nivelQ];
@@ -322,10 +322,12 @@ function montar(THREE, { scene, H, TREES, ARM = 165, renderer, calidad = 'media'
   const Hm = (x, z) => { const fx = (x + TL) / TS, fz = (z + TL) / TS, ix = Math.floor(fx), iz = Math.floor(fz); if (ix < 0 || iz < 0 || ix >= TN || iz >= TN) return H(x, z); const u = fx - ix, v = fz - iz, a = TH[iz * W + ix], b = TH[(iz + 1) * W + ix], c = TH[(iz + 1) * W + ix + 1], d = TH[iz * W + ix + 1]; return u + v <= 1 ? a + (d - a) * u + (b - a) * v : c + (b - c) * (1 - u) + (d - c) * (1 - v) };
   const puestos = PUESTOS || [-1, 1].flatMap(s => Array.from({ length: 8 }, (_, i) => ({ x: s * ARM + (vn(i * 3, s * 7) - .5) * 6, z: -210 + i * 60 })));
 
+  const T0 = performance.now(), hito = n => { if (tiempos) console.log('VEG', n, Math.round(performance.now() - T0), 'ms') };
   const atlas = pintarAtlas(THREE, renderer, 2048, fotos), corteza = pintarCorteza(THREE, renderer); desechar.push(atlas.hojas, atlas.normales, corteza);
   const U = { uT: { value: 0 }, uCam: { value: new THREE.Vector3() }, uZoom: { value: 1 }, uN: { value: atlas.normales }, uBk: { value: corteza } };
   const UL = { arbol: { value: new THREE.Vector4() }, mata: { value: new THREE.Vector4() }, hierba: { value: new THREE.Vector4() } };
 
+  hito('atlas');
   // ---------- materiales ----------
   const base = o => { const m = new THREE.MeshStandardMaterial(Object.assign({ roughness: .78, metalness: 0, side: THREE.DoubleSide, alphaTest: .42 }, o)); m.alphaToCoverage = a2c; desechar.push(m); return m };
   function matPlanta(tipo) {
@@ -337,7 +339,7 @@ function montar(THREE, { scene, H, TREES, ARM = 165, renderer, calidad = 'media'
         .replace('#include <map_fragment>', `
  if(vV.z<ruidoPx())discard;
  aoV=vV.x; esHoja=vV.y<.5?1.:0.; reliB=0.;
- if(esHoja>.5){ vec4 tx=texture2D(map,vMapUv); tx.a*=1.+.22*nivel(vMapUv*2048.); if(vV.w<60.)tx.a*=smoothstep(.04,.3,abs(dot(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),normalize(vViewPosition)))); diffuseColor*=tx; diffuseColor.rgb*=mix(.55,1.12,aoV); }
+ if(esHoja>.5){ vec4 tx=texture2D(map,vMapUv); tx.a*=1.+.22*nivel(vMapUv*2048.); if(vV.w<60.)tx.a*=smoothstep(.1,.42,abs(dot(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),normalize(vViewPosition)))); diffuseColor*=tx; diffuseColor.rgb*=mix(.55,1.12,aoV); }
  else{ float bk=texture2D(uBk,vB).r; reliB=bk;
   vec3 t=vV.y<1.5?vec3(.30,.265,.225):vV.y<2.5?vec3(.40,.345,.275):vV.y<3.5?vec3(.33,.135,.066):vV.y<4.5?vec3(.16,.10,.07):vec3(.20,.085,.075);
   float k=vV.y>2.5&&vV.y<3.5?mix(.75,1.1,bk):mix(.22,1.25,bk*bk);
@@ -367,6 +369,7 @@ function montar(THREE, { scene, H, TREES, ARM = 165, renderer, calidad = 'media'
   const A = [[11, 0], [23, 0], [37, 0], [41, 1], [59, 1]].map(([s, c], i) => especie((c ? 'alcornoque' : 'encina') + i, 'arbol', NA, 90, q => arbol(THREE, s, !!c, q)));
   const M = {}; for (const [n, k, s] of [['jara', 2, 101], ['lentisco', 2, 103], ['zarza', 2, 105], ['retama', 2, 107], ['romero', 1, 109]]) M[n] = Array.from({ length: k }, (_, i) => especie(n + i, 'mata', MATAS[n].n, 160, q => mata(THREE, s + i, Object.assign({}, MATAS[n], { rx: MATAS[n].rx * (1 + .12 * i), ry: MATAS[n].ry * (1 - .08 * i) }), q)));
 
+  hito('especies');
   // ---------- colocación ----------
   { const rr = rng(8); TREES.forEach(t => { const cork = rr() < (enMancha(t.x, t.z, ARM) ? .4 : .25), v = cork ? 3 + (rr() * 2 | 0) : rr() * 3 | 0, ry = rr() * 6.28, g = .84 + rr() * .34, c = rr(); rr(); rr(); A[v].items.push({ x: t.x, y: Hm(t.x, t.z) - .05, z: t.z, ry, s: t.s, sy: t.s, c: [g * (.93 + c * .18), g, g * (1.06 - c * .22)] }) }) }
   const cuenta = { arboles: TREES.length, matasAntes: 0, matas: 0 };
@@ -409,6 +412,7 @@ function montar(THREE, { scene, H, TREES, ARM = 165, renderer, calidad = 'media'
     e.items = null;
   }
 
+  hito('siembra');
   // ---------- impostores: cada especie fotografiada desde 8 lados (color+alfa y normal+oclusión) ----------
   const LI = 2048, rt = () => { const t = new THREE.WebGLRenderTarget(LI, LI, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); desechar.push(t); return t }, RA = rt(), RB = rt();
   {
@@ -416,13 +420,13 @@ function montar(THREE, { scene, H, TREES, ARM = 165, renderer, calidad = 'media'
       side: THREE.DoubleSide, uniforms: { map: { value: atlas.hojas }, uBk: U.uBk, uN: U.uN, uQ: { value: 0 } },
       vertexShader: 'attribute vec3 aC;attribute vec4 aD;varying vec2 vu,vB;varying vec4 vV;varying vec3 vN,vP;void main(){vP=(modelViewMatrix*vec4(position,1.)).xyz;vu=uv;vB=aC.xy;vV=aD;vN=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `uniform sampler2D map,uBk,uN;uniform float uQ;varying vec2 vu,vB;varying vec4 vV;varying vec3 vN,vP;void main(){vec4 c;vec3 n=normalize(vN);
-       if(vV.w<.5){c=texture2D(map,vu);c.a*=smoothstep(.04,.3,abs(normalize(cross(dFdx(vP),dFdy(vP))).z));if(c.a<.4)discard;c.rgb*=mix(.55,1.12,vV.y);vec3 q=texture2D(uN,vu).xyz*2.-1.;n=normalize(n+vec3(q.x,0.,q.y)*.45);}
+       if(vV.w<.5){c=texture2D(map,vu);c.a*=smoothstep(.1,.42,abs(normalize(cross(dFdx(vP),dFdy(vP))).z));if(c.a<.4)discard;c.rgb*=mix(.55,1.12,vV.y);vec3 q=texture2D(uN,vu).xyz*2.-1.;n=normalize(n+vec3(q.x,0.,q.y)*.45);}
        else{float b=texture2D(uBk,vB).r;vec3 t=vV.w<1.5?vec3(.30,.265,.225):vV.w<2.5?vec3(.40,.345,.275):vV.w<3.5?vec3(.33,.135,.066):vec3(.16,.10,.07);c=vec4(t*mix(.3,1.2,b*b)*mix(.45,1.,vV.y),1.);}
        gl_FragColor=uQ<.5?vec4(sqrt(c.rgb),1.):vec4(n*.5+.5,vV.y);}` });
     const es = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 60), me = new THREE.Mesh(ESP[0].geo[0], mat); me.frustumCulled = false; es.add(me);
     const ant = renderer.getRenderTarget(), cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(), ac = renderer.autoClear, sa = renderer.shadowMap.autoUpdate; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
     [RA, RB].forEach((R, k) => {
-      R.scissorTest = true; R.viewport.set(0, 0, LI, LI); R.scissor.set(0, 0, LI, LI); R.texture.generateMipmaps = false; renderer.setRenderTarget(R); renderer.setClearColor(k ? 0x80c080 : 0x6b7048, k ? .8 : 0); renderer.clear(); mat.uniforms.uQ.value = k;
+      R.scissorTest = true; R.viewport.set(0, 0, LI, LI); R.scissor.set(0, 0, LI, LI); R.texture.generateMipmaps = false; renderer.setRenderTarget(R); renderer.setClearColor(new THREE.Color().setRGB(.62, .92, .62), k ? .8 : 0); renderer.clear(); mat.uniforms.uQ.value = k;
       ESP.forEach((e, i) => {
         const arb = i < A.length, t = arb ? 256 : 128, j = i - A.length, x0 = arb ? 0 : (j % 2) * 8 * t, y0 = arb ? i * t : A.length * 256 + (j >> 1) * t, y1 = e.alto * 1.02, b = t / 64; e.imp = [x0 / LI, y0 / LI, t / LI]; e.quad = [e.radio * 2.3, y1 * 1.08 + .25, -.25]; me.geometry = e.geo[0];
         cam.right = e.quad[0] / 2; cam.left = -cam.right; cam.top = e.quad[1] / 2; cam.bottom = -cam.top; cam.updateProjectionMatrix(); const cy = e.quad[1] / 2 - .25;
@@ -452,7 +456,7 @@ attribute vec4 aI,aQ; uniform vec3 uCam; uniform float uZoom,uT; uniform vec4 uL
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tA,tB; varying vec4 vU; varying vec2 vF; float aoV,esHoja; vec4 nB;' + GL_UTIL)
         .replace('#include <map_fragment>', `
  float rp=ruidoPx(); if(rp<=1.-vF.x)discard; float ve=mod(floor(vU.z+fract(rp*7.31)),8.); vec2 iu=vU.xy+vec2(ve*vU.w,0.),gx=dFdx(vU.xy),gy=dFdy(vU.xy); float gm=max(length(gx),length(gy)),gl=vU.w/14.; if(gm>gl){gx*=gl/gm;gy*=gl/gm;}
- vec4 tx=textureGrad(tA,iu,gx,gy); nB=textureGrad(tB,iu,gx,gy); tx.a*=1.+.16*nivel(vU.xy*${F(LI)});
+ vec4 tx=textureGrad(tA,iu,gx,gy); nB=textureGrad(tB,iu,gx,gy); tx.rgb/=max(tx.a,.08); tx.a*=1.+.16*nivel(vU.xy*${F(LI)});
  diffuseColor*=vec4(tx.rgb*tx.rgb,tx.a); aoV=nB.a; esHoja=1.;`)
         .replace('#include <alphatest_fragment>', GL_ALFA(false))
         .replace('#include <normal_fragment_maps>', ' vec3 no=nB.xyz*2.-1.; float cy=cos(vF.y),sy=sin(vF.y); no=vec3(no.x*cy+no.z*sy,no.y,-no.x*sy+no.z*cy); normal=normalize((viewMatrix*vec4(no,0.)).xyz);')
@@ -463,6 +467,7 @@ attribute vec4 aI,aQ; uniform vec3 uCam; uniform float uZoom,uT; uniform vec4 uL
     m.customProgramCacheKey = () => 'veg-imp'; im.frustumCulled = false; im.name = 'impostores'; desechar.push(g); grupo.add(im);
   }
 
+  hito('impostores');
   // ---------- hierba y pasto por bloques reciclados ----------
   const TC = 6, DH = 4.8, celdas = new Map(); let hierba = null, hk = '';
   function denHierba(x, z) { if (Math.hypot(x, z) > 385) return 0; let d = enMancha(x, z, ARM) ? .62 : 1; if (Math.abs(z) < 300 && Math.abs(x - ARR(z)) < 6) d = 1.25; const c = camino(x, z, ARM), lomo = Math.abs(Math.abs(x) - ARM) < .7 ? .22 : .05; return d * (1 - c * (1 - lomo)) * (.35 + .95 * sst(.3, .62, vn(x / 3.1 + 40, z / 3.1))) }
