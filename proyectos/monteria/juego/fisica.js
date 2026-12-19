@@ -307,7 +307,7 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
   function suelo(c, mu) {
     const X = c.X, P = c.P; for (let i = 0; i < c.n; i++) {
       const k = i * 3, nx = c.gn[k], ny = c.gn[k + 1], nz = c.gn[k + 2], d = c.r[i] - (X[k] * nx + X[k + 1] * ny + X[k + 2] * nz - c.gh[i]); if (d <= 0) continue; c.toca[i] = 1;
-      X[k] += nx * d; X[k + 1] += ny * d; X[k + 2] += nz * d; let dx = X[k] - P[k], dy = X[k + 1] - P[k + 1], dz = X[k + 2] - P[k + 2]; const dn = dx * nx + dy * ny + dz * nz; dx -= dn * nx; dy -= dn * ny; dz -= dn * nz; const l = Math.sqrt(dx * dx + dy * dy + dz * dz); if (l < 1e-9) continue; const f = Math.min(1, (i > 13 ? mu * .1 : mu) * d / l); X[k] -= dx * f; X[k + 1] -= dy * f; X[k + 2] -= dz * f;
+      X[k] += nx * d; X[k + 1] += ny * d; X[k + 2] += nz * d; let dx = X[k] - P[k], dy = X[k + 1] - P[k + 1], dz = X[k + 2] - P[k + 2]; const dn = dx * nx + dy * ny + dz * nz; dx -= dn * nx; dy -= dn * ny; dz -= dn * nz; const l = Math.sqrt(dx * dx + dy * dy + dz * dz); if (l < 1e-9) continue; const f = Math.min(1, (i > 13 ? mu * .35 : mu) * d / l); X[k] -= dx * f; X[k + 1] -= dy * f; X[k + 2] -= dz * f;
     }
   }
   function subir(c, i) { const d = c.r[i] - altura(c, i), k = i * 3; if (d > 0) { c.X[k] += c.gn[k] * d; c.X[k + 1] += c.gn[k + 1] * d; c.X[k + 2] += c.gn[k + 2] * d } }
@@ -325,7 +325,7 @@ export function crearFisica(THREE, { scene, H, opciones = {} }) {
       const k = i * 3, a = i < 14 ? am : am * pq; V[k] *= a; V[k + 1] = V[k + 1] * a - G * h; V[k + 2] *= a; if (pie && i < 9) { const x = X[k] - a4.x, y = X[k + 1] - a4.y, z = X[k + 2] - a4.z; V[k] += (b2.y * z - b2.z * y) * pie; V[k + 1] += (b2.z * x - b2.x * z) * pie; V[k + 2] += (b2.x * y - b2.y * x) * pie }
       const s = Math.sqrt(V[k] * V[k] + V[k + 1] * V[k + 1] + V[k + 2] * V[k + 2]); if (s > 15) { const f = 15 / s; V[k] *= f; V[k + 1] *= f; V[k + 2] *= f } P[k] = X[k]; P[k + 1] = X[k + 1]; P[k + 2] = X[k + 2]; X[k] += V[k] * h; X[k + 1] += V[k + 1] * h; X[k + 2] += V[k + 2] * h
     }
-    c.toca.fill(0); const tono = c.tono > 0 ? .05 * Math.min(1, c.tono / .2) : .0035; c.tono -= h; const ap = clamp(c.tono * 2, .0, .6), flojo = c.vuelo || c.tono > 0 ? 0 : .0 * Math.max(0, M.bip ? .5 : b1.y);
+    c.toca.fill(0); const tono = c.tono > 0 ? .05 * Math.min(1, c.tono / .2) : .0035; c.tono -= h; const ap = clamp(c.tono * 2, .04, .6), flojo = c.vuelo || c.tono > 0 ? 0 : .025 * Math.max(0, M.bip ? .5 : b1.y);
     for (let it = 0; it < ITER; it++) {
       dist(c, 9, 10, c.Ln); for (let i = 0; i < nc; i++) { const b = 14 + 3 * i, C = M.cad[i]; cadera(c, b, C.Ls, ap); dist(c, b + 1, b + 2, C.Li); pata(c, i, tono, flojo, ap) }
       // cuello: cono alrededor de su dirección natural

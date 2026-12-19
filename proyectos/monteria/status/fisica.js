@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["fisica"]={"nombre":"Física","estado":"trabajando","tarea":"Montando la página de prueba","progreso":35,"log":["Muñeco de trapo escrito","Heridas, agarres y embestida escritos","Falta probarlo todo"],"t":1797722005297};
+window.TALLER=window.TALLER||{};TALLER["fisica"]={"nombre":"Física","estado":"trabajando","tarea":"Viendo las caídas fotograma a fotograma","progreso":50,"log":["Primera versión funciona con los animales nuevos","Las patas muertas ya no sostienen el cuerpo","Casi todos acaban de costado"],"t":1797722386077};
