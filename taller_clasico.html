@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taller de juegos en directo</title>
+<meta name="claude:search" content="Taller 3D en directo donde varios agentes de IA, representados como robots en sus mesas, se reparten la creación de videojuegos. Cada robot muestra en su pantalla qué está haciendo y su progreso, y en la mesa central crece una maqueta con las piezas del juego. Sirve para cualquier proyecto de juego.">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#140f0b;color:#f4ecd8;font:15px/1.4 Barlow,system-ui,sans-serif}
+canvas{display:block;touch-action:none}
+#hud{position:fixed;left:12px;top:12px;background:rgba(20,15,11,.8);border:1px solid #6b4f2c;border-radius:14px;padding:12px 14px;width:min(370px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto}
+h1{font:400 24px/1.05 'Alfa Slab One',serif;margin:0;color:#f0a347}
+.pj{margin:10px 0 4px;font-weight:700;color:#f4ecd8;font-size:16px}
+.pj small{display:block;font-weight:500;color:#c9b894;font-size:13px}
+.ag{display:grid;grid-template-columns:100px 1fr 42px;gap:8px;align-items:center;margin:5px 0}
+.bar{height:9px;background:#3a2c1c;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;transition:width .6s}
+.ag small{grid-column:1/4;color:#c9b894;margin-top:-3px;font-size:13px}
+#clock{position:fixed;right:12px;top:12px;background:rgba(20,15,11,.8);border:1px solid #6b4f2c;border-radius:12px;padding:8px 14px;text-align:right}
+#clock b{font:400 20px 'Alfa Slab One',serif;color:#f0a347}
+#live{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e2452b;margin-right:6px;animation:p 1.2s infinite}
+@keyframes p{50%{opacity:.25}}
+@media(max-width:700px){#hud{top:auto;bottom:12px;max-height:42vh}#clock{padding:6px 10px}h1{font-size:20px}}
+@media(prefers-reduced-motion:reduce){#live{animation:none}}
+</style>
+</head>
+<body>
+<div id="hud"><h1>Taller de juegos</h1><div id="list">Cargando el taller…</div></div>
+<div id="clock"><span id="live"></span><span id="mode">EN DIRECTO</span><br><b id="tot">0%</b><div id="tm"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const PAL=[0x5aa64a,0xd64545,0x4a7fd6,0xb05ad6,0xe0b23a,0x3fb6b0,0xe0703a,0x9a9a9a];
+const hex=c=>'#'+(c>>>0).toString(16).padStart(6,'0');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let PROJ=[];window.TALLER=window.TALLER||{};let STATUS={};
+const DIRECTOR={id:'director',nombre:'Director',rol:'Reparte y une las piezas',color:0xf0a347};
+
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=true;document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x1d1611);S.fog=new THREE.Fog(0x1d1611,26,60);
+const C=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,200);
+addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
+const L=(c,f=true)=>new THREE.MeshLambertMaterial({color:c,flatShading:f});
+S.add(new THREE.HemisphereLight(0xffe2b8,0x3a2a1c,.6));
+const sun=new THREE.DirectionalLight(0xffd9a0,.5);sun.position.set(6,14,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16});S.add(sun);
+{const fl=new THREE.Mesh(new THREE.CircleGeometry(24,48),L(0x6b4a2c,false));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;S.add(fl);
+ for(let r=3.4;r<24;r+=2.2){const ring=new THREE.Mesh(new THREE.RingGeometry(r,r+.04,64),L(0x4f3520));ring.rotation.x=-Math.PI/2;ring.position.y=.003;S.add(ring)}
+ for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const p=new THREE.Mesh(new THREE.BoxGeometry(.5,9,.5),L(0x2a1f17));p.position.set(Math.cos(a)*18,4.5,Math.sin(a)*18);S.add(p)}
+ for(const [x,z] of [[-4,-4],[4,-4],[-4,4],[4,4]]){const l=new THREE.PointLight(0xffc477,.4,16,2);l.position.set(x,6,z);S.add(l);const b=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),new THREE.MeshBasicMaterial({color:0xffd59a}));b.position.copy(l.position);S.add(b);const cd=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,3),L(0x222222));cd.position.set(x,7.5,z);S.add(cd)}}
+const table=new THREE.Group();S.add(table);
+{const t=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,.15,48),L(0x8a6238,false));t.position.y=1;t.castShadow=t.receiveShadow=true;table.add(t);
+ const p=new THREE.Mesh(new THREE.CylinderGeometry(.4,.7,1,12),L(0x5c3f24));p.position.y=.5;table.add(p);
+ const top=new THREE.Mesh(new THREE.CylinderGeometry(2.9,2.9,.05,48),L(0x34452a,false));top.position.y=1.1;table.add(top)}
+const maq=new THREE.Group();maq.position.y=1.12;table.add(maq);
+const trophy=new THREE.Group();{const g=new THREE.MeshLambertMaterial({color:0xf2c14e,emissive:0x4a3300});const cup=new THREE.Mesh(new THREE.CylinderGeometry(.45,.2,.6,16),g);cup.position.y=.9;const st=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.4,8),g);st.position.y=.45;const ba=new THREE.Mesh(new THREE.BoxGeometry(.6,.2,.6),L(0x3a2a1c));ba.position.y=.1;trophy.add(cup,st,ba);for(const s of[-1,1]){const h=new THREE.Mesh(new THREE.TorusGeometry(.18,.04,6,12,Math.PI),g);h.position.set(s*.45,.95,0);h.rotation.z=s*Math.PI/2;trophy.add(h)}}
+trophy.visible=false;maq.add(trophy);
+const sign=document.createElement('canvas');sign.width=1024;sign.height=256;const signT=new THREE.CanvasTexture(sign);
+const signM=new THREE.Group();signM.position.y=5.3;S.add(signM);
+for(let k=0;k<2;k++){const m=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:signT}));m.rotation.y=k*Math.PI;m.position.z=k?-.02:.02;signM.add(m)}
+function drawSign(){const x=sign.getContext('2d');x.fillStyle='#1e2a1c';x.fillRect(0,0,1024,256);x.strokeStyle='#f0a347';x.lineWidth=10;x.strokeRect(5,5,1014,246);x.fillStyle='#f0a347';x.textAlign='center';
+ const names=PROJ.map(p=>p.nombre);x.font=`400 ${names.length>1?64:84}px "Alfa Slab One",serif`;x.fillText(names.join(' · ')||'Taller de juegos',512,names.length>1?120:135,980);
+ x.fillStyle='#e9dcbc';x.font='600 34px Barlow,sans-serif';x.fillText(PROJ.map(p=>p.lema).filter(Boolean).join(' · ').slice(0,80),512,200,980);signT.needsUpdate=true}
+
+// quién lleva cada agente: el equipo «Claude 2» es de Ángel y el resto de Esteban
+const DUENO=a=>a.equipo==='Claude 2'?{nombre:'Ángel',color:'#58a6ff'}:{nombre:'Esteban',color:'#ffb347'};
+function cartel(d){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
+ x.fillStyle='#140f0b';x.fillRect(0,0,512,128);x.strokeStyle=d.color;x.lineWidth=12;x.strokeRect(6,6,500,116);
+ x.fillStyle=d.color;x.font='700 80px Barlow,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(d.nombre,256,68,460);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),fog:false}));sp.scale.set(1.9,.475,1);sp.position.set(0,4.2,.95);return sp}
+let W={},WL=[];
+function wrap(x,t,X,Y,mw,lh,max){const ws=String(t).split(' ');let line='',n=0;for(const w of ws){const tt=line?line+' '+w:w;if(x.measureText(tt).width>mw&&line){x.fillText(line,X,Y+n*lh);n++;line=w;if(n>=max)return}else line=tt}if(n<max)x.fillText(line,X,Y+n*lh)}
+function drawScreen(w,s){const x=w.sc.getContext('2d'),col=hex(w.a.color);
+ x.fillStyle='#0e1310';x.fillRect(0,0,512,340);x.fillStyle=col;x.fillRect(0,0,512,10);
+ x.fillStyle='#f4ecd8';x.font='700 34px Barlow,sans-serif';x.fillText(w.a.nombre,18,52,476);
+ x.fillStyle='#c9b894';x.font='600 20px Barlow,sans-serif';x.fillText((w.a.equipo?'['+w.a.equipo+'] ':'')+(w.p?w.p.nombre+' · ':'')+(w.a.rol||''),18,80,476);
+ const est={trabajando:'TRABAJANDO',terminado:'TERMINADO ✓',error:'ERROR'}[s.estado]||'ESPERANDO';
+ x.fillStyle=s.estado==='terminado'?'#7bc043':s.estado==='error'?'#e2452b':s.estado==='trabajando'?'#f0a347':'#8a8a8a';x.font='700 24px Barlow,sans-serif';x.fillText(est,18,114);
+ x.fillStyle='#f4ecd8';x.font='600 24px Barlow,sans-serif';wrap(x,s.tarea||'Esperando órdenes',18,148,476,28,2);
+ x.fillStyle='#2c3a2a';x.fillRect(18,200,476,20);x.fillStyle=col;x.fillRect(18,200,476*(s.progreso||0)/100,20);x.fillStyle='#f4ecd8';x.font='700 18px Barlow';x.fillText((s.progreso||0)+'%',440,194);
+ x.fillStyle='#9fd18b';x.font='500 19px Consolas,monospace';(s.log||[]).slice(-4).forEach((l,i)=>x.fillText('> '+String(l).slice(0,40),18,250+i*23));
+ w.tex.needsUpdate=true}
+function buildStations(){for(const w of WL){S.remove(w.g);maq.remove(w.tower)}W={};WL=[];
+ const all=[{a:DIRECTOR,p:null,key:'director'}];for(const p of PROJ)for(const a of p.agentes)all.push({a,p,key:p.id+'/'+a.id});
+ const n=all.length;
+ all.forEach(({a,p,key},i)=>{const ang=i/n*Math.PI*2-Math.PI/2,r=8;const g=new THREE.Group();g.position.set(Math.cos(ang)*r,0,Math.sin(ang)*r);g.lookAt(0,0,0);g.rotateY(Math.PI);S.add(g);
+  const desk=new THREE.Mesh(new THREE.BoxGeometry(2.4,.1,1.1),L(0x9a6d3e,false));desk.position.set(0,.95,-.3);desk.castShadow=desk.receiveShadow=true;g.add(desk);
+  for(const [x,z] of [[-1.1,-.75],[1.1,-.75],[-1.1,.15],[1.1,.15]]){const l=new THREE.Mesh(new THREE.BoxGeometry(.09,.95,.09),L(0x5c3f24));l.position.set(x,.47,z);g.add(l)}
+  const lap=new THREE.Group();lap.position.set(0,1.0,-.35);lap.add(new THREE.Mesh(new THREE.BoxGeometry(.8,.03,.55),L(0x2a2a2a)));const ls=new THREE.Mesh(new THREE.BoxGeometry(.8,.5,.03),L(0x2a2a2a));ls.position.set(0,.26,-.28);ls.rotation.x=-.25;lap.add(ls);const lg=new THREE.Mesh(new THREE.PlaneGeometry(.72,.42),new THREE.MeshBasicMaterial({color:a.color}));lg.position.set(0,.26,-.262);lg.rotation.x=-.25;lap.add(lg);g.add(lap);
+  const mug=new THREE.Mesh(new THREE.CylinderGeometry(.07,.06,.16,10),L(a.color));mug.position.set(.85,1.09,-.2);g.add(mug);
+  const bot=new THREE.Group();bot.position.set(0,0,.55);g.add(bot);const bm=L(a.color),dk=L(0x2b2b2b),wh=L(0xf4ecd8);
+  const chair=new THREE.Mesh(new THREE.BoxGeometry(.7,.1,.7),dk);chair.position.y=.55;bot.add(chair);const cb=new THREE.Mesh(new THREE.BoxGeometry(.7,.8,.08),dk);cb.position.set(0,.95,.35);bot.add(cb);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.6,.7,.4),bm);body.position.y=1.0;body.castShadow=true;bot.add(body);
+  const head=new THREE.Group();head.position.y=1.6;bot.add(head);head.add(new THREE.Mesh(new THREE.BoxGeometry(.5,.42,.42),wh));
+  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),new THREE.MeshBasicMaterial({color:0x111111}));e.position.set(s*.12,.03,-.215);head.add(e)}
+  const ant=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.22),dk);ant.position.y=.32;head.add(ant);const tip=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:a.color}));tip.position.y=.45;head.add(tip);
+  const arms=[];for(const s of[-1,1]){const pv=new THREE.Group();pv.position.set(s*.38,1.25,0);const m=new THREE.Mesh(new THREE.BoxGeometry(.14,.55,.14),bm);m.position.y=-.25;pv.add(m);pv.rotation.x=1.1;bot.add(pv);arms.push(pv)}
+  const sc=document.createElement('canvas');sc.width=512;sc.height=340;const tex=new THREE.CanvasTexture(sc);
+  const holo=new THREE.Group();holo.position.set(0,3.05,.95);g.add(holo);
+  holo.add(new THREE.Mesh(new THREE.BoxGeometry(2.3,1.58,.04),L(0x151515)));
+  for(let k=0;k<2;k++){const d=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.46),new THREE.MeshBasicMaterial({map:tex}));d.position.z=k?.025:-.025;d.rotation.y=k?0:Math.PI;holo.add(d)}
+  g.add(cartel(DUENO(a)));
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,2.3),dk);pole.position.set(0,1.15,1.0);g.add(pole);
+  const tower=new THREE.Group();tower.position.set(Math.cos(ang)*1.9,0,Math.sin(ang)*1.9);
+  const blocks=[];for(let k=0;k<10;k++){const b=new THREE.Mesh(new THREE.BoxGeometry(.34,.17,.34),L(a.color));b.position.y=.09+k*.175;b.rotation.y=k*.2;b.castShadow=true;b.visible=false;tower.add(b);blocks.push(b)}
+  if(a.id!=='director')maq.add(tower);
+  const w={a,p,key,g,sc,tex,head,arms,tip,tower,blocks,last:'',ph:Math.random()*6,s:{}};W[key]=w;WL.push(w)});
+ drawSign()}
+
+function stOf(key){return STATUS[key]||{estado:'esperando',progreso:0,log:[]}}
+function refresh(){let tot=0,n=0,html='';
+ const groups=[{p:null,ws:WL.filter(w=>!w.p)}].concat(PROJ.map(p=>({p,ws:WL.filter(w=>w.p===p)})));
+ for(const gr of groups){if(gr.p)html+=`<div class="pj">${esc(gr.p.nombre)}<small>${esc(gr.p.lema||'')}</small></div>`;
+  for(const w of gr.ws){const s=stOf(w.key);w.s=s;const k=JSON.stringify(s);if(k!==w.last){w.last=k;drawScreen(w,s)}
+   if(w.a.id!=='director'){tot+=+s.progreso||0;n++;const m=Math.round((+s.progreso||0)/10);w.blocks.forEach((b,i)=>b.visible=i<m)}
+   const col=hex(w.a.color);html+=`<div class="ag"><b style="color:${col}">${esc(w.a.nombre)}<small style="display:block;margin:0;color:${DUENO(w.a).color}">${esc(DUENO(w.a).nombre)}</small></b><span class="bar"><i style="width:${+s.progreso||0}%;background:${col}"></i></span><span>${+s.progreso||0}%</span><small>${esc(s.tarea||'Esperando')}</small></div>`}}
+ $('list').innerHTML=html||'Sin proyectos';const pct=n?Math.round(tot/n):0;$('tot').textContent=pct+'%';trophy.visible=n>0&&pct>=100}
+function loadScript(src){return new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=()=>{r(true);s.remove()};s.onerror=()=>{r(false);s.remove()};document.body.appendChild(s)})}
+function setProjects(list){PROJ=list.map(p=>({...p,agentes:(p.agentes||[]).map((a,i)=>({...a,color:typeof a.color==='number'?a.color:PAL[i%PAL.length]}))}));buildStations();refresh()}
+let pollT=null;
+async function localMode(){
+ const ok=await loadScript('proyectos/actual.js?v='+Date.now());if(!ok)return false;
+ let ids=window.ACTUAL;if(!Array.isArray(ids))ids=[ids];const list=[];
+ for(const id of ids){window.PROYECTO=null;if(await loadScript(`proyectos/${id}/proyecto.js?v=${Date.now()}`)&&window.PROYECTO)list.push({...window.PROYECTO,id})}
+ setProjects(list);const sig=JSON.stringify(window.ACTUAL);
+ const poll=async()=>{await loadScript('proyectos/actual.js?v='+Date.now());if(JSON.stringify(window.ACTUAL)!==sig){localMode();return}
+  window.TALLER={};await loadScript('proyectos/director.js?v='+Date.now());if(window.TALLER.director)STATUS.director=window.TALLER.director;
+  for(const p of PROJ){window.TALLER={};await Promise.all(p.agentes.map(a=>loadScript(`proyectos/${p.id}/status/${a.id}.js?v=${Date.now()}`)));for(const a of p.agentes)if(window.TALLER[a.id])STATUS[p.id+'/'+a.id]=window.TALLER[a.id]}
+  refresh();pollT=setTimeout(poll,2000)};
+ clearTimeout(pollT);poll();return true}
+async function dbMode(){
+ if(!window.claude||!window.claude.use){$('list').textContent='No se encuentran los datos del taller.';return}
+ $('mode').textContent='EN LÍNEA';
+ const db=await window.claude.use('db');if(!db){$('list').textContent='No se pudo conectar con los datos del taller (¿has iniciado sesión?).';return}
+ const to=setTimeout(()=>{if(!PROJ.length)$('list').textContent='Esperando datos del taller…'},10000);
+ db.collection('proyectos').onSnapshot(q=>{clearTimeout(to);setProjects(q.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.activo!==false).sort((a,b)=>(a.orden||0)-(b.orden||0)))},()=>{$('list').textContent='Error al leer los proyectos.'});
+ db.collection('estado').onSnapshot(q=>{for(const d of q.docs)STATUS[d.id.replace('__','/')]=d.data();refresh()},()=>{});
+}
+(async()=>{if(!(await localMode()))dbMode()})();
+// si el taller cambia en el servidor, recargar solo
+if(/^https?:$/.test(location.protocol)){let v0=null;setInterval(async()=>{try{const t=await (await fetch(location.pathname,{cache:'no-store'})).text();if(v0===null)v0=t;else if(t!==v0)location.reload()}catch(e){}},8000)}
+
+let yaw=0,auto=true,drag=null,dist=19,pitch=.55,autoT=null;
+R.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};auto=false;clearTimeout(autoT)});
+addEventListener('pointermove',e=>{if(!drag)return;yaw=drag.yaw-(e.clientX-drag.x)*.006;pitch=Math.max(.15,Math.min(1.2,drag.pitch+(e.clientY-drag.y)*.004))});
+addEventListener('pointerup',()=>{if(!drag)return;drag=null;autoT=setTimeout(()=>auto=true,6000)});
+R.domElement.addEventListener('wheel',e=>{dist=Math.max(8,Math.min(28,dist+e.deltaY*.01));e.preventDefault()},{passive:false});
+if(/vista2/.test(location.hash))yaw=2.4;if(/cerca/.test(location.hash))dist=12;
+const t0=Date.now();const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function loop(now){requestAnimationFrame(loop);const T=now/1000;
+ if(auto&&!still)yaw+=.0012;
+ C.position.set(Math.sin(yaw)*dist*Math.cos(pitch),2+dist*Math.sin(pitch),Math.cos(yaw)*dist*Math.cos(pitch));C.lookAt(0,1.8,0);
+ for(const w of WL){const s=w.s||{};const work=s.estado==='trabajando',done=s.estado==='terminado';
+   w.arms.forEach((a,i)=>{a.rotation.x=done?2.9+Math.sin(T*6+i)*.25:work?1.1+Math.sin(T*18+i*Math.PI)*.18:.2});
+   w.head.rotation.y=work?Math.sin(T*1.3+w.ph)*.25:done?Math.sin(T*3)*.4:Math.sin(T*.5+w.ph)*.5;w.head.position.y=1.6+(done?Math.abs(Math.sin(T*5))*.12:0);
+   w.tip.material.color.setHex(work&&Math.sin(T*8)>0?0xffffff:w.a.color)}
+ maq.rotation.y=T*.15;trophy.rotation.y=-T*.6;signM.rotation.y=Math.sin(T*.3)*.15;
+ const secs=(Date.now()-t0)/1000|0;$('tm').textContent=`${secs/60|0}:${String(secs%60).padStart(2,'0')}`;
+ R.render(S,C)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
