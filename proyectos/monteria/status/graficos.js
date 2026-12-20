@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"trabajando","tarea":"Reloj real y una sola animación en el agarre","progreso":88,"log":["Física integrada","Partida en línea con física probada"],"t":1797739398547};
+window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"trabajando","tarea":"Escopeta del perrero","progreso":90,"log":["Rifle con cerrojo y mira 3-9x","Reloj real","Menú en 1 segundo"],"t":1797739552033};
