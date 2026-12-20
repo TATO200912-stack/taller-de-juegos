@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["fisica"]={"nombre":"Física","estado":"trabajando","tarea":"Arreglando los perros que se doblan al morder","progreso":5,"log":["Revisando patas y cuerpos en los agarres"],"t":1797739373708};
+window.TALLER=window.TALLER||{};TALLER["fisica"]={"nombre":"Física","estado":"esperando","tarea":"En pausa: PC apagado","progreso":5,"log":["Revisando patas y cuerpos en los agarres"],"t":1797739373708};

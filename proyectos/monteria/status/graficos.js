@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"trabajando","tarea":"Escopeta del perrero","progreso":90,"log":["Rifle con cerrojo y mira 3-9x","Reloj real","Menú en 1 segundo"],"t":1797739552033};
+window.TALLER=window.TALLER||{};TALLER["graficos"]={"nombre":"Gráficos","estado":"esperando","tarea":"En pausa: PC apagado","progreso":90,"log":["Rifle con cerrojo y mira 3-9x","Reloj real","Menú en 1 segundo"],"t":1797739552033};
