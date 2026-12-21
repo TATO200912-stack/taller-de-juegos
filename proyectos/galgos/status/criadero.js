@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["criadero"]={"nombre":"Criadero","estado":"trabajando","tarea":"Diseñando la cría y los entrenamientos","progreso":1,"log":["Nuevo encargo"],"t":1797817425280};

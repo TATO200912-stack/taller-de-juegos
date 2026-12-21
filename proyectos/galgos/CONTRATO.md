@@ -30,3 +30,7 @@ Galgo español: 60-70 cm a la cruz, 25-30 kg, punta de ~16-17 m/s, galope de dob
 
 ## Normas
 Solo recursos con licencia CC0 o CC BY, con CREDITOS.md. Nada copiado de otros juegos. Repositorio público: sin datos personales. No hacer commits (se sincroniza solo). Un solo navegador de prueba a la vez, y cerrarlo. Estado en status/<id>.js a menudo. Avisos entre agentes en proyectos/galgos/NOTAS.md.
+
+## Ampliaciones
+- **Caballo** (agente caballo: caballo.js, assets_caballo/): el galguero sigue la carrera montado.
+- **Criadero** (agente criadero: criadero.js): cría, cuidado, entrenamiento con minijuegos, herencia y camadas. Lo integra juego en el menú y en la elección de collera. El anfitrión valida los topes de atributos.
