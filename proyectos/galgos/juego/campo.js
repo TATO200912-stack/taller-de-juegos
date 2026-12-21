@@ -270,7 +270,7 @@ function canas(THREE, semilla, cerca) {
 // briznas: [radio, por m²] · tarjetas: [radio, por m²] · lindes: radio de la hierba alta · surcos: radio del relieve
 const CALIDAD = [
   { briznas: [8, 9], tarjetas: [34, 1.7], lindes: 110, surcos: 24, terrones: [8, 4], arbol: [9, 26, 70, 10], mata: [6, 14, 40, 8], sombraMata: false, rSombra: 55, sombraF: .3, mapa: 1024, aniso: 2 },
-  { briznas: [15, 12], tarjetas: [50, 2.6], lindes: 190, surcos: 38, terrones: [12, 6], arbol: [14, 42, 120, 16], mata: [8, 24, 70, 12], sombraMata: true, rSombra: 90, sombraF: .4, mapa: 2048, aniso: 4 },
+  { briznas: [15, 12], tarjetas: [50, 3], lindes: 190, surcos: 38, terrones: [12, 6], arbol: [14, 42, 120, 16], mata: [8, 24, 70, 12], sombraMata: true, rSombra: 90, sombraF: .4, mapa: 2048, aniso: 4 },
   { briznas: [19, 14], tarjetas: [75, 3.2], lindes: 300, surcos: 52, terrones: [17, 8], arbol: [20, 60, 170, 22], mata: [12, 36, 100, 16], sombraMata: true, rSombra: 120, sombraF: .5, mapa: 2048, aniso: 8 },
 ];
 const NIVEL = c => { const n = typeof c === 'string' ? { baja: 0, media: 1, alta: 2 }[c] : c; return n >= 0 && n <= 2 ? Math.round(n) : 1 };
@@ -294,8 +294,8 @@ function ponerNiebla(THREE, y0) {
  uniform float fogNear,fogFar;
 #endif
 ${GL_NIE}
- float nieblaF(vec3 v){ float d=length(v),y=cameraPosition.y-${F(y0)},q=v.y/4.6; float baja=exp(-max(y,-4.)/4.6)*(abs(q)>.001?(1.-exp(-clamp(q,-30.,30.)))/q:1.);
-  return 1.-exp(-d*.00050-max(d-14.,0.)*.0085*min(baja,3.)-max(d-1300.,0.)*.0004); }
+ float nieblaF(vec3 v){ float d=length(v),y=cameraPosition.y-${F(y0 + 2.5)},q=v.y/5.; float baja=exp(-max(y,-4.)/5.)*(abs(q)>.001?(1.-exp(-clamp(q,-30.,30.)))/q:1.);
+  return 1.-exp(-d*.00050-max(d-14.,0.)*.0105*min(baja,3.)-max(d-1300.,0.)*.0004); }
 #endif`;
   C.fog_fragment = `#ifdef USE_FOG
  {vec3 cn=nieblaC(normalize(vNie));
@@ -439,7 +439,7 @@ void main(){
 #ifdef BRIZNAS
  float s=position.y; if(tipo<1.5){ alto*=.55+.75*aB.z; } else alto*=.78+.44*aB.z; alto*=k*(1.-.6*cede);
  vec2 of=tipo>1.5?t*aB.x*.13+vec2(-t.y,t.x)*aB.y*.028:aB.xy*.12; float w=max(tipo==2.?.0026:tipo==3.?.0042:.0034,di*.00062); w*=tipo==2.?1.:1.-s*s*.92;
- vec2 inc=vec2(cos(aB.w*DPI+h.w*9.),sin(aB.w*DPI+h.w*9.))*(tipo==2.?.12:tipo==3.?.5:.3); inc=(inc*mix(s,s*s,tipo==2.?0.:.8)+emp*fl*s*s)*alto;
+ vec2 inc=vec2(cos(aB.w*DPI+h.w*9.),sin(aB.w*DPI+h.w*9.))*(tipo==2.?.12:tipo==3.?.5:.2); inc=(inc*mix(s,s*s,tipo==2.?0.:.8)+emp*fl*s*s)*alto;
  wp+=vec3(of.x+inc.x,s*alto*(tipo==2.?1.:1.-.18*s),of.y+inc.y)+lat*position.x*w; vU=vec4(position.x,s,tipo,s*alto);
 #else
  float s=position.y,al=tipo==2.?alto*1.3:tipo==3.?alto*1.35:alto*1.35; al*=k*(1.-.6*cede); float g=tipo>1.5?(h.w-.5)*.35:0.; vec2 dd=tipo>1.5?vec2(t.x*cos(g)-t.y*sin(g),t.x*sin(g)+t.y*cos(g)):t; if(tipo<1.5)dd=normalize(mix(dd,lat.xz*sign(dot(dd,lat.xz)),.55)); ancho*=tipo==2.?.8:tipo==3.?.72:1.; if(uG.w>.5){ancho*=1.35;}
@@ -575,11 +575,11 @@ function levantar(THREE, M, cosas) {
   const { H, T0 } = M, r = rng(313), O = obra(THREE, r), G = obra(THREE, r);
   for (const m of cosas.majanos) {
     const n = Math.round(26 + m.r * m.r * 5);
-    for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()), x = m.x + Math.cos(a) * d * m.r, z = m.z + Math.sin(a) * d * m.r, s = .2 + r() * r() * .42; O.piedra(x, H(x, z) + m.h * (1 - d * d) * (.3 + .5 * r()) + s * .1, z, s, null, s > .3) }
+    for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()), x = m.x + Math.cos(a) * d * m.r, z = m.z + Math.sin(a) * d * m.r, s = .2 + r() * r() * .42; O.piedra(x, H(x, z) + m.h * (1 - d * d) * (.2 + .45 * r()) + s * .05, z, s, null, s > .3) }
     for (let i = 0; i < 9; i++) { const a = r() * 6.28, d = m.r * (1.05 + r() * .5), x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d; O.piedra(x, H(x, z) + .03, z, .09 + r() * .13, null, 0) }
     O.piedra(m.x, H(m.x, m.z) + m.h * .5 - m.r * .56, m.z, m.r * .8, [.35, .32, .28], 1); // relleno oscuro entre piedras
     if (m.vivar) for (let i = 0; i < 5; i++) { // bocas: tierra removida y boca negra
-      const a = i * 1.257 + r() * .5, ca = Math.cos(a), sa = Math.sin(a), d = m.r * 1.02, x = m.x + ca * d, z = m.z + sa * d, y = H(x, z), f = O.marco(x, y, z, a), n = 14, R = .17 + r() * .05, an = [], bo = [];
+      const a = i * 1.257 + r() * .5, ca = Math.cos(a), sa = Math.sin(a), d = m.r * 1.12, x = m.x + ca * d, z = m.z + sa * d, y = H(x, z), f = O.marco(x, y, z, a), n = 14, R = .17 + r() * .05, an = [], bo = [];
       for (let k = 0; k <= n; k++) { const t = k / n * Math.PI * 2, q = 1 + .12 * Math.sin(t * 3 + i); bo.push(f(.42 - Math.sin(t) * .05, .15 + Math.sin(t) * R * .95 * q, Math.cos(t) * R * 1.15 * q)); an.push(f(.10 + Math.cos(t) * .12, .12 + Math.sin(t) * R * 2.1 * q, Math.cos(t) * R * 2.6 * q)) }
       for (let k = 0; k < n; k++) { O.cara([bo[k + 1], bo[k], an[k], an[k + 1]], 0, [1.5, 1.3, 1.05], 1.2); O.cara([f(.3, .15, 0), bo[k], bo[k + 1]], -1, [.004, .003, .002], 1) }
       const p = (t, q) => { const e = 1 + Math.cos(t) * .62 * q; return f(e, H(x + ca * e, z + sa * e) - y + (q < .1 ? .13 : -.03), Math.sin(t) * .5 * q) };
@@ -654,7 +654,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   const DA = new Uint8Array(MP * MP * 4), ID = new Uint8Array(MP * MP * 4);
   M.recorrer(MP, -L, MM, (i, j, x, z, q, ar) => {
     const k = (j * MP + i) * 4; let mb = 0;
-    for (const p of PB.perdederos) { const d = Math.hypot(p.x - x, p.z - z); if (d < p.r + 4) mb = Math.max(mb, 1 - sst(p.r * (p.clase === 'monte' ? .9 : p.tipo === 'linde' ? .45 : .75), p.r + (p.clase === 'monte' ? 4 : 1), d)) }
+    for (const p of PB.perdederos) { const d = Math.hypot(p.x - x, p.z - z); if (d < p.r + 4) mb = Math.max(mb, 1 - sst(p.r * (p.clase === 'monte' ? .9 : p.clase === 'cañaveral' ? .75 : p.clase === 'vivar' ? .3 : .45), p.clase === 'vivar' ? p.r * .75 : p.r + (p.clase === 'monte' ? 4 : 1), d)) }
     DA[k] = lim(Math.min(q.d, Math.max(0, ar - 3.4)) * 20, 0, 255); DA[k + 1] = lim(Math.round(q.c * 10 + 127), 0, 255); DA[k + 2] = 255 * mb; ID[k] = q.h.tipo; ID[k + 1] = q.h.aq; ID[k + 2] = q.h.tinte; ID[k + 3] = q.h.idx;
   });
   { // sombras largas de árboles y edificios: se ven a cualquier distancia sin mapa de sombras
@@ -773,7 +773,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   SEM = 0; // la forma de cada especie no depende de la partida
   [11, 23, 37].forEach((s, i) => especie('encina' + i, 'arbol', NA, 40, q => arbol(THREE, s, false, q))); [51, 57].forEach((s, i) => especie('chopo' + i, 'arbol', PELADOS.chopo.n, 40, q => pelado(THREE, s, PELADOS.chopo, q))); especie('almendro0', 'arbol', PELADOS.almendro.n, 40, q => pelado(THREE, 63, PELADOS.almendro, q));
   for (const [n, s] of [['jara', 101], ['lentisco', 103], ['zarza', 105], ['retama', 107], ['romero', 109]]) especie(n + '0', 'mata', MATAS[n].n, 160, q => mata(THREE, s, MATAS[n], q)); especie('cana0', 'mata', 26, 160, q => canas(THREE, 111, q)); SEM = SEMI; hito('especies');
-  const NARB = 6, TIN = { encina: [.66, .68, .70], jara: [.72, .66, .58], lentisco: [.62, .64, .56], zarza: [.8, .7, .62], retama: [.66, .62, .5], romero: [.8, .76, .8], chopo: [.5, .46, .42], almendro: [.62, .56, .54], cana: [.86, .8, .72] };
+  const NARB = 6, TIN = { encina: [.50, .53, .56], jara: [.72, .66, .58], lentisco: [.62, .64, .56], zarza: [.8, .7, .62], retama: [.66, .62, .5], romero: [.8, .76, .8], chopo: [.5, .46, .42], almendro: [.62, .56, .54], cana: [.86, .8, .72] };
   for (const p of PB.plantas) { const ch = p.e === 'chaparro', l = porN[ch ? 'encina' : p.e], e = l[Math.floor(p.t * l.length * .999)], t = TIN[p.e] || TIN.encina, g = p.c; e.items.push({ x: p.x, y: H(p.x, p.z) - (ch ? 1.9 * p.sy : .05), z: p.z, ry: p.ry, s: p.s * (ch ? 1.25 : 1), sy: p.sy, c: [g * t[0] * (.94 + p.t * .16), g * t[1], g * t[2] * (1.06 - p.t * .2)] }) }
   const OB = new THREE.Object3D();
   for (const e of ESP) {
