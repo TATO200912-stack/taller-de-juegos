@@ -20,7 +20,7 @@ class Bicho {
   constructor(r, tipo, op, respaldo) {
     this.tipo = tipo; this.base = r; this.op = op = { ...op }; this.respaldo = respaldo; const sm = op.semilla === undefined ? (op.genes && op.genes.semilla) || 1 : op.semilla, az = mulberry((sm * 7919 + 17) | 0); this.sem = az(); this.objeto = new T3.Group(); this.objeto.name = tipo; this.dentro = new T3.Group(); this.objeto.add(this.dentro);
     this.color = op.color === undefined ? 0xb02818 : op.color; this.animo = .6; const z1 = az(), x = () => lim((az() + az() + az() - 1.5) * 1.35, -1, 1);
-    if (tipo === 'galgo') { const nom = typeof op.pelaje === 'number' ? PELAJES[op.pelaje] : op.pelaje; this.genes = normaGenes(op.genes || genesDe(PELAJES.includes(nom) ? nom : PELAJES[Math.floor(z1 * 5)], sm)); if (!op.genes) this.genes.semilla = sm; this.pelaje = pelajeDe(this.genes); this.hembra = op.sexo === 'h' || op.sexo === 'hembra' || (op.sexo === undefined && az() < .5); this.ind = [x(), x(), x(), x(), x(), x(), x(), x()]; }
+    if (tipo === 'galgo') { const nom = typeof op.pelaje === 'number' ? PELAJES[op.pelaje] : op.pelaje; this.genes = normaGenes(op.genes || genesDe(PELAJES.includes(nom) ? nom : PELAJES[Math.floor(z1 * 5)], sm), sm); if (!op.genes || op.genes.semilla === undefined) this.genes.semilla = sm; if (op.tam !== undefined) this.genes.talla = lim(op.tam, 0, 1); this.pelaje = pelajeDe(this.genes); this.hembra = op.sexo === 'h' || op.sexo === 'hembra' || (op.sexo === undefined && az() < .5); this.ind = [x(), x(), x(), x(), x(), x(), x(), x()]; }
     this.edad = op.edad === undefined ? .5 : lim(op.edad, 0, 1); this.monta_();
   }
   monta_() { // (re)construye el cuerpo con su edad
