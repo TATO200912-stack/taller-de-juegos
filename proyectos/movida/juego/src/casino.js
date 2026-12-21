@@ -3,6 +3,7 @@ import { euros, azar } from './base.js';
 import { P, aviso, pagar, cobrar } from './estado.js';
 import { abrir, UI } from './ui.js';
 import { sonido } from './audio.js';
+import { retrato } from './iconos.js';
 
 const apunta = (v) => { P.casino += v; window.dispatchEvent(new CustomEvent('meta', { detail: 'casino' })); if (v >= 500) window.dispatchEvent(new CustomEvent('hito', { detail: `ha ganado ${euros(v)} en el casino` })); };
 const FICHAS = [[5, '#c0392b'], [25, '#2a8a4a'], [100, '#1a1a1a'], [500, '#8a3ab0']];
@@ -250,4 +251,334 @@ export function crearMesaPoker({ ciegas = [10, 20], plazas = 6, rake = .025, rak
     return ['retirarse'];
   }
   return { M, sentar, levantar, empezar, accion, seguir, publico, decideBot, puedeSubir, ocupados, privado: (id) => { const s = M.asientos.find((x) => x && x.id === id); return s ? s.cartas.slice() : []; } };
+}
+/* ---------- FIN MOTOR (lo de arriba no toca la pantalla ni el dinero: se prueba aparte) ---------- */
+
+/* ---------- la mesa en el juego: anfitrión (hace de servidor) o invitado ---------- */
+export const MESAS_POKER = [
+  { k: 'baja', n: 'Mesa baja', ciegas: [2, 5], min: 100, max: 500 },
+  { k: 'media', n: 'Mesa media', ciegas: [10, 20], min: 400, max: 2000 },
+  { k: 'alta', n: 'Mesa alta', ciegas: [50, 100], min: 2000, max: 10000 },
+];
+const FASES = { espera: 'Esperando jugadores', preflop: 'Reparto', flop: 'Flop', turn: 'Turn', river: 'River', fin: 'Fin de la mano' };
+const lee = (d) => { if (typeof d !== 'string') return d; try { return JSON.parse(d); } catch { return null; } };
+
+/**
+ * Controlador de una mesa. red() devuelve el objeto de red (id, n, otros, fiesta(d, a)).
+ * Mensajes (todos dentro de { t: 'fiesta', d }): pk-estado (público), pk-cartas (privado), pk-sentar, pk-sentado,
+ * pk-no, pk-accion, pk-levantar, pk-cobro, pk-traspaso. El anfitrión valida todo con el motor.
+ */
+export function crearPoker({ red = () => window.pe?.red, cartera = { pagar, cobrar }, dinero = () => P.dinero, nombre = () => P.nombre || 'Tú', conUI = true, escuchar = true, rnd = Math.random, retardoBot = [.9, 2.2], plazoHumano = 30 } = {}) {
+  const C = { modo: null, motor: null, host: null, hostN: '', cfg: null, pub: null, cartas: null, sentado: false, vistas: new Map(), envT: 0, finT: 0, autoT: 0, turnoT: 0, turnoK: '', ultimoHost: 0, msg: '', subida: 0, cola: [], dejar: false, faseAntes: '', sucio: false, plazo0: 0, compra: 0 };
+  const ahora = () => performance.now() / 1000;
+  const miId = () => red()?.id || 'yo';
+  const amigos = () => { const r = red(); return r && r.fiesta && r.n > 0 ? r : null; };
+  const enviar = (d, a) => { const r = amigos(); if (r) r.fiesta(d, a); };
+  const avisa = (txt, tipo = '') => { if (conUI) aviso(txt, 2.6, tipo); };
+  const cfgPub = () => C.cfg && { k: C.cfg.k, n: C.cfg.n, ciegas: C.cfg.ciegas, min: C.cfg.min, max: C.cfg.max };
+
+  /* --- anfitrión --- */
+  function pagarA(id, v, txt) {
+    if (id !== miId()) return enviar({ k: 'pk-cobro', id, v }, id);
+    if (!C.sentado) return; C.sentado = false; if (v > 0) cartera.cobrar(v, 'Fichas de póker');
+    avisa(txt || (v > 0 ? `Te levantas con <b>${euros(v)}</b>` : 'Te has quedado sin fichas'), v > 0 ? 'bien' : 'mal');
+  }
+  function hacerAnfitrion(cfg, tras) {
+    C.modo = 'anfitrion'; C.host = miId(); C.hostN = nombre(); C.cfg = cfg; C.finT = 1.2; C.cola = []; C.dejar = false;
+    C.motor = crearMesaPoker({ ciegas: cfg.ciegas, rnd,
+      alCambio: () => { C.sucio = true; },
+      alCartas: (a) => { if (!a.bot && a.id !== miId()) enviar({ k: 'pk-cartas', mano: C.motor.M.mano, c: a.cartas.slice() }, a.id); },
+      alSale: (a) => { if (!a.bot) pagarA(a.id, a.fichas); } });
+    if (tras) { for (const s of tras.ap || []) if (s) C.motor.sentar(s.id, s.n, s.f, !!s.bot, s.e ?? .5); C.motor.M.boton = tras.boton ?? -1; }
+    C.sucio = true;
+  }
+  function rellenar() {
+    const M = C.motor.M;
+    for (const q of C.cola.splice(0)) {
+      if (M.asientos.some((a) => a && a.id === q.id)) continue;
+      if (!M.asientos.some((a) => !a)) { const b = M.asientos.findIndex((a) => a && a.bot); if (b >= 0) M.asientos[b] = null; }
+      if (C.motor.sentar(q.id, q.n, q.v) >= 0) enviar({ k: 'pk-sentado', v: q.v }, q.id); else enviar({ k: 'pk-no', txt: 'La mesa está llena' }, q.id);
+    }
+    const hum = M.asientos.filter((a) => a && !a.bot).length, quiero = hum ? Math.max(4, Math.min(6, hum + 1)) : 0;
+    const usados = new Set(M.asientos.filter(Boolean).map((a) => a.n));
+    let n = M.asientos.filter(Boolean).length;
+    while (n < quiero) {
+      const libres = NOMBRES_BOT.filter((x) => !usados.has(x)), nom = libres[rnd() * libres.length | 0] || 'Rosa'; usados.add(nom);
+      const bb = C.cfg.ciegas[1]; C.motor.sentar('bot-' + nom + '-' + (rnd() * 1e4 | 0), nom, Math.round((40 + rnd() * 80) * bb / 5) * 5, true, .25 + rnd() * .6); n++;
+    }
+    while (M.asientos.some((a) => a && a.bot) && M.asientos.filter(Boolean).length > Math.max(quiero, 2)) M.asientos[M.asientos.findIndex((a) => a && a.bot)] = null;
+  }
+  function difundir() { C.envT = 2; if (amigos()) enviar({ k: 'pk-estado', e: C.motor.publico(), cfg: cfgPub() }); }
+  function traspasoOCierre() {
+    const M = C.motor.M, otro = M.asientos.find((a) => a && !a.bot && a.id !== miId() && !a.sale);
+    if (otro) enviar({ k: 'pk-traspaso', para: otro.id, cfg: cfgPub(), boton: M.boton, ap: M.asientos.map((a) => (a && !a.sale && a.id !== miId() ? { id: a.id, n: a.n, f: a.fichas, bot: a.bot, e: a.estilo } : null)) });
+    else for (const a of M.asientos) if (a && !a.bot && a.id !== miId()) pagarA(a.id, a.fichas);
+    C.modo = null; C.motor = null; C.host = null; repinta();
+  }
+  function tickAnfitrion(dt) {
+    const M = C.motor.M;
+    if (M.fase !== C.faseAntes) { if (M.fase === 'fin') C.finT = 5.5; C.faseAntes = M.fase; }
+    if (C.sucio) { C.sucio = false; difundir(); repinta(); } else if ((C.envT -= dt) <= 0) difundir();
+    if (M.fase === 'espera' || M.fase === 'fin') {
+      if ((C.finT -= dt) > 0) return;
+      for (const a of M.asientos) if (a && !a.bot && a.fichas <= 0) a.sale = true;
+      if (C.dejar || !M.asientos.some((a) => a && !a.bot && !a.sale)) { // el anfitrión se va, o ya no queda nadie de carne y hueso
+        const yo = M.asientos.findIndex((a) => a && a.id === miId()); if (yo >= 0) { const a = M.asientos[yo]; M.asientos[yo] = null; pagarA(miId(), a.fichas); }
+        return traspasoOCierre();
+      }
+      rellenar(); if (!C.motor.empezar()) C.finT = 1.5; return;
+    }
+    if (M.auto) { if ((C.autoT -= dt) <= 0) { C.autoT = 1.2; C.motor.seguir(); } return; }
+    if (M.turno < 0) return;
+    const a = M.asientos[M.turno], k = `${M.mano}-${M.fase}-${M.turno}-${M.apuestaMax}`;
+    if (k !== C.turnoK) { C.turnoK = k; C.turnoT = a.bot ? retardoBot[0] + rnd() * (retardoBot[1] - retardoBot[0]) : plazoHumano; C.plazo0 = C.turnoT; }
+    if ((C.turnoT -= dt) > 0) return;
+    if (a.bot) { const [t, v] = C.motor.decideBot(M.turno); if (C.motor.accion(a.id, t, v) !== true) C.motor.accion(a.id, M.apuestaMax > a.apuesta ? 'retirarse' : 'pasar'); }
+    else C.motor.accion(a.id, M.apuestaMax > a.apuesta ? 'retirarse' : 'pasar');
+  }
+
+  /* --- mensajes --- */
+  function recibir(de, n, d) {
+    d = lee(d); if (!d || typeof d.k !== 'string' || !d.k.startsWith('pk-')) return;
+    const yo = miId();
+    if (d.k === 'pk-estado') { if (de === yo || !d.e || !Array.isArray(d.e.ap)) return; C.vistas.set(de, { t: ahora(), n, cfg: d.cfg, e: d.e }); if (C.modo === 'invitado' && de === C.host) { C.pub = d.e; C.cfg = d.cfg || C.cfg; C.ultimoHost = ahora(); repinta(); } return; }
+    if (d.k === 'pk-cartas') { if (de === C.host && Array.isArray(d.c)) { C.cartas = { mano: d.mano, c: d.c.slice(0, 2) }; repinta(); } return; }
+    if (d.k === 'pk-sentado') { if (de === C.host && !C.sentado) { if (cartera.pagar(+d.v || 0, 'Fichas de póker')) { C.sentado = true; C.msg = ''; avisa(`Te sientas con <b>${euros(d.v)}</b> en fichas`, 'bien'); } else enviar({ k: 'pk-levantar' }, C.host); repinta(); } return; }
+    if (d.k === 'pk-no') { if (de === C.host) { C.msg = String(d.txt || '').slice(0, 80); repinta(); } return; }
+    if (d.k === 'pk-cobro') { if (de === C.host && d.id === yo && C.sentado) { C.sentado = false; const v = Math.max(0, +d.v || 0); if (v > 0) cartera.cobrar(v, 'Fichas de póker'); avisa(v > 0 ? `Te levantas con <b>${euros(v)}</b>` : 'Te has quedado sin fichas', v > 0 ? 'bien' : 'mal'); repinta(); } return; }
+    if (d.k === 'pk-traspaso') {
+      if (de !== C.host) return;
+      if (d.para === yo) { hacerAnfitrion(MESAS_POKER.find((m) => m.k === d.cfg?.k) || C.cfg || MESAS_POKER[0], d); avisa('El anfitrión se ha ido: <b>ahora la mesa la llevas tú</b>', 'fiesta'); }
+      else { C.host = d.para; C.ultimoHost = ahora(); }
+      repinta(); return;
+    }
+    if (C.modo !== 'anfitrion') return;
+    const M = C.motor.M, cfg = C.cfg;
+    if (d.k === 'pk-sentar') {
+      if (M.asientos.some((a) => a && a.id === de) || C.cola.some((q) => q.id === de)) return;
+      const v = Math.max(cfg.min, Math.min(cfg.max, Math.floor(+d.v || 0))), nom = String(n || d.n || 'Amigo').slice(0, 16);
+      const libre = M.asientos.some((a) => !a), enMano = M.fase !== 'espera' && M.fase !== 'fin';
+      if (libre && !enMano) { if (C.motor.sentar(de, nom, v) >= 0) enviar({ k: 'pk-sentado', v }, de); }
+      else if (libre || M.asientos.some((a) => a && a.bot)) C.cola.push({ id: de, n: nom, v });
+      else enviar({ k: 'pk-no', txt: 'La mesa está llena' }, de);
+      return;
+    }
+    if (d.k === 'pk-accion') { const r = C.motor.accion(de, String(d.a), +d.v || 0); if (r !== true) enviar({ k: 'pk-no', txt: r }, de); return; }
+    if (d.k === 'pk-levantar') { C.cola = C.cola.filter((q) => q.id !== de); const f = C.motor.levantar(de); if (f !== null) enviar({ k: 'pk-cobro', id: de, v: f }, de); }
+  }
+  if (escuchar && typeof addEventListener === 'function') addEventListener('red-fiesta', (e) => recibir(e.detail?.de, e.detail?.n, e.detail?.d));
+
+  /* --- lo que hace el jugador --- */
+  function mesasAbiertas() { const r = red(), t = ahora(), L = []; for (const [id, v] of C.vistas) if (t - v.t < 6 && (!r || !r.otros || r.otros.has(id))) L.push({ id, ...v }); return L; }
+  function crear(k) { const cfg = MESAS_POKER.find((m) => m.k === k) || MESAS_POKER[1]; hacerAnfitrion(cfg); repinta(); }
+  function unirse(id) { const v = C.vistas.get(id); if (!v) return; C.modo = 'invitado'; C.host = id; C.hostN = v.n || 'Amigo'; C.cfg = v.cfg; C.pub = v.e; C.ultimoHost = ahora(); C.cartas = null; repinta(); }
+  function sentarme(v) {
+    v = Math.floor(v); C.msg = '';
+    if (C.modo === 'anfitrion') {
+      const M = C.motor.M;
+      if (!M.asientos.some((a) => !a)) { const b = M.asientos.findIndex((a) => a && a.bot && !(a.enMano && M.fase !== 'fin' && M.fase !== 'espera')); if (b >= 0) M.asientos[b] = null; }
+      if (!cartera.pagar(v, 'Fichas de póker')) return;
+      if (C.motor.sentar(miId(), nombre(), v) < 0) { cartera.cobrar(v, 'Fichas de póker'); C.msg = 'La mesa está llena'; return repinta(); }
+      C.sentado = true; C.dejar = false; if (M.fase === 'espera') { rellenar(); C.finT = 1; } repinta(); return;
+    }
+    if (C.modo === 'invitado') { if (dinero() < v) return avisa('No te llega el dinero', 'mal'); enviar({ k: 'pk-sentar', v, n: nombre() }, C.host); C.msg = 'Esperando a que te den sitio...'; repinta(); }
+  }
+  function actuar(tipo, v) {
+    C.msg = '';
+    if (C.modo === 'anfitrion') { const r = C.motor.accion(miId(), tipo, v); if (r !== true) C.msg = r; repinta(); }
+    else if (C.modo === 'invitado') enviar({ k: 'pk-accion', a: tipo, v }, C.host);
+    sonido('tic');
+  }
+  function levantarme() {
+    if (C.modo === 'anfitrion') { const f = C.motor.levantar(miId()); C.dejar = true; if (f !== null) pagarA(miId(), f); C.finT = Math.min(C.finT, .5); }
+    else if (C.modo === 'invitado') { if (C.sentado) enviar({ k: 'pk-levantar' }, C.host); else { C.modo = null; C.host = null; } }
+    repinta();
+  }
+  function tick(dt) {
+    if (C.modo === 'anfitrion') tickAnfitrion(dt);
+    else if (C.modo === 'invitado') {
+      const r = red(), fuera = ahora() - C.ultimoHost > 9 || (r?.otros && !r.otros.has(C.host));
+      if (fuera) {
+        if (C.sentado && C.pub) { const s = C.pub.ap.find((a) => a && a.id === miId()), v = s ? s.f + (C.pub.fase !== 'fin' ? s.tot : 0) : 0; C.sentado = false; if (v > 0) cartera.cobrar(v, 'Fichas de póker'); avisa(`La mesa se ha cerrado: recuperas <b>${euros(v)}</b>`, 'fiesta'); }
+        C.modo = null; C.host = null; C.pub = null; repinta();
+      }
+    }
+    if (conUI && UI.abierto === 'poker') { const b = document.querySelector('.pkS.turno .pkT i'); if (b && C.modo === 'anfitrion' && C.plazo0) b.style.width = Math.max(0, C.turnoT / C.plazo0 * 100) + '%'; }
+  }
+  /** Lo que se ve desde este puesto. */
+  function vista() {
+    if (C.modo === 'anfitrion') return { pub: C.motor.publico(), mias: C.motor.privado(miId()) };
+    if (C.modo === 'invitado' && C.pub) return { pub: C.pub, mias: C.cartas && C.cartas.mano === C.pub.mano ? C.cartas.c : [] };
+    return null;
+  }
+
+  /* --- pantalla --- */
+  let pintando = false;
+  function repinta() { if (!conUI || UI.abierto !== 'poker' || pintando) return; pintando = true; try { pinta(); } finally { pintando = false; } }
+  function abrirPanel() {
+    if (!conUI) return; estiloPoker();
+    abrir('poker', '<div class="pk"></div>', 'pokerP');
+    UI.alCerrar = () => { if (C.sentado) levantarme(); else if (C.modo === 'invitado') { C.modo = null; C.host = null; } };
+    pinta();
+  }
+  function pinta() {
+    const raiz = document.querySelector('#panel .pk'); if (!raiz) return;
+    if (!C.modo) { raiz.innerHTML = lobbyH(); return enlazaLobby(raiz); }
+    if (!C.sentado) { raiz.innerHTML = compraH(); return enlazaCompra(raiz); }
+    const v = vista(); if (!v) { raiz.innerHTML = '<p class="sub">Conectando con la mesa...</p>'; return; }
+    raiz.innerHTML = mesaH(v); enlazaMesa(raiz, v);
+  }
+  function lobbyH() {
+    const abiertas = mesasAbiertas(), din = dinero();
+    return `<div class="pkCab"><h2>Póker Texas Hold'em</h2><span class="sub">Fichas del casino · se juega con el dinero de la partida</span></div>
+      ${abiertas.length ? `<div class="pkSec">Mesas de tus amigos</div><div class="pkLista">${abiertas.map((m) => { const n = m.e.ap.filter(Boolean); return `<button class="pkMesaB" data-unir="${m.id}"><b>${m.cfg?.n || 'Mesa'} de ${m.n}</b><small>Ciegas ${m.cfg?.ciegas.join('/')} € · ${n.length} jugando: ${n.map((a) => a.n).join(', ')}</small><span>Unirse</span></button>`; }).join('')}</div>` : ''}
+      <div class="pkSec">${abiertas.length ? 'O abre tu propia mesa' : 'Abre una mesa'}${amigos() ? ': tus amigos del casino podrán sentarse' : ': si faltan jugadores, se sientan clientes del casino'}</div>
+      <div class="pkLista">${MESAS_POKER.map((m) => `<button class="pkMesaB ${din < m.min ? 'bloq' : ''}" data-crear="${m.k}"><b>${m.n}</b><small>Ciegas ${m.ciegas.join('/')} € · entrada de ${euros(m.min)} a ${euros(m.max)}</small><span>${din < m.min ? 'Te falta dinero' : 'Abrir'}</span></button>`).join('')}</div>
+      <p class="pkNota">Reglas de siempre: ciegas, cuatro rondas de apuestas y botes paralelos cuando alguien va con todo. La casa se queda el 2,5 % de los botes que llegan a enseñar cartas (como mucho, una ciega grande).</p>`;
+  }
+  function enlazaLobby(r) {
+    r.querySelectorAll('[data-crear]').forEach((b) => { b.onclick = () => { const m = MESAS_POKER.find((x) => x.k === b.dataset.crear); if (dinero() < m.min) return avisa(`Para esta mesa necesitas al menos ${euros(m.min)}`, 'mal'); crear(m.k); }; });
+    r.querySelectorAll('[data-unir]').forEach((b) => { b.onclick = () => unirse(b.dataset.unir); });
+  }
+  function compraH() {
+    const c = C.cfg, max = Math.min(c.max, Math.floor(dinero())), def = Math.max(c.min, Math.min(max, c.min * 2));
+    C.compra = C.compra >= c.min && C.compra <= max ? C.compra : def;
+    const v = vista(), gente = v ? v.pub.ap.filter(Boolean) : [];
+    return `<div class="pkCab"><h2>${c.n}${C.modo === 'invitado' ? ' de ' + C.hostN : ''}</h2><span class="sub">Ciegas ${c.ciegas.join('/')} €</span></div>
+      ${gente.length ? `<p class="sub">En la mesa: ${gente.map((a) => `<b>${a.n}</b>${a.bot ? '' : ' (amigo)'} ${euros(a.f)}`).join(' · ')}</p>` : '<p class="sub">La mesa está vacía: siéntate y vendrán clientes del casino a jugar contigo.</p>'}
+      ${max < c.min ? `<p class="msg mal">Necesitas al menos ${euros(c.min)} para sentarte.</p>` : `<div class="pkCompra"><span>Compras fichas por</span><b class="pkCv">${euros(C.compra)}</b><input type="range" min="${c.min}" max="${max}" step="${c.ciegas[1]}" value="${C.compra}"><div class="bts"><button data-a="sentar">Sentarse a jugar</button></div></div>`}
+      ${C.msg ? `<p class="msg">${C.msg}</p>` : ''}`;
+  }
+  function enlazaCompra(r) {
+    const s = r.querySelector('input[type=range]'); if (s) s.oninput = () => { C.compra = +s.value; r.querySelector('.pkCv').textContent = euros(C.compra); };
+    r.querySelector('[data-a="sentar"]')?.addEventListener('click', () => sentarme(C.compra));
+  }
+  function mesaH({ pub: e, mias }) {
+    const yo = miId(), miI = e.ap.findIndex((a) => a && a.id === yo), base = miI < 0 ? 0 : miI, N = e.ap.length;
+    const POS = [[50, 85], [12, 66], [16, 18], [50, 8], [84, 18], [88, 66]], hacia = (p, k) => [p[0] + (50 - p[0]) * k, p[1] + (45 - p[1]) * k];
+    const gana = new Set((e.res?.botes || []).flatMap((b) => b.ganan)), mi = miI >= 0 ? e.ap[miI] : null, turnoYo = e.turno === miI && miI >= 0 && e.op;
+    const asientos = e.ap.map((a, i) => {
+      if (!a) return ''; const p = POS[(i - base + N) % N], esYo = i === miI;
+      const cartas = esYo ? '' : Array.isArray(a.c) ? a.c.map((c) => cartaH(c, 'p' + nv(c))).join('') : a.c ? cartaH(-1, 'p' + nv(-1)) + cartaH(-1, 'p' + nv(-1)) : '';
+      let extra = '';
+      if (a.ap > 0) { const q = hacia(p, .44); extra += `<div class="pkAp" style="left:${q[0]}%;top:${q[1]}%">${fichasH(a.ap)}<span>${euros(a.ap)}</span></div>`; }
+      if (i === e.boton) { const q = hacia(p, .28); extra += `<div class="pkD" style="left:${q[0] + 6}%;top:${q[1]}%">D</div>`; }
+      const u = a.all && e.fase !== 'fin' ? 'Con todo' : a.u || (a.bot ? 'Cliente del casino' : 'Amigo');
+      return `${extra}<div class="pkS ${i === e.turno ? 'turno' : ''} ${a.fu && a.en ? 'fuera' : ''} ${e.fase === 'fin' && gana.has(a.id) ? 'gana' : ''} ${esYo ? 'yo' : ''}" style="left:${p[0]}%;top:${p[1]}%">
+        <div class="pkCs">${cartas}</div><div class="caja">${retrato(esYo ? 'Tú' : a.n)}<div class="tx"><b>${esYo ? 'Tú' : a.n}</b><span>${euros(a.f)}</span></div></div>
+        <div class="pkU">${u}</div>${i === e.turno ? '<div class="pkT"><i></i></div>' : ''}</div>`;
+    }).join('');
+    const tablero = Array.from({ length: 5 }, (_, k) => cartaH(e.mesa[k] ?? null, nv(e.mesa[k]))).join('');
+    const nomb = (x, id) => (id === yo ? 'Tú' : x);
+    if (C.vistoMano !== e.mano) { C.vistoMano = e.mano; C.visto = new Set(); }
+    const nv = (c) => { const k = c === -1 ? 'd' : c; if (c === null || c === undefined || C.visto.has(k + ':' + (c < 0 ? '' : ''))) return ''; return ' nv'; };
+    const marca = () => { for (const c of e.mesa) C.visto.add(c + ':'); for (const c of mias) C.visto.add(c + ':'); C.visto.add('d:'); if (e.fase === 'fin') C.visto.add('res:'); };
+    const res = e.fase === 'fin' && e.res ? e.res.botes.filter((b) => !b.devuelto || e.res.botes.length === 1).map((b, k) => { const yoGano = b.ganan.includes(yo) && b.ganan.length === 1;
+      return `<div>${k ? 'Bote paralelo' : 'Bote'}: <b>${b.nombres.map((x, j) => nomb(x, b.ganan[j])).join(' y ')}</b> ${b.ganan.length > 1 ? 'se reparten' : yoGano ? 'ganas' : 'gana'} ${euros(b.monto)}${b.jugada ? ' con ' + b.jugada.toLowerCase() : ''}</div>`; }).join('') : '';
+    const valor = mias.length === 2 && e.mesa.length >= 3 ? nombreJugada(valor7([...mias, ...e.mesa])) : mias.length === 2 && mias[0] % 13 === mias[1] % 13 ? 'Pareja' : '';
+    const op = e.op || {}, maxS = op.max || 0, minS = op.min || 0;
+    if (!(C.subida >= minS && C.subida <= maxS)) C.subida = Math.min(maxS, Math.max(minS, Math.round((op.apMax + e.bote * .6) / 5) * 5));
+    const acciones = turnoYo ? `<button class="ret" data-a="retirarse">Retirarse</button>${op.falta > 0 ? `<button class="ig" data-a="igualar">Igualar ${euros(op.falta)}</button>` : '<button class="ig" data-a="pasar">Pasar</button>'}
+          ${op.sube ? `<div class="pkSub"><button class="mini" data-s="m">½ bote</button><button class="mini" data-s="b">Bote</button><input type="range" min="${minS}" max="${maxS}" step="${e.ciegas[0]}" value="${C.subida}"><button class="sub" data-a="subir">${C.subida >= maxS ? 'Todo' : op.apMax ? 'Subir a' : 'Apostar'} <span class="pkSv">${euros(C.subida)}</span></button></div>` : ''}`
+      : `<span class="pkEspera">${e.turno >= 0 && e.ap[e.turno] ? 'Le toca a ' + e.ap[e.turno].n : e.auto ? 'Todos con todo: se descubren las cartas' : ''}</span>`;
+    const html = `<div class="pkCab"><h2>${C.cfg?.n || 'Póker'}</h2><span class="sub">Ciegas ${e.ciegas.join('/')} € · mano ${e.mano} · ${FASES[e.fase]}${C.modo === 'invitado' ? ' · la lleva ' + C.hostN : amigos() ? ' · llevas tú la mesa' : ''}</span></div>
+      <div class="pkRiel"><div class="pkMesa"><div class="pkLogo">GRAN CASINO</div>${asientos}
+        <div class="pkCentro"><div class="pkTablero">${tablero}</div><div class="pkBote">${e.bote ? fichasH(e.bote) + ' Bote: <b>' + euros(e.bote) + '</b>' : '&nbsp;'}</div></div>
+        ${res ? `<div class="pkRes${C.visto.has('res:') ? '' : ' nv'}">${res}</div>` : ''}</div></div>
+      <div class="pkYo"><div class="mis">${mias.length ? mias.map((c) => cartaH(c, 'g' + nv(c) + (e.fase === 'fin' && mi && gana.has(mi.id) ? ' brilla' : ''))).join('') : cartaH(null, 'g') + cartaH(null, 'g')}</div>
+        <div class="pkInfo"><b>${mi ? euros(mi.f) : ''}</b><small>${valor ? 'Llevas: ' + valor : mi && mi.fu && mi.en ? 'Te has retirado' : e.fase === 'fin' || e.fase === 'espera' ? 'La siguiente mano empieza enseguida' : ''}</small>${C.msg ? `<small class="mal">${C.msg}</small>` : ''}</div>
+        <div class="pkAcc">${acciones}<button class="lev" data-a="levantar">Levantarse</button></div></div>`;
+    marca(); return html;
+  }
+  function enlazaMesa(r, { pub: e }) {
+    r.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => { const a = b.dataset.a; if (a === 'levantar') return levantarme(); actuar(a, a === 'subir' ? C.subida : 0); }; });
+    const s = r.querySelector('.pkSub input'), op = e.op || {};
+    const pon = (v) => { C.subida = Math.max(op.min, Math.min(op.max, Math.round(v))); if (s) s.value = C.subida; const t = r.querySelector('.pkSv'); if (t) t.textContent = euros(C.subida); const bt = r.querySelector('[data-a="subir"]'); if (bt) bt.firstChild.textContent = (C.subida >= op.max ? 'Todo' : op.apMax ? 'Subir a' : 'Apostar') + ' '; };
+    if (s) s.oninput = () => pon(+s.value);
+    r.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => pon(op.apMax + (op.falta || 0) + (e.bote + (op.falta || 0)) * (b.dataset.s === 'm' ? .5 : 1)); });
+  }
+  return { C, recibir, tick, crear, unirse, sentarme, actuar, levantarme, vista, abrirPanel, mesasAbiertas, get sentado() { return C.sentado; }, get modo() { return C.modo; } };
+}
+
+/** La mesa del jugador (una sola por partida). */
+let PK = null;
+export const mesaPoker = (op) => PK || (PK = crearPoker(op));
+export function poker(op) { mesaPoker(op).abrirPanel(); }
+
+/** Carta en HTML: null = hueco vacío, -1 = boca abajo. Clases de tamaño: p (pequeña), g (grande). */
+export function cartaH(c, cls = '') {
+  if (c === null || c === undefined) return `<div class="pkC hueco ${cls}"></div>`;
+  if (c < 0) return `<div class="pkC dorso ${cls}"></div>`;
+  const s = c / 13 | 0; return `<div class="pkC ${s === 1 || s === 2 ? 'roja' : ''} ${cls}"><b>${RANGO[c % 13]}</b><i>${PALO[s]}</i><em>${PALO[s]}</em></div>`;
+}
+const DENOM = [[1000, '#d8b45a'], [500, '#7a3ab0'], [100, '#1c1c22'], [25, '#2a8a4a'], [5, '#c0392b'], [1, '#e8e4da']];
+/** Pila de fichas de casino que representa una cantidad. */
+export function fichasH(v) {
+  const cols = []; let resto = Math.round(v);
+  for (const [d, c] of DENOM) { const n = Math.floor(resto / d); if (!n) continue; resto -= n * d; cols.push(`<span class="col">${Array.from({ length: Math.min(n, 7) }, (_, k) => `<i style="--c:${c};--k:${k}"></i>`).join('')}</span>`); if (cols.length >= 3) break; }
+  return `<span class="pkPila">${cols.join('')}</span>`;
+}
+let estiloHecho = false;
+function estiloPoker() {
+  if (estiloHecho || typeof document === 'undefined') return; estiloHecho = true;
+  const st = document.createElement('style'); st.id = 'estilo-poker'; st.textContent = `
+#panel.pokerP{width:min(1000px,96vw);max-width:96vw;padding:16px 20px 14px;max-height:95vh}
+.pk h2{margin:0}.pkCab{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin-right:40px;margin-bottom:8px}.pkCab .sub{margin:0!important}
+.pkSec{margin:14px 0 8px;font-weight:600;opacity:.8}
+.pkLista{display:flex;flex-direction:column;gap:8px}
+.pkMesaB{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;text-align:left;border:1px solid rgba(255,255,255,.12);background:linear-gradient(100deg,rgba(14,90,52,.55),rgba(20,16,32,.6));color:#fff;border-radius:14px;padding:12px 16px;font:500 15px Fredoka}
+.pkMesaB b{font-size:18px}.pkMesaB small{grid-row:2;opacity:.7}.pkMesaB span{grid-row:1/3;grid-column:2;align-self:center;background:var(--rosa);border-radius:10px;padding:8px 16px;font-weight:600}
+.pkMesaB.bloq{opacity:.45}.pkMesaB.bloq span{background:rgba(255,255,255,.15)}
+.pkNota{font-size:13px;opacity:.6;margin:14px 0 0}
+.pkCompra{display:flex;flex-direction:column;align-items:center;gap:8px;margin:18px 0 6px}.pkCompra b{font-size:30px;color:var(--oro)}.pkCompra input{width:70%;accent-color:#ffd23a}
+.pkRiel{padding:14px;border-radius:220px;background:linear-gradient(180deg,#6a3a1c,#3a1e0c 60%,#2a1408);box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 2px 0 rgba(255,220,170,.35),inset 0 -3px 6px rgba(0,0,0,.5)}
+.pkMesa{position:relative;height:min(370px,44vh);min-height:300px;border-radius:200px;background:radial-gradient(ellipse at 50% 38%,#23935a 0,#15703f 42%,#0c522d 78%,#093f22 100%);box-shadow:inset 0 0 0 3px #c8a24a,inset 0 0 0 5px rgba(0,0,0,.35),inset 0 10px 40px rgba(0,0,0,.45)}
+.pkMesa:before{content:'';position:absolute;inset:0;border-radius:inherit;background:repeating-radial-gradient(circle at 30% 40%,rgba(255,255,255,.02) 0 1px,transparent 1px 3px);pointer-events:none}
+.pkLogo{position:absolute;left:50%;top:69%;transform:translate(-50%,-50%);font:700 22px Fredoka;letter-spacing:8px;color:rgba(255,230,160,.14);white-space:nowrap}
+.pkS{position:absolute;transform:translate(-50%,-50%);width:150px;display:flex;flex-direction:column;align-items:center;z-index:2}
+.pkS .caja{display:flex;align-items:center;gap:8px;background:rgba(10,8,16,.88);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:5px 12px 5px 6px;min-width:118px;transition:.2s}
+.pkS .retrato{width:34px;height:34px;font-size:14px;flex:none}
+.pkS .tx{display:flex;flex-direction:column;line-height:1.15;text-align:left}.pkS .tx b{font-size:14px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pkS .tx span{font-size:13px;color:#ffe08a}
+.pkS .pkU{font-size:12px;opacity:.8;margin-top:3px;background:rgba(0,0,0,.4);border-radius:8px;padding:1px 8px;white-space:nowrap}
+.pkS .pkCs{display:flex;gap:2px;height:57px;margin-bottom:-14px;position:relative;z-index:-1}
+.pkS.turno .caja{border-color:#ffd23a;box-shadow:0 0 0 2px rgba(255,210,58,.5),0 0 22px rgba(255,210,58,.55)}
+.pkS.fuera{opacity:.42}.pkS.fuera .pkCs{visibility:hidden}
+.pkS.gana .caja{border-color:#5aff8a;box-shadow:0 0 0 2px rgba(90,255,138,.5),0 0 26px rgba(90,255,138,.6)}
+.pkS.yo .caja{background:rgba(52,18,48,.94)}
+.pkT{width:110px;height:4px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:4px;overflow:hidden}.pkT i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff5a5a,#ffd23a);transition:width .2s linear}
+.pkAp{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:5px;font:600 13px Fredoka;background:rgba(0,0,0,.5);padding:2px 9px 2px 4px;border-radius:20px;z-index:1}
+.pkD{position:absolute;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;background:radial-gradient(#fff 55%,#ddd 56%);color:#111;font:700 12px/24px Fredoka;text-align:center;box-shadow:0 2px 4px rgba(0,0,0,.6),inset 0 0 0 2px #bbb;z-index:1}
+.pkCentro{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center}
+.pkTablero{display:flex;gap:7px}
+.pkBote{margin-top:10px;font:500 16px Fredoka;color:#ffefc0;text-shadow:0 1px 3px #000;display:flex;align-items:center;gap:6px;min-height:30px}
+.pkRes{position:absolute;left:50%;top:75%;transform:translate(-50%,-50%);background:rgba(8,6,12,.84);padding:7px 16px;border-radius:12px;border:1px solid rgba(255,210,58,.55);white-space:nowrap;font-size:15px;text-align:center;z-index:3}.pkRes.nv{animation:pkSube .4s}
+.pkRes b{color:#ffd23a}
+.pkYo{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:10px 14px;margin-top:12px;min-height:112px}
+.pkYo .mis{display:flex;gap:6px}
+.pkInfo{display:flex;flex-direction:column;gap:2px;min-width:150px}.pkInfo b{font-size:22px;color:#ffe08a}.pkInfo small{opacity:.8}.pkInfo small.mal{color:#ff8a8a;opacity:1}
+.pkAcc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin-left:auto}
+.pkAcc button{border:0;border-radius:11px;padding:11px 16px;font:600 15px Fredoka;color:#fff;background:rgba(255,255,255,.14);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.pkAcc button:active{transform:translateY(2px);box-shadow:none}
+.pkAcc .ret{background:#8a2436}.pkAcc .ig{background:#24804c}.pkAcc .sub{background:linear-gradient(180deg,#ff4ab0,#d82a8a)}.pkAcc .lev{background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);font-weight:500}
+.pkAcc .mini{padding:7px 10px;font-size:13px}
+.pkSub{display:flex;align-items:center;gap:6px}.pkSub input{width:120px;accent-color:#ffd23a}
+.pkEspera{opacity:.7;margin-right:8px}
+.pkC{width:56px;height:80px;border-radius:7px;background:linear-gradient(160deg,#ffffff,#f0ebe0);box-shadow:0 3px 8px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.14);position:relative;color:#17171c;flex:none}
+.pkC.nv{animation:pkEntra .3s ease-out}
+.pkC b{position:absolute;left:6px;top:4px;font:700 19px/1 Fredoka;letter-spacing:-1px}
+.pkC i{position:absolute;left:6px;top:24px;font-style:normal;font-size:14px;line-height:1}
+.pkC em{position:absolute;right:5px;bottom:3px;font-style:normal;font-size:34px;line-height:1}
+.pkC.roja{color:#c8182e}
+.pkC.dorso{background:radial-gradient(circle at 50% 50%,rgba(255,214,110,.35) 0 16%,transparent 17%),repeating-linear-gradient(45deg,#8e1526 0 5px,#6c0d1b 5px 10px);box-shadow:inset 0 0 0 3px #f3e8cc,inset 0 0 0 5px #8e1526,inset 0 0 0 6px rgba(255,214,110,.6),0 3px 8px rgba(0,0,0,.45)}
+.pkC.hueco{background:rgba(0,0,0,.12);box-shadow:inset 0 0 0 2px rgba(255,255,255,.16);animation:none}
+.pkC.p{width:40px;height:57px;border-radius:5px}.pkC.p b{font-size:14px;left:4px;top:3px}.pkC.p i{top:17px;left:4px;font-size:11px}.pkC.p em{font-size:23px;right:3px}
+.pkC.g{width:72px;height:102px;border-radius:9px}.pkC.g b{font-size:25px;left:7px;top:6px}.pkC.g i{top:32px;left:8px;font-size:18px}.pkC.g em{font-size:46px;right:7px;bottom:4px}
+.pkC.brilla{box-shadow:0 0 0 3px #5aff8a,0 0 20px rgba(90,255,138,.8)}
+.pkPila{display:inline-flex;gap:1px;align-items:flex-end;height:28px}
+.pkPila .col{position:relative;width:20px;height:100%}
+.pkPila i{position:absolute;left:0;bottom:calc(var(--k) * 3.4px);width:20px;height:11px;border-radius:50%;background:repeating-conic-gradient(from 8deg,#fff 0 14deg,var(--c) 14deg 45deg);box-shadow:inset 0 0 0 4px var(--c),0 1px 0 rgba(0,0,0,.55),0 2px 2px rgba(0,0,0,.35)}
+.pkPila i:after{content:'';position:absolute;inset:3px 5px;border-radius:50%;border:1px dashed rgba(255,255,255,.75)}
+@keyframes pkEntra{from{transform:translateY(-14px) rotate(-6deg);opacity:0}}
+@keyframes pkSube{from{transform:translate(-50%,-30%);opacity:0}}
+`; document.head.append(st);
 }
