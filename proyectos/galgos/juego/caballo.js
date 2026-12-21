@@ -214,7 +214,7 @@ class Motor {
 // alto/bajo: color del cuerpo arriba y abajo · cabo: patas, hocico y puntas · crin · calzado y careta (blancos) · rodado: tordo
 const CAPAS = {
   castano: { alto: 0x6f3a19, bajo: 0x8f5527, cabo: 0x130d0a, cabos: 1, crin: [0x120d0a, 0x2c1e16], calzado: 0, careta: 0, rodado: 0, brillo: .50 },
-  tordo: { alto: 0xb4b1ab, bajo: 0xd2cec6, cabo: 0x45434a, cabos: .8, crin: [0x8d8a88, 0xd6d2ca], calzado: 0, careta: 0, rodado: 1, brillo: .60 },
+  tordo: { alto: 0xb4b1ab, bajo: 0xd2cec6, cabo: 0x45434a, cabos: .8, crin: [0x8f9094, 0xe2dfd8], calzado: 0, careta: 0, rodado: 1, brillo: .60 },
   negro: { alto: 0x17130f, bajo: 0x231a13, cabo: 0x0b0908, cabos: .9, crin: [0x0c0a09, 0x1f1916], calzado: 0, careta: .25, rodado: 0, brillo: .40 },
   alazan: { alto: 0x8a4218, bajo: 0xb06a33, cabo: 0x6a3114, cabos: .35, crin: [0x7a3d18, 0xa86a36], calzado: 1, careta: 1, rodado: 0, brillo: .48 },
 };
@@ -266,7 +266,7 @@ function geoPelo(capa, sem) {
   const ce = ['torax', 'cue1', 'cue2', 'cue3', 'cabeza'], zc = [.12, .27, .42, .55, .68], pc = z => { let i = 0; while (i < 3 && z > zc[i + 1]) i++; return [IDX[ce[i]], IDX[ce[i + 1]], suave(zc[i], zc[i + 1], z)]; };
   for (let i = 0; i < 104; i++) {
     const f = lim((i % 52 + r() * .9) / 52, 0, 1), y = en(f, 0), z = en(f, 1), lado = i < 52 ? -1 : 1, la = (.20 + .10 * Math.sin(f * 2.6) + r() * .07) * (lado > 0 ? .62 : 1), pts = [], hw = mez(.105, .072, f), cae = .10 + r() * .1, gro = r(), w = pc(z);
-    for (let j = 0; j < 7; j++) { const s = j / 6, d = s * la, yy = y + .012 + .016 * Math.sin(Math.min(1, s * 5) * Math.PI / 2) - d * .96, zz = z + cae * d + .012 * s, x = lado * (Math.max(hw * (1 - Math.exp(-d / .055)) * .8, hwn(yy, zz), hwn(yy - .03, zz)) + .012 + (.004 + .018 * s) * gro); pts.push(m3(j ? x : -lado * .022, yy - (j ? 0 : .006), zz)); }
+    for (let j = 0; j < 7; j++) { const s = j / 6, d = s ** 1.55 * la, yy = y + .012 + .016 * Math.sin(Math.min(1, s * 5) * Math.PI / 2) - d * .96, zz = z + cae * d + .012 * s, x = lado * (Math.max(hw * (1 - Math.exp(-d / .055)) * .8, hwn(yy, zz), hwn(yy - .022, zz), hwn(yy - .05, zz) * .93) + .014 + (.004 + .018 * s) * gro); pts.push(m3(j ? x : -lado * .022, yy - (j ? 0 : .006), zz)); }
     tira(pts, .075 + r() * .03, [0, .25, .97], (p, e) => [lado * (.75 + .1 * e), .5, .35 * e], () => w, r());
   }
   for (let i = 0; i < 9; i++) { const x0 = (i / 8 - .5) * .07, la = .17 + r() * .09, pts = []; for (let j = 0; j < 6; j++) { const s = j / 5; pts.push(m3(x0 * (1 + s * .6), .812 - la * s * .86 + .015 * Math.sin(s * 3.1), .755 + la * s * .56 + .018 + .012 * Math.sin(s * 3.1))); } tira(pts, .05, [1, 0, 0], () => [0, .4, .9], () => [IDX.cabeza, 0, 0], r()); }
@@ -451,7 +451,7 @@ function hazJinete({ color = 0x3f5a3a, semilla = 1 } = {}) {
         dos(Q, 'rod' + L, 'tob' + L, t2, e.set(.50 * s, .12 - (l ? arco : 0), .86)); X(q['tob' + L], -.12 + (tr * .05 + ga * .04) * onda(fi, .4), .20 * s, 0); q['pie' + L].copy(q['tob' + L]);
       }
       if (per) { // el mismo gesto llevado al cuerpo con texturas
-        const Q = per.q, P = per.p; P.cadera.copy(p.pel); P.cadera.y += .035; Q.cadera.copy(q.pel); per.fija('esp1'); Q.esp1.copy(q.tor); per.fija('esp2'); Q.esp2.copy(q.pec); per.fija('cuello'); Q.cuello.copy(q.cue); per.fija('cabeza'); Q.cabeza.copy(q.cab);
+        const Q = per.q, P = per.p; P.cadera.copy(p.pel); P.cadera.y += .025; for (let l = 0; l < 2; l++) { pies[l].y -= .022; if (mo < 1) continue; f.copy(per.r.loc[l ? 'musloD' : 'musloI']).applyQuaternion(q.pel).add(P.cadera); const hx = f.x - pies[l].x, hz = f.z - pies[l].z, my = Math.sqrt(Math.max(.1, .832 ** 2 - hx * hx - hz * hz)); P.cadera.y = Math.max(.085, Math.min(P.cadera.y, P.cadera.y - (f.y - pies[l].y - my))); } Q.cadera.copy(q.pel); per.fija('esp1'); Q.esp1.copy(q.tor); per.fija('esp2'); Q.esp2.copy(q.pec); per.fija('cuello'); Q.cuello.copy(q.cue); per.fija('cabeza'); Q.cabeza.copy(q.cab);
         for (let l = 0; l < 2; l++) { const L = l ? 'D' : 'I', s = l ? -1 : 1; per.fija('clav' + L); Q['clav' + L].copy(q.pec).multiply(X(tm, .05, -.10 * s, -.10 * s)); f.copy(metas[l]); f.x -= .012 * s; f.y -= .002; f.z += .06; per.brazo(L, s, f, e.set(.55 * s, -.75, -.60), st.mon < .6 ? .35 : .92); f.copy(pies[l]); per.pierna(L, f, e.set(.46 * s, .12 - (l ? arco : 0), .86), q['tob' + L]); } per.aplica();
       }
       for (const n of JN) { const pd = JH[n][0]; if (pd) B[n].quaternion.copy(qa.copy(q[pd]).invert()).multiply(q[n]); else { B[n].quaternion.copy(q[n]); B[n].position.copy(p[n]); } }
