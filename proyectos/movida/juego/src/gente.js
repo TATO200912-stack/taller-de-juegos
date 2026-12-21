@@ -121,7 +121,7 @@ export function crearPersona(A0 = aspecto()) {
   const ar = A.arriba, ab = A.abajo, Rp = A.ropa, R2 = A.ropa2, PA = A.pant;
   const traje = ar === 'traje', abierta = ar === 'chaqueta' || traje || ar === 'abrigo', sinMangas = ['top', 'vestido', 'banador', 'tirantes'].includes(ar);
   const mangaLarga = ['sudadera', 'chaqueta', 'camisa', 'abrigo', 'jersey'].includes(ar) || traje, pechoDesnudo = ar === 'banador' && !ch;
-  const labio = mezcla(piel, ch ? 0xb0404a : 0x9a5048, ch ? .45 : .3), pielO = osc(piel, .86), mejilla = mezcla(piel, 0xd86a5a, .12);
+  const labio = mezcla(osc(piel, .82), ch ? 0x9a3040 : 0x7a3a34, ch ? .32 : .18), pielO = osc(piel, .86), mejilla = mezcla(piel, 0xc0605a, .05);
 
   /* huesos */
   const B = [], hueso = (padre, x, y, z) => { const b = new THREE.Bone(); b.position.set(x, y, z); padre?.add(b); B.push(b); return b; };
@@ -188,7 +188,7 @@ export function crearPersona(A0 = aspecto()) {
   pon(cabeza, cara, piel, false, .03, fnBarba);
   function barbaF() { if (barba !== 'barba' && barba !== 'sombra') return null; const cB = mezcla(piel, pelo, barba === 'barba' ? .9 : .3); return (x, y, z) => { if (Math.abs(x) < .026 && y > .014 && y < .042 && z > .06) return null; if (y < .052 && z > -.03 && Math.abs(x) < .095) return cB; return null; }; }
   if (!mq) {
-    pon(cabeza, [S(.022, .044, .052, .06, 1, .8, .6, 8), S(.022, -.044, .052, .06, 1, .8, .6, 8)], mejilla, false, .02);
+    pon(cabeza, [S(.018, .043, .052, .056, 1, .8, .6, 8), S(.018, -.043, .052, .056, 1, .8, .6, 8)], mejilla, false, .02);
     // orejas
     for (const s of [1, -1]) { pon(cabeza, S(.022, s * .093, .075, -.004, .42, 1, .72, 10), piel, false, .03); pon(cabeza, S(.012, s * .099, .075, .0, .3, .7, .5, 6), pielO, true); }
     // nariz
@@ -199,7 +199,7 @@ export function crearPersona(A0 = aspecto()) {
     const ojoX = .035, ojoY = .09, ojoZ = .086;
     for (const s of [1, -1]) {
       pon(cabeza, S(.019, s * ojoX, ojoY + .001, ojoZ - .006, 1.15, .82, .5, 10), osc(piel, .9), false, .02);
-      pon(cabeza, S(.0158, s * ojoX, ojoY, ojoZ, 1, .78, .62, 10), 0xf6f2ee, false, .01);
+      pon(cabeza, S(.0148, s * ojoX, ojoY, ojoZ, 1, .74, .62, 10), 0xeee8e2, false, .01);
       pon(cabeza, S(.0082, s * ojoX, ojoY - .0005, ojoZ + .0088, 1, 1, .45, 10), A.ojos, false, .1);
       pon(cabeza, S(.0042, s * ojoX, ojoY - .0005, ojoZ + .0113, 1, 1, .4, 6), 0x0a0808, false, 0);
       pon(cabeza, S(.0016, s * ojoX + .002, ojoY + .002, ojoZ + .0128, 1, 1, .4, 4), 0xffffff, true, 0);
@@ -336,7 +336,7 @@ export function crearPersona(A0 = aspecto()) {
       const mirarQ = quieto * Math.sin(t * .27 + fase) * .38 * Math.sin(t * .11 + fase * 2);
       cuello.rotation.set(mayor ? -.12 : 0, 0, 0);
       cabeza.rotation.set(-run * .18 + (mayor ? -.1 : 0) + Math.sin(t * .5 + fase) * .03 * quieto + this.miraX + b * abb * .15, -(torso.rotation.y + pecho.rotation.y) * .9 + mirarQ + this.mira + b * rb * .2, 0);
-      const cerrado = ((t + fase * 3.1) % (3.1 + (fase % 2.2))) < .13; parp.scale.set(1, cerrado ? 1 : .14, 1);
+      const cerrado = ((t + fase * 3.1) % (3.1 + (fase % 2.2))) < .13; parp.scale.set(1, cerrado ? 1 : .32, 1);
       const ab = this.grito > 0 ? Math.min(1, this.grito) * (.75 + Math.sin(t * 9) * .2) : this.habla > 0 ? Math.max(0, Math.sin(t * 11 + Math.sin(t * 3.7) * 2)) * .45 * this.habla : 0;
       boca.scale.set(1 - ab * .15, 1 + ab * 3.4, 1);
     },
