@@ -468,10 +468,10 @@ export function crearPoker({ red = () => window.pe?.red, cartera = { pagar, cobr
       let extra = '';
       if (a.ap > 0) { const q = hacia(p, .44); extra += `<div class="pkAp" style="left:${q[0]}%;top:${q[1]}%">${fichasH(a.ap)}<span>${euros(a.ap)}</span></div>`; }
       if (i === e.boton) { const q = hacia(p, .28); extra += `<div class="pkD" style="left:${q[0] + 6}%;top:${q[1]}%">D</div>`; }
-      const u = a.all && e.fase !== 'fin' ? 'Con todo' : a.u || (a.bot ? 'Cliente del casino' : 'Amigo');
-      return `${extra}<div class="pkS ${i === e.turno ? 'turno' : ''} ${a.fu && a.en ? 'fuera' : ''} ${e.fase === 'fin' && gana.has(a.id) ? 'gana' : ''} ${esYo ? 'yo' : ''}" style="left:${p[0]}%;top:${p[1]}%">
+      const u = a.all && e.fase !== 'fin' ? 'Con todo' : a.u || (esYo ? '' : a.bot ? 'Cliente del casino' : 'Amigo');
+      return `${extra}<div class="pkS ${i === e.turno ? 'turno' : ''} ${a.fu && a.en ? 'fuera' : ''} ${e.fase === 'fin' && gana.has(a.id) ? 'gana' : ''} ${esYo ? 'yo' : ''} ${p[1] < 30 ? 'arriba' : ''}" style="left:${p[0]}%;top:${p[1]}%">
         <div class="pkCs">${cartas}</div><div class="caja">${retrato(esYo ? 'Tú' : a.n)}<div class="tx"><b>${esYo ? 'Tú' : a.n}</b><span>${euros(a.f)}</span></div></div>
-        <div class="pkU">${u}</div>${i === e.turno ? '<div class="pkT"><i></i></div>' : ''}</div>`;
+        ${u ? `<div class="pkU">${u}</div>` : ''}${i === e.turno ? '<div class="pkT"><i></i></div>' : ''}</div>`;
     }).join('');
     const tablero = Array.from({ length: 5 }, (_, k) => cartaH(e.mesa[k] ?? null, nv(e.mesa[k]))).join('');
     const nomb = (x, id) => (id === yo ? 'Tú' : x);
@@ -546,6 +546,7 @@ function estiloPoker() {
 .pkS.turno .caja{border-color:#ffd23a;box-shadow:0 0 0 2px rgba(255,210,58,.5),0 0 22px rgba(255,210,58,.55)}
 .pkS.fuera{opacity:.42}.pkS.fuera .pkCs{visibility:hidden}
 .pkS.gana .caja{border-color:#5aff8a;box-shadow:0 0 0 2px rgba(90,255,138,.5),0 0 26px rgba(90,255,138,.6)}
+.pkS.arriba{flex-direction:column-reverse}.pkS.arriba .pkCs{margin:-12px 0 0}.pkS.arriba .pkU{margin:0 0 3px}
 .pkS.yo .caja{background:rgba(52,18,48,.94)}
 .pkT{width:110px;height:4px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:4px;overflow:hidden}.pkT i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff5a5a,#ffd23a);transition:width .2s linear}
 .pkAp{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:5px;font:600 13px Fredoka;background:rgba(0,0,0,.5);padding:2px 9px 2px 4px;border-radius:20px;z-index:1}

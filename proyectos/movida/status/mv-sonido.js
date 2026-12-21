@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["mv-sonido"]={"nombre":"Sonido","estado":"terminado","tarea":"x","progreso":100,"log":["a","b"],"t":1797891755590};
+window.TALLER=window.TALLER||{};TALLER["mv-sonido"]={"nombre":"Sonido","estado":"trabajando","tarea":"Motor de sonido escrito; empiezo a medirlo","progreso":45,"log":["Mezcla con limitador y volumen guardado","4 emisoras, música de zona y ambiente","Motores, derrape, claxon y disparos con eco","Preparo la medición sin navegador"],"t":1797890995582};

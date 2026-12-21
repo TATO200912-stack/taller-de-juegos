@@ -124,7 +124,7 @@ export function crearPersona(A0 = aspecto()) {
   /* huesos */
   const B = [], hueso = (padre, x, y, z) => { const b = new THREE.Bone(); b.position.set(x, y, z); padre?.add(b); B.push(b); return b; };
   const raiz = hueso(null, 0, 0, 0), cadera = hueso(raiz, 0, .94, 0), torso = hueso(cadera, 0, .04, 0), pecho = hueso(torso, 0, .22, 0);
-  const cuello = hueso(pecho, 0, .335, 0), cabeza = hueso(cuello, 0, .09, 0), parp = hueso(cabeza, 0, .102, .088), boca = hueso(cabeza, 0, .029, .089);
+  const cuello = hueso(pecho, 0, .335, 0), cabeza = hueso(cuello, 0, .09, 0), parp = hueso(cabeza, 0, .102, .088), boca = hueso(cabeza, 0, .029, .082);
   const brazo = (s) => { const hombro = hueso(pecho, s * .19 * W, .262, -.01), codo = hueso(hombro, 0, -.29, 0), mano = hueso(codo, 0, -.235, 0); return { hombro, codo, mano, s }; };
   const pierna = (s) => { const mus = hueso(cadera, s * .088 * (ch ? 1.07 : 1) * (1 + grueso * .12), -.04, 0), rod = hueso(mus, 0, -.44, 0), pie = hueso(rod, 0, -.4, 0); return { mus, rod, pie, s }; };
   const bI = brazo(1), bD = brazo(-1), pI = pierna(1), pD = pierna(-1);
@@ -179,12 +179,14 @@ export function crearPersona(A0 = aspecto()) {
 
   /* cuello y cabeza */
   pon(cuello, [Cy(.047, .052, .11, 0, .035, .005, 12)], piel, false, .03);
-  const cab = [S(.1, 0, .085, -.005, .9, 1.08, 1, 18)], cara = [S(.07, 0, .032, .018, .95, .88, .97, 14), S(.024, 0, -.004, .062, 1.2, .85, .85, 10)];
   const barba = !mq && A.barba;
-  pon(cabeza, cab, piel, false, .03);
-  pon(cabeza, cara, piel, false, .03, barba === 'barba' || barba === 'sombra' ? (x, y, z) => { const enBoca = Math.abs(x) < .028 && y > .012 && y < .04 && z > .07; if (enBoca) return null; if (y < .055 && (z > -.02 || y < .02)) return mezcla(piel, pelo, barba === 'barba' ? .9 : .32); return null; } : null);
+  const cab = [S(.1, 0, .085, -.005, .9, 1.08, 1, 18)], cara = [S(.024, 0, -.002, .058, 1.25, .8, .8, 10)];
+  const fnBarba = barbaF();
+  pon(cabeza, cab, piel, false, .03, fnBarba);
+  pon(cabeza, cara, piel, false, .03, fnBarba);
+  function barbaF() { if (barba !== 'barba' && barba !== 'sombra') return null; const cB = mezcla(piel, pelo, barba === 'barba' ? .9 : .3); return (x, y, z) => { if (Math.abs(x) < .026 && y > .014 && y < .042 && z > .06) return null; if (y < .052 && z > -.03 && Math.abs(x) < .095) return cB; return null; }; }
   if (!mq) {
-    pon(cabeza, [S(.024, .045, .05, .064, 1, .8, .6, 8), S(.024, -.045, .05, .064, 1, .8, .6, 8)], mejilla, false, .03);
+    pon(cabeza, [S(.022, .044, .052, .06, 1, .8, .6, 8), S(.022, -.044, .052, .06, 1, .8, .6, 8)], mejilla, false, .02);
     // orejas
     for (const s of [1, -1]) { pon(cabeza, S(.022, s * .093, .075, -.004, .42, 1, .72, 10), piel, false, .03); pon(cabeza, S(.012, s * .099, .075, .0, .3, .7, .5, 6), pielO, true); }
     // nariz
@@ -207,10 +209,10 @@ export function crearPersona(A0 = aspecto()) {
     }
     // boca: labio de arriba fijo; el de abajo y el interior se abren con el hueso «boca»
     const ancho = (ch ? .92 : 1) * (.9 + R() * .2);
-    pon(cabeza, S(.0105, 0, .0335, .0925, 2.4 * ancho, .55, .7, 10), labio, false, .03);
+    pon(cabeza, S(.0105, 0, .0335, .0855, 2.4 * ancho, .55, .7, 10), labio, false, .03);
     pon(boca, S(.011, 0, -.0045, .0, 2.25 * ancho, .42, .5, 8), 0x3a1416, false, 0);
     pon(boca, S(.011, 0, -.0085, .0045, 2.2 * ancho, .7, .75, 10), labio, false, .03);
-    if (barba === 'bigote' || barba === 'barba') pon(cabeza, Bx(.045 * ancho, .011, .016, 0, .041, .095).rotateX(-.2), osc(pelo, .95), false, .15);
+    if (barba === 'bigote' || barba === 'barba') pon(cabeza, Bx(.045 * ancho, .011, .016, 0, .041, .089).rotateX(-.2), osc(pelo, .95), false, .15);
     // gafas
     if (A.gafas && !nino) { const sol = A.gafas === 'sol', mont = sol ? 0x111111 : azar([0x1a1a1a, 0x5a3a22, 0x8a8a90]);
       for (const s of [1, -1]) { pon(cabeza, new THREE.TorusGeometry(.0185, .0022, 5, 14).scale(1.12, .85, 1).translate(s * ojoX, ojoY, .108), mont, true, 0); if (sol) pon(cabeza, S(.0175, s * ojoX, ojoY, .106, 1.12, .82, .25, 10), 0x0c1014, false, 0); pon(cabeza, Bx(.003, .003, .1, s * .088, ojoY + .004, .06), mont, true, 0); }
@@ -350,8 +352,8 @@ export function crearPersona(A0 = aspecto()) {
         case 'tumbado': { for (const p of [pI, pD]) { L(p.mus, 0, 0, p.s * .05, k); L(p.rod, .04, 0, 0, k); L(p.pie, .35, 0, 0, k); } torso.rotation.x *= 1 - k; L(bI.hombro, -2.85, 0, .45, k); L(bD.hombro, -2.85, 0, -.45, k); L(bI.codo, -2.1, 0, 0, k); L(bD.codo, -2.1, 0, 0, k); cabeza.rotation.y *= 1 - k * .6; break; }
         case 'nadar': { const a = t * 3.1 + fase; L(bI.hombro, -(a % (Math.PI * 2)), 0, .2, k); L(bD.hombro, -((a + Math.PI) % (Math.PI * 2)), 0, -.2, k); L(bI.codo, -.35, 0, 0, k); L(bD.codo, -.35, 0, 0, k);
           for (const p of [pI, pD]) { L(p.mus, Math.sin(t * 9 + (p === pI ? 0 : 3)) * .3, 0, 0, k); L(p.rod, .2, 0, 0, k); L(p.pie, .6, 0, 0, k); } cabeza.rotation.set(-.5, Math.sin(a) > .85 ? .6 : 0, 0); break; }
-        case 'agachado': { cadera.position.y += (.5 - cadera.position.y) * k; for (const p of [pI, pD]) { L(p.mus, -1.75, 0, p.s * .2, k); L(p.rod, 2.15, 0, 0, k); L(p.pie, -.4, 0, 0, k); }
-          torso.rotation.x += (.55 - torso.rotation.x) * k; pecho.rotation.x += (.3 - pecho.rotation.x) * k; L(bI.hombro, -2.55, 0, .55, k); L(bD.hombro, -2.55, 0, -.55, k); L(bI.codo, -2.2, 0, 0, k); L(bD.codo, -2.2, 0, 0, k); cabeza.rotation.x += (.45 - cabeza.rotation.x) * k; break; }
+        case 'agachado': { k = Math.min(1, k * 1.2); cadera.position.y += (.5 - cadera.position.y) * k; for (const p of [pI, pD]) { L(p.mus, -1.75, 0, p.s * .2, k); L(p.rod, 2.15, 0, 0, k); L(p.pie, -.4, 0, 0, k); }
+          torso.rotation.x += (.55 - torso.rotation.x) * k; pecho.rotation.x += (.3 - pecho.rotation.x) * k; L(bI.hombro, -2.75, 0, .4, k); L(bD.hombro, -2.75, 0, -.4, k); L(bI.codo, -2.55, 0, 0, k); L(bD.codo, -2.55, 0, 0, k); cabeza.rotation.x += (.45 - cabeza.rotation.x) * k; break; }
         case 'gritar': L(bD.hombro, -2.35 + Math.sin(t * 13) * .14, 0, -.2, k); L(bD.codo, -.7 - Math.sin(t * 13) * .2, 0, 0, k); L(bI.hombro, -.2, 0, .3, k); L(bI.codo, -.9, 0, 0, k); torso.rotation.x += (.12 - torso.rotation.x) * k; cabeza.rotation.x += (-.12 - cabeza.rotation.x) * k; boca.scale.y = 1 + 3.2 * k; break;
         case 'sobresalto': L(bI.hombro, -2.3, 0, .6, k); L(bD.hombro, -2.3, 0, -.6, k); L(bI.codo, -.5, 0, 0, k); L(bD.codo, -.5, 0, 0, k); torso.rotation.x += (-.15 - torso.rotation.x) * k; boca.scale.y = 1 + 2.4 * k; break;
         case 'gesto': { const u = Math.sin(t * 2.3 + fase), w = Math.sin(t * 1.7 + fase * 2); L(bD.hombro, -.5 - Math.max(0, u) * .5, 0, -.15, k); L(bD.codo, -1.1 - u * .3, 0, 0, k); L(bD.mano, -.2, .5 * w, 0, k); if (w > .2) { L(bI.hombro, -.35 - w * .3, 0, .15, k); L(bI.codo, -1.1, 0, 0, k); } break; }
@@ -570,8 +572,8 @@ export function crearGentio(G, o = {}) {
 
   /* por cuadro */
   let tUlt = null, cuadroN = 0, creadosEste = 0; const RAP = [];
-  function actualizar(dt, t, noche = 0) { const t0 = performance.now(); actualizar2(dt, t, noche); ms = ms * .95 + (performance.now() - t0) * .05; }
-  let ms = 0;
+  function actualizar(dt, t, noche = 0) { if (pausado) return; const t0 = performance.now(); actualizar2(dt, t, noche); ms = ms * .95 + (performance.now() - t0) * .05; }
+  let ms = 0, pausado = false;
   function actualizar2(dt, t, noche) {
     const P = pe()?.P, J = pe()?.J || { x: 0, z: 0 }, jugando = pe()?.jugando; cuadroN++;
     if (P && P.zona !== 'calle' && jugando) return; // dentro de un local no hace falta mover a nadie
@@ -609,7 +611,7 @@ export function crearGentio(G, o = {}) {
     for (const b of BOC) if (b.vida > 0) { b.vida -= dt; const q = b.q; b.sp.position.set(q.x, q.y + 2.05 * q.A.altura + (q.yOff ? -1.2 : 0), q.z); b.sp.material.opacity = Math.min(1, b.vida * 3); if (b.vida <= 0 || !q.per?.g.visible) { b.sp.visible = false; b.vida = 0; } }
   }
   function tick(t) { if (t === tUlt) return; const dt = tUlt == null ? 1 / 60 : Math.max(0, Math.min(.1, t - tUlt)); tUlt = t; actualizar(dt, t); }
-  return { PEAT, TODOS, actualizar, get ms() { return ms; }, alarma, panico, decir: (q, f) => decir(q, [f]) };
+  return { PEAT, TODOS, actualizar, get ms() { return ms; }, pausar(si) { pausado = si; for (const q of TODOS) { if (q.per) q.per.g.visible = !si && q.vis; if (q.dog) q.dog.g.visible = q.dog.linea.visible = !si && q.vis; } }, alarma, panico, decir: (q, f) => decir(q, [f]) };
 }
 
 /* Si la ciudad aún no usa crearGentio, el gentío se engancha solo a ciudad.PEAT: los peatones viejos se quitan y
