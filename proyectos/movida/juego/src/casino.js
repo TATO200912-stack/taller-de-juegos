@@ -124,7 +124,7 @@ export function equidad(mias, mesa, n, muestras = 60, rnd = Math.random) {
 const NOMBRES_BOT = ['Rosa', 'Tomás', 'Merche', 'Julián', 'Encarna', 'Ramiro', 'Pili', 'Fermín', 'Conchi', 'Benito', 'Loli', 'Anselmo'];
 
 /** El motor de una mesa (solo lo ejecuta el anfitrión). */
-export function crearMesaPoker({ ciegas = [10, 20], plazas = 6, rake = .03, rakeTope = 2, rnd = Math.random, alCambio = () => {}, alCartas = () => {}, alSale = () => {} } = {}) {
+export function crearMesaPoker({ ciegas = [10, 20], plazas = 6, rake = .025, rakeTope = 1, rnd = Math.random, alCambio = () => {}, alCartas = () => {}, alSale = () => {} } = {}) {
   const [sb, bb] = ciegas;
   const M = { asientos: Array(plazas).fill(null), boton: -1, fase: 'espera', mesa: [], baraja: [], turno: -1, apuestaMax: 0, minSubida: bb, nivelCompleto: 0, mano: 0, ciegas, resultado: null, rakeTotal: 0, auto: false, sbI: -1, bbI: -1 };
   const ocupados = () => M.asientos.map((a, i) => (a ? i : -1)).filter((i) => i >= 0);
