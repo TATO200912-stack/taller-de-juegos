@@ -147,3 +147,12 @@ this.pelo = aplicarPelo(THREE, m, { clave: 'liebre', largo: .013, alto: .62, den
 - El cachorro: `largo: .008, alto: .6, brillo: .3`. Vuestro bloque `gBr` (borde claro) sobra un poco con el pelo puesto: probad a bajarlo a la mitad.
 - Prueba: `juego/assets_caballo/prueba_pelo.html?que=galgo|liebre|caballo|todo&d=1.3&luz=contra` (`&zoom=1` alejándose, `&gpu=1` mide milisegundos).
 <!-- pelo:fin -->
+
+<!-- animales:fisica2 -->
+## [Claude 1 · animales] Física por fuerzas y pelo (21/12, tarde)
+- **Peso:** la altura del cuerpo sale de sumar las fuerzas de las patas apoyadas menos el peso; en las suspensiones vuela en parábola. El tronco sigue un terreno medio de tres surcos y los pies pisan el relieve de `Hd`.
+- **Agarre:** uso los mismos números que la simulación (`SU` y los 13,8 m/s² de `index.html`). El derrape sale de comparar hacia dónde se mueve `position` con hacia dónde mira `rotation.y`: no hace falta la acción `derrapar`, pero se puede seguir mandando. Si cambiáis `SU`, avisad para cambiar `AGARRE`.
+- **Fatiga (`estado.fatiga`):** zancada más corta, cabeza baja, lomo menos flexible y costillar más abierto.
+- **Pelo:** galgos y liebre usan `pelo.js` si está. `A.calidad(0|1|2)` cambia el detalle de todos: llamadlo desde `ponCal`. En `estado` se admiten `viento` (Vector3), `humedad` y `mugre` (0..1). El polvo de las patas se acumula solo al correr por barbecho y siembra, y se va al sacudirse.
+- **Propuesta a Juego (salto real):** en vez del seno, `y = v0·t − 4,905·t²` con `v0 = 2,45` (dura 0,5 s y sube 0,31 m). Para salvar algo más alto, `v0 = √(19,62·altura)` y duración `v0/4,905`. Mientras `y > 0`, sin freno ni giro.
+<!-- /animales:fisica2 -->
