@@ -40,6 +40,7 @@ function hacerMapa() {
     return h;
   }
   const W = NT + 1, HH = new Float32Array(W * W); let hmin = 1e9; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const h = T0(i * PASO - L, j * PASO - L); HH[j * W + i] = h; if (h < hmin) hmin = h }
+  const hondo = Float32Array.from(HH).sort()[Math.floor(W * W * .1)]; // altura de los hondos, donde se posa la niebla
   // altura exacta de la malla dibujada, triángulo a triángulo
   function H(x, z) {
     const fx = (x + L) / PASO, fz = (z + L) / PASO, ix = Math.floor(fx), iz = Math.floor(fz); if (!(ix >= 0 && iz >= 0 && ix < NT && iz < NT)) return T0(x, z);
@@ -83,7 +84,7 @@ function hacerMapa() {
     const G = 8, m = Math.ceil(n / G) + 1, WX = new Float64Array(m * m), WZ = new Float64Array(m * m); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const [a, b] = warp(x0 + (i * G + .5) * paso, x0 + (j * G + .5) * paso); WX[j * m + i] = a; WZ[j * m + i] = b }
     for (let j = 0; j < n; j++) { const jj = j >> 3, v = (j & 7) / G, z = x0 + (j + .5) * paso, ax = arroyoX(z), p = (arroyoX(z + 2) - arroyoX(z - 2)) / 4, ap = 1 / Math.sqrt(1 + p * p); for (let i = 0; i < n; i++) { const u = (i & 7) / G, k = jj * m + (i >> 3), f = A => (A[k] * (1 - u) + A[k + 1] * u) * (1 - v) + (A[k + m] * (1 - u) + A[k + m + 1] * u) * v, x = x0 + (i + .5) * paso; fn(i, j, x, z, dondeW(f(WX), f(WZ)), Math.abs(x - ax) * ap) } }
   }
-  return { recorrer, T0, H, HH, W, hmin, hojas, donde, arroyoX, dArroyo };
+  return { hondo, recorrer, T0, H, HH, W, hmin, hojas, donde, arroyoX, dArroyo };
 }
 
 // ================= qué hay en el campo (todo por semilla) =================
@@ -294,8 +295,8 @@ function ponerNiebla(THREE, y0) {
  uniform float fogNear,fogFar;
 #endif
 ${GL_NIE}
- float nieblaF(vec3 v){ float d=length(v),y=cameraPosition.y-${F(y0 + 2.5)},q=v.y/5.; float baja=exp(-max(y,-4.)/5.)*(abs(q)>.001?(1.-exp(-clamp(q,-30.,30.)))/q:1.);
-  return 1.-exp(-d*.00050-max(d-14.,0.)*.0105*min(baja,3.)-max(d-1300.,0.)*.0004); }
+ float nieblaF(vec3 v){ float d=length(v),y=cameraPosition.y-${F(y0)},q=v.y/4.; float baja=exp(-max(y,0.)/4.)*(abs(q)>.001?(1.-exp(-clamp(q,-30.,30.)))/q:1.);
+  return 1.-exp(-d*.00050-max(d-14.,0.)*.0085*min(baja,3.)-max(d-1300.,0.)*.0004); }
 #endif`;
   C.fog_fragment = `#ifdef USE_FOG
  {vec3 cn=nieblaC(normalize(vNie));
@@ -576,15 +577,14 @@ function levantar(THREE, M, cosas) {
   const { H, T0 } = M, r = rng(313), O = obra(THREE, r), G = obra(THREE, r);
   for (const m of cosas.majanos) {
     const n = Math.round(26 + m.r * m.r * 5);
-    for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()), x = m.x + Math.cos(a) * d * m.r, z = m.z + Math.sin(a) * d * m.r, s = .2 + r() * r() * .42; O.piedra(x, H(x, z) + m.h * (1 - d * d) * (.2 + .45 * r()) + s * .05, z, s, null, s > .3) }
+    const y0 = H(m.x, m.z), alt = d => m.h * .8 * lim((.95 - d) / .7, 0, 1); O.cono(m.x, m.z, m.r * .95, y0 - .25, m.r * .25, y0 + m.h * .8, 12, 6, [.3, .27, .24], 1.5); O.cono(m.x, m.z, m.r * .26, y0 + m.h * .79, .02, y0 + m.h * .86, 12, 6, [.3, .27, .24], 1.5); // relleno: las piedras se apoyan en él
+    for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()), x = m.x + Math.cos(a) * d * m.r, z = m.z + Math.sin(a) * d * m.r, s = (.17 + r() * r() * .4) * (1.1 - d * .25); O.piedra(x, H(x, z) + alt(d) + s * .05, z, s, null, s > .28) }
     for (let i = 0; i < 9; i++) { const a = r() * 6.28, d = m.r * (1.05 + r() * .5), x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d; O.piedra(x, H(x, z) + .03, z, .09 + r() * .13, null, 0) }
-    O.piedra(m.x, H(m.x, m.z) + m.h * .5 - m.r * .56, m.z, m.r * .8, [.35, .32, .28], 1); // relleno oscuro entre piedras
-    if (m.vivar) for (let i = 0; i < 5; i++) { // bocas: tierra removida y boca negra
-      const a = i * 1.257 + r() * .5, ca = Math.cos(a), sa = Math.sin(a), d = m.r * 1.12, x = m.x + ca * d, z = m.z + sa * d, y = H(x, z), f = O.marco(x, y, z, a), n = 14, R = .17 + r() * .05, an = [], bo = [];
-      for (let k = 0; k <= n; k++) { const t = k / n * Math.PI * 2, q = 1 + .12 * Math.sin(t * 3 + i); bo.push(f(.42 - Math.sin(t) * .05, .15 + Math.sin(t) * R * .95 * q, Math.cos(t) * R * 1.15 * q)); an.push(f(.10 + Math.cos(t) * .12, .12 + Math.sin(t) * R * 2.1 * q, Math.cos(t) * R * 2.6 * q)) }
-      for (let k = 0; k < n; k++) { O.cara([bo[k + 1], bo[k], an[k], an[k + 1]], 0, [1.5, 1.3, 1.05], 1.2); O.cara([f(.3, .15, 0), bo[k], bo[k + 1]], -1, [.004, .003, .002], 1) }
-      const p = (t, q) => { const e = 1 + Math.cos(t) * .62 * q; return f(e, H(x + ca * e, z + sa * e) - y + (q < .1 ? .13 : -.03), Math.sin(t) * .5 * q) };
-      for (let k = 0; k < 10; k++) O.cara([p(0, 0), p((k + 1) * .6283, 1), p(k * .6283, 1)], 0, [1.6, 1.38, 1.1], 1.3);
+    if (m.vivar) for (let i = 0; i < 5; i++) { // bocas: montón de tierra sacada, con el agujero mirando hacia fuera
+      const a = i * 1.257 + r() * .5, ca = Math.cos(a), sa = Math.sin(a), d = m.r * 1.08, x = m.x + ca * d, z = m.z + sa * d, y = H(x, z), f = O.marco(x, y, z, a), ti = [.95, .92, .86], R = .15 + r() * .05;
+      O.cono(x, z, .82, y - .12, .3, y + .48, 14, 0, ti, 1.2); O.cono(x, z, .305, y + .475, .02, y + .56, 14, 0, ti, 1.2);
+      const h = k => { const t = k / 14 * 6.2832, c = Math.cos(t) * R, w = Math.sin(t) * R * 1.15 * (1 + .1 * Math.sin(t * 3 + i)); return f(.585 - .655 * c, .2 + .755 * c, w) }; for (let k = 0; k < 14; k++) O.cara([f(.585, .2, 0), h(k), h(k + 1)], -1, [.006, .004, .003], 1);
+      const p = (t, q) => { const e = .95 + Math.cos(t) * .7 * q; return f(e, H(x + ca * e - sa * Math.sin(t) * .5 * q, z + sa * e + ca * Math.sin(t) * .5 * q) - y + (q < .1 ? .1 : -.02), Math.sin(t) * .5 * q) }; for (let k = 0; k < 10; k++) O.cara([p(0, 0), p((k + 1) * .6283, 1), p(k * .6283, 1)], 0, [1.05, 1, .92], 1.3);
     }
   }
   for (const p of cosas.pacas) { // rollo de 1,2 m tumbado
@@ -684,7 +684,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   const UL = { arbol: { value: new THREE.Vector4() }, mata: { value: new THREE.Vector4() } };
 
   // ---------- luz, bruma y cielo ----------
-  ponerNiebla(THREE, M.hmin); const nieblaAntes = scene.fog; scene.fog = new THREE.FogExp2(0xaab6c2, 1);
+  ponerNiebla(THREE, M.hondo); const nieblaAntes = scene.fog; scene.fog = new THREE.FogExp2(0xaab6c2, 1);
   const sol = new THREE.DirectionalLight(new THREE.Color().setRGB(1, .777, .531), 3.5 * Math.PI); sol.name = 'sol'; sol.castShadow = true; sol.shadow.bias = -.0006; sol.shadow.normalBias = .05; sol.shadow.radius = 1.6;
   { const c = sol.shadow.camera; c.left = -56; c.right = 56; c.top = 19; c.bottom = -19; c.near = 10; c.far = 420 }
   grupo.add(sol, sol.target); if (!renderer.shadowMap.enabled) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap }
