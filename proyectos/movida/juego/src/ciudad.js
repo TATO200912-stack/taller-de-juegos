@@ -93,11 +93,13 @@ export function crearCiudad(escena) {
   for (let x = -146, k = 0; x < -99; k++) { const w = entre(8, 13), w2 = Math.min(w, -99 - x); bloque(x, x + w2, 23, 33, 3 + (k * 7) % 5, 50 + k); bloque(x, x + w2, -33, -23, 3 + (k * 5) % 5, 80 + k); x += w2; }
   for (let z = -23, k = 0; z < 23; k++) { const w = Math.min(entre(9, 14), 23 - z); bloque(-146, -134, z, z + w, 4 + k % 4, 120 + k); z += w; }
   bloque(-101.5, -99, 7.4, 23, 3, 141); bloque(-101.5, -99, -23, -7.4, 4, 142);
+  // delante de las puertas no se pone nada (ni farolas, ni bancos, ni árboles)
+  const PUERTAS_LIBRES = [[-60, -1], [-30, -1], [-22, 1], [42, 1], [-2, 1], [25.8, -1]], tapa = (x, s, m = 3.4) => PUERTAS_LIBRES.some(([px, ps]) => ps === s && Math.abs(px - x) < m);
   // farolas, con charco de luz en el suelo
   const pozo = textura(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,200,130,.55)'); r.addColorStop(1, 'rgba(255,200,130,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
   const matPozo = new THREE.MeshBasicMaterial({ map: pozo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
   const bombilla = neon(0xffd090, 3), FAR = [], BOMB = [], POZ = [];
-  for (let x = -94; x < 99; x += 13) for (const s of [1, -1]) { if (enCruce(x, 8)) continue; const z = s * 4.5;
+  for (let x = -94; x < 99; x += 13) for (const s of [1, -1]) { if (enCruce(x, 8) || tapa(x, s, 2.6)) continue; const z = s * 4.5;
     FAR.push(cil(.07, .1, 5.5, 0x2a2e34, x, 2.75, z), cil(.13, .13, .3, 0x2a2e34, x, .15, z), caja(.06, .06, 1.2, 0x2a2e34, x, 5.4, z - s * .55));
     BOMB.push(esf(.2, 0xffffff, x, 5.3, z - s * 1.1, 1, .6, 1, 12)); POZ.push(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2).translate(x, .17, z - s * 1.1)); FAR.push(cil(.26, .1, .2, 0x2a2e34, x, 5.44, z - s * 1.1, 12)); muro(x - .15, x + .15, z - .15, z + .15); }
   G.add(malla(junta(FAR), MAT_BRILLO)); G.add(new THREE.Mesh(junta(BOMB), bombilla)); { const pz = new THREE.Mesh(mergeGeometries(POZ), matPozo); pz.renderOrder = 1; G.add(pz); }
@@ -110,8 +112,8 @@ export function crearCiudad(escena) {
   const APARCADOS = [[-70, 1], [-52, -1], [-30, 1], [-14, -1], [52, 1], [72, -1], [88, 1], [-84, -1]].map(([x, s]) => ({ x, z: s * 2.9, r: s > 0 ? Math.PI / 2 : -Math.PI / 2 }));
   // papeleras, bancos, árboles en alcorque, contenedores
   const DEC = [], COPAS = [];
-  for (let x = -88; x < 95; x += 26) for (const s of [1, -1]) { if (enCruce(x + 6, 9)) continue; const z = s * 6.6; DEC.push(caja(2, .08, .5, 0x8a5a3a, x + 6, .55, z), caja(2, .5, .08, 0x8a5a3a, x + 6, .85, z + s * .22), caja(.08, .5, .4, 0x2a2e34, x + 5.1, .3, z), caja(.08, .5, .4, 0x2a2e34, x + 6.9, .3, z), cil(.22, .2, .7, 0x3a6a4a, x + 9, .35, z)); muro(x + 5, x + 7, z - .3, z + .3); }
-  for (let x = -82; x < 95; x += 20) for (const s of [1, -1]) { if (enCruce(x, 6)) continue; const z = s * 4.7; DEC.push(caja(1.2, .12, 1.2, 0x5a4a3a, x, .16, z), cil(.08, .12, 3, 0x5a3e2a, x, 1.6, z)); COPAS.push(esf(1.1, 0x2f5a2f, x, 3.6, z, 1, .9, 1, 10), esf(.8, 0x3a6a32, x + .5, 4.1, z + .3, 1, 1, 1, 9), esf(.7, 0x2a4a28, x - .5, 3.9, z - .3, 1, 1, 1, 9)); muro(x - .3, x + .3, z - .3, z + .3); }
+  for (let x = -88; x < 95; x += 26) for (const s of [1, -1]) { if (enCruce(x + 6, 9) || tapa(x + 6, s, 3.6)) continue; const z = s * 6.6; DEC.push(caja(2, .08, .5, 0x8a5a3a, x + 6, .55, z), caja(2, .5, .08, 0x8a5a3a, x + 6, .85, z + s * .22), caja(.08, .5, .4, 0x2a2e34, x + 5.1, .3, z), caja(.08, .5, .4, 0x2a2e34, x + 6.9, .3, z), cil(.22, .2, .7, 0x3a6a4a, x + 9, .35, z)); muro(x + 5, x + 7, z - .3, z + .3); }
+  for (let x = -82; x < 95; x += 20) for (const s of [1, -1]) { if (enCruce(x, 6) || tapa(x, s, 3)) continue; const z = s * 4.7; DEC.push(caja(1.2, .12, 1.2, 0x5a4a3a, x, .16, z), cil(.08, .12, 3, 0x5a3e2a, x, 1.6, z)); COPAS.push(esf(1.1, 0x2f5a2f, x, 3.6, z, 1, .9, 1, 10), esf(.8, 0x3a6a32, x + .5, 4.1, z + .3, 1, 1, 1, 9), esf(.7, 0x2a4a28, x - .5, 3.9, z - .3, 1, 1, 1, 9)); muro(x - .3, x + .3, z - .3, z + .3); }
   G.add(malla(junta(DEC), MAT)); G.add(malla(junta(COPAS), MAT));
   // graffiti en el muro del fondo
   const graf = textura(1024, 512, (g, w, h) => { g.fillStyle = '#5a5a60'; g.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) { g.fillStyle = azar(['#ff3a8a', '#3ad8ff', '#ffd83a', '#8a3aff', '#3aff8a']); g.globalAlpha = .8; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, entre(60, 200), entre(30, 90), Math.random() * 3, 0, 7); g.fill(); }

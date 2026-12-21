@@ -10,8 +10,8 @@ import { ARMAS, arma } from './armas.js';
 
 export const TIENDAS = {
   armeria: { cx: 300, cz: 300, calle: { x: 14.1, z: 12, yaw: -Math.PI / 2 }, puerta: { x: 14.1, z: 12 }, n: 'Armería El Calibre' },
-  super: { cx: 400, cz: 300, calle: { x: -6, z: 5.4, yaw: 0 }, puerta: { x: -6, z: 6.4 }, n: '24 horas' },
-  ropa: { cx: 500, cz: 300, calle: { x: 22, z: -5.4, yaw: Math.PI }, puerta: { x: 22, z: -6.4 }, n: 'Boutique' },
+  super: { cx: 400, cz: 300, calle: { x: -2, z: 5.4, yaw: 0 }, puerta: { x: -2, z: 6.4 }, n: '24 horas' },
+  ropa: { cx: 500, cz: 300, calle: { x: 25.8, z: -5.4, yaw: Math.PI }, puerta: { x: 25.8, z: -6.4 }, n: 'Boutique' },
 };
 
 function sala(G, cx, cz, w, d, h, suelo, pared, techo) {
@@ -110,8 +110,8 @@ export function crearTiendas(escena, R, mapaG, { armas, kiosco, boutique, rehace
   return {
     sitios: (salir) => [
       { zona: 'calle', x: 14.1, z: 12, r: 2, txt: () => 'Entrar en la armería', sub: () => 'Armas, munición y chalecos', usar: () => salir('armeria', true) },
-      { zona: 'calle', x: -6, z: 6.4, r: 2.4, txt: () => 'Entrar en el 24 horas', sub: () => 'Bebidas, comida, herramientas', usar: () => salir('super', true) },
-      { zona: 'calle', x: 22, z: -6.4, r: 2.6, txt: () => 'Entrar en la Boutique', sub: () => `Ropa para entrar en NOVA · tu estilo: ${P.estilo}`, usar: () => salir('ropa', true) },
+      { zona: 'calle', x: -2, z: 6.4, r: 2, txt: () => 'Entrar en el 24 horas', sub: () => 'Bebidas, comida, herramientas', usar: () => salir('super', true) },
+      { zona: 'calle', x: 25.8, z: -6.4, r: 2, txt: () => 'Entrar en la Boutique', sub: () => `Ropa para entrar en NOVA · tu estilo: ${P.estilo}`, usar: () => salir('ropa', true) },
       { zona: 'armeria', x: 300, z: 304, r: 1.5, txt: () => 'Salir a la calle', usar: () => salir('armeria') },
       { zona: 'armeria', x: 300, z: 298.9, r: 2.2, txt: () => 'Mostrador', sub: () => 'Armas y munición', usar: armeria },
       { zona: 'super', x: 400, z: 304, r: 1.5, txt: () => 'Salir a la calle', usar: () => salir('super') },

@@ -43,7 +43,7 @@ export const MISIONES = [
   { id: 'noche', cap: 0, n: 'Primera noche', x: -57, z: -6.6, premio: 150,
     pasos: [
       { t: 'hablar', l: [['Rafa', 'Esta noche hay fiesta en NOVA. Ahí es donde se mueve el dinero de verdad.'], ['Rafa', 'Pero con esas pintas el portero no te deja ni oler la puerta. Pásate por la Boutique.']] },
-      { t: 'cond', ok: () => P.estilo >= 3, x: 22, z: -6.4, txt: 'Cómprate ropa en la Boutique (estilo 3)' },
+      { t: 'cond', ok: () => P.estilo >= 3, x: 25.8, z: -6.4, txt: 'Cómprate ropa en la Boutique (estilo 3)' },
       { t: 'hora', a: 23, b: 5, txt: 'Espera a las 23:00, cuando abre NOVA (puedes dormir en el piso)' },
       { t: 'cond', ok: () => P.zona === 'disco', x: -22, z: 6.5, txt: 'Entra en NOVA' },
       { t: 'cond', ok: () => P.hechos.bailar, x: 100, z: 301, zona: 'disco', txt: 'Sal a la pista y baila' },
@@ -150,7 +150,7 @@ export const MISIONES = [
     pasos: [
       { t: 'hablar', l: [['Rafa', 'Don Ernesto no recibe a cualquiera. Solo a gente de la que habla la noche.'], ['Rafa', 'Hazte un nombre en NOVA y vístete como si ya lo tuvieras.']] },
       { t: 'cond', ok: () => P.fama >= 150, x: -22, z: 6.5, txt: 'Hazte Popular (150 de fama): baila, invita, sal' },
-      { t: 'cond', ok: () => P.estilo >= 12, x: 22, z: -6.4, txt: 'Consigue estilo 12 en la Boutique' }] },
+      { t: 'cond', ok: () => P.estilo >= 12, x: 25.8, z: -6.4, txt: 'Consigue estilo 12 en la Boutique' }] },
   { id: 'ernesto', cap: 4, n: 'Don Ernesto', x: -57, z: -6.6, premio: 0,
     pasos: [
       { t: 'hora', a: 23, b: 5, txt: 'Espera a que abra NOVA (23:00)' },

@@ -148,7 +148,7 @@ const SITIOS = [
 ];
 const rastroAbierto = () => entreHoras(8, 21);
 /* ---------- puertas que se ven: marco de luz, puerta iluminada, felpudo y letrero «ENTRAR» ---------- */
-const PUERTAS_CALLE = [[-60, -6.6, 'Tu piso', 0xffd9a0, 0, 1], [-30, -6.4, 'Empeños', 0xffb03a, 0, 1], [-22, 6.5, 'NOVA', 0xc04aff, 0, -1], [42, 6.5, 'Casino', 0xffd23a, 0, -1], [14.1, 12, 'Armería', 0xff5a3a, -1, 0], [-6, 6.4, '24 horas', 0x3ae89a, 0, -1], [22, -6.4, 'Boutique', 0xff6ad8, 0, 1]];
+const PUERTAS_CALLE = [[-60, -6.6, 'Tu piso', 0xffd9a0, 0, 1], [-22, 6.5, 'NOVA', 0xc04aff, 0, -1], [42, 6.5, 'Casino', 0xffd23a, 0, -1], [14.1, 12, 'Armería', 0xff5a3a, -1, 0], [-2, 6.4, '24 horas', 0x3ae89a, 0, -1], [25.8, -6.4, 'Boutique', 0xff6ad8, 0, 1]];
 const marcas = (() => { const G = new THREE.Group(); ciudad.G.add(G); const L = [];
   // la fachada: se avanza desde la puerta hacia dentro hasta dar con un edificio (un muro con fondo de verdad, no un mostrador)
   const cara = (x, z, nx, nz) => { for (let q = 0; q < 6; q += .05) { const px = x - nx * q, pz = z - nz * q; const m = MUROS.find(([x0, x1, z0, z1]) => px >= x0 && px <= x1 && pz >= z0 && pz <= z1 && (nx ? x1 - x0 : z1 - z0) > 2.5 && (x1 - x0 < 80 || z1 - z0 < 80)); if (m) return { px: px + nx * .02, pz: pz + nz * .02, n: [nx, nz] }; } return null; };
@@ -196,7 +196,7 @@ function revisaMetas() {
   let m; while ((m = metaActual()) && ((m.ev && P.hechos[m.ev]) || (m.hecho && m.hecho()))) { P.metas[m.id] = 1; if (m.premio) cobrar(m.premio, 'Objetivo cumplido'); sonido('meta'); aviso(`Objetivo cumplido: <b>${m.txt}</b>`, 3, 'bien'); $('meta').classList.remove('nueva'); void $('meta').offsetWidth; $('meta').classList.add('nueva'); }
   const ht = historia?.texto(); $('metaTit').textContent = ht ? historia.titulo() : 'OBJETIVO'; $('metaTxt').textContent = ht || (m ? m.txt : '¡Eres la leyenda de la ciudad! Sigue saliendo con tus amigos.');
 }
-const LUGAR = { rastro: { zona: 'calle', x: -117, z: 0 }, taller: { zona: 'piso', x: 3, z: 297.6 }, boutique: { zona: 'calle', x: 22, z: -6.4 }, disco: { zona: 'calle', x: -22, z: 6.5 }, pista: { zona: 'disco', x: 100, z: 301 }, vip: { zona: 'disco', x: 95, z: 296.2 }, casino: { zona: 'calle', x: 42, z: 6.5 } };
+const LUGAR = { rastro: { zona: 'calle', x: -117, z: 0 }, taller: { zona: 'piso', x: 3, z: 297.6 }, boutique: { zona: 'calle', x: 25.8, z: -6.4 }, disco: { zona: 'calle', x: -22, z: 6.5 }, pista: { zona: 'disco', x: 100, z: 301 }, vip: { zona: 'disco', x: 95, z: 296.2 }, casino: { zona: 'calle', x: 42, z: 6.5 } };
 const PUERTA_INT = { piso: { x: 0, z: 303 }, disco: { x: 100, z: 310.5 }, casino: { x: 200, z: 311.5 } }, PUERTA_CALLE = { piso: { x: -60, z: -6.6 }, disco: { x: -22, z: 6.5 }, casino: { x: 42, z: 6.5 } };
 for (const [k, T] of Object.entries(TIENDAS)) { PUERTA_INT[k] = { x: T.cx, z: T.cz + 4 }; PUERTA_CALLE[k] = T.puerta; }
 function destino() {
