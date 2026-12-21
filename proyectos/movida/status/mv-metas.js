@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["mv-metas"]={"nombre":"Metas","estado":"trabajando","tarea":"Objetivos en grupo y objetos para revender","progreso":1,"log":["Encargo nuevo"],"t":1797889845965};
