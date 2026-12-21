@@ -20,7 +20,7 @@ import { crearRed } from './red.js';
 import { iniciarAudio, musicaVol, sonido, BPM } from './audio.js';
 import { crearCoches } from './coches.js';
 import { crearCrimen, carreras } from './ilegal.js';
-import { letrero } from './base.js';
+import { letrero, neon } from './base.js';
 import { crearMapa, CALLES, LUGARES } from './mapa.js';
 import { crearNegocio } from './negocio.js';
 import { crearMinimapa } from './minimapa.js';
@@ -145,6 +145,22 @@ const SITIOS = [
   { zona: 'casino', x: 208, z: 289.4, r: 2.2, txt: () => 'Caja', sub: () => `En el casino llevas ${P.casino >= 0 ? 'ganados' : 'perdidos'} ${euros(Math.abs(P.casino))}`, usar: () => aviso(P.casino >= 0 ? `Vas ganando <b>${euros(P.casino)}</b>. ¡Retírate a tiempo!` : `Llevas perdidos <b>${euros(-P.casino)}</b>. La banca siempre gana...`, 3) },
 ];
 const rastroAbierto = () => entreHoras(8, 21);
+/* ---------- puertas que se ven: marco de luz, puerta iluminada, felpudo y letrero «ENTRAR» ---------- */
+const PUERTAS_CALLE = [[-60, -6.6, 'Tu piso', 0xffd9a0], [-30, -6.4, 'Empeños', 0xffb03a], [-22, 6.5, 'NOVA', 0xc04aff], [42, 6.5, 'Casino', 0xffd23a], [14.1, 12, 'Armería', 0xff5a3a], [-6, 6.4, '24 horas', 0x3ae89a], [22, -6.4, 'Boutique', 0xff6ad8]];
+const marcas = (() => { const G = new THREE.Group(); ciudad.G.add(G); const L = [];
+  const cara = (x, z) => { let mejor = null; for (const [x0, x1, z0, z1] of MUROS) { if (x1 - x0 > 60 && z1 - z0 > 60) continue; const px = Math.max(x0, Math.min(x1, x)), pz = Math.max(z0, Math.min(z1, z)), d = Math.hypot(px - x, pz - z); if (d > 6 || (mejor && d >= mejor.d)) continue;
+    const n = x < x0 ? [-1, 0] : x > x1 ? [1, 0] : z < z0 ? [0, -1] : [0, 1]; mejor = { d, px, pz, n }; } return mejor; };
+  for (const [x, z, nombre, col] of PUERTAS_CALLE) { const c = cara(x, z); if (!c) continue; const g = new THREE.Group(); g.position.set(c.px + c.n[0] * .03, 0, c.pz + c.n[1] * .03); g.rotation.y = Math.atan2(c.n[0], c.n[1]); G.add(g);
+    const luz = neon(col, 2.2), cristal = new THREE.MeshStandardMaterial({ color: 0x2a2620, emissive: col, emissiveIntensity: .35, roughness: .2, metalness: .3 });
+    const pieza = (w, h, d, m, x2, y2, z2) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x2, y2, z2); g.add(o); return o; };
+    pieza(1.5, 2.45, .04, cristal, 0, 1.25, .02); pieza(.07, 2.6, .08, luz, -.8, 1.3, .05); pieza(.07, 2.6, .08, luz, .8, 1.3, .05); pieza(1.67, .07, .08, luz, 0, 2.6, .05);
+    pieza(.03, .5, .05, new THREE.MeshStandardMaterial({ color: 0xd8d8d8, metalness: .8, roughness: .25 }), .55, 1.15, .07);
+    for (const s of [-1, 1]) { pieza(.16, .22, .14, new THREE.MeshStandardMaterial({ color: 0x222226, roughness: .5 }), s * 1.05, 2.25, .08); pieza(.12, .12, .02, neon(0xffe0b0, 3), s * 1.05, 2.18, .16); }
+    const felpudo = pieza(1.3, .02, .7, new THREE.MeshStandardMaterial({ color: 0x3a2a22, roughness: 1 }), 0, .16, .45);
+    const cartel = letrero(nombre.toUpperCase(), '#' + new THREE.Color(col).getHexString(), { alto: .32 }); cartel.position.set(0, 2.95, .08); g.add(cartel);
+    const flecha = new THREE.Mesh(new THREE.RingGeometry(.42, .55, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(2), transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
+    flecha.position.set(0, .2, 1.1); g.add(flecha); L.push({ x: c.px + c.n[0] * 1.1, z: c.pz + c.n[1] * 1.1, flecha }); }
+  return { actualizar(t) { for (const q of L) { const d = Math.hypot(q.x - J.x, q.z - J.z), k = d < 12 && P.zona === 'calle' && !J.coche ? Math.min(1, (12 - d) / 4) : 0; q.flecha.material.opacity = k * (.55 + Math.sin(t * 4) * .3); const s = 1 + Math.sin(t * 4) * .08; q.flecha.scale.set(s, 1, s); } } }; })();
 function sitiosCerca() {
   const L = J.coche ? negocio.sitiosCoche() : SITIOS.filter((s) => s.zona === P.zona); if (!J.coche) L.push(...historia.sitios().filter((s) => s.zona === P.zona), ...crimen.sitios().filter((s) => s.zona === P.zona && P.zona !== 'calle')); if (P.zona === 'calle' && !J.coche) L.push(...crimen.sitios(), ...negocio.sitios().filter((s) => !s.ok || s.ok()));
   if (P.zona === 'calle' && J.x < -100) for (const s of RASTRO.sitios) if (!s.vendido) L.push({ x: s.x, z: s.z, r: 2.4, txt: () => (rastroAbierto() ? `${icono(s.o)} ${nombre(s.o)} · ${euros(s.pide)}` : 'El rastro está cerrado'), sub: () => (rastroAbierto() ? `${estadoTxt(s.o)} · regatea con el vendedor` : 'Abre de 8:00 a 21:00'), usar: () => (rastroAbierto() ? regatear(s) : null) });
@@ -278,7 +294,7 @@ function cuadro(dt, pintar = true) {
   crimen.actualizar(dt, t, jugando && !cambiando, J.coche);
   const C = J.coche; red?.actualizar(dt, t, { x: J.x, y: J.y, z: J.z, r: J.yaw + Math.PI, v: J.v, b: J.baile, e: P.estrellas, pc: crimen.resumenRed?.() || '', w: J.coche ? '' : P.arma, c: C ? `${C.x.toFixed(2)},${C.z.toFixed(2)},${C.r.toFixed(3)},${C.color},${C.poli ? 1 : 0},${C.tipo || 0}` : '' }, jugando);
   if (jugando) { P.x = J.x; P.z = J.z; P.mirada = J.yaw; pista(libre ? sitiosCerca() : null); flecha(); mini.pintar(J, P.zona, { polis: crimen.polis, amigos: red ? [...red.otros.values()].map((a) => (a.coche ? { x: a.cx, z: a.cz } : a)) : [], destino: P.zona === 'calle' ? destino() : null }); hudT -= dt; if (hudT <= 0) { hudT = .1; hud(); } }
-  velocimetro(); { const f = 72 + (J.coche ? Math.min(16, Math.abs(J.coche.v) * .5) : 0); const far = P.zona === 'calle' ? 400 : 60; /* en los interiores no se dibuja la ciudad, que queda a más de 60 m */ if (Math.abs(cam.fov - f) > .05 || cam.far !== far) { cam.fov += (f - cam.fov) * Math.min(1, dt * 3); cam.far = far; cam.updateProjectionMatrix(); } }
+  marcas.actualizar(t); velocimetro(); { const f = 72 + (J.coche ? Math.min(16, Math.abs(J.coche.v) * .5) : 0); const far = P.zona === 'calle' ? 400 : 60; /* en los interiores no se dibuja la ciudad, que queda a más de 60 m */ if (Math.abs(cam.fov - f) > .05 || cam.far !== far) { cam.fov += (f - cam.fov) * Math.min(1, dt * 3); cam.far = far; cam.updateProjectionMatrix(); } }
   const cc = jugando && historia.camara?.(dt, t); if (cc) { yo.g.visible = !J.coche; cam.position.lerp(cc.pos, cc.corte ? 1 : Math.min(1, dt * 3)); cam.lookAt(cc.mira); }
   if (pintar) comp.render();
 }
