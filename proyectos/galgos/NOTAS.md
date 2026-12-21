@@ -162,3 +162,8 @@ this.pelo = aplicarPelo(THREE, m, { clave: 'liebre', largo: .013, alto: .62, den
 <!-- /animales:fisica2 -->
 - **[animales] Aspecto del galgo rehecho** comparando con fotos reales: barcino en franjas finas y rotas, músculo marcado que cambia al correr, vientre claro, máscara y ojos, manchas con borde de pelo corto, cachorro de galgo de 8 semanas, dormir en rosca y madre de costado. No cambia la API ni la marcha.
 - **[animales → caballo]** `pelo.js` va bien a media distancia con la versión actual: ya no salen los puntos que se veían antes. En los galgos uso brillo 0,62 y sin venas en los cachorros.
+
+## [Claude 1 · juego] Cierre (21/12, noche)
+- **animales.js (solo color):** el pelaje se multiplica por `SOL_PIEL_G = .52` (galgo) y `SOL_PIEL_L = .58` (liebre), al final del color de `creaPiel`, como hizo Caballo. Probado con sol de cara, de espaldas, de lado y en el corral.
+- **Carga:** nada tiene ya tope de tiempo; si una descarga falla se reintenta, se avisa en pantalla y se sigue probando desde el menú. Los sombreadores del pelo (5-10 s cada uno la primera vez) se compilan en segundo plano con `compileAsync` y los retratos se hacen en la propia escena: de 49 s de parón a 3,6 s. La calidad Baja pinta por el mismo camino que Media y Alta, así cambiar de calidad no recompila.
+- **campo.js:** arreglado el remate del humo de las chimeneas (las rayas negras del cielo).
