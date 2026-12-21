@@ -255,7 +255,7 @@ let _txPelo = null;
 function texMechon() {
   if (_txPelo) return _txPelo; const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'), W = 256; let k = 5; const r = () => azar(k += 1.37); x.lineCap = 'round';
   x.fillStyle = 'rgba(200,200,200,.008)'; x.fillRect(0, 0, 1024, 1024);
-  for (let m = 0; m < 4; m++) for (let i = 0; i < 120; i++) { const x0 = m * W + 16 + r() * (W - 32), ce = m * W + W / 2 + (r() - .5) * 90, l = 380 + Math.sqrt(r()) * 610, g = 135 + r() * 120 | 0, a = 3 + r() * 4, cu = (r() - .5) * 70, N = 26; let px = x0, py = -4; for (let j = 1; j <= N; j++) { const s = j / N, y = s * l, q = lim(mez(x0, ce, s * s * .8) + Math.sin(s * 5 + i) * cu * s * .5, m * W + 6, m * W + W - 6); x.strokeStyle = `rgba(${g},${g},${g},${1 - .35 * s})`; x.lineWidth = Math.max(.9, a * (1 - s * .85)); x.beginPath(); x.moveTo(px, py); x.lineTo(q, y); x.stroke(); px = q; py = y; } }
+  for (let m = 0; m < 4; m++) for (let i = 0; i < 62; i++) { const x0 = m * W + 16 + r() * (W - 32), ce = m * W + W / 2 + (r() - .5) * 90, l = 380 + Math.sqrt(r()) * 610, g = 70 + r() * 185 | 0, a = 2 + r() * 4.5, cu = (r() - .5) * 70, N = 26; let px = x0, py = -4; for (let j = 1; j <= N; j++) { const s = j / N, y = s * l, q = lim(mez(x0, ce, s * s * .8) + Math.sin(s * 5 + i) * cu * s * .5, m * W + 6, m * W + W - 6); x.strokeStyle = `rgba(${g},${g},${g},${1 - .35 * s})`; x.lineWidth = Math.max(.9, a * (1 - s * .85)); x.beginPath(); x.moveTo(px, py); x.lineTo(q, y); x.stroke(); px = q; py = y; } }
   _txPelo = new T.CanvasTexture(c); _txPelo.colorSpace = T.SRGBColorSpace; _txPelo.anisotropy = 8; return _txPelo;
 }
 function matCrin(u) {
@@ -276,8 +276,8 @@ function matCrin(u) {
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace('#include <lights_fragment_end>', `
 #if NUM_DIR_LIGHTS>0
-{vec3 L=directLight.direction,V=normalize(vViewPosition),H=normalize(L+V),t=normalize(vTa+normal*(diffuseColor.g/max(vColor.g,.004)-.5)*.10);float d1=dot(normalize(t+normal*.05),H),d2=dot(normalize(t-normal*.09),H),nl=saturate(dot(normal,L)*.8+.3);
- reflectedLight.directSpecular+=directLight.color*nl*(pow(max(1.-d1*d1,0.),90.)*(.035+.12*diffuseColor.rgb)+pow(max(1.-d2*d2,0.),16.)*.30*diffuseColor.rgb);
+{vec3 L=directLight.direction,V=normalize(vViewPosition),H=normalize(L+V),t=normalize(vTa+normal*(diffuseColor.g/max(vColor.g,.004)-.4)*.35);float d1=dot(normalize(t+normal*.05),H),d2=dot(normalize(t-normal*.09),H),nl=saturate(dot(normal,L)*.8+.3);
+ reflectedLight.directSpecular+=directLight.color*nl*(pow(max(1.-d1*d1,0.),90.)*(.007+.14*diffuseColor.rgb)+pow(max(1.-d2*d2,0.),16.)*.26*diffuseColor.rgb);
  float tr=pow(saturate(dot(-L,V)),3.);reflectedLight.directDiffuse+=directLight.color*tr*(.35+.65*vSu)*(diffuseColor.rgb*.8+.012);}
 #endif
 #include <lights_fragment_end>`)
@@ -327,10 +327,10 @@ const REMOLINOS = [{ p: [.09, 1.13, .72], r: .16, giro: .9 }, { p: [.25, 1.10, -
 function cercaDe(gs, r) { const M = new Map(), k = (a, b, c) => (a + 200) * 160000 + (b + 200) * 400 + c + 200; for (const g of gs) { const p = g.attributes.position, ix = g.index; for (let i = 0; i < ix.count; i += 3) { const v = [0, 1, 2].map(j => { const n = ix.getX(i + j); return [p.getX(n), p.getY(n), p.getZ(n)]; }), l = Math.max(...[0, 1, 2].map(j => Math.hypot(...v[j].map((x, q) => x - v[(j + 1) % 3][q])))), m = Math.min(12, Math.ceil(l / r)); for (let a = 0; a <= m; a++) for (let b = 0; b <= m - a; b++) { const c = m - a - b, q = v[0].map((x, h) => (x * a + v[1][h] * b + v[2][h] * c) / m), h = k(...q.map(x => Math.floor(x / r))); let z = M.get(h); if (!z) M.set(h, z = []); z.push(q); } } }
   return p => { const c = [p.x, p.y, p.z].map(x => Math.floor(x / r)); let d = r; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let e = -1; e < 2; e++) for (const q of M.get(k(c[0] + a, c[1] + b, c[2] + e)) || []) d = Math.min(d, Math.hypot(q[0] - p.x, q[1] - p.y, q[2] - p.z)); return d / r; }; }
 function peloDe(malla, piezas, montura, capa, calidad) {
-  const bajo = montura && !(malla.geometry.userData.pelo) ? cercaDe([piezas.silla, piezas.manta, piezas.arnes], .034) : null; malla.geometry.userData.pelo = 1;
+  const bajo = montura && !(malla.geometry.userData.pelo) ? cercaDe([piezas.silla, piezas.manta, piezas.arnes], .020) : null; malla.geometry.userData.pelo = 1;
   return aplicarPelo(T, malla, { clave: 'caballo', largo: .0085, alto: .30, densidad: .75, brillo: CAPAS[capa].lustre ?? 1, calidad, suciedad: .34, barro: 0x4c3826, patas: .80, cabeza: 1.12, remolinos: REMOLINOS,
     direccion(p, n, d) { const cara = suave(1.10, 1.22, p.z - (p.y - 1.75) * .3), cue = suave(.35, .6, p.z) * (1 - cara) * suave(1.0, 1.2, p.y); d.x += -Math.sign(p.x) * 0; if (cue) { d.y -= .55 * cue; } if (cara) { d.multiplyScalar(1 - cara); d.y -= .75 * cara; d.z += .65 * cara; } return d; },
-    largoEn(p, n) { const hoc = suave(.17, .07, Math.hypot(p.x * .7, p.y - 1.47, p.z - 1.44)), ojo = suave(.034, .022, Math.hypot(p.y - 1.774, (p.z - 1.206) * .8)) * (Math.abs(p.x) > .05 ? 1 : 0), pata = suave(.80, .45, p.y), cara = suave(1.10, 1.25, p.z), mb = suave(.19, .14, p.y) * suave(.09, .115, p.y) * .9; return (1 - .4 * pata - .5 * cara + mb) * (1 - hoc) * (1 - ojo) * suave(.085, .115, p.y) * (bajo ? suave(.35, 1, bajo(p)) : 1); },
+    largoEn(p, n) { const hoc = suave(.17, .07, Math.hypot(p.x * .7, p.y - 1.47, p.z - 1.44)), ojo = suave(.056, .040, Math.hypot(p.y - 1.774, (p.z - 1.206) * .8)) * (Math.abs(p.x) > .05 ? 1 : 0), pata = suave(.80, .45, p.y), cara = suave(1.10, 1.25, p.z), mb = suave(.19, .14, p.y) * suave(.09, .115, p.y) * .9; return (1 - .4 * pata - .5 * cara + mb) * (1 - hoc) * (1 - ojo) * suave(.085, .115, p.y) * (bajo ? .22 + .78 * suave(.3, 1, bajo(p)) : 1); },
     pielEn(p, n) { const pata = suave(.98, .80, p.y) * suave(.15, .35, p.y), cara = suave(1.12, 1.25, p.z) * suave(1.80, 1.70, p.y), ij = suave(.75, .9, p.y) * suave(1.08, .95, p.y) * suave(.12, .2, Math.abs(p.x)) * suave(-.55, -.3, p.z) * suave(.15, 0, p.z), esp = suave(1.25, 1.05, p.y) * suave(.85, 1, p.y) * suave(.15, .3, p.z) * suave(.6, .45, p.z); return [Math.min(1, pata * .75 + cara * .8 + ij * .5 + esp * .55), 0]; } });
 }
 
