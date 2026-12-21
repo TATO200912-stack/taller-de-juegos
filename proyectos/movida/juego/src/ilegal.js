@@ -154,7 +154,7 @@ export function crearCrimen({ escena, ciudad, coches, J, ir, alDetenido, carrete
     }
     if (enCoche && P.estrellas >= 2 && Math.abs(enCoche.v) > 5) {
       if (c.rol === 'corta') { const k = cruceDelante(enCoche, 16); if (k) { const dc = Math.hypot(k.x - c.x, k.z - c.z);
-        if (dc < 6) { c.bloquea = 6; c.cruce = k; c.rBloqueo = enCoche.r + Math.PI / 2; c.v *= .3; if (performance.now() - avisoPit > 4000) { avisoPit = performance.now(); aviso('¡Una patrulla te corta el paso en el cruce!', 1.8, 'mal'); } return; }
+        if (dc < 6) { c.bloquea = 6; c.cruce = k; API.cuenta.cortes++; c.rBloqueo = enCoche.r + Math.PI / 2; c.v *= .3; if (performance.now() - avisoPit > 4000) { avisoPit = performance.now(); aviso('¡Una patrulla te corta el paso en el cruce!', 1.8, 'mal'); } return; }
         if (dc < k.ade * 1.4 + 10) { coches.perseguir(c, dt, k.x, k.z, t); return; } } }
       const lead = Math.min(1.1, d / 22), px = enCoche.x + Math.sin(enCoche.r) * enCoche.v * lead, pz = enCoche.z + Math.cos(enCoche.r) * enCoche.v * lead;
       if (d < 22 && c.pitT <= 0 && veo(c.x, c.z, enCoche.x, enCoche.z)) { // a por la aleta trasera
@@ -173,8 +173,8 @@ export function crearCrimen({ escena, ciudad, coches, J, ir, alDetenido, carrete
     for (const c of polis) { if (c.fuera || c.control || c.pitT > 0 || c.bloquea > 0) continue; const dx = c.x - enCoche.x, dz = c.z - enCoche.z, d = Math.hypot(dx, dz); if (d > 3.9) continue;
       const rel = Math.hypot(Math.sin(c.r) * c.v - fx * enCoche.v, Math.cos(c.r) * c.v - fz * enCoche.v); if (rel < 3.5) continue;
       const ade = dx * fx + dz * fz, lado = dx * rx + dz * rz; c.pitT = 4; enCoche.dano = (enCoche.dano || 0) + 10 + rel * .6; sonido('golpe');
-      if (ade < .6 && !pit) { pit = { w: -Math.sign(lado || 1) * entre(2.6, 3.4), t: .5 }; enCoche.v *= .55; c.v *= .6; aviso('<b>¡Maniobra PIT!</b> Te han hecho trompear', 1.6, 'mal'); }
-      else { enCoche.v *= .8; c.v *= .5; enCoche.x -= dx / d * .4; enCoche.z -= dz / d * .4; }
+      if (ade < .6 && !pit) { pit = { w: -Math.sign(lado || 1) * entre(2.6, 3.4), t: .5 }; enCoche.v *= .55; c.v *= .6; aviso('<b>¡Maniobra PIT!</b> Te han hecho trompear', 1.6, 'mal'); API.cuenta.pit++; }
+      else { API.cuenta.golpes++; enCoche.v *= .8; c.v *= .5; enCoche.x -= dx / d * .4; enCoche.z -= dz / d * .4; }
     }
   }
   /** Control con dos patrullas en uve en un cruce por delante (3 estrellas o más). */
@@ -185,7 +185,7 @@ export function crearCrimen({ escena, ciudad, coches, J, ir, alDetenido, carrete
     for (const p of sitios) { const c = coches.nuevo(p.x, p.z, p.r, 0xffffff, true); c.control = true; c.fase = Math.random(); polis.push(c);
       // los agentes se bajan y esperan detrás del coche
       c.agente = nuevoAgente(); c.fuera = true; const dx = c.x - enCoche.x, dz = c.z - enCoche.z, d = Math.hypot(dx, dz) || 1; c.ax = c.x + dx / d * 2.2; c.az = c.z + dz / d * 2.2; c.cob = { x: c.ax, z: c.az, coche: 1 }; c.cobT = 8; }
-    aviso('¡Control policial en el próximo cruce!', 2.2, 'mal'); return true;
+    aviso('¡Control policial en el próximo cruce!', 2.2, 'mal'); API.cuenta.controles++; return true;
   }
   const nuevoAgente = () => { const a = crearPersona({ ...aspecto(.9), arriba: 'camisa', ropa: 0x1a2a5a, pant: 0x1a1a2a, peinado: 'gorra', ropa2: 0x1a2a5a }); a.g.visible = false; escena.add(a.g); return a; };
 
@@ -282,7 +282,7 @@ export function crearCrimen({ escena, ciudad, coches, J, ir, alDetenido, carrete
     sirenaVol(polis.length ? Math.max(0, 1 - Math.min(...polis.map((c) => Math.hypot(c.x - J.x, c.z - J.z))) / 60) * .25 : 0);
   }
 
-  const API = { sitios: sitiosVivos, subir, polis, detenido, armas: null,
+  const API = { sitios: sitiosVivos, subir, polis, detenido, armas: null, cuenta: { pit: 0, cortes: 0, controles: 0, golpes: 0 },
     get heli() { return heli; },
     herirPoli(c, dano, cuerpo) { if (c.agMuerto) return; c.avida = (c.avida ?? 55) - dano; c.flinch = .35; const dx = c.ax - J.x, dz = c.az - J.z, d = Math.hypot(dx, dz) || 1; c.ax += dx / d * (cuerpo ? .9 : .3); c.az += dz / d * (cuerpo ? .9 : .3); sacar(c); sonido('golpe');
       if (cuerpo) { if (P.estrellas < 2) subir(1, 'Has pegado a un policía'); } else subir(P.estrellas < 3 ? 3 - P.estrellas : 1, 'Has disparado a la policía'); if (c.avida <= 0) matarAgente(c); },
