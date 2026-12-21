@@ -161,14 +161,14 @@ export function crearCoches(escena, aparcados) {
       const d = c.dano || 0;
       if (c.quemado) {
         // al explotar: bola de fuego, y luego arde un rato y echa humo negro
-        if (!c.explotado) { c.explotado = 1; c.ardeT = 10; const [x, y, z] = capo(c); for (let i = 0; i < 40; i++) { echaFuego(c.x + (Math.random() - .5) * 2.4, .6 + Math.random() * 1.4, c.z + (Math.random() - .5) * 2.4); PF[(iff + NF - 1) % NF].s *= 1.8; PF[(iff + NF - 1) % NF].vida *= 1.6; } for (let i = 0; i < 14; i++) echaHumo(x + (Math.random() - .5) * 2, y + Math.random(), z + (Math.random() - .5) * 2, .12, 1.8, 2.6, 2.2); tapaCono(c); }
+        if (!c.explotado) { c.explotado = 1; c.ardeT = 14; const [x, y, z] = capo(c); for (let i = 0; i < 40; i++) { echaFuego(c.x + (Math.random() - .5) * 2.4, .6 + Math.random() * 1.4, c.z + (Math.random() - .5) * 2.4); PF[(iff + NF - 1) % NF].s *= 1.8; PF[(iff + NF - 1) % NF].vida *= 1.6; } for (let i = 0; i < 14; i++) echaHumo(x + (Math.random() - .5) * 2, y + Math.random(), z + (Math.random() - .5) * 2, .12, 1.8, 2.6, 2.2); tapaCono(c); }
         c.ardeT -= dt; const [x, y, z] = capo(c), arde = c.ardeT > 0;
-        c.eh = (c.eh || 0) + dt * (arde ? 8 : 2.5); while (c.eh > 1) { c.eh--; echaHumo(x, y, z, .09, arde ? 1.3 : 1, 3, 1.4); }
+        c.eh = (c.eh || 0) + dt * (arde ? 10 : 3); while (c.eh > 1) { c.eh--; echaHumo(x, y + (arde ? .8 : 0), z, .07, arde ? 1.5 : 1.1, 3.2, 1.6); }
         if (arde) { c.ef = (c.ef || 0) + dt * 34; while (c.ef > 1) { c.ef--; echaFuego(x, y - .1, z); } }
         continue; }
       if (d < HUMO) continue;
       const [x, y, z] = capo(c), ardiendo = d >= FUEGO;
-      c.eh = (c.eh || 0) + dt * (ardiendo ? 9 : 2 + (d - HUMO) / 12); while (c.eh > 1) { c.eh--; echaHumo(x, y, z, ardiendo ? .1 : Math.max(.25, .7 - (d - HUMO) / 120), ardiendo ? 1.2 : .8, ardiendo ? 2.4 : 1.8); }
+      c.eh = (c.eh || 0) + dt * (ardiendo ? 9 : 2 + (d - HUMO) / 12); while (c.eh > 1) { c.eh--; echaHumo(x, y + (ardiendo ? .6 : 0), z, ardiendo ? .08 : Math.max(.25, .7 - (d - HUMO) / 120), ardiendo ? 1.4 : .8, ardiendo ? 2.8 : 1.8); }
       if (!ardiendo) continue;
       c.ef = (c.ef || 0) + dt * 30; while (c.ef > 1) { c.ef--; echaFuego(x, y - .05, z); }
       if (c.objetivo || c.poli) continue; // esos los gobiernan la historia y la policía
@@ -182,7 +182,7 @@ export function crearCoches(escena, aparcados) {
   function pintaParticulas(cam) {
     for (let i = 0; i < NH; i++) { const p = PH[i]; if (!(p.t < p.vida)) { if (p.vida) { humo.setMatrixAt(i, cero); alfa.array[i] = 0; p.vida = 0; } continue; }
       const f = p.t / p.vida, s = p.s0 + (p.s1 - p.s0) * Math.sqrt(f); q4.copy(cam.quaternion).multiply(qz.setFromAxisAngle(Z, p.a)); m4.compose(v3.set(p.x, p.y, p.z), q4, e3.set(s, s, s)); humo.setMatrixAt(i, m4);
-      alfa.array[i] = Math.min(1, f * 8) * (1 - f) * (p.g < .3 ? .95 : .7); humo.setColorAt(i, col.setRGB(p.g, p.g, p.g * 1.03)); }
+      alfa.array[i] = Math.min(1, f * 6) * (1 - f) * (p.g < .3 ? 1.6 : .75); humo.setColorAt(i, col.setRGB(p.g, p.g, p.g * 1.03)); }
     for (let i = 0; i < NF; i++) { const p = PF[i]; if (!(p.t < p.vida)) { if (p.vida) { fuego.setMatrixAt(i, cero); p.vida = 0; } continue; }
       const f = p.t / p.vida, s = p.s * (1 - f * .7); q4.copy(cam.quaternion).multiply(qz.setFromAxisAngle(Z, p.a)); m4.compose(v3.set(p.x, p.y, p.z), q4, e3.set(s * .8, s * 1.25, s)); fuego.setMatrixAt(i, m4); const k = 1 - f; fuego.setColorAt(i, col.setRGB(2.4 * k, (1.3 - f * .9) * k, .25 * k * k)); }
     humo.instanceMatrix.needsUpdate = true; humo.instanceColor.needsUpdate = true; alfa.needsUpdate = true; fuego.instanceMatrix.needsUpdate = true; fuego.instanceColor.needsUpdate = true;

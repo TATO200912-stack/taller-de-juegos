@@ -142,6 +142,8 @@ export function crearCrimen({ escena, ciudad, coches, J, ir, alDetenido, carrete
     const s = Math.min(d, vel * dt), x0 = c.ax, z0 = c.az; c.ax += dx / d * s; c.az += dz / d * s; sacar(c);
     return Math.hypot(c.ax - x0, c.az - z0) / dt;
   }
+  /** Como coches.perseguir, pero sabe moverse por la circunvalación hasta el cruce que lleva a la ciudad. */
+  function perseguir(c, dt, tx, tz, t) { const [x, z] = porAnillo(c, tx, tz); coches.perseguir(c, dt, x, z, t); }
   function sirena(c, t) { if (!c.sirena) return; const on = Math.floor(t * 6 + (c.fase || 0)) % 2; c.sirena[0].visible = !!on; c.sirena[1].visible = !on; }
 
   /** Patrulla al volante: persigue por las calles, embiste (PIT) o se adelanta al cruce y corta el paso. */
@@ -155,15 +157,15 @@ export function crearCrimen({ escena, ciudad, coches, J, ir, alDetenido, carrete
     if (enCoche && P.estrellas >= 2 && Math.abs(enCoche.v) > 5) {
       if (c.rol === 'corta') { const k = cruceDelante(enCoche, 16); if (k) { const dc = Math.hypot(k.x - c.x, k.z - c.z);
         if (dc < 6) { c.bloquea = 6; c.cruce = k; API.cuenta.cortes++; c.rBloqueo = enCoche.r + Math.PI / 2; c.v *= .3; if (performance.now() - avisoPit > 4000) { avisoPit = performance.now(); aviso('¡Una patrulla te corta el paso en el cruce!', 1.8, 'mal'); } return; }
-        if (dc < k.ade * 1.4 + 10) { coches.perseguir(c, dt, k.x, k.z, t); return; } } }
+        if (dc < k.ade * 1.4 + 10) { perseguir(c, dt, k.x, k.z, t); return; } } }
       const lead = Math.min(1.1, d / 22), px = enCoche.x + Math.sin(enCoche.r) * enCoche.v * lead, pz = enCoche.z + Math.cos(enCoche.r) * enCoche.v * lead;
       if (d < 22 && c.pitT <= 0 && veo(c.x, c.z, enCoche.x, enCoche.z)) { // a por la aleta trasera
         const rx = Math.cos(enCoche.r), rz = -Math.sin(enCoche.r), lado = Math.sign((c.x - enCoche.x) * rx + (c.z - enCoche.z) * rz) || 1;
         const tx = px - Math.sin(enCoche.r) * 1.4 + rx * lado * 1.1, tz = pz - Math.cos(enCoche.r) * 1.4 + rz * lado * 1.1; let dif = Math.atan2(tx - c.x, tz - c.z) - c.r; dif = ((dif + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
         const golpe = coches.mover(c, dt, Math.abs(dif) > 1.4 && c.v > 10 ? .2 : 1, Math.max(-1, Math.min(1, dif * 2.4))); sirena(c, t); if (golpe > 3) c.pitT = 1.2; return; }
-      coches.perseguir(c, dt, px, pz, t); return;
+      perseguir(c, dt, px, pz, t); return;
     }
-    coches.perseguir(c, dt, J.x, J.z, t);
+    perseguir(c, dt, J.x, J.z, t);
   }
   /** Choques de las patrullas contra tu coche: a la aleta trasera te hacen trompear (PIT), de lado te frenan. */
   function embestidas(dt, enCoche) {
@@ -333,6 +335,14 @@ function corta(ax, az, bx, bz, m = 0) {
   return null;
 }
 const veo = (ax, az, bx, bz) => !corta(ax, az, bx, bz);
+// la circunvalación: cada lado con sus cruces hacia la ciudad (las esquinas sirven para pasar de un lado a otro)
+const ANILLO = { n: [-160, -45, 8, 70, 106].map((x) => [x, 88]), s: [-160, -45, 8, 70, 106].map((x) => [x, -88]), o: [-88, -40, 40, 88].map((z) => [-160, z]), e: [-88, -40, 0, 40, 88].map((z) => [106, z]) };
+const ladoAnillo = (x, z) => (Math.abs(z - 88) < 5 ? 'n' : Math.abs(z + 88) < 5 ? 's' : Math.abs(x + 160) < 5 ? 'o' : Math.abs(x - 106) < 5 ? 'e' : null);
+function porAnillo(c, tx, tz) {
+  const l = ladoAnillo(c.x, c.z); if (!l || Math.hypot(tx - c.x, tz - c.z) < 16 || ladoAnillo(tx, tz) === l) return [tx, tz];
+  let mejor = [tx, tz], mv = 1e9; for (const [x, z] of ANILLO[l]) { const d1 = Math.hypot(x - c.x, z - c.z); if (d1 < 4) continue; const v = d1 + Math.abs(tx - x) + Math.abs(tz - z); if (v < mv) { mv = v; mejor = [x, z]; } }
+  return mejor;
+}
 const dentro = (x, z, r) => MUROS.some(([x0, x1, z0, z1]) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r);
 /** Saca al agente de dentro de las paredes. */
 function sacar(c, r = .32) { for (const [x0, x1, z0, z1] of MUROS) if (c.ax > x0 - r && c.ax < x1 + r && c.az > z0 - r && c.az < z1 + r) { const a1 = c.ax - (x0 - r), a2 = x1 + r - c.ax, b1 = c.az - (z0 - r), b2 = z1 + r - c.az, m = Math.min(a1, a2, b1, b2); if (m === a1) c.ax = x0 - r; else if (m === a2) c.ax = x1 + r; else if (m === b1) c.az = z0 - r; else c.az = z1 + r; } }
