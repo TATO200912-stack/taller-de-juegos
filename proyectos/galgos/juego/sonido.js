@@ -65,6 +65,7 @@
       aviso() { const d = sitio(); tono(d, { dur: .16, f: [523, 523], v: .16, tipo: 'triangle' }); tono(d, { t0: .12, dur: .22, f: [659, 659], v: .14, tipo: 'triangle' }) },
       boton() { const d = sitio(); tono(d, { dur: .05, f: [330, 260], v: .12, tipo: 'triangle' }) },
       zancada(p, v, suelo) { const d = sitio(p, 9); if (d.k < .02) return; const k = cl(v / 16, .25, 1), seco = suelo === 'rastrojo' ? 1 : suelo === 'camino' ? .7 : .45; for (let i = 0; i < 2; i++) { const t0 = i * .055; ruido(d, { t0, dur: .085, f0: 170 * rr(.85, 1.15), v: .75 * k, marron: 1, tipo: 'lowpass' }); ruido(d, { t0: t0 + .008, dur: .055, f0: rr(1700, 2900), v: .22 * k * seco }) } },
+      pisa(p, k, suelo) { const d = sitio(p, 9); if (d.k < .025) return; k = cl(k, .15, 1.2); const seco = suelo === 'rastrojo' ? 1 : suelo === 'camino' ? .7 : .45; ruido(d, { dur: .08, f0: 175 * rr(.82, 1.2), v: .62 * k, marron: 1, tipo: 'lowpass' }); ruido(d, { t0: .006, dur: .05, f0: rr(1700, 2900), v: .17 * k * seco }) },
       jadeo(p, k) { const d = sitio(p, 7); if (d.k < .03) return; ruido(d, { dur: .13, f0: 900, f1: 1500, Q: 1.6, v: .17 * k, at: .03 }); ruido(d, { t0: .15, dur: .15, f0: 1100, f1: 650, Q: 1.4, v: .24 * k, at: .03 }) },
       casco(p, k, suelo) { const d = sitio(p, 12); if (d.k < .02) return; const du = suelo === 'camino' ? 1 : suelo === 'rastrojo' ? .5 : .28; ruido(d, { dur: .11, f0: 125 * rr(.88, 1.12), v: 1.0 * k, marron: 1, tipo: 'lowpass' }); tono(d, { dur: .055, f: [rr(190, 230), 95], v: .22 * k }); ruido(d, { t0: .004, dur: .035, f0: rr(850, 1250), Q: 2.5, v: .5 * k * du }); if (du < .9) ruido(d, { t0: .012, dur: .08, f0: rr(1900, 2700), v: .1 * k }) },
       resoplido(p, k) { const d = sitio(p, 9); for (let i = 0; i < 7; i++) ruido(d, { t0: i * .055, dur: .07, f0: 420 - i * 22, Q: 1.3, v: .34 * k * (1 - i * .1), at: .012 }); ruido(d, { dur: .5, f0: 1500, f1: 700, v: .1 * k, at: .05 }) },
@@ -84,7 +85,7 @@
   N.iniciar = () => { try { if (!M) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; N.ctx = new C(); M = motor(N.ctx); N.volumen(vol) } if (N.ctx.state === 'suspended') N.ctx.resume() } catch (e) { M = null } };
   N.volumen = v => { vol = cl(+v || 0, 0, 1); if (M) M.sal.gain.setTargetAtTime(vol * 1.1, M.c.currentTime, .05) };
   const listo = () => M && M.c.state === 'running';
-  for (const k of ['suelta', 'golpeTrailla', 'voz', 'salta', 'derrape', 'lance', 'cobro', 'salva', 'aviso', 'boton', 'montar', 'resoplido']) N[k] = (...a) => { if (listo()) try { M.S[k](...a) } catch (e) { } };
+  for (const k of ['suelta', 'golpeTrailla', 'voz', 'salta', 'derrape', 'lance', 'cobro', 'salva', 'aviso', 'boton', 'montar', 'resoplido', 'pisa']) N[k] = (...a) => { if (listo()) try { M.S[k](...a) } catch (e) { } };
   N.actualizar = (dt, st) => {
     if (!listo() || !st) return; try {
       const t = M.c.currentTime; M.oy.x = st.x; M.oy.z = st.z; M.oy.yaw = st.yaw; ra += (R() - .5) * dt * 1.6; ra = cl(ra, -.4, .4);
@@ -96,7 +97,7 @@
       // cascos: cuatro golpes al paso, dos dobles al trote y tres seguidos al galope
       if (st.caballo) { const q = st.caballo, v = q.v, B = v > 6.5 ? [0, .17, .34, .37] : v > 2.8 ? [0, .03, .5, .53] : [0, .25, .5, .75], a = cas % 1; if (v > .25) { cas += dt * (v > 6.5 ? 1.25 + v * .055 : v > 2.8 ? 1.05 + v * .09 : .35 + v * .33); const b = cas % 1; for (const g of B) if (a <= b ? g >= a && g < b : g >= a || g < b) M.S.casco(q, cl(.35 + v * .045, 0, 1), q.suelo) } tR -= dt * (v > 8 ? 1.8 : 1) * (q.ag < 40 ? 1.8 : 1); if (tR < 0) { tR = rr(9, 22); M.S.resoplido(q, v > 8 ? .7 : 1) } }
       (st.perros || []).slice(0, 4).forEach((p, i) => {
-        const f = fase[i] || (fase[i] = { z: 0, j: R() }); if (p.v > 2) { f.z += dt * (1.2 + p.v * .135); if (f.z > 1) { f.z %= 1; M.S.zancada(p, p.v, p.suelo) } }
+        const f = fase[i] || (fase[i] = { z: 0, j: R() }); if (p.v > 2 && !st.sucesos) { f.z += dt * (1.2 + p.v * .135); if (f.z > 1) { f.z %= 1; M.S.zancada(p, p.v, p.suelo) } }
         if (p.jad > .15) { f.j += dt * (2 + p.jad * 1.5); if (f.j > 1) { f.j = 0; M.S.jadeo(p, .4 + p.jad * .6) } }
       });
     } catch (e) { }
