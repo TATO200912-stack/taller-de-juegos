@@ -62,6 +62,8 @@ jin.animar({ accion, mira }, dt);                       // accion 'montar' (1,6 
 - **Primera persona:** `cab.ojos` es un Object3D (hijo de `cab.objeto`) ya a la altura de los ojos y con un balanceo suave incluido (cero con prefers-reduced-motion): `cab.ojos.getWorldPosition(camera.position)`. `cab.balanceo.cabeceo` y `.alabeo` son giros opcionales de cámara en radianes. `jin.primeraPersona(true)` esconde cabeza y torso y deja brazos, riendas y piernas; `false` los devuelve.
 - **INFO:** `ojos {x,y,z}`, `asiento`, `alzada` 1,57, `radio` 0,55 (choques), `vel {paso,trote,galope,carrera 14.5}`, `acel` 3.2, `frenada` 5.5, `giroMax(v)` rad/s, `montar` y `desmontar` en segundos.
 - Se monta por la izquierda (lado +X del caballo), a ~0,8 m del centro. `cab.montura(false)` quita la silla. `cab.punto('boca'|'asiento'|'cabeza', v3)`. `liberar()` en los dos.
+- **[hecho] Caballo con texturas y jinete real** (usa `assets/galguero.glb` de Animales, solo lectura; si cambia de nombre o de huesos sale el jinete sencillo, avisadme). Pesa 0,7 MB, unos 24.000 triángulos con montura y 13.000 el jinete; 0,28 ms de animación por pareja.
+- **Juego, falta la atribución en el menú (obligatoria, CC BY 4.0):** «Caballo: “Armored Horse” de naminoff (Sketchfab), CC BY 4.0, modificado». Texto completo en `assets_caballo/CREDITOS.md`.
 - Prueba: `juego/assets_caballo/prueba.html?tira=paso|trote|galope|carrera|curva|frenar|salto|cuesta|montar|pastar` (y `&cam=ojos`).
 <!-- caballo:fin -->
 
