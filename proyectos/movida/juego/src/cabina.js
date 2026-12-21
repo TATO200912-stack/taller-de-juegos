@@ -19,7 +19,7 @@ export function crearCabina() {
     const bb = new THREE.Box3(); for (const o of c.k.children) if (o.isMesh) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox); }
     const W = Math.min(2.1, bb.max.x - bb.min.x), S = c.asiento, col = colorDe(c), oscuro = 0x1c1c20, tapiz = 0x2e2a2c, plastico = 0x3a3a42;
     g = new THREE.Group(); c.k.add(g);
-    const yd = S.y - .42, zd = S.z + .78;
+    const yd = S.y - .52, zd = S.z + .92;
     const piezas = [
       caja(W * .96, .26, .55, oscuro, 0, yd, zd + .1), caja(W * .96, .05, .62, plastico, 0, yd + .14, zd + .06), caja(W * .5, .12, .3, plastico, 0, yd - .1, zd - .25),
       caja(.5, .12, .08, 0x101014, S.x, yd + .2, zd - .12), // visera de los relojes
