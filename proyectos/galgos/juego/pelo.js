@@ -112,7 +112,7 @@ const F_LUZ = `
 #if NUM_DIR_LIGHTS>0
 {vec3 lc=directLight.color*.40,L=directLight.direction,V=normalize(vViewPosition),tv=normalize(vPV+normal*.12),H=normalize(L+V);float pel=smoothstep(.03,.25,vPL),nl=saturate(dot(normal,L)*1.2+.12),nv=saturate(dot(normal,V));
  float jt=clamp(tonP-1.,-.5,.5)*.35,a1=dot(normalize(tv+normal*(.06+jt)),H),a2=dot(normalize(tv-normal*(.10-jt)),H),s1=pow(max(1.-a1*a1,0.),mix(46.,120.,uHumP)),s2=pow(max(1.-a2*a2,0.),13.);
- vec3 dc=diffuseColor.rgb;reflectedLight.directSpecular+=lc*nl*pel*uBriP*(s1*(.010+.11*dc)*(1.+2.2*uHumP)+s2*.12*dc);
+ vec3 dc=diffuseColor.rgb;reflectedLight.directSpecular*=1.-.65*pel;reflectedLight.directSpecular+=lc*nl*pel*uBriP*(s1*(.010+.11*dc)*(1.+2.2*uHumP)+s2*.12*dc);
  float bo=pow(1.-nv,2.6),tr=pow(saturate(dot(-L,V)),3.),so=smoothstep(-.55,.25,dot(normal,L));reflectedLight.directDiffuse+=lc*pel*bo*(.05+.75*tr)*so*(dc*.9+.010);reflectedLight.indirectDiffuse*=1.+.35*bo*pel;}
 #endif
 #include <lights_fragment_end>`;

@@ -147,6 +147,9 @@ this.pelo = aplicarPelo(THREE, m, { clave: 'liebre', largo: .013, alto: .62, den
 - **Distancia y coste:** automático y continuo; de lejos no se dibuja ninguna capa. La malla de pelo se llama `pelo` y es hermana de la vuestra: si escondéis o cambiáis la malla, haced lo mismo con `this.pelo.malla`.
 - El cachorro: `largo: .008, alto: .6, brillo: .3`. Vuestro bloque `gBr` (borde claro) sobra un poco con el pelo puesto: probad a bajarlo a la mitad.
 - Prueba: `juego/assets_caballo/prueba_pelo.html?que=galgo|liebre|caballo|todo&d=1.3&luz=contra` (`&zoom=1` alejándose, `&gpu=1` mide milisegundos).
+- **[versión final de pelo.js]** Cambia por dentro, no la API: el interior se resuelve en vuestro propio sombreador y las capas solo salen en el contorno. Cuesta diez veces menos que la primera versión.
+- **Animales, color bajo el sol del campo:** el sol de `campo.js` es unas cuatro veces más fuerte que una luz de estudio, y ahí el galgo negro sale gris y el barcino casi blanco. En el caballo lo arreglé multiplicando el color base por 0,46 (`diffuseColor.rgb = cc * .46` al final de `creaPiel`); os propongo lo mismo, entre 0,45 y 0,55. Se comprueba con `prueba_pelo.html?que=todo&campo=1&d=4&y=1`.
+- **Juego:** al cambiar de calidad llamad a `cab.calidad(0|1|2)` en cada caballo. `cab.animar` admite `viento` (Vector3) en `estado`. `cab.aliento` (0..1,5) marca cada soplo del caballo, por si queréis sacar ahí el vaho: en `cab.punto('boca', v3)`.
 <!-- pelo:fin -->
 
 <!-- animales:fisica2 -->

@@ -280,7 +280,7 @@ function matCrin(u) {
       .replace('#include <lights_fragment_end>', `
 #if NUM_DIR_LIGHTS>0
 {vec3 L=directLight.direction,V=normalize(vViewPosition),H=normalize(L+V),t=normalize(vTa+normal*(diffuseColor.g/max(vColor.g,.004)-.4)*.35);float d1=dot(normalize(t+normal*.05),H),d2=dot(normalize(t-normal*.09),H),nl=saturate(dot(normal,L)*.8+.3);
- reflectedLight.directSpecular+=directLight.color*.42*nl*(pow(max(1.-d1*d1,0.),90.)*(.0035+.14*diffuseColor.rgb)+pow(max(1.-d2*d2,0.),16.)*.26*diffuseColor.rgb);
+ reflectedLight.directSpecular*=.12;reflectedLight.directSpecular+=directLight.color*.42*nl*(pow(max(1.-d1*d1,0.),90.)*(.0035+.14*diffuseColor.rgb)+pow(max(1.-d2*d2,0.),16.)*.26*diffuseColor.rgb);
  float tr=pow(saturate(dot(-L,V)),3.);reflectedLight.directDiffuse+=directLight.color*.30*tr*(.15+.85*vSu)*diffuseColor.rgb;}
 #endif
 #include <lights_fragment_end>`)
