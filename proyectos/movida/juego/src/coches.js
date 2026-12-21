@@ -45,11 +45,13 @@ function modeloMoto(c, poli) {
   volante.add(malla(junta(caja(.62, .04, .04, oscuro), caja(.08, .06, .12, 0x2a2a30, .3, 0, -.02), caja(.08, .06, .12, 0x2a2a30, -.3, 0, -.02)), MAT)); k.add(volante);
   // piloto con casco: solo se ve cuando alguien la conduce
   const piloto = new THREE.Group(), cuerpo = 0x23262e, casco = poli ? 0xf2f2f2 : 0x111114;
-  piloto.add(malla(junta(cap(.17, .32, cuerpo, 0, 1.42, -.2).rotateX(.55).translate(0, .52, -.7), caja(.36, .14, .3, cuerpo, 0, 1.12, -.36),
-    cap(.07, .42, cuerpo, .2, 1.4, .1).rotateX(1.15).translate(0, -1.05, 1.35), cap(.07, .42, cuerpo, -.2, 1.4, .1).rotateX(1.15).translate(0, -1.05, 1.35),
-    cap(.08, .34, 0x1a1a1e, .19, .95, -.1).rotateX(-.9).translate(0, .7, -.5), cap(.08, .34, 0x1a1a1e, -.19, .95, -.1).rotateX(-.9).translate(0, .7, -.5),
-    caja(.1, .3, .1, 0x1a1a1e, .19, .58, -.02), caja(.1, .3, .1, 0x1a1a1e, -.19, .58, -.02),
-    esf(.16, casco, 0, 1.78, -.02, 1, 1.05, 1.1), caja(.22, .07, .1, 0x2a6aa8, 0, 1.79, .12)), MAT_BRILLO)); k.add(piloto);
+  const m = (r, a, b, cc) => miembro(r, a, b, cc);
+  piloto.add(malla(junta(m(.17, [0, 1.2, -.34], [0, 1.62, -.04], cuerpo), caja(.36, .16, .3, cuerpo, 0, 1.1, -.34),
+    m(.065, [.21, 1.56, -.06], [.3, 1.2, .5], cuerpo), m(.065, [-.21, 1.56, -.06], [-.3, 1.2, .5], cuerpo),
+    m(.085, [.16, 1.1, -.3], [.24, .98, .14], 0x1a1a1e), m(.085, [-.16, 1.1, -.3], [-.24, .98, .14], 0x1a1a1e),
+    m(.07, [.24, .98, .14], [.22, .52, -.04], 0x1a1a1e), m(.07, [-.24, .98, .14], [-.22, .52, -.04], 0x1a1a1e),
+    caja(.1, .08, .24, 0x0e0e10, .22, .48, 0), caja(.1, .08, .24, 0x0e0e10, -.22, .48, 0),
+    esf(.17, casco, 0, 1.8, .06, 1, 1.02, 1.12), caja(.24, .08, .08, 0x2a6aa8, 0, 1.81, .22)), MAT_BRILLO)); k.add(piloto);
   const ruedas = [1, -1].map((b) => { const r = malla(junta(cil(.33, .33, .14, 0x111111, 0, 0, 0, 18), cil(.2, .2, .15, 0x8a8a94, 0, 0, 0, 10)).rotateZ(Math.PI / 2)); r.position.set(0, .33, b * .74); r.rotation.order = 'YXZ'; r.userData.delante = b > 0; g.add(r); return r; });
   const faro = new THREE.Mesh(new THREE.BoxGeometry(.2, .12, .05), neon(0xfff0d0, 2)); faro.position.set(0, 1.0, .79); k.add(faro);
   const piloto2 = new THREE.Mesh(new THREE.BoxGeometry(.18, .06, .04), neon(0xff2020, 1.5)); piloto2.position.set(0, 1.04, -.88); k.add(piloto2);
@@ -80,7 +82,7 @@ export function modeloCoche(color, poli = false, tipo = 0) {
   P.push(caja(W * .5, .08, .04, 0x2a2a30, 0, yb, L / 2 + .02));
   if (F.aleron) P.push(caja(W * .9, .06, .35, 0x111114, 0, arriba + .32, -L / 2 + .25), caja(.08, .3, .1, 0x111114, W * .3, arriba + .15, -L / 2 + .25), caja(.08, .3, .1, 0x111114, -W * .3, arriba + .15, -L / 2 + .25));
   if (F.techo && !poli) P.push(caja(.06, .06, L * cl * .8, 0x9a9aa0, W * .38, arriba + ch + .04, cz * L / 4), caja(.06, .06, L * cl * .8, 0x9a9aa0, -W * .38, arriba + ch + .04, cz * L / 4));
-  if (F.rayas && !poli) { const cr = new THREE.Color(c), clara = cr.r * .3 + cr.g * .59 + cr.b * .11 > .45, rc = clara ? 0x16161a : 0xf2f2f2; P.push(caja(.18, .02, L * .99, rc, .22, arriba + .085, 0), caja(.18, .02, L * .99, rc, -.22, arriba + .085, 0), caja(.18, ch + .02, L * cl * 1.01, rc, .22, arriba + ch / 2 + .01, cz * L / 4).scale(1, 1, 1).translate(0, 0, 0)); P.pop(); P.push(caja(.18, .02, L * cl, rc, .22, arriba + ch + .005, cz * L / 4), caja(.18, .02, L * cl, rc, -.22, arriba + ch + .005, cz * L / 4)); }
+  if (F.rayas && !poli) { const cr = new THREE.Color(c), clara = cr.r * .3 + cr.g * .59 + cr.b * .11 > .45, rc = clara ? 0x16161a : 0xf2f2f2; for (const x of [.22, -.22]) P.push(caja(.18, .02, L * .99, rc, x, arriba + .085, 0), caja(.18, .02, L * cl * .96, rc, x, arriba + ch + .005, cz * L / 4)); }
   if (F.toma) P.push(caja(.7, .14, .9, 0x111114, 0, arriba + .12, L * .2), caja(.6, .06, .05, 0x2a2a30, 0, arriba + .14, L * .2 + .46), caja(W * .7, .08, .3, 0x111114, 0, yb - F.h / 2 + .05, -L / 2 + .05), cil(.06, .06, .2, 0xb8bcc4, W * .3, yb - F.h / 2 + .1, -L / 2).rotateX(Math.PI / 2), cil(.06, .06, .2, 0xb8bcc4, -W * .3, yb - F.h / 2 + .1, -L / 2).rotateX(Math.PI / 2));
   if (poli) P.push(caja(W + .02, .22, L * .5, 0x1a3aa8, 0, yb + .05, 0), caja(.9, .1, .3, 0x111114, 0, arriba + ch + .05, cz * L / 4));
   const k = new THREE.Group(); g.add(k); k.add(malla(junta(P), MAT_BRILLO));
@@ -100,6 +102,8 @@ export function modeloCoche(color, poli = false, tipo = 0) {
 }
 
 const MURO = 'muro';
+/** Cápsula de a hasta b (brazos y piernas). */
+function miembro(r, a, b, c) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), n = d.length(); return cap(r, Math.max(.01, n - r), c).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); }
 /** Huella del coche: dos círculos (delante y detrás). */
 const huella = (c) => { const F = FORMAS[c.tipo] || FORMAS[0]; c.cr = F.moto ? .42 : F.W / 2 - .02; c.cf = Math.max(.3, F.L / 2 - c.cr - .05); };
 const libre = (x, z, rad, quien, coches) => { for (const [x0, x1, z0, z1] of MUROS) if (x > x0 - rad && x < x1 + rad && z > z0 - rad && z < z1 + rad) return false; for (const o of coches) if (o !== quien && Math.abs(o.x - x) < 6 && Math.abs(o.z - z) < 6) { const fx = Math.sin(o.r) * o.cf, fz = Math.cos(o.r) * o.cf; if (Math.hypot(o.x + fx - x, o.z + fz - z) < rad + o.cr || Math.hypot(o.x - fx - x, o.z - fz - z) < rad + o.cr) return false; } return true; };
@@ -276,5 +280,5 @@ export function crearCoches(escena, aparcados) {
   function repintar(c, colr) { escena.remove(c.g); const m = modeloCoche(colr, c.poli, c.tipo); Object.assign(c, m); c.color = colr; c.ladeo = 0; c.cabeceo = 0; escena.add(c.g); colocar(c); }
   /** Lo deja como recién salido del taller. */
   function reparar(c) { c.dano = 0; c.ardeAviso = 0; if (!c.quemado) repintar(c, c.color); }
-  return Object.assign(api, { L, MANEJO, nuevo, mover, empuja, repintar, reparar, perseguir, rumbo, quitar, cerca, actualizar: efectos, libre: (x, z, r) => libre(x, z, r, null, L) });
+  return Object.assign(api, { L, MANEJO, nuevo, mover, empuja, repintar, reparar, perseguir, rumbo, quitar, cerca, libre: (x, z, r) => libre(x, z, r, null, L) });
 }

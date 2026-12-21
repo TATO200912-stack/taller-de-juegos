@@ -8,10 +8,13 @@ import { sonido } from './audio.js';
 import { modeloCoche } from './coches.js';
 
 export const MODELOS = [
-  { tipo: 0, n: 'Chispa 1.2', i: '', precio: 1500, max: 19, txt: 'Utilitario. Llega a todas partes.' },
+  { tipo: 0, n: 'Chispa 1.2', i: '', precio: 1500, max: 20, txt: 'Utilitario. Barato, ágil y llega a todas partes.' },
+  { tipo: 5, n: 'Currante Van', i: '', precio: 3200, max: 17, txt: 'Furgoneta. Lenta, pero aguanta los golpes y aparta coches.' },
+  { tipo: 4, n: 'Avispa 600', i: '', precio: 4800, max: 29, txt: 'Moto. Acelera como nadie y se cuela por todas partes. Frágil.' },
   { tipo: 2, n: 'Montaraz SUV', i: '', precio: 6500, max: 21, txt: 'Grande y duro: aparta a la policía.' },
-  { tipo: 1, n: 'Torino GT', i: '', precio: 14000, max: 28, txt: 'Deportivo. Muy rápido.' },
-  { tipo: 3, n: 'Vértigo V12', i: '', precio: 55000, max: 36, txt: 'Superdeportivo. Nadie te pilla.' },
+  { tipo: 1, n: 'Torino GT', i: '', precio: 14000, max: 27, txt: 'Deportivo. Rápido y pegado al suelo.' },
+  { tipo: 6, n: 'Centella RS', i: '', precio: 26000, max: 31, txt: 'Deportivo clásico. Mucho motor y poco agarre: nacido para derrapar.' },
+  { tipo: 3, n: 'Vértigo V12', i: '', precio: 55000, max: 34, txt: 'Superdeportivo. Nadie te pilla.' },
 ];
 const COLORES = [['Rojo', 0xc0392b], ['Negro', 0x16161a], ['Blanco', 0xf0f0f0], ['Azul', 0x2a5aa8], ['Amarillo', 0xf2c12e], ['Verde', 0x2f8a4a], ['Morado', 0x7a2aa8], ['Naranja', 0xff6a1a]];
 const NOMBRES = ['Javi', 'Rubén', 'Nerea', 'Toni', 'Lola', 'Iker', 'Marta', 'Dani'];
@@ -19,14 +22,14 @@ const NOMBRES = ['Javi', 'Rubén', 'Nerea', 'Toni', 'Lola', 'Iker', 'Marta', 'Da
 export function crearNegocio({ escena, coches, J, LUGARES, cerca }) {
   P.garaje = P.garaje || []; P.nave = P.nave || null; P.camellos = P.camellos || []; P.mercaMult = P.mercaMult || 1;
   // coches de exposición girando en el concesionario
-  const expo = MODELOS.slice(0, 3).map((m, i) => { const c = modeloCoche(COLORES[i * 2 + 1][1], false, [1, 3, 2][i]); const [x, z] = LUGARES.concesionario.expo[i]; c.g.position.set(x, .2, z); escena.add(c.g); return c; });
+  const expo = [6, 3, 4].map((tipo, i) => { const c = modeloCoche([0xc0392b, 0x16161a, 0xf2c12e][i], false, tipo); const [x, z] = LUGARES.concesionario.expo[i]; c.g.position.set(x, .2, z); escena.add(c.g); return c; });
 
   /* ---------- concesionario ---------- */
   function concesionario() {
     let color = 0;
     const pinta = () => { const p = abrir('conce', `<h2>Autos La Movida</h2><p class="sub">Tus coches no dan estrellas y los sacas cuando quieras desde el garaje (junto a tu portal) o aquí.</p>
       <div class="apuestas">${COLORES.map(([n, c], i) => `<button data-col="${i}" class="${color === i ? 'on' : ''}" style="--c:#${c.toString(16).padStart(6, '0')}" title="${n}"></button>`).join('')}</div>
-      <div class="lista">${MODELOS.map((m, k) => `<button class="art" data-k="${k}"><span class="ic">${svg('coche', 26)}</span><span class="tx"><b>${m.n}</b><small>${m.txt} · velocidad ${m.max * 4} km/h</small></span><span class="pr">${euros(m.precio)}</span></button>`).join('')}</div>
+      <div class="lista">${MODELOS.map((m, k) => `<button class="art" data-k="${k}"><span class="ic">${svg('coche', 26)}</span><span class="tx"><b>${m.n}</b><small>${m.txt} · ${m.max * 4} km/h</small></span><span class="pr">${euros(m.precio)}</span></button>`).join('')}</div>
       ${P.garaje.length ? `<h3 style="margin-top:16px">Tu garaje</h3><div class="lista">${P.garaje.map((g, k) => `<button class="art" data-sacar="${k}"><span class="ic">${svg('coche', 26)}</span><span class="tx"><b>${MODELOS.find((m) => m.tipo === g.tipo).n}</b><small>Sacarlo aquí</small></span></button>`).join('')}</div>` : ''}`, 'tiendaP');
       p.querySelectorAll('[data-col]').forEach((b) => { b.onclick = () => { color = +b.dataset.col; pinta(); }; });
       p.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => { const m = MODELOS[+b.dataset.k]; if (!pagar(m.precio, m.n)) return; P.garaje.push({ tipo: m.tipo, color: COLORES[color][1] }); sonido('premio'); aviso(`¡Es tuyo! <b>${m.n}</b>. Te espera en la puerta.`, 3, 'bien'); P.hechos.cochePropio = 1; window.dispatchEvent(new CustomEvent('hito', { detail: `se ha comprado un ${m.n}` })); sacar(P.garaje.length - 1, 30, 44.5, -Math.PI / 2); cerrar(); }; });
@@ -87,8 +90,8 @@ export function crearNegocio({ escena, coches, J, LUGARES, cerca }) {
   }
   function pintar(c) {
     const precio = 150 + 250 * P.estrellas;
-    const p = abrir('pintar', `<div class="ficha"><div class="big"></div><h2>Cabina de pintura</h2><p class="sub">Coche nuevo de color: la policía no te reconoce.</p><div class="vend"><span>${P.estrellas ? 'Pintar y borrar estrellas' : 'Pintar'}</span><b>${euros(precio)}</b></div><div class="apuestas">${COLORES.map(([n, col], i) => `<button data-col="${i}" style="--c:#${col.toString(16).padStart(6, '0')}" title="${n}"></button>`).join('')}</div></div>`, 'regateoP');
-    p.querySelectorAll('[data-col]').forEach((b) => { b.onclick = () => { if (!pagar(precio, 'Pintura')) return; const col = COLORES[+b.dataset.col][1]; c.color = col; c.g.traverse((o) => { if (o.isMesh && o.userData.carroceria) o.material = o.material; }); coches.repintar(c, col); P.estrellas = 0; if (c.propio) { const g = P.garaje.find((q) => q.tipo === c.tipo); if (g) g.color = col; } cerrar(); sonido('premio'); aviso('Como nuevo. Nadie te busca.', 2.4, 'bien'); }; });
+    const p = abrir('pintar', `<div class="ficha"><div class="big"></div><h2>Cabina de pintura</h2><p class="sub">Chapa arreglada y color nuevo: la policía no te reconoce.</p><div class="vend"><span>${P.estrellas ? 'Pintar y borrar estrellas' : 'Pintar'}</span><b>${euros(precio)}</b></div><div class="apuestas">${COLORES.map(([n, col], i) => `<button data-col="${i}" style="--c:#${col.toString(16).padStart(6, '0')}" title="${n}"></button>`).join('')}</div></div>`, 'regateoP');
+    p.querySelectorAll('[data-col]').forEach((b) => { b.onclick = () => { if (!pagar(precio, 'Pintura')) return; const col = COLORES[+b.dataset.col][1]; c.color = col; coches.reparar(c); P.estrellas = 0; if (c.propio) { const g = P.garaje.find((q) => q.tipo === c.tipo); if (g) g.color = col; } cerrar(); sonido('premio'); aviso('Como nuevo. Nadie te busca.', 2.4, 'bien'); }; });
   }
 
   return { MODELOS,
@@ -102,7 +105,7 @@ export function crearNegocio({ escena, coches, J, LUGARES, cerca }) {
       { zona: 'calle', x: LUGARES.gasolinera.x, z: LUGARES.gasolinera.z, r: 2.5, txt: () => 'Gasolinera 24H', sub: () => 'Bebidas y bocadillos', usar: gasolinera },
     ],
     /** Sitios a los que se llega en coche (sin bajarse). */
-    sitiosCoche: () => [{ zona: 'calle', x: LUGARES.gasolinera.x, z: LUGARES.gasolinera.z + 8.6, r: 7, txt: () => 'Cabina de pintura', sub: () => (P.estrellas ? 'Borra tus estrellas' : 'Cambia el color del coche'), usar: () => pintar(J.coche) }],
+    sitiosCoche: () => [{ zona: 'calle', x: LUGARES.gasolinera.x, z: LUGARES.gasolinera.z + 8.6, r: 7, txt: () => 'Cabina de pintura', sub: () => (P.estrellas ? 'Borra tus estrellas' : J.coche && J.coche.dano > 10 ? 'Arregla la chapa y pinta' : 'Cambia el color del coche'), usar: () => pintar(J.coche) }],
     actualizar(dt, t, jugando) {
       for (const [i, c] of expo.entries()) c.g.rotation.y = t * .3 + i * 2;
       if (!jugando) return;
