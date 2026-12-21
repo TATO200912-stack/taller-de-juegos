@@ -1,7 +1,7 @@
 // La calle: asfalto mojado, aceras, edificios con ventanas encendidas, farolas, coches, neones y la plaza del rastro.
 import * as THREE from 'three';
 import { pinta, junta, caja, cil, esf, torno, MAT, MAT_BRILLO, malla, neon, textura, letrero, azar, entre } from './base.js';
-import { crearPersona, aspecto } from './gente.js';
+import { crearPersona, aspecto, crearGentio } from './gente.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Calles que cruzan la avenida principal (x del centro). Calzada ±4, acera hasta ±7,5. */
@@ -158,15 +158,15 @@ export function crearCiudad(escena) {
   // luces del rastro (guirnaldas)
   const GU = []; for (let z = -20; z <= 20; z += 8) for (let i = 0; i < 18; i++) GU.push(esf(.08, 0xffffff, -133 + i * 1.8, 4.2 - Math.sin(i / 17 * Math.PI) * .7, z)); const gu = new THREE.Mesh(junta(GU), neon(0xffc070, 3)); G.add(gu);
   // peatones que pasean por las aceras
-  const PEAT = Array.from({ length: 14 }, (_, i) => { const p = crearPersona(); G.add(p.g); return { p, x: entre(-95, 95), z: (i % 2 ? 1 : -1) * entre(5, 6.6), d: Math.random() < .5 ? 1 : -1, v: entre(1, 1.5), f: Math.random() * 9 }; });
+  const gentio = crearGentio(G, { MUROS, CRUCES, PUESTOS, LOCAL }), PEAT = gentio.PEAT;
   const cielo = crearCielo(G);
 
-  return { G, LOCAL, PUESTOS, coche, APARCADOS, PEAT,
+  return { G, LOCAL, PUESTOS, coche, APARCADOS, PEAT, gentio,
     /** noche: 0 de día, 1 de noche. */
     actualizar(dt, t, noche) {
       if (G.visible) cielo.actualizar(t, noche, escena);
       for (const m of MATS_LUZ) m.emissiveIntensity = noche * .85; matPozo.opacity = noche * .4; bombilla.color.setRGB(3 * noche + .6, 2.4 * noche + .5, 1.4 * noche + .4); gu.visible = noche > .3;
       for (const a of anim) a(t);
-      for (const q of PEAT) { if (q.caido > 0) { q.caido -= dt; q.p.g.rotation.x = -Math.PI / 2 * Math.min(1, (3.5 - q.caido) * 4); q.p.g.position.y = .3; q.p.animar(0, 0, 0, t); if (q.caido <= 0) { q.p.g.rotation.x = 0; q.x = q.d > 0 ? -95 : 95; } continue; } q.x += q.d * q.v * dt; if (q.x > 96) q.d = -1; if (q.x < -96) q.d = 1; q.f += dt * q.v * 5.5; q.p.g.position.set(q.x, .15, q.z); q.p.g.rotation.y = q.d > 0 ? Math.PI / 2 : -Math.PI / 2; q.p.animar(q.f, 1, 0, t); }
+      gentio.actualizar(dt, t, noche);
     } };
 }
