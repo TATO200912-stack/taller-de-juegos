@@ -28,6 +28,38 @@ export function fachada(color, pisos, cols, seed) {
   return { map, luz };
 }
 
+/* ---------- cielo: cúpula con degradado, sol con halo, luna y estrellas; la niebla toma el color del horizonte ---------- */
+const C = (h) => new THREE.Color(h);
+const CIE = { dia: [C(0x3d82d6), C(0xcfe2f0)], tarde: [C(0x3a3f86), C(0xffa066)], noche: [C(0x020309), C(0x1d1a3c)] };
+const suave = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+function crearCielo(G) {
+  const u = { cenit: { value: C(0) }, horiz: { value: C(0) }, solD: { value: new THREE.Vector3(0, 1, 0) }, solC: { value: C(0xfff0d8) }, lunaD: { value: new THREE.Vector3(-.4, .5, -.7).normalize() }, noche: { value: 0 }, atard: { value: 0 }, t: { value: 0 } };
+  const m = new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `uniform vec3 cenit, horiz, solD, solC, lunaD; uniform float noche, atard, t; varying vec3 vD;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      void main(){ vec3 d = normalize(vD); float y = d.y;
+        vec3 c = y > 0. ? mix(horiz, cenit, pow(y, .5)) : horiz * (1. - min(1., -y * 3.) * .25);
+        float sd = max(dot(d, solD), 0.), dia = 1. - noche;
+        c += solC * (pow(sd, 6.) * (.18 + atard * .5) + pow(sd, 60.) * .5) * dia;
+        c += solC * smoothstep(.9993, .9996, sd) * 8. * smoothstep(.75, .2, noche);
+        if (noche > .3 && y > 0.) { vec2 q = vec2(atan(d.z, d.x), asin(y)) * 160.; vec2 cel = floor(q); float r = h21(cel), r2 = h21(cel + 7.3);
+          float st = step(.972, r) * smoothstep(.04, .3, y) * smoothstep(.13 + r2 * .12, 0., length(fract(q) - .5 + (vec2(r2, r) - .5) * .5));
+          c += vec3(.85, .9, 1.) * st * (.55 + .45 * sin(t * (1. + r2 * 3.) + r * 60.)) * (1.2 + r2 * 2.) * smoothstep(.3, 1., noche); }
+        float md = dot(d, lunaD); c += (vec3(1., .96, .86) * smoothstep(.99955, .99975, md) * 2.6 + vec3(.35, .4, .7) * pow(max(md, 0.), 90.) * .35) * smoothstep(.4, 1., noche);
+        gl_FragColor = vec4(c, 1.); }` });
+  const cu = new THREE.Mesh(new THREE.SphereGeometry(330, 40, 20), m); cu.frustumCulled = false; cu.renderOrder = -10; G.add(cu);
+  let sol = null; const v = new THREE.Vector3();
+  return { actualizar(t, n, escena) {
+    sol ??= escena.children.find((o) => o.isDirectionalLight);
+    const at = Math.sin(Math.min(1, n * 1.15) * Math.PI) * (n < .9 ? 1 : 0), nk = suave(.45, 1, n);
+    u.horiz.value.copy(CIE.dia[1]).lerp(CIE.tarde[1], at).lerp(CIE.noche[1], nk); u.cenit.value.copy(CIE.dia[0]).lerp(CIE.tarde[0], at * .8).lerp(CIE.noche[0], suave(.3, 1, n));
+    u.noche.value = n; u.atard.value = at; u.t.value = t; u.solC.value.setRGB(1, .93 - at * .3, .82 - at * .5);
+    if (sol) { v.subVectors(sol.position, sol.target.position); v.y = 0; v.normalize(); const el = .62 - suave(0, .55, n) * .58; u.solD.value.set(v.x, el, v.z).normalize(); cu.position.copy(sol.target.position); }
+    escena.fog.color.copy(u.horiz.value); escena.background.copy(u.horiz.value);
+  } };
+}
+
 export function crearCiudad(escena) {
   const G = new THREE.Group(); escena.add(G); const MATS_LUZ = [], LUCES_NOCHE = [], anim = [], ESTAT = [];
   // suelo: asfalto, aceras con bordillo, paso de cebra
@@ -44,7 +76,7 @@ export function crearCiudad(escena) {
       const { map, luz } = fachada(col, pisos, Math.max(2, Math.round(w / 3)), seed++ * 999);
       const m = new THREE.MeshStandardMaterial({ map, emissiveMap: luz, emissive: 0xffffff, emissiveIntensity: 0, roughness: .85 }); MATS_LUZ.push(m);
       // la fachada es un plano con su textura; el resto del edificio va a la malla estática común (una sola llamada de dibujo)
-      const fa = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); fa.position.set(x + w / 2, h / 2 + 3.4, s * 7.49); if (s > 0) fa.rotation.y = Math.PI; fa.receiveShadow = true; G.add(fa);
+      const fa = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); fa.position.set(x + w / 2, h / 2 + 3.4, s * 7.47); if (s > 0) fa.rotation.y = Math.PI; fa.receiveShadow = true; G.add(fa);
       const cor = new THREE.Color(col).lerp(new THREE.Color(0xf0e8dc), .45).getHex();
       ESTAT.push(caja(w, h, 10, col, x + w / 2, h / 2 + 3.4, s * 12.5), caja(w + .02, .5, 10.3, 0x34343a, x + w / 2, h + 3.65, s * 12.5), caja(w, .4, .5, cor, x + w / 2, h + 3.2, s * 7.3), caja(w, .18, .28, cor, x + w / 2, 6.62, s * 7.42));
       // planta baja: zócalo oscuro con persiana o escaparate
@@ -127,10 +159,12 @@ export function crearCiudad(escena) {
   const GU = []; for (let z = -20; z <= 20; z += 8) for (let i = 0; i < 18; i++) GU.push(esf(.08, 0xffffff, -133 + i * 1.8, 4.2 - Math.sin(i / 17 * Math.PI) * .7, z)); const gu = new THREE.Mesh(junta(GU), neon(0xffc070, 3)); G.add(gu);
   // peatones que pasean por las aceras
   const PEAT = Array.from({ length: 14 }, (_, i) => { const p = crearPersona(); G.add(p.g); return { p, x: entre(-95, 95), z: (i % 2 ? 1 : -1) * entre(5, 6.6), d: Math.random() < .5 ? 1 : -1, v: entre(1, 1.5), f: Math.random() * 9 }; });
+  const cielo = crearCielo(G);
 
   return { G, LOCAL, PUESTOS, coche, APARCADOS, PEAT,
     /** noche: 0 de día, 1 de noche. */
     actualizar(dt, t, noche) {
+      if (G.visible) cielo.actualizar(t, noche, escena);
       for (const m of MATS_LUZ) m.emissiveIntensity = noche * .85; matPozo.opacity = noche * .4; bombilla.color.setRGB(3 * noche + .6, 2.4 * noche + .5, 1.4 * noche + .4); gu.visible = noche > .3;
       for (const a of anim) a(t);
       for (const q of PEAT) { if (q.caido > 0) { q.caido -= dt; q.p.g.rotation.x = -Math.PI / 2 * Math.min(1, (3.5 - q.caido) * 4); q.p.g.position.y = .3; q.p.animar(0, 0, 0, t); if (q.caido <= 0) { q.p.g.rotation.x = 0; q.x = q.d > 0 ? -95 : 95; } continue; } q.x += q.d * q.v * dt; if (q.x > 96) q.d = -1; if (q.x < -96) q.d = 1; q.f += dt * q.v * 5.5; q.p.g.position.set(q.x, .15, q.z); q.p.g.rotation.y = q.d > 0 ? Math.PI / 2 : -Math.PI / 2; q.p.animar(q.f, 1, 0, t); }
