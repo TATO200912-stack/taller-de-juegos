@@ -255,15 +255,15 @@ export function crearPersona(A0 = aspecto()) {
   pon(hVaso, [Cy(.026, .02, .1, 0, 0, 0, 10)], 0xf2ece0, false, 0); pon(hVaso, Cy(.027, .027, .025, 0, .02, 0, 10), 0xa8743a, true, 0);
 
   /* piernas y calzado */
-  const corto = ab === 'corto' || ab === 'banador', desnuda = ar === 'vestido' || ab === 'falda' || (ar === 'banador' && ch), malla = ab === 'mallas';
+  const corto = ab === 'corto' || ab === 'banador', desnuda = ar === 'vestido' || ab === 'falda' || (ar === 'banador' && ch), mallas = ab === 'mallas';
   const gp = (1 + grueso * .2 + fuerte * .08 - delgado * .08) * (ch ? 1.04 : 1), cMus = desnuda ? piel : PA;
   for (const p of [pI, pD]) {
     pon(p.mus, S(.078 * gp, 0, -.01, 0, 1, 1, 1, 12), desnuda ? piel : cMus, false, .04);
-    if (corto) { pon(p.mus, Cy((malla ? .07 : .084) * gp, .07 * gp, ab === 'banador' ? .2 : .26, 0, ab === 'banador' ? -.1 : -.13, 0), PA, false, .04); pon(p.mus, miembro(.068 * gp, .053, .44), piel, false, .03); }
-    else pon(p.mus, miembro((malla ? .07 : .076) * gp, (malla ? .05 : .056), .44), cMus, false, .04);
-    const largo = ab === 'pantalon' || malla || (ar === 'abrigo' && !desnuda && !corto);
-    pon(p.rod, miembro(largo && !malla ? .057 : .052, largo && !malla ? .05 : .037, .38), largo ? PA : piel, false, .04);
-    if (largo && !malla) pon(p.rod, Cy(.051, .053, .03, 0, -.37, 0), osc(PA, .85), true);
+    if (corto) { pon(p.mus, Cy((mallas ? .07 : .084) * gp, .07 * gp, ab === 'banador' ? .2 : .26, 0, ab === 'banador' ? -.1 : -.13, 0), PA, false, .04); pon(p.mus, miembro(.068 * gp, .053, .44), piel, false, .03); }
+    else pon(p.mus, miembro((mallas ? .07 : .076) * gp, (mallas ? .05 : .056), .44), cMus, false, .04);
+    const largo = ab === 'pantalon' || mallas || (ar === 'abrigo' && !desnuda && !corto);
+    pon(p.rod, miembro(largo && !mallas ? .057 : .052, largo && !mallas ? .05 : .037, .38), largo ? PA : piel, false, .04);
+    if (largo && !mallas) pon(p.rod, Cy(.051, .053, .03, 0, -.37, 0), osc(PA, .85), true);
     // calzado (hueso «pie», en el tobillo)
     const cz = A.calzado, cZ = A.zap;
     if (cz === 'chanclas') { pon(p.pie, [S(.042, 0, -.03, .04, .95, .45, 2.1, 10)], piel, false, .03); pon(p.pie, Bx(.09, .014, .24, 0, -.053, .04), cZ, false, .05); pon(p.pie, Bx(.07, .012, .02, 0, -.035, .1), cZ, true); }
