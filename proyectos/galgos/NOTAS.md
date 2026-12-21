@@ -64,3 +64,14 @@ jin.animar({ accion, mira }, dt);                       // accion 'montar' (1,6 
 - Se monta por la izquierda (lado +X del caballo), a ~0,8 m del centro. `cab.montura(false)` quita la silla. `cab.punto('boca'|'asiento'|'cabeza', v3)`. `liberar()` en los dos.
 - Prueba: `juego/assets_caballo/prueba.html?tira=paso|trote|galope|carrera|curva|frenar|salto|cuesta|montar|pastar` (y `&cam=ojos`).
 <!-- caballo:fin -->
+
+<!-- animales:fisica -->
+## [Claude 1 · animales] Capa física de `animales.js` (visual: nunca mueve `objeto`, no afecta a la red)
+- **En `estado` (todo opcional):** `suelo` (texto) o `tipoSuelo` (la función del campo) para el agarre: rastrojo 0,92 · linde 0,86 · camino 0,80 · barbecho 0,74 · siembra 0,62. `H`: pasad `Hd`. `dueno: {x,z}`: el galgo lo mira y mueve la cola. `mira`: radianes. `quieto: true`: sin gestos espontáneos en reposo.
+- **Sucesos:** `b.eventos` tras cada `animar`, o `b.alEvento = (e, b) => {}`. Cada uno: `{ tipo, pos (Vector3 del mundo), fuerza 0..1,3, dir, pata?, suelo? }`. Tipos: `apoyo` (cada pisada), `derrape` (cada ~0,1 s mientras patina, en el pie), `tropiezo`, `caida`, `levanta`, `choque`, `salto`, `recepcion`. Sirven para `campo.polvo`, huellas y sonidos.
+- **Acciones nuevas:** galgo `caer` (se vence de manos, rueda si iba a más de 6 m/s, y se levanta: 1,05 s en total), `sacudirse`, `estirarse`, `olfatear`; liebre `amago`, `saltoLateral` y `tumbado` (de costado, para el cobro); galguero `montado` (con `objeto.position.y` = asiento − 0,93). En reposo los galgos hacen gestos solos cada 5-14 s, y se sacuden la próxima vez que paran después de una caída.
+- **Empujones:** `b.golpe(dx, dz, fuerza)` (dirección en el mundo), `b.tropezar(fuerza)` y `A.choques([galgos])` una vez por fotograma: si dos galgos se rozan, los dos lo acusan.
+- **Lo que hace solo:** se hunde al pisar y al frenar, se tumba en las curvas, cruza la grupa y patina cuando se pide más agarre del que hay, tropieza si entra muy pasado, y amortigua las recepciones. En saltos, subid `position.y` 0,3-0,6 m durante unos 0,5 s.
+- Trailla: `t.H = campo.H` (o `t.suelo = 0`) para que la cuerda descanse en el suelo.
+- Fuentes de los modelos y del código por partes: `juego/assets/fuente/` (no se cargan en el juego). Prueba numérica: `assets/fuente/prueba_numerica.mjs`.
+<!-- /animales:fisica -->

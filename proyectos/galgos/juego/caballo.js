@@ -251,8 +251,8 @@ function texMechon() { // mechones finos sobre fondo transparente
 }
 function matCrin(uCrin) {
   const m = new T.MeshStandardMaterial({ map: texMechon(), vertexColors: true, side: T.DoubleSide, alphaTest: .42, roughness: .78 }); m.envMapIntensity = .8;
-  m.onBeforeCompile = s => { s.uniforms.uCrin = uCrin; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float suelto;uniform vec3 uCrin;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\ntransformed+=uCrin*suelto*suelto*(1.+.35*sin(position.z*37.+position.y*11.));'); };
-  m.customProgramCacheKey = () => 'crin'; return m;
+  m.onBeforeCompile = s => { s.uniforms.uCrin = uCrin; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float suelto;uniform vec3 uCrin;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\ntransformed+=uCrin*suelto*suelto*(1.+.35*sin(position.z*37.+position.y*11.));'); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'); };
+  m.customProgramCacheKey = () => 'crin'; return m; // normal suave por las dos caras: si no, medio pelo sale negro
 }
 // crin, flequillo y cola: tiras de mechones con peso de los huesos del cuello, la cabeza y la cola
 function geoPelo(capa, sem) {
@@ -265,11 +265,11 @@ function geoPelo(capa, sem) {
   const cre = [[.468, .07], [.53, .185], [.605, .29], [.677, .395], [.735, .495], [.772, .595], [.795, .68], [.805, .735]], en = (f, j) => { const x = f * (cre.length - 1), i = Math.min(cre.length - 2, x | 0); return mez(cre[i][j], cre[i + 1][j], x - i); };
   const ce = ['torax', 'cue1', 'cue2', 'cue3', 'cabeza'], zc = [.12, .27, .42, .55, .68], pc = z => { let i = 0; while (i < 3 && z > zc[i + 1]) i++; return [IDX[ce[i]], IDX[ce[i + 1]], suave(zc[i], zc[i + 1], z)]; };
   for (let i = 0; i < 104; i++) {
-    const f = lim((i % 52 + r() * .9) / 52, 0, 1), y = en(f, 0), z = en(f, 1), lado = i < 52 ? -1 : 1, la = (.20 + .10 * Math.sin(f * 2.6) + r() * .07) * (lado > 0 ? .62 : 1), pts = [], hw = mez(.105, .072, f), cae = .10 + r() * .1, gro = r(), w = pc(z);
-    for (let j = 0; j < 7; j++) { const s = j / 6, d = s ** 1.55 * la, yy = y + .012 + .016 * Math.sin(Math.min(1, s * 5) * Math.PI / 2) - d * .96, zz = z + cae * d + .012 * s, x = lado * (Math.max(hw * (1 - Math.exp(-d / .055)) * .8, hwn(yy, zz), hwn(yy - .022, zz), hwn(yy - .05, zz) * .93) + .014 + (.004 + .018 * s) * gro); pts.push(m3(j ? x : -lado * .022, yy - (j ? 0 : .006), zz)); }
-    tira(pts, .075 + r() * .03, [0, .25, .97], (p, e) => [lado * (.75 + .1 * e), .5, .35 * e], () => w, r());
+    const f = lim((i % 52 + r() * .9) / 52, 0, 1), y = en(f, 0), z = en(f, 1), lado = i < 52 ? -1 : 1, la = (.20 + .10 * Math.sin(f * 2.6) + r() * .11) * (lado > 0 ? .62 : 1), pts = [], hw = mez(.105, .072, f), cae = .02 + r() * .32, gro = r(), w = pc(z);
+    for (let j = 0; j < 7; j++) { const s = j / 6, d = s ** 1.55 * la, yy = y + .012 + .014 * suave(.75, .95, f) + .016 * Math.sin(Math.min(1, s * 5) * Math.PI / 2) - d * .96, zz = z + cae * d + .012 * s, x = lado * (Math.max(hw * (1 - Math.exp(-d / .055)) * .8, hwn(yy, zz), hwn(yy - .022, zz), hwn(yy - .05, zz) * .93) + .014 + (.004 + .018 * s) * gro); pts.push(m3(j ? x : -lado * .022, yy - (j ? 0 : .006), zz)); }
+    tira(pts, .075 + r() * .03, [0, .25, .97], (p, e) => [lado * (.75 + .1 * e), .5, .35 * e], () => w, .2 + .5 * r());
   }
-  for (let i = 0; i < 9; i++) { const x0 = (i / 8 - .5) * .07, la = .17 + r() * .09, pts = []; for (let j = 0; j < 6; j++) { const s = j / 5; pts.push(m3(x0 * (1 + s * .6), .812 - la * s * .86 + .015 * Math.sin(s * 3.1), .755 + la * s * .56 + .018 + .012 * Math.sin(s * 3.1))); } tira(pts, .05, [1, 0, 0], () => [0, .4, .9], () => [IDX.cabeza, 0, 0], r()); }
+  for (let i = 0; i < 9; i++) { const x0 = (i / 8 - .5) * .07, la = .17 + r() * .09, pts = []; for (let j = 0; j < 6; j++) { const s = j / 5; pts.push(m3(x0 * (1 + s * .6), .826 - la * s * .92 + .015 * Math.sin(s * 3.1), .715 + la * s * .72 + .022 + .026 * Math.sin(s * 3.1))); } tira(pts, .05, [1, 0, 0], () => [0, .4, .9], () => [IDX.cabeza, 0, 0], r()); }
   const eje = [[.375, -.93], [.33, -.985], [.25, -1.02], [.11, -1.045], [-.05, -1.055], [-.21, -1.06], [-.40, -1.065], [-.56, -1.07]], cq = ['pelvis', 'col1', 'col2', 'col3', 'col4', 'col5'], yq = [.40, .30, .17, .03, -.12, -.28];
   for (let i = 0; i < 46; i++) {
     const a = r() * TAU, rad = Math.sqrt(r()), corta = i < 14 ? .55 : 1, n = 9, pts = [], fin = mez(5.4, 7, r()) * corta;

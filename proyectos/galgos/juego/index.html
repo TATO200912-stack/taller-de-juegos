@@ -630,7 +630,7 @@ function camaraCarrera(dt){
   // encuadre: ángulo entre el galgo y la liebre, con margen para el cuerpo
   const bd=atan2(foco.x-q[0],foco.z-q[1]),bh=atan2(lx-q[0],lz-q[1]),bo=atan2(o[0]-q[0],o[1]-q[1]);let mi=0,ma=0;for(const[g,v]of[[bh,1],[bo,hypot(o[0]-fx,o[1]-fz)<6]])if(v){const e=an(g-bd);if(abs(e)<1.25){mi=min(mi,e);ma=max(ma,e)}}
   const mar=.52+(CALMA.matches?.12:0),top=1.36,sp=ma-mi;let hf=cl(sp+mar,.62,top),ai=(mi+ma)/2;if(sp+mar>top)ai=cl(ai,-(hf/2-.25),hf/2-.25);
-  const aim=bd+ai;CC.aim=i0||camInit?aim:anle(CC.aim,aim,k1(7));const vf=2*Math.atan(Math.tan(hf/2)/max(1,camera.aspect))*180/PI,vfc=cl(vf,24,54);fov=i0||camInit?vfc:le(fov,vfc,k1(2.4));
+  const aim=bd+ai-(res&&!repi&&V.ph==='final'&&innerWidth>820?hf*.15:0);CC.aim=i0||camInit?aim:anle(CC.aim,aim,k1(7));const vf=2*Math.atan(Math.tan(hf/2)/max(1,camera.aspect))*180/PI,vfc=cl(vf,24,54);fov=i0||camInit?vfc:le(fov,vfc,k1(2.4));
   const dm=hypot(foco.x-q[0],foco.z-q[1]),ty=fyo+.5+ls*.1,pit=Math.atan2(ty-camera.position.y,dm)+.02;CC.pit=i0||camInit?pit:le(CC.pit,pit,k1(8));CC.foco=le(CC.foco,le(dm,min(d+dm,14),ls*.5),k1(6));
   let vx=0,vy=0;if(!CALMA.matches&&!repi){sacu+=dt;const e=cl((p[3]-9)/8,0,1)*.0042;vx=(sin(sacu*7.3)+sin(sacu*11.9)*.6)*e*.5;vy=(sin(sacu*9.1+1)+sin(sacu*14.3)*.5)*e*.6}
   camera.rotation.order='YXZ';camera.rotation.set(CC.pit+vy,CC.aim+PI+vx,vx*.4);camInit=false}

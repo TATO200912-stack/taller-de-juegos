@@ -1,5 +1,5 @@
-import * as THREE from './three160.mjs';import {pathToFileURL} from 'url';
-const A=(await import(pathToFileURL('C:/RUTA/Desktop/Claude/Juegos/Taller3D/proyectos/galgos/juego/animales.js').href+'?'+Date.now())).animalesRespaldo(THREE);
+import * as THREE from './three160.mjs' /* three r160: build/three.module.js */;import {pathToFileURL} from 'url';
+const A=(await import(new URL('../../animales.js',import.meta.url).href+'?'+Date.now())).animalesRespaldo(THREE);
 const cuesta=z=>z*.18,ond=(x,z)=>.35*Math.sin(x*.21)+.4*Math.sin(z*.17+1)+.06*Math.sin(x*1.3+z*1.1);
 const rampa=(a,b,t0,t1)=>t=>t<t0?a:t>t1?b:a+(b-a)*(t-t0)/(t1-t0);
 const galgo={

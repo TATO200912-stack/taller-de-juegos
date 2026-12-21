@@ -28,7 +28,7 @@ muslo=np.clip(1-paso(D['fem']-D['tronco'],-.004,.006),0,1);bl=bl*(1-muslo*np.cli
 neg=np.where(D['oreja']<.004,paso(t,.76,.90),0);neg=np.maximum(neg,np.clip(N[:,1]*1.6+.2,0,1)*(z<-.212)*(y>.19))
 RA=np.stack([A,negro,rosa,np.zeros(n)],1);RB=np.stack([palo,leon,bl,neg],1);piezas=[(V,N,T,W,RA,RB)]
 for s in(1,-1):
-    P,Nn,Tt=esfera(np.array(J['ojo'])*np.array([s,1,1]),.0086,14,10);m=G.HA*.18+G.HV*.10+np.array([s*.97,0,0]);m/=np.linalg.norm(m);w=np.zeros((len(P),len(hu)));w[:,id['cabeza']]=1;rb=np.zeros((len(P),4));rb[:,0]=np.clip(Nn@m,0,1);piezas.append((P,Nn,Tt,w,np.tile([1.,0,0,.25],(len(P),1)),rb))
+    P,Nn,Tt=esfera(np.array(J['ojo'])*np.array([s,1,1]),.0086,22,16);m=G.HA*.18+G.HV*.10+np.array([s*.97,0,0]);m/=np.linalg.norm(m);w=np.zeros((len(P),len(hu)));w[:,id['cabeza']]=1;rb=np.zeros((len(P),4));rb[:,0]=np.clip(Nn@m,0,1);piezas.append((P,Nn,Tt,w,np.tile([1.,0,0,.25],(len(P),1)),rb))
 # bigotes
 for s in(1,-1):
     for i in range(6):

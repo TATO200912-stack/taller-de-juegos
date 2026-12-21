@@ -61,7 +61,7 @@ def pieza(P,Nn,Tt,hueso,tipo,ra=None,rb=None):
     piezas.append((P,Nn,Tt,w,r,np.zeros((len(P),4)) if rb is None else rb))
 # ojos: region a=.25; RB = direccion de la pupila (la cornea) en rb.r
 for s in(1,-1):
-    c=np.array(J['ojo'])*np.array([s,1,1]);P,Nn,Tt=esfera(c,.0112,14,10);m=G.HA*.55+G.HV*.10+np.array([s*.83,0,0]);m/=np.linalg.norm(m);rb=np.zeros((len(P),4));rb[:,0]=np.clip(Nn@m,0,1);pieza(P,Nn,Tt,'cabeza',.25,None,rb)
+    c=np.array(J['ojo'])*np.array([s,1,1]);P,Nn,Tt=esfera(c,.0112,24,18);m=G.HA*.55+G.HV*.10+np.array([s*.83,0,0]);m/=np.linalg.norm(m);rb=np.zeros((len(P),4));rb[:,0]=np.clip(Nn@m,0,1);pieza(P,Nn,Tt,'cabeza',.25,None,rb)
 # lengua
 u0=np.linspace(.095,.236,9);C_=np.array([H(a,np.interp(a,[.098,.15,.2,.262],[-.0258,-.0217,-.0165,-.0107])-.0035) for a in u0]);R_=np.array([[np.interp(a,[.095,.15,.21,.236],[.012,.0115,.0105,.006]),.0017] for a in u0]);P,Nn,Tt=tubo(C_,R_,[np.array([1.,0,0])]*9,10)
 s=(P-G.HO)@G.HA;w=np.zeros((len(P),len(hu)));c=cadena_z(s,[.150,.205],.03)

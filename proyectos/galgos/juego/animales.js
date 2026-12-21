@@ -381,9 +381,9 @@ if(zo<.12){
   if(ro>.75&&vB.a<.01&&p.z>.45){cc=vec3(.20,.045,.040);gRug=.25;}
   gBr=(1.-ne)*${liebre ? '.55' : '.32'};cc*=mix(.42,1.,vA.r);
 }else if(zo<.37){ // ojo
-  float k=vB.r;float ir=smoothstep(${liebre ? '.55,.60' : '.72,.76'},k),pu=smoothstep(${liebre ? '.80,.84' : '.915,.935'},k);cc=mix(vec3(.030,.018,.014),${liebre ? 'vec3(.20,.085,.018)' : 'vec3(.23,.088,.018)'}*(.6+.8*vn(p*1500.)),ir);cc=mix(cc,vec3(.002),pu);gRug=.06;
+  float k=vB.r;float ir=smoothstep(${liebre ? '.55,.60' : '.72,.76'},k),pu=smoothstep(${liebre ? '.80,.84' : '.885,.905'},k);cc=mix(vec3(.030,.018,.014),${liebre ? 'vec3(.115,.048,.012)' : 'vec3(.105,.040,.011)'}*(.6+.8*vn(p*1500.)),ir);cc=mix(cc,vec3(.002),pu);gRug=.06;
 }else if(zo<.62){ // collar ancho de cuero, con ribete
-  float r=vn(p*260.);cc=uCol*(.80+.35*r);gRug=.52;gAlt=(r-.5)*.0005*det;cc*=mix(.6,1.,vA.r);
+  float r=vn(p*420.);cc=uCol*(.62+.18*r);gRug=.52;gAlt=(r-.5)*.00022*det;cc*=mix(.6,1.,vA.r);
 }else if(zo<.87){cc=vec3(.46,.130,.120)*(.8+.4*vn(p*700.));gRug=.28;}
 else{cc=vec3(.55,.53,.48);gRug=.28;gMet=1.;}
 diffuseColor.rgb=cc;`)

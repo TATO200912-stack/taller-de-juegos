@@ -61,16 +61,16 @@ class Trailla {
     this.N = 15; this.L = op.largo || INFO.trailla.largo; this.H = op.H || null; this.unida = true; this.tension = 0; this.r = .0045; const col = op.color === undefined ? 0x6a4425 : op.color; this.objeto = new T3.Group(); this.objeto.name = 'trailla'; this.mat = new T3.MeshStandardMaterial({ color: col, roughness: .85 }); this.met = new T3.MeshStandardMaterial({ color: 0xb8b2a4, roughness: .3, metalness: 1 });
     this.ram = [0, 1].map(() => { const n = this.N, k = 6, g = new T3.BufferGeometry(), pos = new Float32Array(n * k * 3), nor = new Float32Array(n * k * 3), ix = []; for (let i = 0; i < n - 1; i++) for (let j = 0; j < k; j++) { const a = i * k + j, b = i * k + (j + 1) % k; ix.push(a, b, a + k, b, b + k, a + k); } g.setAttribute('position', new T3.BufferAttribute(pos, 3).setUsage(T3.DynamicDrawUsage)); g.setAttribute('normal', new T3.BufferAttribute(nor, 3).setUsage(T3.DynamicDrawUsage)); g.setIndex(ix); const m = new T3.Mesh(g, this.mat); m.frustumCulled = false; m.castShadow = true; this.objeto.add(m); const mos = new T3.Mesh(new T3.TorusGeometry(.011, .0028, 6, 12), this.met); mos.scale.y = 1.5; mos.castShadow = true; this.objeto.add(mos); return { m, mos, p: Array.from({ length: n }, () => new T3.Vector3()), a: Array.from({ length: n }, () => new T3.Vector3()) }; });
   }
-  soltar() { this.unida = false; this.tSuelta = 0; }
+  soltar() { if (!this.unida) return; this.unida = false; for (const q of this.ram) q.a.forEach((a, i) => a.copy(q.p[i])); }
   enganchar() { this.unida = true; this.ini = false; }
   actualizar(mano, colA, colB, dt) {
-    dt = lim(dt || 0, 0, .05); const n = this.N, sub = 3, h = Math.max(dt, .001) / sub, l0 = this.L / (n - 1); let ten = 0;
+    dt = lim(dt || 0, 0, .05); if (this.ini && this.mAnt && this.mAnt.distanceTo(mano) > 2) this.ini = false; (this.mAnt = this.mAnt || new T3.Vector3()).copy(mano); const n = this.N, sub = 3, h = Math.max(dt, .001) / sub, l0 = this.L / (n - 1); let ten = 0;
     this.ram.forEach((r, q) => {
       const fin = q ? colB : colA, p = r.p, a = r.a; if (!this.ini) for (let i = 0; i < n; i++) { const t = i / (n - 1); if (fin) p[i].copy(mano).lerp(fin, t); else p[i].copy(mano).setY(mano.y - t * this.L); p[i].y -= Math.sin(Math.PI * t) * .15; a[i].copy(p[i]); }
       const d = fin ? mano.distanceTo(fin) : 0; if (this.unida) ten = Math.max(ten, suave(this.L * .86, this.L * 1.0, d));
       const l = this.unida && fin ? Math.max(l0, d / (n - 1) * 1.0005) : l0; // si el perro tira más de la cuenta, el largo cede sin romperse
       for (let s = 0; s < sub; s++) {
-        for (let i = 0; i < n; i++) { const x = p[i], o = a[i], am = this.unida ? .982 : .988, vx = (x.x - o.x) * am, vy = (x.y - o.y) * am, vz = (x.z - o.z) * am; o.copy(x); x.x += vx; x.y += vy - G * h * h; x.z += vz; }
+        for (let i = 0; i < n; i++) { const x = p[i], o = a[i], am = this.unida ? .982 : .975; let vx = (x.x - o.x) * am, vy = (x.y - o.y) * am, vz = (x.z - o.z) * am; const vv = Math.sqrt(vx * vx + vy * vy + vz * vz), mx = 7 * h; if (vv > mx) { vx *= mx / vv; vy *= mx / vv; vz *= mx / vv; } o.copy(x); x.x += vx; x.y += vy - G * h * h; x.z += vz; }
         for (let it = 0; it < 14; it++) { p[0].copy(mano); if (this.unida && fin) p[n - 1].copy(fin); for (let i = 0; i < n - 1; i++) { const A = p[i], B = p[i + 1]; let dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z; const di = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, w0 = i === 0 ? 0 : 1, w1 = i === n - 2 && this.unida && fin ? 0 : 1, c = (di - l) / di / Math.max(1, w0 + w1); dx *= c; dy *= c; dz *= c; if (w0) { A.x += dx; A.y += dy; A.z += dz; } if (w1) { B.x -= dx; B.y -= dy; B.z -= dz; } } }
         const H = this.H; for (let i = 1; i < n; i++) { const y = (H ? H(p[i].x, p[i].z) : this.suelo === undefined ? -1e9 : this.suelo) + this.r; if (p[i].y < y) { p[i].y = y; a[i].x += (p[i].x - a[i].x) * .4; a[i].z += (p[i].z - a[i].z) * .4; } }
       }
