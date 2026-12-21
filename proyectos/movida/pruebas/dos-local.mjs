@@ -27,7 +27,6 @@ try {
   let mb = null; for (let i = 0; i < 20 && !mb; i++) { await wait(250); await pasos(B, 2); mb = await B.eval('pe.historia.activa?.m.id||null'); }
   ok(mb === mid, `Leo también empieza la misión (${mid} / ${mb})`);
   // pasos: A avanza a mano (saltando escenas) y B debe seguirle
-  const pasos = await A.eval('pe.historia.activa.m.pasos.length');
   const estado = (b) => b.eval('({k:pe.historia.activa?.k??null,m:pe.historia.activa?.m.id||null,hecha:!!pe.P.historia.hechas[' + JSON.stringify(mid) + ']})');
   // A cumple cada paso (salta diálogos, se coloca, acaba peleas...) y B debe seguirle
   for (let vuelta = 0; vuelta < 120; vuelta++) {
