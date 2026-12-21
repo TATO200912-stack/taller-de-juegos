@@ -169,7 +169,7 @@ let W=null;
 function hacerMundo(c){
   const G=new Map(),T=8;
   for(const o of c.obstaculos||[]){const q={x:o.x,z:o.z,r:o.r||.5,alto:!!(o.alto||/arbol|poste|encina|tronco/.test(o.tipo||'')||o.r>=.9)},k=Math.floor(o.x/T)*4096+Math.floor(o.z/T);let a=G.get(k);if(!a)G.set(k,a=[]);a.push(q)}
-  return{H:(x,z)=>c.H(x,z),suelo:(x,z)=>c.tipoSuelo?c.tipoSuelo(x,z):'rastrojo',lim:c.limite||450,perd:c.perdederos,camas:c.camas,
+  return{H:(x,z)=>c.H(x,z),suelo:(x,z)=>c.tipoSuelo?c.tipoSuelo(x,z):'rastrojo',lim:c.limite||450,perd:c.perdederos,act:c.perdederos,camas:c.camas,
     cerca(x,z,f){const a=Math.floor(x/T),b=Math.floor(z/T);for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++){const q=G.get(i*4096+j);if(q)for(const o of q)f(o)}}};
 }
 
@@ -183,7 +183,7 @@ const COLLERAS=[
 
 // ================= FÍSICA E INTELIGENCIA =================
 const STEP=1/60,SU={rastrojo:{g:1,v:1},barbecho:{g:.84,v:.96},siembra:{g:.92,v:.982},camino:{g:1.04,v:1.01},linde:{g:.9,v:.96}};
-const AJ={lance:.75,lejos:12,cerca:15.3,punta:17.4,gasto:4.5,galgo:1,ac:1.6,cq:6,ca:3.5}; // equilibrio
+const AJ={lance:.75,qmin:240,lejos:12,cerca:15.3,punta:17.4,gasto:4.5,galgo:1,ac:1.6,cq:6,ca:3.5}; // equilibrio
 function nuevoPerro(b,pid,k,mul){return{pid,k,n:b.n,c:b.c,fo:b.fo==null?100:b.fo,b,mul:mul||1,x:0,z:0,h:0,dv:0,sp:0,w:0,f:100,ago:false,trop:0,salto:0,lz:0,cd:0,gol:0,ens:0,ta:0,der:0,pe:0,px:0,pz:0,ph:0,emp:0,te:0,rol:'',a:'idle'}}
 // i: {st giro -1..1, v velocidad deseada, sp esprinta, fr frena}
 function fisPerro(d,i,dt){
@@ -216,7 +216,7 @@ function esquiva(d,salta){let st=0,m=99;const fx=sin(d.dv),fz=cos(d.dv);W.cerca(
 
 function nuevaLiebre(c){return{x:c.x,z:c.z,h:rnd()*TAU-PI,sp:0,w:0,st:'cama',aire:100,q:0,qw:0,av:0,cd:1,hu:0,um:4,t:0,px:c.x,pz:c.z,ph:0,on:rnd()*9,hi:[],hn:0,susto:0,rt:0,pe:0}}
 // elige perdedero: el que menos la obligue a volverse hacia la gente (ax,az = hacia dónde huye)
-function eligePerdedero(L,ax,az){let b=null,m=1e9;for(const p of W.perd){const dx=p.x-L.x,dz=p.z-L.z,d=hypot(dx,dz)||1,c=(dx*ax+dz*az)/d,k=(d+60)*(1+1.5*(1-c))+max(0,230-d)*1.6;if(k<m){m=k;b=p}}return b}
+function eligePerdedero(L,ax,az){let b=null,m=1e9;for(const p of W.act){const dx=p.x-L.x,dz=p.z-L.z,d=hypot(dx,dz)||1,c=(dx*ax+dz*az)/d,k=(d+60)*(1+1.5*(1-c))+max(0,230-d)*1.6;if(k<m){m=k;b=p}}return b}
 function pasoLiebre(L,C,dt){
   L.px=L.x;L.pz=L.z;L.ph=L.h;L.t+=dt;L.hi[L.hn++%48]=[L.x,L.z,L.h,L.sp];if(L.st!=='corre')return;
   if(L.meca)return pasoMeca(L,C,dt);
@@ -224,7 +224,7 @@ function pasoLiebre(L,C,dt){
   const fx=sin(L.h),fz=cos(L.h);
   if(N){const ux=(L.x-N.x)/(dn||1),uz=(L.z-N.z)/(dn||1);ce=N.sp*(sin(N.dv)*ux+cos(N.dv)*uz)-L.sp*(fx*ux+fz*uz)}
   for(const k of['cd','hu','susto'])if(L[k]>0)L[k]-=dt;
-  L.rt-=dt;if(L.rt<0||!L.tg){L.rt=2.5;const g=L.gente||L;let ax=L.x-g.x,az=L.z-g.z;if(N&&dn<60){ax=L.x-N.x;az=L.z-N.z}const q=hypot(ax,az);L.tg=C.t>18?W.perd.reduce((a,p)=>hypot(p.x-L.x,p.z-L.z)<hypot(a.x-L.x,a.z-L.z)?p:a):eligePerdedero(L,q?ax/q:fx,q?az/q:fz)}
+  L.rt-=dt;if(L.rt<0||!L.tg){L.rt=2.5;const g=L.gente||L;let ax=L.x-g.x,az=L.z-g.z;if(N&&dn<60){ax=L.x-N.x;az=L.z-N.z}const q=hypot(ax,az);L.tg=C.t>18?W.act.reduce((a,p)=>hypot(p.x-L.x,p.z-L.z)<hypot(a.x-L.x,a.z-L.z)?p:a):eligePerdedero(L,q?ax/q:fx,q?az/q:fz)}
   const tx=L.tg.x-L.x,tz=L.tg.z-L.z,td=hypot(tx,tz)||1,ta=atan2(tx,tz),ai=L.aire/100;
   // el quiebro: amaga una décima y se vuelve hacia donde menos la esperan
   if(L.av>0){L.av-=dt;if(L.av<=0){const A=(1.05+rnd()*1.25)*(.62+.38*ai);let bs=1,bv=-9;for(const s of[-1,1]){const ha=L.h+s*A;let v=cos(an(ha-ta))*.7+rnd()*.7+(W.H(L.x+sin(ha)*8,L.z+cos(ha)*8)-W.H(L.x,L.z))*.18;for(const d of dd){const q=hypot(d.x-L.x,d.z-L.z);if(q<30)v-=cos(an(ha-atan2(d.x-L.x,d.z-L.z)))*(4/(q+3))}
@@ -242,7 +242,7 @@ function pasoLiebre(L,C,dt){
   const s=SU[W.suelo(L.x,L.z)]||SU.rastrojo;let vm=(!N?13:dn>45?AJ.lejos:le(AJ.cerca,AJ.lejos,cl((dn-8)/37,0,1)))*(.78+.22*min(1,ai*1.4))*(1-.2*max(0,L.pe))*le(1,s.v,.5);
   if(L.susto>0)vm+=.9;if(L.q>0)vm*=.8;L.sp+=cl(vm-L.sp,-14*dt,(L.t<1.2?15:9)*dt);
   L.x+=sin(L.h)*L.sp*dt;L.z+=cos(L.h)*L.sp*dt;L.aire=max(0,L.aire-(dn<16?AJ.ca:dn<45?1.5:.7)*dt);
-  for(const p of W.perd)if(hypot(p.x-L.x,p.z-L.z)<max(5,p.r*.85)){L.st='salva';C.fin={t:'salva',p};return}
+  for(const p of W.act)if(hypot(p.x-L.x,p.z-L.z)<max(5,p.r*.85)){L.st='salva';C.fin={t:'salva',p};return}
 }
 // liebre mecánica: sigue un trazado fijo con quiebros y afloja poco a poco
 function pasoMeca(L,C,dt){const p=L.ruta[L.ri];if(!p){L.sp=max(0,L.sp-6*dt);L.st='salva';C.fin={t:'meca'};return}const dx=p.x-L.x,dz=p.z-L.z;if(hypot(dx,dz)<1.6){L.ri++;if(L.ri<L.ruta.length){C.nq++;C.ult=C.t;C.ev('quiebro',{x:L.x,z:L.z,s:1})}return}
@@ -296,8 +296,10 @@ function pasoCarrera(C,dt){
     if(a.sp>9&&b.sp>9&&abs(an(a.dv-b.dv))>.45&&!(C.cho>C.t)){C.cho=C.t+2;a.trop=.35;b.trop=.6;a.sp*=.85;b.sp*=.7;C.ev('choque',{x:a.x,z:a.z})}}}
   if(dd.length){const m=min(...dd.map(d=>hypot(L.x-d.x,L.z-d.z)));if(m>(L.meca?160:125)||C.t>42)C.fin={t:'pies'}}
 }
-// camas con carrera por delante: lejos del borde y de cualquier perdedero
-function camasBuenas(){const f=(m,l)=>W.camas.filter(c=>hypot(c.x,c.z)<W.lim*l&&W.perd.every(p=>hypot(p.x-c.x,p.z-c.z)-p.r>m));for(const[m,l]of[[170,.7],[130,.75],[95,.8],[50,.9]]){const a=f(m,l);if(a.length>5)return a}return W.camas}
+// cada liebre tiene su querencia: solo cuentan los perdederos a una carrera de distancia de su cama
+const dPer=(p,c)=>hypot(p.x-c.x,p.z-c.z)-p.r;
+function querencia(c){for(const[a,b]of[[AJ.qmin,AJ.qmin+230],[AJ.qmin-60,AJ.qmin+330],[60,2000]]){const q=W.perd.filter(p=>dPer(p,c)>a&&dPer(p,c)<b).sort((x,y)=>dPer(x,c)-dPer(y,c));const s=[];for(const p of q)if(s.length<6&&s.every(o=>hypot(o.x-p.x,o.z-p.z)>70))s.push(p);if(s.length>=3)return s}return W.perd}
+function camasBuenas(){for(const m of[130,90,40,0]){const a=W.camas.filter(c=>hypot(c.x,c.z)<W.lim*.72&&W.perd.every(p=>p.tipo!=='monte'||dPer(p,c)>m)&&querencia(c).length<W.perd.length);if(a.length>7)return a}return W.camas}
 
 // ================= RESPALDOS (si faltan campo.js o animales.js) =================
 function campoRespaldo(THREE,{scene,semilla}){
@@ -378,9 +380,9 @@ function siguiente(){
   let ox,oz,ry,cama=null;
   if(G.modo==='entreno'){const r=rutaMeca();G.ruta=r.p;ox=r.x;oz=r.z;ry=r.a}
   else{cama=cs[rnd()*cs.length|0];G.usadas.push(cama);for(let i=0;i<40;i++){const a=rnd()*TAU,d=rr(58,84),l=rr(-20,20);ox=cama.x+sin(a)*d+cos(a)*l;oz=cama.z+cos(a)*d-sin(a)*l;ry=an(a+PI+rr(-.12,.12));if(hypot(ox,oz)<W.lim*.86&&W.perd.every(p=>hypot(p.x-ox,p.z-oz)>p.r+12))break}}
-  G.cama=cama;const or=ps.sort((a,b)=>(b.id===G.turno)-(a.id===G.turno)),pos={};
+  G.cama=cama;W.act=cama?querencia(cama):[];const act=W.act.map(p=>W.perd.indexOf(p));G.act=act;const or=ps.sort((a,b)=>(b.id===G.turno)-(a.id===G.turno)),pos={};
   or.forEach((p,i)=>{const l=(i%2?1:-1)*Math.ceil(i/2)*8;let x=ox+cos(ry)*l,z=oz-sin(ry)*l;W.cerca(x,z,o=>{if(hypot(o.x-x,o.z-z)<o.r+1){x+=cos(ry)*1.6;z-=sin(ry)*1.6}});p.x=p.x0=x;p.z=p.z0=z;p.ry=ry;p.mv=0;pos[p.id]=[+x.toFixed(2),+z.toFixed(2),+ry.toFixed(3)]});
-  sucio();emite(tabla());emite({t:'forma',pos,n:G.n,turno:G.turno})}
+  sucio();emite(tabla());emite({t:'forma',pos,n:G.n,turno:G.turno,act})}
 // trazado fijo de la mecánica: siempre el mismo en cada finca, para que valga el récord
 let rutas={};
 function rutaMeca(){if(rutas[semillaCampo])return rutas[semillaCampo];let b=null,bs=1e9;for(let k=0;k<60;k++){const r=semi(k*31+7);let a=r()*TAU,x=sin(a+2)*W.lim*.3*r(),z=cos(a+2)*W.lim*.3*r();const o={x,z,a,p:[]};let s=0,s0=1;x+=sin(a)*12;z+=cos(a)*12;o.i=[x,z];
@@ -521,7 +523,7 @@ function alEvento(m){if(!m||typeof m!=='object')return;const n={x:+m.x||0,z:+m.z
   switch(m.t){
     case'j':Object.assign(J,{d:m.d,v:m.v,N:m.N,modo:m.modo});colDib='';break;
     case'ev':dice(String(m.m));break;
-    case'forma':{res=null;repi=null;REP=[];pista=null;rapido=false;me.pris=false;$('fin').hidden=true;velo();const p=m.pos[me.id];if(p){me.x=me.x0=p[0];me.z=me.z0=p[1];me.yaw=p[2];me.pit=-.12}gran=null;me.ord=false;for(const[k,e]of ENT)if(k[0]==='d')e.nu=true;break}
+    case'forma':{if(m.act)W.act=m.act.map(i=>W.perd[i]).filter(Boolean);res=null;repi=null;REP=[];pista=null;rapido=false;me.pris=false;$('fin').hidden=true;velo();const p=m.pos[me.id];if(p){me.x=me.x0=p[0];me.z=me.z0=p[1];me.yaw=p[2];me.pit=-.12}gran=null;me.ord=false;for(const[k,e]of ENT)if(k[0]==='d')e.nu=true;break}
     case'mano':SND.aviso();if(J.modo==='entreno')letrero('Atento al torno','La mecánica sale delante de ti. F con 30 metros o más');else letrero(V.tu===me.id?'Te toca a ti':'Corre la collera de '+nomDe(V.tu),'Busca la liebre. Mira las orejas de tus galgos');break;
     case'pista':pista=n;pista.t=9;letrero('Vuela una alondra','Algo se ha movido '+haciaDonde(n),3.5);break;
     case'vista':dice(m.m);pista=n;pista.t=60;SND.aviso();break;
@@ -561,7 +563,7 @@ function hud(dt){
   // ficha de la carrera
   ver('fic',!!res&&resT>.7&&(ph==='final'||ph==='vuelta')&&!repi);if(res)html('fic',`<h3>${esc(res.ti)}</h3><table>${res.d.map(a=>`<tr><td>${esc(a[0])}</td><td class="n">${typeof a[1]==='number'?(a[1]>0?'+':'')+a[1]:esc(a[1])}</td></tr>`).join('')}${res.meca?'':`<tr><td>${res.rec?'Tu mejor carrera':'Total'}</td><td class="n">${res.tot}</td></tr>`}</table>`);
   // elegir collera
-  ver('col',ph==='forma'&&!!yo);if(ph==='forma'&&yo){const lej=min(...W.perd.map(p=>hypot(p.x-me.x,p.z-me.z))),k=JSON.stringify([yo.sel,yo.fo,yo.agua,yo.listo,V.tu,Math.ceil(V.tl)]);if(k!==colDib){colDib=k;const li=Object.values(J.d).filter(p=>!p.ia);
+  ver('col',ph==='forma'&&!!yo);if(ph==='forma'&&yo){const lej=min(999,...W.act.map(p=>hypot(p.x-me.x,p.z-me.z))),k=JSON.stringify([yo.sel,yo.fo,yo.agua,yo.listo,V.tu,Math.ceil(V.tl)]);if(k!==colDib){colDib=k;const li=Object.values(J.d).filter(p=>!p.ia);
       pon('colt',(ent?'Elige la collera que va a entrenar.':mio?'Te toca. Elige collera: el perdedero más cercano queda a '+round(lej)+' m y pisas '+W.suelo(me.x,me.z)+'.':'Esta liebre es de '+nomDe(V.tu)+'. Aprovecha para que descansen los tuyos.')+' Empieza en '+Math.ceil(V.tl)+' s.');
       html('cols',COLLERAS.map((c,i)=>`<button class="co" data-i="${i}" aria-pressed="${yo.sel===i}"><strong>${i+1}. ${c.n}</strong><small>${c.d}</small>${c.g.map((b,q)=>`<span class="g"><b>${b.n}<span>${yo.fo[i][q]<30?'agotado':yo.fo[i][q]<60?'cansado':'fresco'}</span></b><span class="ba"><i class="${yo.fo[i][q]<30?'mal':''}" style="width:${yo.fo[i][q]}%"></i></span></span><small>vel. ${b.c[0]}, fondo ${b.c[1]}, quiebro ${b.c[2]}, vista ${b.c[3]}</small>`).join('')}</button>`).join(''));
       pon('bAgua',ent?'Dar agua (G)':`Dar agua (G), quedan ${yo.agua}`);$('bAgua').disabled=!yo.agua;pon('bListo',yo.listo?'Esperando a los demás':'Listo (F)');pon('cola',li.length>1?`${li.filter(p=>p.listo).length} de ${li.length} listos`:'')}}
@@ -574,7 +576,7 @@ const bc=$('bru').getContext('2d'),vc=$('vie').getContext('2d');
 function brujula(){const w=1040,h=88;let x=bc;x.clearRect(0,0,w,h);const enG=me.cam==='galgos'&&V.D.length,yaw=enG?atan2(camera.getWorldDirection(v3).x,v3.z):me.yaw,ox=enG?camera.position.x:me.x,oz=enG?camera.position.z:me.z,X=a=>w/2-an(a-yaw)/1.35*w/2;
   x.textAlign='center';x.lineWidth=5;x.strokeStyle='rgba(38,28,10,.65)';x.fillStyle='#fff';const T=(t,a,y,f)=>{x.font=f;x.strokeText(t,a,y);x.fillText(t,a,y)};
   x.globalAlpha=.9;x.fillRect(20,60,w-40,2.5);for(let i=0;i<24;i++){const p=X(i*PI/12);if(p>20&&p<w-20&&abs(an(i*PI/12-yaw))<1.35){x.globalAlpha=cl(1.4-abs(p-w/2)/(w/2)*1.3,0,1);x.fillRect(p-1.2,60,2.4,i%6?8:14);if(i%6===0)T(['N','O','S','E'][i/6],p,87,"700 20px 'Alegreya Sans',sans-serif")}}
-  for(const p of W.perd){const a=atan2(p.x-ox,p.z-oz);if(abs(an(a-yaw))>1.3)continue;const q=X(a),d=hypot(p.x-ox,p.z-oz)-p.r;x.globalAlpha=cl(1.35-abs(q-w/2)/(w/2)*1.2,.15,1)*(d>420?.55:1);x.beginPath();if(p.tipo==='vivar'){x.arc(q,50,9,PI,0);x.lineTo(q-9,50)}else if(p.tipo==='linde')x.rect(q-13,44,26,6);else{x.arc(q-7,44,7,0,7);x.arc(q+6,42,8,0,7)}x.lineWidth=4;x.stroke();x.fill();x.lineWidth=5;T(round(max(0,d))+' m',q,28,"800 23px 'Alegreya Sans',sans-serif")}
+  for(const p of W.act){const a=atan2(p.x-ox,p.z-oz);if(abs(an(a-yaw))>1.3)continue;const q=X(a),d=hypot(p.x-ox,p.z-oz)-p.r;x.globalAlpha=cl(1.35-abs(q-w/2)/(w/2)*1.2,.15,1)*(d>420?.55:1);x.beginPath();if(p.tipo==='vivar'){x.arc(q,50,9,PI,0);x.lineTo(q-9,50)}else if(p.tipo==='linde')x.rect(q-13,44,26,6);else{x.arc(q-7,44,7,0,7);x.arc(q+6,42,8,0,7)}x.lineWidth=4;x.stroke();x.fill();x.lineWidth=5;T(round(max(0,d))+' m',q,28,"800 23px 'Alegreya Sans',sans-serif")}
   if(pista){const a=atan2(pista.x-ox,pista.z-oz);if(abs(an(a-yaw))<1.3){x.globalAlpha=1;x.fillStyle='#ffd36b';const q=X(a);x.beginPath();x.moveTo(q,58);x.lineTo(q-10,42);x.lineTo(q+10,42);x.fill();x.fillStyle='#fff'}}
   if(V.L&&(V.ph==='salta'||V.ph==='carrera')){const a=atan2(V.L[0]-ox,V.L[1]-oz),q=cl(abs(an(a-yaw))>1.35?(an(a-yaw)>0?0:w):X(a),24,w-24);x.globalAlpha=1;x.fillStyle='#ff9a5c';x.beginPath();x.moveTo(q,58);x.lineTo(q-11,40);x.lineTo(q+11,40);x.fill();x.fillStyle='#fff'}
   // viento: flecha hacia donde va, vista desde arriba con tu mirada hacia arriba
@@ -637,14 +639,14 @@ $('bHost').onclick=async()=>{lee();SND.iniciar();await lista();if(!window.Peer){
 function nuevaCon(c){c.on('data',m=>{if(!m||typeof m!=='object')return;
     if(m.t==='hola'){if(cons.has(c.peer))return;if(m.v!==1){c.send({t:'no',m:'El anfitrión tiene otra versión del juego. Recargad los dos la página.'});return}if(cons.size>=5){c.send({t:'no',m:'La cuadrilla está completa.'});return}
       cons.set(c.peer,c);c.ult=performance.now();const p=altaJug(c.peer,m.nom),h=G.P[me.id]||{x:0,z:0,ry:0};const l=8*Object.keys(G.P).length/2;p.x=p.x0=h.x+cos(h.ry)*l;p.z=p.z0=h.z-sin(h.ry)*l;p.ry=h.ry;
-      c.send({t:'bien',id:c.peer,sem:semillaCampo,pos:[p.x,p.z,p.ry],tab:tabla(),f:foto()});emite(tabla());emite({t:'ev',m:p.nom+' se une a la cuadrilla'})}
+      c.send({t:'bien',id:c.peer,sem:semillaCampo,pos:[p.x,p.z,p.ry],tab:tabla(),act:G.act,f:foto()});emite(tabla());emite({t:'ev',m:p.nom+' se une a la cuadrilla'})}
     else if(cons.has(c.peer)){c.ult=performance.now();if(m.t==='p')posDe(c.peer,m);else if(m.t==='o')orden(c.peer,m);else if(m.t==='adios')bajaJug(c.peer)}});
   const f=()=>{if(cons.has(c.peer))bajaJug(c.peer)};c.on('close',f);c.on('error',f)}
 $('bJoin').onclick=async()=>{lee();SND.iniciar();const k=$('sala').value.trim().toUpperCase();if(k.length!==5){estado('Escribe el código de 5 letras que te ha pasado el anfitrión.');return}await lista();if(!window.Peer){estado('No se pudo cargar el juego en línea. ¿Hay internet?');return}
   estado('Buscando la cuadrilla '+k+'…');if(peer)peer.destroy();peer=new Peer({debug:0});let dentro=false;const lim=setTimeout(()=>{if(!dentro){estado('No contesta nadie en esa sala. Revisa el código.');peer&&peer.destroy();peer=null}},15000);
   peer.on('open',()=>{con=peer.connect(PFX+k,{serialization:'json',reliable:true});con.on('open',()=>con.send({t:'hola',nom:me.nom,v:1}));
     con.on('data',m=>{ultFoto=performance.now();if(!m)return;if(m.t==='no'){clearTimeout(lim);estado(m.m);peer.destroy();return}
-      if(m.t==='bien'){dentro=true;clearTimeout(lim);esH=false;sala=k;me.id=m.id;if(m.sem!==semillaCampo){estado('Preparando la finca del anfitrión…');montarCampo(m.sem)}limpiaMundoSi();alEvento(m.tab);[me.x,me.z,me.yaw]=m.pos;me.x0=me.x;me.z0=me.z;llegaFoto(m.f);entrar();dice(m.f.ph==='carrera'?'Llegas con una carrera en marcha':'Ya estás en el campo');if(m.f.ph==='carrera')me.cam='galgos';return}
+      if(m.t==='bien'){dentro=true;clearTimeout(lim);esH=false;sala=k;me.id=m.id;if(m.sem!==semillaCampo){estado('Preparando la finca del anfitrión…');montarCampo(m.sem)}limpiaMundoSi();alEvento(m.tab);if(m.act)W.act=m.act.map(i=>W.perd[i]).filter(Boolean);[me.x,me.z,me.yaw]=m.pos;me.x0=me.x;me.z0=me.z;llegaFoto(m.f);entrar();dice(m.f.ph==='carrera'?'Llegas con una carrera en marcha':'Ya estás en el campo');if(m.f.ph==='carrera')me.cam='galgos';return}
       if(m.t==='s')llegaFoto(m);else if(m.t==='adios')roto('El anfitrión ha cerrado la partida.');else alEvento(m)});
     con.on('close',()=>dentro&&roto('Se ha cortado la conexión con el anfitrión.'))});
   peer.on('error',e=>{if(!dentro){clearTimeout(lim);estado(e.type==='peer-unavailable'?'No hay ninguna sala con ese código, o el anfitrión ya la cerró.':'No se pudo conectar. Comprueba internet y prueba otra vez.')}})};
@@ -701,7 +703,7 @@ addEventListener('resize',tam);
 // ================= PRUEBAS (solo con #prueba en la dirección) =================
 // carreras simuladas sin gráficos: usa el W que haya. o:{ven, colt, punt(error de puntería), col, fo}
 function simular(n,o={}){const R={n,cobro:0,salva:0,pies:0,t:[],nq:[],vm:[],lan:0,por:{}};
-  for(let k=0;k<n;k++){const cs=camasBuenas(),c=cs[rnd()*cs.length|0],an0=rnd()*TAU;const L=nuevaLiebre(c),ev=o.ev||(()=>{}),C=nuevaCarrera(L,ev);
+  for(let k=0;k<n;k++){const cs=camasBuenas(),c=cs[rnd()*cs.length|0],an0=rnd()*TAU;W.act=querencia(c);const L=nuevaLiebre(c),ev=o.ev||(()=>{}),C=nuevaCarrera(L,ev);
     const g={x:c.x+sin(an0)*7,z:c.z+cos(an0)*7};L.gente=g;L.st='corre';L.h=an(an0+PI+rr(-.6,.6));let y=0,i=0;const ob=o.ven==null?rr(32,54):Array.isArray(o.ven)?rr(...o.ven):o.ven;
     while(hypot(L.x-g.x,L.z-g.z)<ob&&i++<1200&&!C.fin)pasoLiebre(L,C,STEP);if(C.fin){R.salva++;continue}
     y=atan2(L.x-g.x,L.z-g.z)+rr(-1,1)*(o.punt==null?.2:o.punt);const col=COLLERAS[o.col==null?k%3:o.col];
