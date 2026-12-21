@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["mv-integracion"]={"nombre": "Integración", "estado": "esperando", "tarea": "Une todo, prueba con dos jugadores y arregla fallos", "progreso": 0, "log": ["Encargo recibido"], "t": 1797888114866};
+window.TALLER=window.TALLER||{};TALLER["mv-integracion"]={"nombre":"Integración","estado":"trabajando","tarea":"Prueba de dos jugadores con wrangler dev","progreso":10,"log":["Leído contrato y red; arranco wrangler dev"],"t":1797888244555};
