@@ -39,7 +39,7 @@ h1{font:700 23px/1 'Barlow Condensed',Barlow,sans-serif;margin:0;flex:1}
 #salas [aria-pressed=true]{background:rgba(255,255,255,.14)}#salas [data-s=esteban][aria-pressed=true]{border-color:#ff9d42}#salas [data-s=angel][aria-pressed=true]{border-color:#5aa9ff}#salas [data-s=dos][aria-pressed=true]{border-color:#e8ebea}
 .sl{display:flex;align-items:center;gap:8px;margin:12px 0 0;padding:7px 6px;border-top:2px solid;font:700 20px/1.1 'Barlow Condensed',Barlow,sans-serif}.sl:first-child{margin-top:0}.sl span:first-child{flex:1}.sl .bar{width:74px;height:10px}.sl b{width:40px;text-align:right;font-size:18px}
 .vacia{margin:6px;color:var(--suave);font-size:14px}
-#pasear{margin-left:6px;background:var(--foco);color:#1d1409;font-weight:700;border-bottom-color:transparent!important}#pasear:hover{background:#ffb169}#pasear[aria-pressed=true]{background:#e9ecea}
+#pasear{margin-left:6px;background:var(--foco);color:#1d1409;font-weight:700;border-bottom-color:transparent!important}#pasear:hover{background:#ffb169}#pasear[aria-pressed=true]{background:#e9ecea}#pasear[aria-pressed=true] span{display:none}
 #joy{position:fixed;left:22px;bottom:calc(26px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(20,23,25,.42);border:2px solid rgba(255,255,255,.4);z-index:6;touch-action:none}#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:rgba(255,255,255,.85)}#joy[hidden],#guia[hidden],#mira[hidden]{display:none}
 #mira{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.55);z-index:4;pointer-events:none}
 #guia{left:50%;bottom:14px;transform:translateX(-50%);padding:8px 14px;font-size:14px;color:var(--suave);display:flex;gap:12px;align-items:center;max-width:calc(100vw - 24px)}#guia b{color:var(--texto)}#guia button{text-decoration:underline;color:var(--texto);padding:6px 2px}
@@ -524,7 +524,7 @@ async function pasear(si){if(si===PS.on)return;
  if(si){let q={n:guardado('taller.nombre'),s:guardado('taller.sala')==='1'?1:0};if(!q.n){q=await pedirNombre();if(!q)return}PS.yo=q;
   if(foco)enfocar(null);PS.on=paseando=true;colisiones();aparecer(q.s);PS.cerca=null;document.body.classList.add('paseo');
   if(!tactil&&el.requestPointerLock){try{const p=el.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
-  $('joy').hidden=!tactil;$('mira').hidden=tactil;$('guia').hidden=false;$('pasear').firstChild.textContent='Salir';$('pasear').setAttribute('aria-pressed','true');conectar();guiaRed()}
+  $('joy').hidden=!tactil;$('mira').hidden=tactil;$('guia').hidden=false;$('pasear').firstChild.textContent='Salir del paseo';$('pasear').setAttribute('aria-pressed','true');conectar();guiaRed()}
  else{PS.on=paseando=false;PS.tec={};PS.joy=[0,0];if(document.pointerLockElement)document.exitPointerLock();fichaCerca(null);document.body.classList.remove('paseo');
   for(const id of['joy','mira','guia'])$(id).hidden=true;$('pasear').firstChild.textContent='Pasear';$('pasear').setAttribute('aria-pressed','false');cam.auto=true}
  encuadrar()}
