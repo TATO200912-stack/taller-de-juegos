@@ -94,7 +94,7 @@ export function crearCiudad(escena) {
   for (let z = -23, k = 0; z < 23; k++) { const w = Math.min(entre(9, 14), 23 - z); bloque(-146, -134, z, z + w, 4 + k % 4, 120 + k); z += w; }
   bloque(-101.5, -99, 7.4, 23, 3, 141); bloque(-101.5, -99, -23, -7.4, 4, 142);
   // delante de las puertas no se pone nada (ni farolas, ni bancos, ni árboles)
-  const PUERTAS_LIBRES = [[-60, -1], [-30, -1], [-22, 1], [42, 1], [-2, 1], [25.8, -1]], tapa = (x, s, m = 3.4) => PUERTAS_LIBRES.some(([px, ps]) => ps === s && Math.abs(px - x) < m);
+  const PUERTAS_LIBRES = [[-60, -1], [-66, -1], [-30, -1], [-22, 1], [42, 1], [-2, 1], [25.8, -1]], tapa = (x, s, m = 3.4) => PUERTAS_LIBRES.some(([px, ps]) => ps === s && Math.abs(px - x) < m);
   // farolas, con charco de luz en el suelo
   const pozo = textura(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,200,130,.55)'); r.addColorStop(1, 'rgba(255,200,130,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
   const matPozo = new THREE.MeshBasicMaterial({ map: pozo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
