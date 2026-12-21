@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["sala"]={"nombre": "Sala", "estado": "trabajando", "tarea": "Preparando el paseo en primera persona", "progreso": 5, "log": ["Dos salas publicadas", "Encargo: pasear juntos por el taller"], "t": 1797889911869};
+window.TALLER=window.TALLER||{};TALLER["sala"]={"nombre": "Sala", "estado": "trabajando", "tarea": "Paseo en primera persona y visitantes", "progreso": 30, "log": ["Dos salas publicadas", "Andar, mirar y chocar con las mesas", "Visitantes con PeerJS"], "t": 1797890092667};
