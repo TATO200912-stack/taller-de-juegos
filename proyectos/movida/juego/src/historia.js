@@ -341,11 +341,11 @@ export function crearHistoria(H) {
     marca.rotation.y += dt; arco.rotation.y += dt * .5; bolsa.rotation.y += dt * 2;
     const sig = siguiente();
     if (!M) { // marcador de la siguiente misión
-      const ok = sig && (sig.zona || 'calle') === P.zona; marca.visible = !!ok; if (ok) { marca.position.set(sig.x, 2.5, sig.z); marca.material.color.setHex(0xffffff); if (Math.hypot(sig.x - J.x, sig.z - J.z) < 1.7 && !J.tercera) marca.visible = false; }
+      const ok = sig && (sig.zona || 'calle') === P.zona; marca.visible = !!ok; if (ok) { marca.position.set(sig.x, P.zona !== 'calle' ? 1.15 : 2.5, sig.z); marca.material.color.setHex(0xffffff); if (Math.hypot(sig.x - J.x, sig.z - J.z) < 1.7 && !J.tercera) marca.visible = false; }
       return; }
     const s = paso(); if (!s || dlg.classList.contains('ver')) return; const d = M.d, enZona = (s.zona || 'calle') === P.zona, dist = s.x !== undefined ? Math.hypot(s.x - J.x, s.z - J.z) : 0;
     if (s.lim && s.t !== 'llevar' && s.t !== 'carrera') { d.lim -= dt; if (d.lim <= 0) { fallar(s.limTxt || 'Se acabó el tiempo'); return; } }
-    marca.visible = s.x !== undefined && enZona && !['pelea', 'perseguir', 'seguir', 'atrapar', 'carrera'].includes(s.t); if (marca.visible) { marca.position.set(s.x, 2.5, s.z); if (Math.hypot(s.x - J.x, s.z - J.z) < 1.7 && !J.tercera) marca.visible = false; }
+    marca.visible = s.x !== undefined && enZona && !['pelea', 'perseguir', 'seguir', 'atrapar', 'carrera'].includes(s.t); if (marca.visible) { marca.position.set(s.x, P.zona !== 'calle' ? 1.15 : 2.5, s.z); if (Math.hypot(s.x - J.x, s.z - J.z) < 1.7 && !J.tercera) marca.visible = false; }
     if (s.t === 'ir') { if (enZona && dist < (s.r || 3) && (!s.coche || J.coche)) { if (s.limpio && P.estrellas) { if (!d.avisado) { aviso('¡Te sigue la policía! Pierde las estrellas antes.', 2.5, 'mal'); d.avisado = 1; } } else avanzar(); } }
     if (s.t === 'cond' && s.ok(H)) avanzar();
     if (s.t === 'hora' && entreHoras(s.a, s.b)) avanzar();
