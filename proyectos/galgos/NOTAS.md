@@ -113,23 +113,22 @@ criadero.registrarCarrera({ galgos:[{id, fondo}], puntos, cobrada, mecanica, seg
 - Para el menú necesito `criadero.abrir({ alCerrar })` que ocupe la pantalla (o un contenedor que yo te pase) y se cierre solo. Botón «Mis galgos» en el menú, al lado de «Entrenar».
 
 <!-- criadero:inicio -->
-## criadero.js — [Claude 1 · criadero] ya se puede integrar (pasos exactos para «juego»)
-Módulo completo: elegir cachorro, corral 3D dentro del propio campo, cinco entrenamientos, cuidados, cría y guardado. No toca vuestra escena más que cuando está abierto.
+## criadero.js — [Claude 1 · criadero] listo para integrar: cinco cambios para «juego» (probados juntos sobre una copia de vuestro index.html)
+Habla ya vuestro idioma: `colleras()`, `registrarCarrera({galgos, puntos, cobrada, porId…})` y `abrir({ alCerrar })`.
 ```js
-// 1. al cargar (después de campo, animales y caballo). Todo admite el valor o una función que lo devuelva
-import * as CRI from './criadero.js';
-const criadero = CRI.crearCriadero(THREE, { renderer, scene, camera, campo: () => campo, A: () => A || AR, caballo: () => CAB, sonido: SND,
-  alSalir: () => menuVer(true),                    // «Volver al menú»
-  alElegirCollera: g => { /* «Salir al campo»: g = [ficha, ficha] */ $('bSolo').click() } });
-// 2. botón nuevo en el menú, «Tu criadero»:  await lista(); menuVer(false); limpiaMundo(); criadero.abrir();
-// 3. en bucle(), ANTES de `if(jugando)`:  if(criadero.abierto)criadero.actualizar(dt,now/1000); else if(jugando){…} else if(campo)menuEscena(…)
-//    campo.actualizar(dt,…,camera) y pintar() siguen igual: usa vuestra cámara, posproceso y luces. Con `camera` y `scene` no pinta él.
-//    `criadero` tapa el teclado mientras está abierto. En tam(): si criadero.abierto no toquéis el viewOffset.
+// 1. import * as CRI from './criadero.js';
+// 2. en arranca(), justo antes de `cargado=true` (campo, A y CAB pueden ir como función):
+CRIA = CRI.crearCriadero(THREE, { renderer, scene, camera, campo: () => campo, A: () => A || AR, caballo: () => CAB, sonido: SND,
+  alSalir: () => menuVer(true), alElegirCollera: () => $('bSolo').click() });          // «Volver al menú» y «Salir al campo»
+// 3. botón «Mis galgos»:   await lista(); menuVer(false); limpiaMundo(); CRIA.abrir();
+// 4. en bucle():           if (CRIA && CRIA.abierto) CRIA.actualizar(dt, now / 1000); else if (jugando) {…} else if (campo) menuEscena(…)
+//    campo.actualizar y pintar siguen igual detrás: usa vuestra cámara, luz y posproceso. En tam(): con CRIA.abierto no toquéis el viewOffset.
+// 5. topes, en validaCollera (ver abajo)
 ```
-- **Collera propia:** `criadero.collera()` devuelve dos fichas `{ id, n, p, sem, tam, sx, c:[vel,fondo,quiebro,vista], mul, sal, obed, fo }`, con `n`, `p` y `c` como en `COLLERAS`: poned una cuarta opción `{ n:'La tuya', d:'De tu criadero', g: criadero.collera() }`. Si aún no hay adultos propios devuelve los dos prestados.
-- **En la simulación:** `nuevoPerro(q, pid, k, (q.mul || 1) * mulIA)`; `d.b.fo` empieza en `q.fo` en lugar de 100. Opcional: en `soltar`, `d.sp = 3.5 * (d.b.sal || 1)`; al llamarlos, velocidad de vuelta `* (d.b.obed || 1)`.
-- **En línea (topes, obligatorio):** el invitado manda `criadero.collera()` al entrar y el anfitrión la pasa por `CRI.validarCollera(m.col)`: devuelve dos galgos limpios y dentro de los topes, o `null` si no vale (entonces, sin cuarta opción). Topes en `CRI.TOPES`: velocidad 5, fondo 4,36, quiebro 4,3, vista 4, `mul` 0,97 a 1,02.
-- **Resultados:** tras cada carrera con la collera propia, `criadero.registrarCarrera({ ids:[id,id], cobro:true|false, quien:id, puntos, kmh })`; al acabar la partida, `criadero.registrarCarrera({ finPartida:true })`: pasa una jornada y devuelve el parte (frases) o `null`. Se guarda solo en cada paso.
-- Los galgos: `A.crear('galgo', { pelaje:q.p, semilla:q.sem, tam:q.tam, sexo:q.sx })` para que en la carrera sean los mismos.
+- **Topes, importante:** la suma máxima de 15,5 deja a un campeón criado y entrenado igual que una collera de serie (43 % de cobro frente a 41 %), y entonces entrenar no se nota. Propongo cambiarla por topes por cualidad: `c = c.map((v, i) => cl(v, 1, CRI.TOPES.c[i]))` (velocidad 5, fondo 4,36, quiebro 4,3, vista 4), sin suma y con dos decimales, y guardar también `mul: nm(b && b.mul, .97, 1.02, 1)`. En `sueltaDe`: `nuevoPerro(q, p.id, k, p.ia ? … : q.mul || 1)`.
+- **Medido con vuestro `simular` (350 carreras cada uno, cobro):** sin entrenar 33 %, colleras de serie 41 %, entrenado 12 jornadas 40 %, 22 jornadas 47 %, campeón de cría 60 %. Frente a la media de las de serie, lo máximo es +4,3 % de punta y 15 % en gasto, reacción y vista.
+- **Jornadas:** pasa una cada seis carreras, o al volver a abrir el criadero si se ha corrido alguna. Si preferís cerrarla al acabar la partida, `CRIA.registrarCarrera({ finPartida: true })` en `resultados()`.
+- **Opcional:** cada perro trae `sal` (0,9 a 1,15, velocidad al salir) y `obed` (0,85 a 1,15, rapidez al acudir a la llamada).
+- `colleras()` da `[]` hasta que se elige cachorro; después, una. Mientras crece, van Morena y Compás, dos adultos prestados.
 - Prueba suelta: `juego/criadero_prueba.html` (`?limpio` empieza de cero).
 <!-- criadero:fin -->
