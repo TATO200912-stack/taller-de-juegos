@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["mv-gente"]={"nombre":"Gente","estado":"trabajando","tarea":"Leyendo el código y quién usa gente.js","progreso":5,"log":["Encargo recibido","Leo contrato y gente.js"],"t":1797889831250};
+window.TALLER=window.TALLER||{};TALLER["mv-gente"]={"nombre":"Gente","estado":"trabajando","tarea":"Rehaciendo los cuerpos: una malla con esqueleto por persona","progreso":15,"log":["Encargo recibido","Capturas de antes: parecen maniquíes","Diseño: caras, edades, ropa y huesos","Escribo la nueva gente.js"],"t":1797890553755};
