@@ -190,7 +190,7 @@ const COLLERAS=[
 
 // ================= FÍSICA E INTELIGENCIA =================
 const STEP=1/60,SU={rastrojo:{g:1,v:1},barbecho:{g:.84,v:.96},siembra:{g:.92,v:.982},camino:{g:1.04,v:1.01},linde:{g:.9,v:.96}};
-const AJ={lance:.75,qmin:240,lejos:12,cerca:15.3,punta:17.4,gasto:4.5,galgo:1,ac:1.6,cq:6,ca:3.5}; // equilibrio
+const AJ={lance:.87,qmin:240,lejos:12,cerca:15.3,punta:17.4,gasto:4.5,galgo:1,ac:1.6,cq:6,ca:3.5}; // equilibrio
 function nuevoPerro(b,pid,k,mul){return{pid,k,n:b.n,c:b.c,fo:b.fo==null?100:b.fo,b,mul:mul||1,x:0,z:0,h:0,dv:0,sp:0,w:0,f:100,ago:false,trop:0,salto:0,lz:0,cd:0,gol:0,ens:0,ta:0,der:0,pe:0,px:0,pz:0,ph:0,emp:0,te:0,rol:'',a:'idle'}}
 // i: {st giro -1..1, v velocidad deseada, sp esprinta, fr frena}
 function fisPerro(d,i,dt){
