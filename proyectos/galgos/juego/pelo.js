@@ -22,6 +22,9 @@ export function peinaMalla(THREE, geo, o = {}) {
   c = { id: o.clave, peine: new THREE.BufferAttribute(A, 4), piel: new THREE.BufferAttribute(B, 2) }; CACHE.set(geo, c); return c;
 }
 
+// la alfa solo decide qué muestras se pintan: la del lienzo no se toca (si no, se transparentaría la página)
+export function soloCobertura(THREE, m) { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; }
+
 const V_COMUN = `attribute vec4 peine;attribute vec2 pielP;varying vec3 vPR;varying vec3 vPN;varying vec3 vPT;varying vec3 vPV;varying float vPL;varying vec2 vPZ;uniform vec3 uVientoP;
 #ifdef PELO_CAPA
 attribute float capaP;varying float vPH;uniform float uNP;uniform float uAltoP;uniform float uVisP;uniform float uTP;
@@ -110,7 +113,7 @@ export function aplicarPelo(THREE, malla, o = {}) {
       if (capa) cambia('fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=cobP;');
     }; mat.customProgramCacheKey = () => claveB + (capa ? '|capa' : '|piel') + p0; mat.needsUpdate = true;
   };
-  const mc = base.clone(); viste(mc, true); viste(base, false); mc.alphaToCoverage = true; mc.side = THREE.FrontSide;
+  const mc = base.clone(); viste(mc, true); viste(base, false); mc.alphaToCoverage = true; soloCobertura(THREE, mc); mc.side = THREE.FrontSide;
   const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); const idx = new Float32Array(CAPAS_MAX); for (let i = 0; i < CAPAS_MAX; i++) idx[i] = i; g.setAttribute('capaP', new THREE.InstancedBufferAttribute(idx, 1)); g.instanceCount = 0;
   const m = new THREE.SkinnedMesh(g, mc); m.name = 'pelo'; m.bind(malla.skeleton, malla.bindMatrix); m.bindMode = malla.bindMode; m.position.copy(malla.position); m.quaternion.copy(malla.quaternion); m.scale.copy(malla.scale); m.boundingSphere = malla.boundingSphere || new THREE.Sphere(new THREE.Vector3(0, .8, 0), 3); m.boundingBox = malla.boundingBox || null; m.castShadow = false; m.receiveShadow = true; m.renderOrder = (malla.renderOrder || 0) - 1; malla.parent.add(m);
   let q = lim(calidad | 0, 0, 2), activo = true; const c = new THREE.Vector3(), tam = new THREE.Vector2(), v = new THREE.Vector3(), vs = new THREE.Vector3(), mi = new THREE.Matrix3();

@@ -3,7 +3,7 @@
 // Sin clips: en cada fotograma se calculan andadura, dorso, cuello y patas (cinemática inversa con los cascos anclados al
 // suelo del mundo), así que el ritmo siempre coincide con la velocidad real.
 import { R as MALLA } from './assets_caballo/respaldo.js';
-import { aplicarPelo } from './pelo.js';
+import { aplicarPelo, soloCobertura } from './pelo.js';
 const BASE = new URL('./assets_caballo/', import.meta.url).href;
 let T = null;
 const TAU = Math.PI * 2, G = 9.81, E = 1.16;
@@ -259,7 +259,7 @@ function texMechon() {
   _txPelo = new T.CanvasTexture(c); _txPelo.colorSpace = T.SRGBColorSpace; _txPelo.anisotropy = 8; return _txPelo;
 }
 function matCrin(u) {
-  const m = new T.MeshStandardMaterial({ map: texMechon(), vertexColors: true, side: T.DoubleSide, roughness: .62 }); m.envMapIntensity = .8; m.alphaToCoverage = true;
+  const m = new T.MeshStandardMaterial({ map: texMechon(), vertexColors: true, side: T.DoubleSide, roughness: .62 }); m.envMapIntensity = .8; m.alphaToCoverage = true; soloCobertura(T, m);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uC0: u.a, uC1: u.b, uAi: u.t });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 suelto;attribute vec3 tang;varying vec3 vTa;varying float vSu;uniform vec3 uC0,uC1;uniform vec2 uAi;')
