@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prueba del criadero</title>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#cbbf9f}canvas{position:fixed;inset:0;width:100%;height:100%}#ini{position:fixed;left:20px;top:20px;z-index:5;font:700 18px sans-serif}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head>
+<body><canvas id="cv"></canvas><button id="ini">Abrir el criadero</button><script src="sonido.js"></script><script type="module">
+// Página de prueba del criadero, sola: ?limpio borra la partida guardada, ?q=0|1|2 calidad, ?respaldo sin modelos
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import * as SK from 'three/addons/utils/SkeletonUtils.js'; import * as K from './criadero.js';
+const Q = new URLSearchParams(location.search); if (Q.has('limpio')) for (const k of Object.keys(localStorage)) if (k.startsWith('galgos-criadero')) localStorage.removeItem(k);
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setSize(innerWidth, innerHeight, false);
+const scene = new THREE.Scene(), { crearCampo } = await import('./campo.js'), campo = crearCampo(THREE, { scene, renderer, calidad: +(Q.get('q') ?? 1), semilla: 11 }); campo.sol.shadow.bias = -.00025; campo.sol.shadow.normalBias = .018;
+const m = await import('./animales.js'), A = Q.has('respaldo') ? m.animalesRespaldo(THREE) : await m.cargarAnimales(THREE, { GLTFLoader, SkeletonUtils: SK }, () => { }); await campo.listo; let caballo = null; try { caballo = await (await import('./caballo.js')).cargarCaballo(THREE, { GLTFLoader, SkeletonUtils: SK }, () => { }) } catch (e) { console.warn(e) }
+const cr = K.crearCriadero(THREE, { A, renderer, campo, caballo, sonido: window.GalgosSonido, alSalir: () => { window.salio = 1 }, alElegirCollera: c => { window.elegida = c } }); Object.assign(window, { CR: cr, K, THREE, campo, renderer, FT: [], paso: 1 });
+ini.onclick = () => cr.abrir(); cr.abrir(); let u = performance.now(); (function b(n) { requestAnimationFrame(b); const dt = Math.min(.1, (n - u) / 1000); FT.push(n - u); if (FT.length > 400) FT.shift(); u = n; for (let i = 0; i < window.paso; i++)cr.actualizar(dt, n / 1000) })(u); window.LISTO = 1;
+</script></body></html>
