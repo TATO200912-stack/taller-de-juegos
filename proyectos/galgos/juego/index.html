@@ -294,7 +294,7 @@ function pasoCarrera(C,dt){
   if(C.fin)return;
   if(dd.length>1){const[a,b]=dd,q=hypot(a.x-b.x,a.z-b.z);if(q<.62&&q>0){const m=(.62-q)/2,ux=(a.x-b.x)/q,uz=(a.z-b.z)/q;a.x+=ux*m;a.z+=uz*m;b.x-=ux*m;b.z-=uz*m;
     if(a.sp>9&&b.sp>9&&abs(an(a.dv-b.dv))>.45&&!(C.cho>C.t)){C.cho=C.t+2;a.trop=.35;b.trop=.6;a.sp*=.85;b.sp*=.7;C.ev('choque',{x:a.x,z:a.z})}}}
-  if(dd.length){const m=min(...dd.map(d=>hypot(L.x-d.x,L.z-d.z)));if(m>(L.meca?160:125)||C.t>42)C.fin={t:'pies'}}
+  if(dd.length){const m=min(...dd.map(d=>hypot(L.x-d.x,L.z-d.z)));if(m>(L.meca?160:125)||C.t>40)C.fin={t:'pies'}}
 }
 // cada liebre tiene su querencia: solo cuentan los perdederos a una carrera de distancia de su cama
 const dPer=(p,c)=>hypot(p.x-c.x,p.z-c.z)-p.r;
