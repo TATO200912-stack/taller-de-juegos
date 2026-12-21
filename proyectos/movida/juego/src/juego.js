@@ -273,7 +273,7 @@ function cuadro(dt, pintar = true) {
   if (Z === 'calle') { const c = escena.background; c.copy(CIELO_DIA).lerp(CIELO_TARDE, tarde * .6).lerp(CIELO_NOCHE, n); escena.fog.color.copy(c); escena.fog.near = 40 - n * 15; escena.fog.far = 190 - n * 70;
     const a = (H / 1440) * Math.PI * 2 - Math.PI / 2; sol.position.set(J.x + Math.cos(a) * 60, 45 + Math.max(0, Math.sin(a)) * 60, J.z + 8); sol.target.position.set(J.x, 0, J.z); sol.intensity = 2.6 * (1 - n) + .25 * n; sol.color.setHex(n > .5 ? 0x8aa0ff : 0xfff0d8);
     hemi.intensity = 1.3 * (1 - n) + .55 * n; hemi.color.setHex(n > .5 ? 0x5a6aaa : 0xcfe2ff); sol.castShadow = true; bloom.strength = .3 + n * .3; ren.toneMappingExposure = 1.05 + n * .25; }
-  else { escena.background.setHex(0x050408); escena.fog.near = 200; escena.fog.far = 400; sol.intensity = 0; sol.castShadow = false; hemi.intensity = Z === 'piso' ? .7 : TIENDAS[Z] ? 1 : .35; hemi.color.setHex(0xffe8d0); bloom.strength = Z === 'disco' ? .55 : .45; ren.toneMappingExposure = 1.1; }
+  else { escena.background.setHex(0x050408); escena.fog.near = 200; escena.fog.far = 400; sol.intensity = 0; sol.castShadow = false; hemi.intensity = Z === 'piso' ? .42 : TIENDAS[Z] ? .8 : .35; ren.toneMappingExposure = 1; bloom.strength = .25; hemi.color.setHex(0xffe8d0); bloom.strength = Z === 'disco' ? .55 : .45; ren.toneMappingExposure = 1.1; }
   const beat = 1 - ((t * BPM / 60) % 1);
   ciudad.actualizar(dt, t, n); mapa.actualizar(t, n); negocio.actualizar(dt, t, jugando && !cambiando); tiendas.actualizar(t); armas.actualizar(dt, t, libre); animarVM(dt); if (jugando && !cambiando) historia.actualizar(dt, t); interiores.actualizar(t, beat, Z);
   // cámara y cuerpo
