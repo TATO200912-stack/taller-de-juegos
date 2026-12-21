@@ -100,6 +100,8 @@ function colorea(g, c, grano = .05, fn = null) {
 }
 const S = (r, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, s = 12) => new THREE.SphereGeometry(r, s, Math.max(5, s * .65 | 0)).scale(sx, sy, sz).translate(x, y, z);
 const Cy = (r1, r2, h, x = 0, y = 0, z = 0, s = 12) => new THREE.CylinderGeometry(r1, r2, h, s).translate(x, y, z);
+/** Gira una pieza sobre su propio centro (no sobre el origen del hueso). */
+const gz = (g, ax, a) => { g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()); g.translate(-c.x, -c.y, -c.z); g['rotate' + ax](a); return g.translate(c.x, c.y, c.z); };
 const Bx = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 /** Torno con el perfil subdividido (más filas de vértices: las rayas y los bordes de la ropa salen limpios). */
 const Lt = (pts, s = 20, sub = 3) => { const P = []; for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < sub; k++) { const u = k / sub; P.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]); } P.push(pts[pts.length - 1]); return new THREE.LatheGeometry(P.map(([r, y]) => new THREE.Vector2(Math.max(.001, r), y)), s); };
@@ -160,12 +162,12 @@ export function crearPersona(A0 = aspecto()) {
   if (pechoDesnudo) pon(pecho, [S(.05, .06, .15, .085, 1.1, .7, .4), S(.05, -.06, .15, .085, 1.1, .7, .4)], pielO, true, .03);
   // detalles de la ropa de arriba
   if (ar === 'sudadera') { pon(pecho, new THREE.TorusGeometry(.085, .03, 8, 16).scale(1.15 * W, 1, .9).rotateX(Math.PI / 2 - .5).translate(0, .3, -.045), Rp, true); pon(pecho, [Cy(.005, .005, .13, .035, .22, .11, 5), Cy(.005, .005, .13, -.035, .22, .11, 5)], 0xf4f4f4, true); }
-  if (ar === 'camisa' || ar === 'polo' || traje) pon(pecho, [Bx(.07, .025, .05, .045, .325, .055).rotateZ(-.4), Bx(.07, .025, .05, -.045, .325, .055).rotateZ(.4)], ar === 'polo' ? R2 : traje ? R2 : Rp, true);
+  if (ar === 'camisa' || ar === 'polo' || traje) pon(pecho, [gz(Bx(.07, .025, .05, .045, .325, .055), 'Z', -.4), gz(Bx(.07, .025, .05, -.045, .325, .055), 'Z', .4)], ar === 'polo' ? R2 : traje ? R2 : Rp, true);
   if (ar === 'camisa' || ar === 'polo') pon(pecho, [.24, .15, .06].map((y) => S(.006, 0, y, .118 + (y < .1 ? .002 : 0), 1, 1, .5, 6)), 0xf0f0f0, true);
   if (abierta) { // la camisa o camiseta de debajo asoma en V, con corbata si es traje, y las solapas
     pon(pecho, Lt([[.001, -.06], [.03, -.04], [.05, .1], [.07, .27], [.04, .33], [.001, .335]], 12).scale(1, 1, .5).translate(0, 0, .072 * sz / .7), R2, false, .03);
-    if (traje) pon(pecho, [Bx(.028, .2, .01, 0, .15, .128 * sz / .7).rotateX(.05), Bx(.03, .025, .012, 0, .27, .118 * sz / .7)], R2 === 0xf2f2f2 ? azar([0x8a1a2a, 0x1a2a5a, 0x2a2a2a]) : 0x1a1a2a, false, .05);
-    pon(pecho, [1, -1].map((s) => Bx(.04, .22, .012, s * .06, .2, .118 * sz / .7).rotateZ(s * .3)), osc(Rp, .88), true); }
+    if (traje) pon(pecho, [gz(Bx(.028, .2, .01, 0, .15, .128 * sz / .7), 'X', .05), Bx(.03, .025, .012, 0, .27, .118 * sz / .7)], R2 === 0xf2f2f2 ? azar([0x8a1a2a, 0x1a2a5a, 0x2a2a2a]) : 0x1a1a2a, false, .05);
+    pon(pecho, [1, -1].map((s) => gz(Bx(.04, .22, .012, s * .06, .2, .118 * sz / .7), 'Z', s * .3)), osc(Rp, .88), true); }
   if (ar === 'jersey') pon(pecho, new THREE.TorusGeometry(.06, .012, 6, 14).rotateX(Math.PI / 2).scale(1.1, 1, .85).translate(0, .335, .005), osc(Rp, .88), true);
   // cadera y lo de abajo
   const cAbajo = ar === 'vestido' ? Rp : ar === 'banador' && ch ? Rp : ab === 'banador' ? PA : PA;
@@ -174,8 +176,8 @@ export function crearPersona(A0 = aspecto()) {
   if (ab === 'pantalon' && !ch && ar !== 'abrigo' && ar !== 'sudadera') pon(cadera, Lt([[.15, .025], [.153, .03], [.153, .06], [.15, .065]], 16).scale(1.12 * W * .95 * (1 + grueso * .14), 1, .73 * (1 + grueso * .12)), 0x2a2018, true);
   if (ar === 'vestido' || ab === 'falda') { const largo = ar === 'vestido' ? (mayor ? .5 : .38) : .32, cF = ar === 'vestido' ? Rp : PA; pon(cadera, Lt([[.14, .04], [.17, -.06], [.22, -largo + .02], [.225, -largo], [.05, -largo]], 18).scale(1.05 * Wc, 1, .8), cF); }
   if (ar === 'abrigo') pon(cadera, Lt([[.16, .06], [.18, -.1], [.21, -.42], [.205, -.45], [.06, -.45]], 18).scale(1.1, 1, .78), Rp, false, .05, (x, y, z) => (z > 0 && Math.abs(x) < .02 ? osc(Rp, .7) : null));
-  if (A.bolso != null) { pon(pecho, Bx(.025, .5, .012, 0, .08, 0).rotateZ(.62).translate(0, 0, .112), osc(A.bolso, .85), true); pon(cadera, [Bx(.2, .17, .07, -.2 * W, -.02, .03).rotateY(.25), Bx(.2, .03, .075, -.2 * W, .07, .03).rotateY(.25)], A.bolso, false); }
-  if (A.mochila != null) { pon(pecho, [Bx(.26, .32, .12, 0, .1, -.17), Bx(.2, .12, .05, 0, .02, -.24)], A.mochila); pon(pecho, [1, -1].map((s) => Bx(.03, .32, .02, s * .085, .14, .108).rotateX(.08)), osc(A.mochila, .7), true); }
+  if (A.bolso != null) { pon(pecho, gz(Bx(.025, .5, .012, 0, .08, 0), 'Z', .62).translate(0, 0, .112), osc(A.bolso, .85), true); pon(cadera, [gz(Bx(.2, .17, .07, -.2 * W, -.02, .03), 'Y', .25), gz(Bx(.2, .03, .075, -.2 * W, .07, .03), 'Y', .25)], A.bolso, false); }
+  if (A.mochila != null) { pon(pecho, [Bx(.26, .32, .12, 0, .1, -.17), Bx(.2, .12, .05, 0, .02, -.24)], A.mochila); pon(pecho, [1, -1].map((s) => gz(Bx(.03, .32, .02, s * .085, .14, .108), 'X', .08)), osc(A.mochila, .7), true); }
 
   /* cuello y cabeza */
   pon(cuello, [Cy(.047, .052, .11, 0, .035, .005, 12)], piel, false, .03);
@@ -191,7 +193,7 @@ export function crearPersona(A0 = aspecto()) {
     for (const s of [1, -1]) { pon(cabeza, S(.022, s * .093, .075, -.004, .42, 1, .72, 10), piel, false, .03); pon(cabeza, S(.012, s * .099, .075, .0, .3, .7, .5, 6), pielO, true); }
     // nariz
     const nz = .85 + R() * .4, nzA = .9 + R() * .25;
-    pon(cabeza, [Bx(.016 * nzA, .046 * nz, .02, 0, .075, .094).rotateX(-.22).translate(0, 0, .0), S(.0135 * nzA, 0, .05, .105, 1.12, .9, 1, 10), S(.009, .0115 * nzA, .048, .099, 1, .9, 1, 8), S(.009, -.0115 * nzA, .048, .099, 1, .9, 1, 8)], piel, false, .02);
+    pon(cabeza, [gz(Bx(.016 * nzA, .046 * nz, .02, 0, .075, .094), 'X', -.22).translate(0, 0, .0), S(.0135 * nzA, 0, .05, .105, 1.12, .9, 1, 10), S(.009, .0115 * nzA, .048, .099, 1, .9, 1, 8), S(.009, -.0115 * nzA, .048, .099, 1, .9, 1, 8)], piel, false, .02);
     pon(cabeza, [S(.0038, .0065, .042, .103, 1.2, .7, 1, 5), S(.0038, -.0065, .042, .103, 1.2, .7, 1, 5)], osc(piel, .45), true, 0);
     // ojos: blanco, iris y pupila; párpados que parpadean; ojeras suaves
     const ojoX = .035, ojoY = .09, ojoZ = .086;
@@ -205,14 +207,14 @@ export function crearPersona(A0 = aspecto()) {
       pon(parp, S(.0172, s * ojoX, -.012, -.002, 1.06, 1, .68, 10), osc(piel, .9), false, .02);
       // cejas
       const cg = mayor ? mezcla(pelo, 0x9a9690, .5) : osc(pelo, .85), gro = (ch ? .0055 : .0075) * (1 + R() * .4), incl = (R() - .5) * .25;
-      pon(cabeza, Bx(.036, gro, .012, s * .037, .113, .094).rotateZ(s * (-.1 + incl)).translate(0, 0, 0), cg, false, .1);
+      pon(cabeza, gz(Bx(.036, gro, .012, s * .037, .113, .094), 'Z', s * (-.1 + incl)).translate(0, 0, 0), cg, false, .1);
     }
     // boca: labio de arriba fijo; el de abajo y el interior se abren con el hueso «boca»
     const ancho = (ch ? .92 : 1) * (.9 + R() * .2);
     pon(cabeza, S(.0105, 0, .0335, .0855, 2.4 * ancho, .55, .7, 10), labio, false, .03);
     pon(boca, S(.011, 0, -.0045, .0, 2.25 * ancho, .42, .5, 8), 0x3a1416, false, 0);
     pon(boca, S(.011, 0, -.0085, .0045, 2.2 * ancho, .7, .75, 10), labio, false, .03);
-    if (barba === 'bigote' || barba === 'barba') pon(cabeza, Bx(.045 * ancho, .011, .016, 0, .041, .089).rotateX(-.2), osc(pelo, .95), false, .15);
+    if (barba === 'bigote' || barba === 'barba') pon(cabeza, gz(Bx(.045 * ancho, .011, .016, 0, .041, .089), 'X', -.2), osc(pelo, .95), false, .15);
     // gafas
     if (A.gafas && !nino) { const sol = A.gafas === 'sol', mont = sol ? 0x111111 : azar([0x1a1a1a, 0x5a3a22, 0x8a8a90]);
       for (const s of [1, -1]) { pon(cabeza, new THREE.TorusGeometry(.0185, .0022, 5, 14).scale(1.12, .85, 1).translate(s * ojoX, ojoY, .108), mont, true, 0); if (sol) pon(cabeza, S(.0175, s * ojoX, ojoY, .106, 1.12, .82, .25, 10), 0x0c1014, false, 0); pon(cabeza, Bx(.003, .003, .1, s * .088, ojoY + .004, .06), mont, true, 0); }
@@ -229,14 +231,14 @@ export function crearPersona(A0 = aspecto()) {
     tupe: () => { pv(casquete(.105, 1.45, .5)); pv(S(.06, 0, .178, .045, 1.15, .62, 1.05)); },
     entradas: () => { pv(new THREE.SphereGeometry(.105, 22, 12, 0, Math.PI * 2, .35, 1.25).rotateX(-.75).scale(.95, 1.06, 1.04).translate(0, .085, -.01)); },
     calvo: () => { pv(new THREE.SphereGeometry(.104, 20, 8, Math.PI / 2 + .95, Math.PI * 2 - 1.9, 1.3, .6).scale(.95, 1.06, 1.04).translate(0, .082, -.008)); },
-    flequillo: () => { pv(casquete(.106, 1.6, .38)); pv(Bx(.15, .05, .04, 0, .155, .085).rotateX(-.35)); if (ch) pv([S(.07, 0, .03, -.05, 1.3, 1.5, .8), ...[1, -1].map((s) => S(.03, s * .088, .03, .0, .7, 1.8, .9))]); },
+    flequillo: () => { pv(casquete(.106, 1.6, .38)); pv(gz(Bx(.15, .05, .04, 0, .155, .085), 'X', -.35)); if (ch) pv([S(.07, 0, .03, -.05, 1.3, 1.5, .8), ...[1, -1].map((s) => S(.03, s * .088, .03, .0, .7, 1.8, .9))]); },
     rizos: () => { pv(casquete(.11, 1.6, .4)); for (let i = 0; i < 26; i++) { const a = i * 2.4, y = .07 + (i % 6) * .022; pv(S(.038, Math.cos(a) * .095, y + .05, Math.sin(a) * .085 - .018, 1, 1, 1, 7), true); } },
     afro: () => { pv(S(.138, 0, .12, -.025, 1, .92, 1, 16)); },
-    gorra: () => { pv(casquete(.104, 1.75, .3)); pon(cabeza, [casquete(.113, 1.38, .22, .96, 1, 1.06), Bx(.15, .012, .11, 0, .128, .1).rotateX(-.1)], R2, false, .04); pon(cabeza, S(.012, 0, .2, -.005, 1, .6, 1, 6), R2, true); },
+    gorra: () => { pv(casquete(.104, 1.75, .3)); pon(cabeza, [casquete(.113, 1.38, .22, .96, 1, 1.06), gz(Bx(.15, .012, .11, 0, .128, .1), 'X', -.1)], R2, false, .04); pon(cabeza, S(.012, 0, .2, -.005, 1, .6, 1, 6), R2, true); },
     largo: () => { pv(casquete(.108, 1.75, .35)); pv([S(.1, 0, .02, -.045, 1.05, 1.75, .62), ...[1, -1].map((s) => S(.032, s * .088, .02, .005, .65, 2.1, .9))]); },
     media: () => { pv(casquete(.108, 1.72, .38)); pv([S(.1, 0, .06, -.04, 1.04, 1.2, .7), ...[1, -1].map((s) => S(.03, s * .088, .05, .01, .7, 1.4, .9))]); },
-    bob: () => { pv(casquete(.11, 1.8, .3)); pv([S(.11, 0, .07, -.02, 1.05, .95, .95), Bx(.15, .045, .03, 0, .155, .09).rotateX(-.4)]); },
-    coleta: () => { pv(casquete(.108, 1.62, .42)); pv([S(.032, 0, .12, -.11), Cy(.03, .016, .2, 0, .02, -.135).rotateX(.0)]); },
+    bob: () => { pv(casquete(.11, 1.8, .3)); pv([S(.11, 0, .07, -.02, 1.05, .95, .95), gz(Bx(.15, .045, .03, 0, .155, .09), 'X', -.4)]); },
+    coleta: () => { pv(casquete(.108, 1.62, .42)); pv([S(.032, 0, .12, -.11), gz(Cy(.03, .016, .2, 0, .02, -.135), 'X', .0)]); },
     trenza: () => { pv(casquete(.108, 1.62, .42)); for (let i = 0; i < 6; i++) pv(S(.026 - i * .002, 0, .1 - i * .045, -.112 - i * .006, 1, 1.15, 1, 8), i > 2); },
     mono: () => { pv(casquete(.108, 1.62, .4)); pv(S(.055, 0, .2, -.045, 1, .85, 1, 12)); },
   };
@@ -252,7 +254,7 @@ export function crearPersona(A0 = aspecto()) {
     pon(b.codo, miembro(.042 * grosor, .034 * grosor, .22), cMangaB, false, .04);
     if (mangaLarga) pon(b.codo, Cy(.039 * grosor, .039 * grosor, .03, 0, -.205, 0), osc(Rp, .85), true);
     // mano: palma, dedos juntos y pulgar
-    pon(b.mano, [S(.037, 0, -.045, .003, .82 * grosor, 1.15, .5, 10), S(.032, 0, -.088, .006, .78 * grosor, 1.05, .42, 10), S(.013, b.s * -.028, -.04, .02, 1, 2, 1, 6).rotateZ(b.s * -.35)], piel, false, .03);
+    pon(b.mano, [S(.037, 0, -.045, .003, .82 * grosor, 1.15, .5, 10), S(.032, 0, -.088, .006, .78 * grosor, 1.05, .42, 10), gz(S(.013, b.s * -.028, -.04, .02, 1, 2, 1, 6), 'Z', b.s * -.35)], piel, false, .03);
   }
   pon(bI.codo, Bx(.05, .03, .065, 0, -.19, 0), A.chica ? 0xd8b45a : 0x2a2a2e, true); // reloj
   // objetos en la mano (escondidos con escala 0 hasta que se usan)
@@ -274,7 +276,7 @@ export function crearPersona(A0 = aspecto()) {
     if (cz === 'chanclas') { pon(p.pie, [S(.042, 0, -.03, .04, .95, .45, 2.1, 10)], piel, false, .03); pon(p.pie, Bx(.09, .014, .24, 0, -.053, .04), cZ, false, .05); pon(p.pie, Bx(.07, .012, .02, 0, -.035, .1), cZ, true); }
     else if (cz === 'botas') { pon(p.pie, [Cy(.05, .05, .1, 0, .0, 0), S(.05, 0, -.03, .04, 1, .6, 2.1, 10)], cZ, false, .06); pon(p.pie, Bx(.1, .022, .25, 0, -.05, .04), 0x1a1410, false, .05); }
     else if (cz === 'zapatos') { pon(p.pie, S(.046, 0, -.028, .045, 1, .52, 2.2, 10), cZ, false, .04); pon(p.pie, Bx(.09, .018, .24, 0, -.052, .045), osc(cZ, .7), false, .03); }
-    else { pon(p.pie, S(.05, 0, -.026, .045, 1, .56, 2.15, 10), cZ, false, .05); pon(p.pie, Bx(.1, .026, .25, 0, -.05, .045), cZ === 0xf4f4f4 ? 0xe8e8e8 : 0xf4f4f4, false, .03); pon(p.pie, Bx(.04, .006, .09, 0, -.005, .07).rotateX(-.25), osc(cZ, .82), true);
+    else { pon(p.pie, S(.05, 0, -.026, .045, 1, .56, 2.15, 10), cZ, false, .05); pon(p.pie, Bx(.1, .026, .25, 0, -.05, .045), cZ === 0xf4f4f4 ? 0xe8e8e8 : 0xf4f4f4, false, .03); pon(p.pie, gz(Bx(.04, .006, .09, 0, -.005, .07), 'X', -.25), osc(cZ, .82), true);
       if (corto || desnuda) pon(p.rod, Cy(.04, .042, .06, 0, -.36, 0), 0xf4f4f4, true); }
   }
 

@@ -459,7 +459,7 @@ export function crearSonido(A) {
       case 'mal': tono(160, .35, 'sawtooth', .09); tono(120, .4, 'triangle', .1, .05); break;
       case 'mensaje': tono(880, .08, 'sine', .15); tono(1320, .15, 'sine', .15, .1); break;
       case 'meta': [659, 784, 988, 1318].forEach((f, i) => tono(f, .3, 'triangle', .12, i * .1)); break;
-      case 'puerta': { const t = ahora(), o = O('sawtooth', 70), g = G(0, F('bandpass', 1300, 6, busFx)); o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(95, t + .3); o.connect(g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .05); g.gain.linearRampToValueAtTime(0, t + .32); o.start(t); o.stop(t + .34); bombo(t + .32, busFx, .4, 100, 55, .15); golpeRuido(t + .32, busFx, .15, 'lowpass', 800, .1); break; }
+      case 'puerta': { const pe = typeof window !== 'undefined' && window.pe; if (pe && pe.J && (pe.J.coche || null) !== (est.coche || null)) break; /* subir o bajar del coche: ya suenan sus puertas */ const t = ahora(), o = O('sawtooth', 70), g = G(0, F('bandpass', 1300, 6, busFx)); o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(95, t + .3); o.connect(g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .05); g.gain.linearRampToValueAtTime(0, t + .32); o.start(t); o.stop(t + .34); bombo(t + .32, busFx, .4, 100, 55, .15); golpeRuido(t + .32, busFx, .15, 'lowpass', 800, .1); break; }
       case 'golpe': if (est.coche) choque(op?.fuerza ?? 1); else { bombo(ahora(), busFx, .45, 140, 55, .09); golpeRuido(ahora(), busFx, .25, 'lowpass', 1200, .06); prioridad(.15, .15); } break;
       case 'disparo': disparo(op?.arma || est.arma, op); break;
       case 'disparo2': disparo(op?.arma || 'pistola', op || { dist: 25 }); break;
