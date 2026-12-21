@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["campo"]={"nombre":"Campo","estado":"trabajando","tarea":"Leyendo el contrato","progreso":1,"log":["Proyecto nuevo"],"t":1797813204819};
+window.TALLER=window.TALLER||{};TALLER["campo"]={"nombre":"Campo","estado":"trabajando","tarea":"Eligiendo cielo y texturas de campo (Poly Haven, CC0)","progreso":5,"log":["Proyecto nuevo","Contrato leído y diseño decidido: vegetación movida por la tarjeta gráfica"],"t":1797813405523};
