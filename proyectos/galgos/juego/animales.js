@@ -188,7 +188,7 @@ class Marcha {
     const cab = P.cab * am * Math.cos(TAU * (f - this.par.fc)) + S.cab + morro + this.aire * (tuck - .5) * .5 - .11 * this.asp[1] - .05 * this.asp[0];
     let dy = P.dy * am + this.peso(dt, f, marcha ? P.f : 0, duty, am) * (1 + .5 * this.cria) + S.dy + ra * .0012 * E;
     if (acc === 'saltar' && !this.H) dy += .30 * E * Math.sin(Math.PI * lim((ts - .1) / .8, 0, 1)) * (ts < 1 ? 1 : 0);
-    F.alza = F.alza || 0; const suelta_ = F.cae || F.dor > 0 || (F.echado > .01 && galgo); if (suelta_ || F.alza > .001) { let nec = 0; if (suelta_) for (const c of this.patas) { this.real(c, _p); nec = Math.max(nec, -.012 - (_p.y - this.suelo(_p.x, _p.z)) ); } F.alza += (Math.min(.22, F.alza + nec) * (nec > 0 ? 1 : .0) + (nec > 0 ? 0 : F.alza * .8) - F.alza) * (1 - Math.exp(-dt * (nec > 0 ? 38 : 14))); }
+    F.alza = F.alza || 0; const suelta_ = F.cae || F.dor > 0 || (F.echado > .01 && galgo); if (suelta_ || F.alza > .001) { let nec = 0; if (suelta_) for (const c of this.patas) { this.real(c, _p); nec = Math.max(nec, (F.cae ? -.012 : -.05) - (_p.y - this.suelo(_p.x, _p.z)) ); } F.alza += (Math.min(.22, F.alza + nec) * (nec > 0 ? 1 : .0) + (nec > 0 ? 0 : F.alza * .8) - F.alza) * (1 - Math.exp(-dt * (nec > 0 ? 38 : 14))); }
     dy += F.y - F.hundido + F.alza; this.vyc = (dy - (this.dyP || 0)) / h; this.dyP = dy;
     const jg = acc === 'jugar' ? suave(.3, .8, this.tAcc) : 0, mo_ = acc === 'morder' ? suave(.2, .7, this.tAcc) : 0; if (jg) dy += .020 * Math.abs(Math.sin(this.t * 7)) * jg; const lado = F.x + S.lad * .25 + jg * .03 * Math.sin(this.t * 5.1) + mo_ * .02 * Math.sin(this.t * 9) + .010 * E * peso + P.ondula * am * .10 * Math.cos(TAU * (f - .25)); this.asienta = [flex, cab, dy];
     // si una pata apoyada no llega, el cuerpo baja lo justo
@@ -349,7 +349,7 @@ class Marcha {
     const q = this.q, b = this.b, pd = this.padre, tope = 24.9 * Math.PI / 180 * dt * 60 * (this.kt || 1); for (const n in b) { const pa = pd[n], o = b[n].quaternion; if (pa) _q2.copy(q[pa]).invert().multiply(q[n]); else _q2.copy(q[n]); if (dt > 0) { const a_ = o.angleTo(_q2); this.lag[n] = Math.max(0, a_ - tope); o.rotateTowards(_q2, tope); } else o.copy(_q2); }
     b.cuerpo.position.copy(this.p.cuerpo);
     // al rodar por el suelo ninguna pata puede quedar enterrada: el cuerpo pasa por encima de ella
-    const F = this.f; if (F.cae || F.dor > .02 || (F.echado > .02 && this.tipo === 'galgo') || this.sube > .001) { let y = 0; for (const c of this.patas) { this.real(c, _p); y = Math.min(y, _p.y - this.suelo(_p.x, _p.z) + .006); } const n = Math.min(.2, -y); this.sube = n > this.sube ? Math.min(n, this.sube + dt * 3.2) : Math.max(n, this.sube - dt * .7); b.cuerpo.position.y += this.sube; }
+    const F = this.f; if (F.cae || F.dor > .02 || (F.echado > .02 && this.tipo === 'galgo') || this.sube > .001) { let y = 0; for (const c of this.patas) { this.real(c, _p); y = Math.min(y, _p.y - this.suelo(_p.x, _p.z) + .006); } const n = Math.min(.2, -y - (F.cae ? 0 : .045)); this.sube = n > this.sube ? Math.min(n, this.sube + dt * 3.2) : Math.max(n, this.sube - dt * .7); b.cuerpo.position.y += this.sube; }
   }
 }
 const _cero = [0, 1.6, 1.6, 0]; let _n2, _t, _Yy, _Zz, _p, _W, _q2, _q3, _q4, _qe, _qg, _e, _v0, _v1, _v2, _a, _b, _c, _d, _g, _h, _l, _m, _n, _X, _m1, _m2, _x1, _y1, _z1;
