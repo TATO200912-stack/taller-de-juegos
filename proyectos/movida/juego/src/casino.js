@@ -4,6 +4,8 @@ import { P, aviso, pagar, cobrar } from './estado.js';
 import { abrir, UI } from './ui.js';
 import { sonido } from './audio.js';
 import { retrato } from './iconos.js';
+import * as THREE from 'three';
+import { crearPersona, aspecto } from './gente.js';
 
 const apunta = (v) => { P.casino += v; window.dispatchEvent(new CustomEvent('meta', { detail: 'casino' })); if (v >= 500) window.dispatchEvent(new CustomEvent('hito', { detail: `ha ganado ${euros(v)} en el casino` })); };
 const FICHAS = [[5, '#c0392b'], [25, '#2a8a4a'], [100, '#1a1a1a'], [500, '#8a3ab0']];
@@ -581,4 +583,52 @@ function estiloPoker() {
 @keyframes pkEntra{from{transform:translateY(-14px) rotate(-6deg);opacity:0}}
 @keyframes pkSube{from{transform:translate(-50%,-30%);opacity:0}}
 `; document.head.append(st);
+}
+
+/* ---------- la mesa de póker en 3D: crupier, jugadores, cartas de la mesa y fichas del bote ---------- */
+const texCarta = new Map();
+function texturaCarta(c) {
+  if (texCarta.has(c)) return texCarta.get(c);
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 180; const g = cv.getContext('2d');
+  g.fillStyle = '#f6f2e8'; g.beginPath(); g.roundRect(2, 2, 124, 176, 12); g.fill();
+  if (c < 0) { g.fillStyle = '#7e1222'; g.beginPath(); g.roundRect(10, 10, 108, 160, 8); g.fill(); g.strokeStyle = 'rgba(255,214,110,.7)'; g.lineWidth = 3; for (let i = -180; i < 180; i += 14) { g.beginPath(); g.moveTo(10 + i, 10); g.lineTo(130 + i, 170); g.stroke(); } g.strokeStyle = '#f3e8cc'; g.lineWidth = 6; g.strokeRect(13, 13, 102, 154); }
+  else { const s = c / 13 | 0; g.fillStyle = s === 1 || s === 2 ? '#c8182e' : '#17171c'; g.font = '700 46px Fredoka, sans-serif'; g.textBaseline = 'top'; g.fillText(RANGO[c % 13], 10, 8); g.font = '36px serif'; g.fillText(PALO[s], 12, 56); g.font = '84px serif'; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(PALO[s], 120, 174); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; texCarta.set(c, t); return t;
+}
+const matC = new Map(), matCarta = (c) => matC.get(c) || (matC.set(c, new THREE.MeshStandardMaterial({ map: texturaCarta(c), roughness: .5 })), matC.get(c));
+export function crearCasino3D(C) {
+  const G = C.G, mx = C.cx - 4, mz = C.cz + 6.5, y = .94;
+  const crupier = crearPersona({ chica: true, piel: 0xe0ac86, pelo: 0x1c1410, peinado: 'coleta', arriba: 'traje', ropa: 0x111114, ropa2: 0xffffff, pant: 0x111114, zap: 0x1a1a1a });
+  crupier.g.position.set(mx, 0, mz - 2.25); G.add(crupier.g);
+  const geoC = new THREE.PlaneGeometry(.2, .28).rotateX(-Math.PI / 2), mesa = [];
+  for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(geoC, new THREE.MeshStandardMaterial({ roughness: .5 })); m.position.set(mx - .5 + k * .25, y + .002, mz - .1); m.visible = false; G.add(m); mesa.push(m); }
+  // fichas del bote: pilas de cilindros con raya blanca
+  const fichaG = new THREE.CylinderGeometry(.045, .045, .016, 18), COL = [0xc0392b, 0x2a8a4a, 0x1c1c22, 0x7a3ab0, 0xd8b45a], pilas = new THREE.InstancedMesh(fichaG, new THREE.MeshStandardMaterial({ roughness: .4, metalness: .1 }), 60), mt = new THREE.Matrix4(), col = new THREE.Color();
+  pilas.count = 0; G.add(pilas);
+  // jugadores alrededor (los clientes y los amigos de la mesa) y sus dos cartas boca abajo
+  const asientos = [], dorso = new THREE.MeshStandardMaterial({ map: texturaCarta(-1), roughness: .5 });
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, x = Math.cos(a), z = Math.sin(a);
+    const p = crearPersona(); p.g.position.set(mx + x * 3.05, 0, mz + z * 2.25); p.g.rotation.y = Math.atan2(-x, -z); p.g.visible = false; G.add(p.g);
+    const cs = [0, 1].map((k) => { const m = new THREE.Mesh(geoC, dorso); m.position.set(mx + x * 1.45 + (k - .5) * .12 * -z, y + .003 + k * .001, mz + z * 1.0 + (k - .5) * .12 * x); m.rotation.y = Math.atan2(x, z) + (k - .5) * .15; m.visible = false; G.add(m); return m; });
+    asientos.push({ p, cs, n: '' }); }
+  let ultimo = '';
+  return {
+    actualizar(dt, t, v, zona) {
+      if (zona !== 'casino') return;
+      crupier.animar(0, 0, 0, t);
+      const e = v?.pub, clave = e ? `${e.mano}|${e.fase}|${e.mesa.join()}|${e.bote}|${e.ap.map((a) => (a ? a.n + a.fu + (Array.isArray(a.c) ? a.c.join('.') : a.c) : '')).join()}` : '';
+      for (const s of asientos) if (s.p.g.visible) s.p.animar(0, 0, 0, t);
+      if (clave === ultimo) return; ultimo = clave;
+      mesa.forEach((m, k) => { const c = e?.mesa[k]; m.visible = c !== undefined; if (m.visible) m.material = matCarta(c); });
+      const yo = window.pe?.red?.id || 'yo';
+      asientos.forEach((s, i) => { const a = e?.ap[i]; const hay = !!a && a.id !== yo; if (hay && s.n !== a.n) { G.remove(s.p.g); const np = crearPersona({ ...aspecto(a.n.length / 13), arriba: azar(['camisa', 'chaqueta', 'vestido', 'traje']) }); np.g.position.copy(s.p.g.position); np.g.rotation.y = s.p.g.rotation.y; G.add(np.g); s.p = np; s.n = a.n; }
+        s.p.g.visible = hay; const cartas = a && a.en && !a.fu && e.fase !== 'espera';
+        s.cs.forEach((m, k) => { m.visible = !!cartas; if (cartas) { const c = Array.isArray(a.c) ? a.c[k] : -1; m.material = c >= 0 ? matCarta(c) : dorso; } }); });
+      // el bote en fichas
+      let resto = e ? e.bote : 0, n = 0; pilas.count = 0;
+      for (const [d, k] of [[500, 3], [100, 2], [25, 1], [5, 0], [1000, 4]].sort((a, b) => b[0] - a[0])) { let q = Math.min(12, Math.floor(resto / d)); resto -= q * d; const px = mx + .45 + (n % 3) * .1, pz = mz + .3 + Math.floor(n / 3) * .1; for (let j = 0; j < q && pilas.count < 60; j++) { mt.makeTranslation(px, y + .008 + j * .017, pz); pilas.setMatrixAt(pilas.count, mt); pilas.setColorAt(pilas.count, col.setHex(COL[k])); pilas.count++; } if (q) n++; }
+      pilas.count = Math.min(pilas.count, 60); pilas.instanceMatrix.needsUpdate = true; if (pilas.instanceColor) pilas.instanceColor.needsUpdate = true;
+      if (!e) pilas.count = 0;
+    },
+  };
 }
