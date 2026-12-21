@@ -375,7 +375,7 @@ float gPx;float gHe; // tamaño del píxel en la piel y hebra fina: lo que no ca
 float ve(vec3 p,float f){return .5+(vn(p)-.5)*smoothstep(1.1,.35,gPx*f);}
 vec3 canela(vec3 p,float n){ // de arena clara a rojo oscuro, con lomo tostado y costados más claros
   vec3 a=uTono<.5?mix(vec3(.47,.31,.165),vec3(.38,.195,.080),uTono*2.):mix(vec3(.38,.195,.080),vec3(.215,.080,.030),uTono*2.-1.);
-  float lomo=smoothstep(.52,.69,p.y)*(1.-smoothstep(.34,.42,p.z));a*=.80+.26*vn(p*5.+uSem)+.22*n;a=mix(a,a*vec3(.62,.56,.52),lomo*(.30+.45*fract(uSem*9.1)));return mix(a,a*1.18+vec3(.035,.024,.013),smoothstep(.44,.18,p.y)*.55);
+  float lomo=smoothstep(.52,.69,p.y)*(1.-smoothstep(.34,.42,p.z));a*=.64+.24*vn(p*5.+uSem)+.20*n;a=mix(a,a*vec3(.62,.56,.52),lomo*(.30+.45*fract(uSem*9.1)));return mix(a,a*1.18+vec3(.035,.024,.013),smoothstep(.44,.18,p.y)*.55);
 }
 // mechones oscuros alargados: c cruza la franja, a corre a lo largo
 float franja(float c,float a,float x,float s,float dn){c+=.0030*(gHe-.5)+.007*(vn(vec3(c*22.,a*15.,x+s*3.))-.5);a+=.008*(gHe-.5);
@@ -408,7 +408,7 @@ vec3 pelo(vec3 p,vec4 rb,int t,float s,out float bl){
   float cr=smoothstep(.80,.83,p.y+.02*(n-.5))*step(.33,p.z),lista=cr*smoothstep(.016+uBlanco*.02,.004,abs(p.x)+.006*(n-.5)+.004*ho)*step(.22,uBlanco)*step(.35,fract(s*5.9));w=max(w,lista);
   if(uBlanco>.4){float m=vn(vec3(p.x*(2.2+2.*fract(s*3.1))+s*7.,p.y*3.4,p.z*(3.2+1.5*fract(s*9.7)))+s*23.)+.055*(vn(p*17.)-.5)+.020*ho,u=mix(.36,.86,clamp((uBlanco-.42)/.55,0.,1.)),k=smoothstep(u-.013,u+.013,m)*smoothstep(.23,.27,p.y);
     float media=fract(s*13.7);k=max(k,cr*(1.-smoothstep(.25,.62,rb.r+ho*.2))*smoothstep(.009,.016,abs(p.x)+.004*(n-.5))*(media<.18?step(0.,p.x):media<.32?step(p.x,0.):media>.93?0.:1.)*step(uBlanco,.93));k*=1.-smoothstep(.5,.9,rb.b)*.8;w=1.-k;}
-  w=clamp(w,0.,1.);bl=w;vec3 bn=mix(vec3(.64,.585,.515),vec3(.76,.725,.675),n);bn=mix(bn,vec3(.62,.44,.37),smoothstep(.45,1.,rb.b)*.30);c=mix(c,bn,w);
+  w=clamp(w,0.,1.);bl=w;vec3 bn=mix(vec3(.50,.455,.40),vec3(.62,.585,.54),n);bn=mix(bn,vec3(.62,.44,.37),smoothstep(.45,1.,rb.b)*.30);c=mix(c,bn,w);
   if(uBlanco>.4){float pk=smoothstep(.70,.80,ve(p*62.+s*3.,62.))*w*step(.5,fract(s*17.1));c=mix(c,vec3(.34,.27,.22),pk*.28*(1.-smoothstep(.25,.4,p.y)*.6));}
   // volumen: las crestas de músculo aclaran y los surcos entre ellos oscurecen; el pelo corto varía de tono a mechones
   c*=mix(.62,1.24,smoothstep(.15,.85,rb.g));c*=1.+(ve(vec3(p.x*110.,p.y*80.+p.z*26.,p.z*24.-p.y*15.)+s,110.)-.5)*.26*(1.-.35*w);c*=1.+ho*mix(.46,.26,w);
@@ -443,7 +443,7 @@ varying float vMus;varying vec4 vA;varying vec4 vB;varying vec3 vR;varying vec3 
       .replace('#include <color_fragment>', `
 gOre=0.;vec3 p=vR;float det=clamp(1.6-length(fwidth(p))*${liebre ? '900.' : '420.'},0.,1.),bl;gRug=.72;gAlt=0.;gMet=0.;gBr=0.;float zo=vA.a;vec3 cc;
 if(zo<.12){
-  cc=pelo(p,vB,uTipo,uSem,bl);${liebre ? 'gOre=smoothstep(.283,.297,p.y);' : 'gOre=smoothstep(.045,.052,abs(p.x))*step(.80,p.y)*step(.30,p.z)*step(p.z,.45);'}
+  cc=pelo(p,vB,uTipo,uSem,bl);${liebre ? 'gOre=smoothstep(.283,.297,p.y);' : 'gOre=smoothstep(.047,.054,abs(p.x))*smoothstep(.825,.845,p.y)*step(.30,p.z)*step(p.z,.45);'}
   // hebras: el pelo va hacia atrás y hacia abajo
   vec3 e=vec3(p.x*620.,p.y*430.+p.z*170.,p.z*120.-p.y*90.);float he=vn(e)*.65+vn(e*2.3+5.)*.35;float pk_=1.-.75*uPelo;${liebre ? 'cc*=1.+(he-.5)*.42*det*pk_;' : ''}gAlt=(he-.5)*pk_*${liebre ? '.0011' : '.00042'}*det;
   ${liebre ? '' : `float su_=surcos(p,vNR)*(1.-uCria)*(.75+.35*min(vMus,1.5));cc*=1.-.20*su_;gAlt-=.0026*su_;float cos_=smoothstep(-.10,-.02,p.z)*smoothstep(.15,.08,p.z)*smoothstep(.36,.44,p.y)*smoothstep(.65,.58,p.y)*(1.-uCria)*(1.-.4*uCana);gAlt+=.0006*cos_*sin((p.z+p.y*.42)*TAU_/.030);cc*=1.+.03*cos_*sin((p.z+p.y*.42)*TAU_/.030);`}
@@ -460,7 +460,7 @@ diffuseColor.rgb=cc;`)
       .replace('#include <lights_fragment_end>', `
 #if NUM_DIR_LIGHTS>0
 {vec3 L_=directLight.direction,V_=normalize(vViewPosition);
- if(gOre>.01){float at=saturate(dot(-L_,normal)*.9+.15)*(.35+.65*pow(saturate(dot(-L_,V_)),2.));reflectedLight.directDiffuse+=directLight.color*gOre*at*vec3(.036,.0095,.005)*(.35+diffuseColor.rgb*1.6);} // oreja fina: la luz la atraviesa
+ if(gOre>.01){float at=saturate(dot(-L_,normal)*.9+.15)*(.35+.65*pow(saturate(dot(-L_,V_)),2.));reflectedLight.directDiffuse+=directLight.color*gOre*at*vec3(.018,.0052,.003)*(.35+diffuseColor.rgb*1.6);} // oreja fina: la luz la atraviesa
  ${liebre ? '' : 'if(vA.a<.12&&vA.g<.5){vec3 H_=normalize(L_+V_);float sa=pow(saturate(dot(normal,H_)),20.);reflectedLight.directSpecular+=directLight.color*saturate(dot(normal,L_))*sa*.034*(.45+1.1*gHe);}'}
  if(vA.a>.12&&vA.a<.37){reflectedLight.indirectSpecular*=1.5;reflectedLight.directSpecular+=directLight.color*pow(saturate(dot(reflect(-V_,normal),L_)),220.)*1.6;vec3 R_=reflect(-V_,normal);float ci=smoothstep(.0,.55,(inverseTransformDirection(R_,viewMatrix)).y);reflectedLight.indirectSpecular+=vec3(.05,.065,.085)*ci*(.25+.75*pow(1.-saturate(dot(normal,V_)),2.));}
 }
