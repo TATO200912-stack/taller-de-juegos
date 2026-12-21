@@ -22,14 +22,14 @@ const MARCHA = {
     galope: v => { const k = suave(4, 13, v); return { f: 2.05 + .088 * v, ap: [.24, .27], toques: [.42, .55, .055, 0], alza: [.05, .05], dy: -0.008, bote: 0.024, fb: 0.25, cab: mezcla(0.077, 0.11, k), fc: 0.500, flex: mezcla(0.65, 1.3, k), ff: 0.939, desv: [-0.02, -0.02], pl: [[0.28, 1.047, 1.676, 0.55], [-0.38, 0.942, 1.361, 0.5]], cuello: mezcla(.38, .72, k), cola: .55, ancho: [.50, mezcla(1.0, 1.12, k)], ondula: 0 }; },
   },
   liebre: {
-    umbral: [.01, .02], recorrido: [.24, .37],
+    umbral: [.01, .02], recorrido: [0.18, 0.26],
     paso: v => MARCHA.liebre.galope(v), trote: v => MARCHA.liebre.galope(v),
     // La liebre corre a saltos: manos casi seguidas y pies juntos, que pisan por delante de las manos
-    galope: v => { const k = suave(2, 12, v); return { f: 1.7 + suave(0, 4, v) + .062 * v, ap: [.22, .30], toques: [.50, .62, .035, 0], alza: [mezcla(.030, .052, k), mezcla(.030, .058, k)], dy: mezcla(-.012, -.030, k), bote: mezcla(.022, .045, k), fb: .37, cab: mezcla(.16, .13, k), fc: .68, flex: mezcla(.65, 1, k), ff: .93, desv: [.03, mezcla(.05, .085, k)], pl: [[0.22, 1.082, 1.92, 0.4], [-0.4, 1.012, 1.222, 0.45]], cuello: mezcla(.1, .42, k), cola: .3, ancho: [.72, 1.1], ondula: 0 }; },
+    galope: v => { const k = suave(2, 12, v); return { f: 1.7 + suave(0, 4, v) + .062 * v, ap: [.22, .30], toques: [.50, .62, .035, 0], alza: [mezcla(.030, .052, k), mezcla(.030, .058, k)], dy: 0.005, bote: mezcla(0.019, 0.032, k), fb: 0.218, cab: mezcla(.09, .05, k), fc: 0.514, flex: mezcla(.75, 1.15, k), ff: 0.82, desv: [0.006, 0.0], pl: [[0.22, 1.082, 1.92, 0.4], [-0.4, 1.012, 1.222, 0.45]], cuello: mezcla(.1, .42, k), cola: .3, ancho: [.72, 1.1], ondula: 0 }; },
   },
 };
 // caña: cuánto sigue a la línea de la pata [mano delante, mano detrás, carga de la muñeca, pie delante, pie detrás, carga del corvejón]
-const CANA = { galgo: [0.808, 0.954, 0.179, 0.9, 1.088, 0.164], liebre: [.92, .92, .22, .55, .95, .05] };
+const CANA = { galgo: [0.808, 0.954, 0.179, 0.9, 1.088, 0.164], liebre: [0.79, 0.5, 0.0, 0.698, 1.193, -0.027] };
 const CLAVES = ['f', 'dy', 'bote', 'cab', 'flex', 'cuello', 'cola', 'ondula'], PARES = ['ancho', 'ap', 'alza', 'desv'];
 
 // ---- posturas: se suman a la marcha o al reposo. mz/pz: manos/pies adelante · mx/px: separación · am/at: caña · cu/ca: cuello y cabeza
@@ -363,7 +363,7 @@ class Cuerpo {
       const c = J['d3a' + L].clone().sub(J['mano' + L]).multiplyScalar(.80).addScaledVector(p0, .030); this.mano[L] = { inv, ejes, puno: c, f0, p0, cierra: .3, a: J['ante' + L].distanceTo(J['brazo' + L]), b: J['mano' + L].distanceTo(J['ante' + L]) }; }
     this.pa = this.J.piernaI.distanceTo(this.J.musloI); this.pb = this.J.pieI.distanceTo(this.J.piernaI); this.q0 = new T3.Quaternion();
   }
-  sigue(n, x = 0, y = 0, z = 0) { const pa = this.r.padre[n], q = this.q[n]; if (pa) { this.p[n].copy(this.loc[n]).applyQuaternion(this.q[pa]).add(this.p[pa]); q.copy(this.q[pa]); } if (x || y || z) q.multiply(_q2.setFromEuler(_e.set(x, y, z, 'YXZ'))); return q; }
+  sigue(n, x = 0, y = 0, z = 0) { const pa = this.r.padre[n], q = this.q[n]; if (pa) { this.p[n].copy(this.loc[n]).applyQuaternion(this.q[pa]).add(this.p[pa]); q.copy(this.q[pa]); } else q.identity(); if (x || y || z) q.multiply(_q2.setFromEuler(_e.set(x, y, z, 'YXZ'))); return q; }
   // brazo: muñeca en w (Vector3), dedos hacia f, palma hacia pl; codo hacia polo
   brazo(L, w, f, pl, polo) {
     const M = this.mano[L], nb = 'brazo' + L, na = 'ante' + L, ng = 'giro' + L, nm = 'mano' + L; this.sigue(nb); const s = this.p[nb], dir = _a.copy(w).sub(s); let d = dir.length(); dir.multiplyScalar(1 / Math.max(d, 1e-5)); const mx = (M.a + M.b) * .985; d = lim(d, Math.abs(M.a - M.b) + .06, mx);
