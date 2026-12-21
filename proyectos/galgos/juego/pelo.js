@@ -23,7 +23,7 @@ export function peinaMalla(THREE, geo, o = {}) {
     // por defecto: lomo hacia atrás, costado atrás y abajo, patas abajo, cara del hocico a la nuca
     const pata = sv(yP + al * .06, yP - al * .06, p.y), lado = Math.abs(nr.x); d.set(0, -.10 - .55 * lado, -1).lerp(e.set(0, -1, -.18), pata); if (p.z > zC) d.lerp(e.set(0, .25, -1), sv(zC, zC + la * .08, p.z));
     if (o.direccion) { const r = o.direccion(p, nr, d); if (r) d.copy(r); }
-    for (const w of o.remolinos || []) { e.set(p.x - Math.sign(p.x || 1) * Math.abs(w.p[0]), p.y - w.p[1], p.z - w.p[2]); const r = e.length(); if (r < w.r) { const k = sv(w.r, w.r * .25, r); e.addScaledVector(nr, -e.dot(nr)).normalize(); t.crossVectors(nr, e).multiplyScalar(w.giro ?? .9); d.normalize().multiplyScalar(1 - k).addScaledVector(e, k).addScaledVector(t, k); } }
+    for (const w of o.remolinos || []) { e.set(p.x - Math.sign(p.x || 1) * Math.abs(w.p[0]), p.y - w.p[1], p.z - w.p[2]); const r = e.length(); if (r < w.r) { const k = sv(w.r, 0, r) * (w.k ?? .8); e.addScaledVector(nr, -e.dot(nr)).normalize(); t.crossVectors(nr, e).multiplyScalar(w.giro ?? .9); d.normalize().multiplyScalar(1 - k).addScaledVector(e, k).addScaledVector(t, k); } }
     d.addScaledVector(nr, -d.dot(nr)); if (d.lengthSq() < 1e-6) d.set(0, -1, 0).addScaledVector(nr, nr.y); d.normalize();
     let L = o.largoEn ? o.largoEn(p, nr) : 1 - .45 * pata - .45 * sv(zC, zC + la * .06, p.z); if (zo) L *= sv(.12, .06, zo.getW(i)) * sv(.6, .2, zo.getY(i)); // animales.js: sin pelo en ojos, collar, lengua, uñas y trufa
     const z = o.pielEn ? o.pielEn(p, nr) : [0, 0]; A.set([d.x, d.y, d.z, Math.max(0, L)], i * 4); B.set(z, i * 2);
@@ -110,10 +110,10 @@ roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.80-.35*uHumP),smoothste
 // brillo a lo largo del mechón (dos lóbulos) y pelo que se enciende a contraluz
 const F_LUZ = `
 #if NUM_DIR_LIGHTS>0
-{vec3 L=directLight.direction,V=normalize(vViewPosition),tv=normalize(vPV+normal*.12),H=normalize(L+V);float pel=smoothstep(.03,.25,vPL),nl=saturate(dot(normal,L)*1.2+.12),nv=saturate(dot(normal,V));
+{vec3 lc=directLight.color*.40,L=directLight.direction,V=normalize(vViewPosition),tv=normalize(vPV+normal*.12),H=normalize(L+V);float pel=smoothstep(.03,.25,vPL),nl=saturate(dot(normal,L)*1.2+.12),nv=saturate(dot(normal,V));
  float jt=clamp(tonP-1.,-.5,.5)*.35,a1=dot(normalize(tv+normal*(.06+jt)),H),a2=dot(normalize(tv-normal*(.10-jt)),H),s1=pow(max(1.-a1*a1,0.),mix(46.,120.,uHumP)),s2=pow(max(1.-a2*a2,0.),13.);
- vec3 dc=diffuseColor.rgb;reflectedLight.directSpecular+=directLight.color*nl*pel*uBriP*(s1*(.010+.11*dc)*(1.+2.2*uHumP)+s2*.12*dc);
- float bo=pow(1.-nv,2.6),tr=pow(saturate(dot(-L,V)),3.),so=smoothstep(-.55,.25,dot(normal,L));reflectedLight.directDiffuse+=directLight.color*pel*bo*(.05+.75*tr)*so*(dc*.9+.035);reflectedLight.indirectDiffuse*=1.+.35*bo*pel;}
+ vec3 dc=diffuseColor.rgb;reflectedLight.directSpecular+=lc*nl*pel*uBriP*(s1*(.010+.11*dc)*(1.+2.2*uHumP)+s2*.12*dc);
+ float bo=pow(1.-nv,2.6),tr=pow(saturate(dot(-L,V)),3.),so=smoothstep(-.55,.25,dot(normal,L));reflectedLight.directDiffuse+=lc*pel*bo*(.05+.75*tr)*so*(dc*.9+.010);reflectedLight.indirectDiffuse*=1.+.35*bo*pel;}
 #endif
 #include <lights_fragment_end>`;
 

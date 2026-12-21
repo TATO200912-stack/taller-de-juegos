@@ -280,8 +280,8 @@ function matCrin(u) {
       .replace('#include <lights_fragment_end>', `
 #if NUM_DIR_LIGHTS>0
 {vec3 L=directLight.direction,V=normalize(vViewPosition),H=normalize(L+V),t=normalize(vTa+normal*(diffuseColor.g/max(vColor.g,.004)-.4)*.35);float d1=dot(normalize(t+normal*.05),H),d2=dot(normalize(t-normal*.09),H),nl=saturate(dot(normal,L)*.8+.3);
- reflectedLight.directSpecular+=directLight.color*nl*(pow(max(1.-d1*d1,0.),90.)*(.007+.14*diffuseColor.rgb)+pow(max(1.-d2*d2,0.),16.)*.26*diffuseColor.rgb);
- float tr=pow(saturate(dot(-L,V)),3.);reflectedLight.directDiffuse+=directLight.color*tr*(.35+.65*vSu)*(diffuseColor.rgb*.8+.012);}
+ reflectedLight.directSpecular+=directLight.color*.42*nl*(pow(max(1.-d1*d1,0.),90.)*(.007+.14*diffuseColor.rgb)+pow(max(1.-d2*d2,0.),16.)*.26*diffuseColor.rgb);
+ float tr=pow(saturate(dot(-L,V)),3.);reflectedLight.directDiffuse+=directLight.color*.42*tr*(.25+.75*vSu)*(diffuseColor.rgb*.9+.0012);}
 #endif
 #include <lights_fragment_end>`)
       .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=cobC;');
@@ -326,7 +326,7 @@ function piezasRespaldo() {
 }
 const CUERO = 0x4a2a18, NR = 12;
 // ---- pelo corto: 7 mm, tumbado; más corto en cara y cañas, nada bajo los arreos, en los cascos, los ollares y los ojos
-const REMOLINOS = [{ p: [.09, 1.13, .72], r: .16, giro: .9 }, { p: [.25, 1.10, -.43], r: .17, giro: -.9 }, { p: [0, 1.80, 1.235], r: .10, giro: .7 }];
+const REMOLINOS = [{ p: [.09, 1.13, .72], r: .16, giro: .9 }, { p: [.25, 1.10, -.43], r: .20, giro: -.6, k: .5 }, { p: [0, 1.80, 1.235], r: .10, giro: .7 }];
 function cercaDe(gs, r) { const M = new Map(), k = (a, b, c) => (a + 200) * 160000 + (b + 200) * 400 + c + 200; for (const g of gs) { const p = g.attributes.position, ix = g.index; for (let i = 0; i < ix.count; i += 3) { const v = [0, 1, 2].map(j => { const n = ix.getX(i + j); return [p.getX(n), p.getY(n), p.getZ(n)]; }), l = Math.max(...[0, 1, 2].map(j => Math.hypot(...v[j].map((x, q) => x - v[(j + 1) % 3][q])))), m = Math.min(12, Math.ceil(l / r)); for (let a = 0; a <= m; a++) for (let b = 0; b <= m - a; b++) { const c = m - a - b, q = v[0].map((x, h) => (x * a + v[1][h] * b + v[2][h] * c) / m), h = k(...q.map(x => Math.floor(x / r))); let z = M.get(h); if (!z) M.set(h, z = []); z.push(q); } } }
   return p => { const c = [p.x, p.y, p.z].map(x => Math.floor(x / r)); let d = r; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let e = -1; e < 2; e++) for (const q of M.get(k(c[0] + a, c[1] + b, c[2] + e)) || []) d = Math.min(d, Math.hypot(q[0] - p.x, q[1] - p.y, q[2] - p.z)); return d / r; }; }
 function peloDe(malla, piezas, montura, capa, calidad) {
