@@ -1,7 +1,7 @@
 // Coches que se pueden robar y conducir (tecla F), y la policía que te persigue según tus estrellas.
 // Conducción: inercia, frenada, derrape con el freno de mano (Espacio), golpes que abollan, humo y fuego.
 import * as THREE from 'three';
-import { caja, cil, esf, cap, junta, malla, MAT, MAT_BRILLO, neon, azar } from './base.js';
+import { caja, cil, esf, cap, junta, malla, textura, MAT, MAT_BRILLO, neon, azar } from './base.js';
 import { MUROS } from './ciudad.js';
 import { aviso } from './estado.js';
 
@@ -125,15 +125,22 @@ export function crearCoches(escena, aparcados) {
   for (const a of aparcados) { let q = Math.random(), tipo = 0; for (const [t, p] of MOD) { if (q < p) { tipo = t; break; } q -= p; } const c = nuevo(a.x, a.z, a.r, azar(COLORES), false, tipo); c.max = MANEJO[tipo].max; }
 
   /* ---------- efectos: humo, fuego y marcas de frenada ---------- */
-  const NH = 260, NF = 110, NM = 700, m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v3 = new THREE.Vector3(), e3 = new THREE.Vector3(), col = new THREE.Color(), cero = new THREE.Matrix4().makeScale(0, 0, 0);
-  const humo = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.5, 1), new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: .55, depthWrite: false }), NH);
-  const fuego = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.32, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: .9, depthWrite: false }), NF);
+  const NH = 260, NF = 120, NM = 700, m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), qz = new THREE.Quaternion(), v3 = new THREE.Vector3(), e3 = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), col = new THREE.Color(), cero = new THREE.Matrix4().makeScale(0, 0, 0);
+  // bocanada suave (degradado con grumos), vista siempre de frente
+  const bocanada = textura(128, 128, (g, w) => { for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28, r = i ? 22 : 0, x = w / 2 + Math.cos(a) * r, y = w / 2 + Math.sin(a) * r, gr = g.createRadialGradient(x, y, 0, x, y, i ? 34 : 50); gr.addColorStop(0, `rgba(255,255,255,${i ? .5 : .85})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); } });
+  const llama = textura(64, 64, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
+  const matHumo = new THREE.MeshLambertMaterial({ map: bocanada, transparent: true, depthWrite: false });
+  // transparencia por partícula: atributo «alfa»
+  matHumo.onBeforeCompile = (sh) => { sh.vertexShader = 'attribute float alfa;\nvarying float vAlfa;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlfa = alfa;'); sh.fragmentShader = 'varying float vAlfa;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= vAlfa;'); };
+  const geoHumo = new THREE.PlaneGeometry(1, 1), alfa = new THREE.InstancedBufferAttribute(new Float32Array(NH), 1); geoHumo.setAttribute('alfa', alfa);
+  const humo = new THREE.InstancedMesh(geoHumo, matHumo, NH);
+  const fuego = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: llama, toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), NF);
   const marcas = new THREE.InstancedMesh(new THREE.PlaneGeometry(.24, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0c0c0e, transparent: true, opacity: .42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), NM);
   for (const [o, n] of [[humo, NH], [fuego, NF], [marcas, NM]]) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; for (let i = 0; i < n; i++) { o.setMatrixAt(i, cero); if (o !== marcas) o.setColorAt(i, col.setRGB(1, 1, 1)); } escena.add(o); }
   marcas.renderOrder = 1; fuego.renderOrder = 3; humo.renderOrder = 2;
   const PH = Array.from({ length: NH }, () => ({ t: 0, vida: 0 })), PF = Array.from({ length: NF }, () => ({ t: 0, vida: 0 })); let ih = 0, iff = 0, im = 0;
-  const echaHumo = (x, y, z, gris, grande = 1, vida = 2, sube = 1.2) => { const p = PH[ih]; ih = (ih + 1) % NH; Object.assign(p, { x, y, z, vx: (Math.random() - .5) * .6 + .35, vy: sube * (.7 + Math.random() * .6), vz: (Math.random() - .5) * .6, t: 0, vida: vida * (.8 + Math.random() * .4), s0: .35 * grande, s1: 1.5 * grande, g: gris * (.9 + Math.random() * .2) }); };
-  const echaFuego = (x, y, z) => { const p = PF[iff]; iff = (iff + 1) % NF; Object.assign(p, { x: x + (Math.random() - .5) * .7, y, z: z + (Math.random() - .5) * .7, vx: (Math.random() - .5) * .4, vy: 2.2 + Math.random() * 1.6, vz: (Math.random() - .5) * .4, t: 0, vida: .35 + Math.random() * .3, s: .8 + Math.random() * .7 }); };
+  const echaHumo = (x, y, z, gris, grande = 1, vida = 2, sube = 1.2) => { const p = PH[ih]; ih = (ih + 1) % NH; Object.assign(p, { x, y, z, vx: (Math.random() - .5) * .6 + .35, vy: sube * (.7 + Math.random() * .6), vz: (Math.random() - .5) * .6, t: 0, vida: vida * (.8 + Math.random() * .4), s0: .7 * grande, s1: 2.6 * grande, g: gris * (.9 + Math.random() * .2), a: Math.random() * 6.28, va: (Math.random() - .5) * 1.2 }); };
+  const echaFuego = (x, y, z) => { const p = PF[iff]; iff = (iff + 1) % NF; Object.assign(p, { x: x + (Math.random() - .5) * .7, y, z: z + (Math.random() - .5) * .7, vx: (Math.random() - .5) * .4, vy: 2.2 + Math.random() * 1.6, vz: (Math.random() - .5) * .4, t: 0, vida: .35 + Math.random() * .3, s: 1.1 + Math.random() * .8, a: Math.random() * 6.28 }); };
   /** Marca de neumático de (x0,z0) a (x1,z1). */
   const marca = (x0, z0, x1, z1) => { const d = Math.hypot(x1 - x0, z1 - z0); if (d < .05 || d > 3) return; q4.setFromAxisAngle(e3.set(0, 1, 0), Math.atan2(x1 - x0, z1 - z0)); m4.compose(v3.set((x0 + x1) / 2, .035, (z0 + z1) / 2), q4, e3.set(1, 1, d + .04)); marcas.setMatrixAt(im, m4); im = (im + 1) % NM; marcas.instanceMatrix.needsUpdate = true; };
   /** Dónde sale el humo del motor (en el mundo). */
@@ -158,12 +165,20 @@ export function crearCoches(escena, aparcados) {
       if (!c.ardeAviso) { c.ardeAviso = 1; if (J && J.coche === c) aviso('<b>¡El coche está ardiendo!</b> Bájate ya (F)', 3, 'mal'); }
       c.dano = d + dt * 14; if (c.dano >= (c.ocupado ? 220 : 160)) reventar(c);
     }
-    for (let i = 0; i < NH; i++) { const p = PH[i]; if (p.t >= p.vida) { if (p.vida) { humo.setMatrixAt(i, cero); p.vida = 0; } continue; } p.t += dt; const f = Math.min(1, p.t / p.vida); p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy *= 1 - dt * .4; const s = (p.s0 + (p.s1 - p.s0) * Math.sqrt(f)) * (f > .8 ? (1 - f) * 5 : 1); m4.makeScale(s, s * .85, s).setPosition(p.x, p.y, p.z); humo.setMatrixAt(i, m4); humo.setColorAt(i, col.setRGB(p.g, p.g, p.g * 1.02)); }
-    for (let i = 0; i < NF; i++) { const p = PF[i]; if (p.t >= p.vida) { if (p.vida) { fuego.setMatrixAt(i, cero); p.vida = 0; } continue; } p.t += dt; const f = Math.min(1, p.t / p.vida); p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const s = p.s * (1 - f * .85); m4.makeScale(s, s * 1.5, s).setPosition(p.x, p.y, p.z); fuego.setMatrixAt(i, m4); fuego.setColorAt(i, col.setRGB(3.2 - f * 1.2, 1.5 - f * 1.2, .35 - f * .3)); }
-    humo.instanceMatrix.needsUpdate = true; humo.instanceColor.needsUpdate = true; fuego.instanceMatrix.needsUpdate = true; fuego.instanceColor.needsUpdate = true;
+    for (const p of PH) if (p.t < p.vida) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy *= 1 - dt * .4; p.a += p.va * dt; }
+    for (const p of PF) if (p.t < p.vida) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; }
+  }
+  /** Coloca las partículas mirando a la cámara. */
+  function pintaParticulas(cam) {
+    for (let i = 0; i < NH; i++) { const p = PH[i]; if (!(p.t < p.vida)) { if (p.vida) { humo.setMatrixAt(i, cero); alfa.array[i] = 0; p.vida = 0; } continue; }
+      const f = p.t / p.vida, s = p.s0 + (p.s1 - p.s0) * Math.sqrt(f); q4.copy(cam.quaternion).multiply(qz.setFromAxisAngle(Z, p.a)); m4.compose(v3.set(p.x, p.y, p.z), q4, e3.set(s, s, s)); humo.setMatrixAt(i, m4);
+      alfa.array[i] = Math.min(1, f * 8) * (1 - f) * (p.g < .3 ? .95 : .7); humo.setColorAt(i, col.setRGB(p.g, p.g, p.g * 1.03)); }
+    for (let i = 0; i < NF; i++) { const p = PF[i]; if (!(p.t < p.vida)) { if (p.vida) { fuego.setMatrixAt(i, cero); p.vida = 0; } continue; }
+      const f = p.t / p.vida, s = p.s * (1 - f * .7); q4.copy(cam.quaternion).multiply(qz.setFromAxisAngle(Z, p.a)); m4.compose(v3.set(p.x, p.y, p.z), q4, e3.set(s * .8, s * 1.25, s)); fuego.setMatrixAt(i, m4); const k = 1 - f; fuego.setColorAt(i, col.setRGB(2.4 * k, (1.3 - f * .9) * k, .25 * k * k)); }
+    humo.instanceMatrix.needsUpdate = true; humo.instanceColor.needsUpdate = true; alfa.needsUpdate = true; fuego.instanceMatrix.needsUpdate = true; fuego.instanceColor.needsUpdate = true;
   }
   // se mueve con el tiempo real al pintar (no hace falta llamarlo desde el bucle del juego)
-  humo.onBeforeRender = () => { const ahora = performance.now(); if (!ultimo) ultimo = ahora; const dt = Math.min(.05, (ahora - ultimo) / 1000); if (dt < .004) return; ultimo = ahora; efectos(dt); };
+  humo.onBeforeRender = (ren, esc, cam) => { const ahora = performance.now(); if (!ultimo) ultimo = ahora; const dt = Math.min(.05, (ahora - ultimo) / 1000); if (dt >= .004) { ultimo = ahora; efectos(dt); } pintaParticulas(cam); };
 
   /* ---------- golpes y abolladuras ---------- */
   /** Hunde la carrocería alrededor del punto (lx, lz) en coordenadas del coche. */

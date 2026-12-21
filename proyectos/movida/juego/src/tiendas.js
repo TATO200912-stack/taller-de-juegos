@@ -61,11 +61,11 @@ export function crearTiendas(escena, R, mapaG, { armas, kiosco, boutique, rehace
     sala(G, cx, cz, 12, 9, 3, suelo('#e8e8e8', '#d0d0d4'), new THREE.MeshStandardMaterial({ color: 0xf0f0ea, roughness: .9 }), 0xf4f4f4);
     const S = []; for (const x of [-3.5, 0, 3.5]) { S.push(caja(.6, 1.8, 4.5, 0xe8e8ec, cx + x, .9, cz + .3)); for (let y = 0; y < 4; y++) for (let k = 0; k < 9; k++) for (const s of [-1, 1]) S.push(caja(.22, .3, .4, azar([0xe83a2a, 0x2a8ae8, 0xf2c12e, 0x3ac86a, 0xff8a2a, 0xe86ab0]), cx + x + s * .4, .35 + y * .45, cz - 1.6 + k * .48)); muro(cx + x - .45, cx + x + .45, cz - 2, cz + 2.6); }
     S.push(caja(3, 1, .8, 0x3a6ac8, cx - 3.5, .5, cz - 3.6), caja(.5, .4, .4, 0x2a2a30, cx - 3, 1.2, cz - 3.6)); muro(cx - 5, cx - 2, cz - 4, cz - 3.2);
-    G.add(malla(junta(...S), MAT)); for (let i = 0; i < 3; i++) { const fr = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, .1), neon(0xbfe8ff, .9)); fr.position.set(cx + 1 + i * 1.5, 1.2, cz - 4.4); G.add(fr); }
+    G.add(malla(junta(...S), MAT)); for (let i = 0; i < 3; i++) { const fr = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, .05), neon(0xbfe8ff, .9)); fr.position.set(cx + 1.6 + i * 1.45, 1.25, cz - 4.45); G.add(fr); }
     dependiente(G, cx - 3.5, cz - 4.2, { arriba: 'camiseta', ropa: 0x3a8a3a });
     { const D = [];
       // neveras: marco, baldas y botellas detrás del cristal
-      for (let i = 0; i < 3; i++) { const x = cx + 1 + i * 1.5; D.push(caja(1.5, 2.5, .6, 0xd8d8dc, x, 1.25, cz - 4.2), ...[.5, 1, 1.5, 2].map((y) => caja(1.3, .03, .4, 0xb8b8c0, x, y, cz - 4.15)));
+      for (let i = 0; i < 3; i++) { const x = cx + 1.6 + i * 1.45; D.push(...[-.7, .7].map((a) => caja(.08, 2.5, .6, 0xd8d8dc, x + a, 1.25, cz - 4.2)), caja(1.48, .22, .6, 0xd8d8dc, x, 2.39, cz - 4.2), caja(1.48, .3, .6, 0xd8d8dc, x, .15, cz - 4.2), caja(.03, 2, .03, 0xb8b8c0, x + .62, 1.25, cz - 3.9), ...[.5, 1, 1.5, 2].map((y) => caja(1.3, .03, .4, 0xb8b8c0, x, y, cz - 4.15)));
         for (const y of [.5, 1, 1.5, 2]) for (let k = 0; k < 7; k++) D.push(cil(.05, .05, .32, azar([0xc0392b, 0x2a6ac8, 0x3ac86a, 0xf2c12e, 0xff8a2a, 0x1a1a1e]), x - .54 + k * .18, y + .17, cz - 4.1, 8)); }
       // caja registradora, expositor de chicles, revistero y arcón de helados
       D.push(caja(.5, .3, .4, 0x2a2a30, cx - 4.1, 1.15, cz - 3.6), caja(.4, .2, .03, 0x111111, cx - 4.1, 1.42, cz - 3.4), caja(.6, .5, .3, 0xe83a2a, cx - 2.4, 1.25, cz - 3.45), ...Array.from({ length: 8 }, (_, i) => caja(.12, .1, .05, azar([0xf2c12e, 0x3ac86a, 0xe86ab0]), cx - 2.6 + (i % 4) * .14, 1.15 + (i >> 2) * .15, cz - 3.29)),
@@ -91,7 +91,7 @@ export function crearTiendas(escena, R, mapaG, { armas, kiosco, boutique, rehace
       D.push(caja(.06, 2.5, 1.5, 0xd8b45a, cx + 5.93, 1.3, cz - 2), caja(12, .06, .06, 0x2a2a30, cx, 3.3, cz - 1), ...Array.from({ length: 6 }, (_, i) => cil(.07, .09, .2, 0x2a2a30, cx - 5 + i * 2, 3.17, cz - 1, 10)));
       D.push(caja(2.8, .06, .8, 0xd8b45a, cx, 1.03, cz - 3.4));
       G.add(malla(junta(D), MAT_BRILLO)); muro(cx - .6, cx + .6, cz, cz + 1.2);
-      const esp = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.3), new THREE.MeshStandardMaterial({ color: 0xd8e4f0, metalness: 1, roughness: .05 })); esp.position.set(cx + 5.89, 1.3, cz - 2); esp.rotation.y = -Math.PI / 2; G.add(esp);
+      const esp = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.3), new THREE.MeshStandardMaterial({ color: 0xd8e4f0, metalness: 1, roughness: .05 })); esp.position.set(cx + 5.84, 1.3, cz - 2); esp.rotation.y = -Math.PI / 2; G.add(esp);
       G.add(new THREE.Mesh(junta(...Array.from({ length: 6 }, (_, i) => cil(.06, .06, .01, 0xffffff, cx - 5 + i * 2, 3.06, cz - 1, 10))), neon(0xfff0e0, 3)));
       const L2 = letrero('NUEVA COLECCIÓN', '#ff8ad8', { alto: .3, fuente: '700 110px "Fredoka", system-ui' }); L2.position.set(cx - 3.6, 2.7, cz - 4.4); G.add(L2); }
     G.add(letrero('BOUTIQUE', '#ff8ad8', { alto: .55 }).translateX(cx).translateY(2.9).translateZ(cz - 4.35)); }
