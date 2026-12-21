@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["juego"]={"nombre":"Juego","estado":"trabajando","tarea":"Diseñando la carrera: los galgos corren solos","progreso":5,"log":["Proyecto nuevo","Contrato leído y convenios escritos"],"t":1797813567179};
+window.TALLER=window.TALLER||{};TALLER["juego"]={"nombre":"Juego","estado":"trabajando","tarea":"Escribiendo la carrera: los galgos corren solos","progreso":18,"log":["Proyecto nuevo","Contrato leído y convenios escritos","Física e inteligencia de galgos y liebre escritas"],"t":1797813832491};
