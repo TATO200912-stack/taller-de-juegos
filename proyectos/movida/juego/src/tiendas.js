@@ -16,12 +16,12 @@ export const TIENDAS = {
 
 function sala(G, cx, cz, w, d, h, suelo, pared, techo) {
   const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), suelo); f.position.set(cx, 0, cz); f.receiveShadow = true; G.add(f);
-  const t = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: techo, roughness: 1 })); t.position.set(cx, h, cz); G.add(t);
+  const t = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: new THREE.Color(techo).multiplyScalar(.55), roughness: 1 })); t.position.set(cx, h, cz); G.add(t);
   for (const [x, z, ry, l] of [[cx, cz - d / 2, 0, w], [cx, cz + d / 2, Math.PI, w], [cx - w / 2, cz, Math.PI / 2, d], [cx + w / 2, cz, -Math.PI / 2, d]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(l, h), pared); p.position.set(x, h / 2, z); p.rotation.y = ry; G.add(p); }
   muro(cx - w / 2 - 1, cx + w / 2 + 1, cz - d / 2 - 1, cz - d / 2 + .3); muro(cx - w / 2 - 1, cx + w / 2 + 1, cz + d / 2 - .3, cz + d / 2 + 1); muro(cx - w / 2 - 1, cx - w / 2 + .3, cz - d / 2, cz + d / 2); muro(cx + w / 2 - .3, cx + w / 2 + 1, cz - d / 2, cz + d / 2);
   // fluorescentes y puerta de cristal
   for (const x of [-w / 4, w / 4]) for (const z of [-d / 4, d / 4]) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.6, .05, .3), neon(0xffffff, 1.6)); l.position.set(cx + x, h - .03, cz + z); G.add(l); }
-  const pl = new THREE.PointLight(0xfff4e8, 9, 16, 1.3); pl.position.set(cx, h * .5, cz + .5); G.add(pl);
+  const pl = new THREE.PointLight(0xfff4e8, 5, 16, 1.2); pl.position.set(cx, h * .5, cz + .5); G.add(pl);
   G.add(malla(junta(caja(w, .1, .03, 0x2a2a30, cx, .05, cz - d / 2 + .015), caja(.03, .1, d, 0x2a2a30, cx - w / 2 + .015, .05, cz), caja(.03, .1, d, 0x2a2a30, cx + w / 2 - .015, .05, cz)), MAT, false));
   G.add(malla(junta(caja(1.8, 2.4, .08, 0x9ac8e8, cx, 1.2, cz + d / 2 - .05), caja(2, .1, .12, 0x2a2a30, cx, 2.45, cz + d / 2 - .05)), MAT_BRILLO));
 }
