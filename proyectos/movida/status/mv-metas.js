@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["mv-metas"]={"nombre":"Metas","estado":"trabajando","tarea":"Objetivos en grupo y objetos para revender","progreso":1,"log":["Encargo nuevo"],"t":1797889845965};
+window.TALLER=window.TALLER||{};TALLER["mv-metas"]={"nombre":"Metas","estado":"trabajando","tarea":"Leyendo el contrato y el código","progreso":5,"log":["Encargo nuevo","Leo contrato, metas, objetos y mercado"],"t":1797889925556};

@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["sala"]={"nombre": "Sala", "estado": "terminado", "tarea": "Dos salas: la de Esteban y la de Ángel", "progreso": 100, "log": ["Cámara ajustada a cada sala", "Móvil con la misma calidad que el PC", "Botón de pantalla completa", "Publicado en la web y en el PC"], "t": 1797721968308};
+window.TALLER=window.TALLER||{};TALLER["sala"]={"nombre": "Sala", "estado": "trabajando", "tarea": "Preparando el paseo en primera persona", "progreso": 5, "log": ["Dos salas publicadas", "Encargo: pasear juntos por el taller"], "t": 1797889911869};
