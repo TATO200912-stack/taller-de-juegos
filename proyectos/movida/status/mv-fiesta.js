@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["mv-fiesta"]={"nombre": "Fiesta y casino", "estado": "esperando", "tarea": "Discoteca, casino y minijuegos con amigos", "progreso": 0, "log": ["Encargo recibido"], "t": 1797888114866};
+window.TALLER=window.TALLER||{};TALLER["mv-fiesta"]={"nombre":"Fiesta y casino","estado":"trabajando","tarea":"Leyendo el contrato y el código de noche, casino y red","progreso":5,"log":["Encargo recibido","Leo contrato, noche.js, casino.js y red.js"],"t":1797889935379};

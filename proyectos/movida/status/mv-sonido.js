@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["mv-sonido"]={"nombre": "Sonido", "estado": "esperando", "tarea": "Música, radio del coche, ambiente y efectos", "progreso": 0, "log": ["Encargo recibido"], "t": 1797888114866};
+window.TALLER=window.TALLER||{};TALLER["mv-sonido"]={"nombre":"Sonido","estado":"trabajando","tarea":"Leyendo el contrato y el audio actual","progreso":5,"log":["Encargo recibido","Leo CONTRATO, ESTADO y audio.js","Diseño: radio, zonas, motores y disparos"],"t":1797889951279};
