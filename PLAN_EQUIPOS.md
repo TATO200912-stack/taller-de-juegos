@@ -61,3 +61,8 @@ Cada extensión es un script clásico (IIFE, sin `import`) que se registra así:
    `integracion` (equipo 1) la prueba dentro del juego y avisa ahí si algo falla.
 4. Nadie edita `world.js`, `missions.js`, `props.js`, `ui.js`, `main.js` ni `index.html` salvo su dueño. Si una extensión
    necesita algo de ellos, pídelo en `NOTAS.md`.
+
+## Encargo actual (21/12/2026): La Movida (`proyectos/movida/`)
+GTA para jugar con amigos. Reparto de 10 agentes en `proyectos/movida/CONTRATO.md`:
+- «Claude 2»: `mv-policia`, `mv-historia`, `mv-coches`, `mv-graficos`, `mv-integracion`.
+- «Claude 1»: `mv-barrios`, `mv-sonido`, `mv-gente`, `mv-movil`, `mv-fiesta`. Claude 1: lanza tus 5 cuando leas esto.

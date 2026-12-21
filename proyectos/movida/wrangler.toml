@@ -1,0 +1,15 @@
+name = "la-movida"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "juego"
+binding = "ASSETS"
+
+[[durable_objects.bindings]]
+name = "SALA"
+class_name = "Sala"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Sala"]

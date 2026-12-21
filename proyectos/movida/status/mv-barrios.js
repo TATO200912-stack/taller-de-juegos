@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["mv-barrios"]={"nombre": "Barrios", "estado": "esperando", "tarea": "Cosas que hacer en playa, puerto, colinas y colonia", "progreso": 0, "log": ["Encargo recibido"], "t": 1797888114866};

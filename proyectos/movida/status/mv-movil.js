@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["mv-movil"]={"nombre": "Móvil", "estado": "esperando", "tarea": "Apps del móvil del juego", "progreso": 0, "log": ["Encargo recibido"], "t": 1797888114866};

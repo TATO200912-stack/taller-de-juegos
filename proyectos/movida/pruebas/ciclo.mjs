@@ -1,0 +1,40 @@
+// Una partida entera de prueba: rastro, limpiar, anunciar, vender, ropa, NOVA, bailar y casino.  node pruebas/ciclo.mjs
+import fs from 'node:fs'; import { openBrowser, wait } from './navegador.mjs';
+const D = 'D:/dev/taller/tmp/movida/ciclo/'; fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true });
+const b = await openBrowser({ width: 1280, height: 720 }), e = (x) => b.eval(`(()=>{const P=pe.P,J=pe.J,R=pe.R,$=(q)=>document.querySelector(q);${x}})()`); let k = 0;
+const foto = async (n) => { await wait(300); await b.shot(D + String(k++).padStart(2, '0') + '-' + n + '.png'); };
+const ve = async (txt) => console.log(txt.padEnd(14), await e(`return JSON.stringify({din:Math.round(P.dinero),inv:P.inv.length,zona:P.zona,fama:Math.round(P.fama),estilo:P.estilo,metas:Object.keys(P.metas).join(','),panel:(window.UIa=document.querySelector('#panel').className)})`));
+try {
+  await b.cmd('Page.addScriptToEvaluateOnNewDocument', { source: 'window.prueba=1;localStorage.clear()' }); await b.go('' + (process.env.BASE || 'http://localhost:8160/') + ''); for (let i = 0; i < 200 && !await b.eval('!!window.pe').catch(() => false); i++) await wait(250);
+  await e(`P.nombre='Ana';pe.empezar()`); await wait(500);
+  await e(`pe.ir('calle',-112,6.6,Math.PI)`); await wait(800);
+  console.log('cerca:', await e(`const s=pe.sitiosCerca();return s&&s.txt()`)); await e(`pe.sitiosCerca().usar()`); await foto('regateo');
+  await e(`$('[data-a="pagar"]').click()`); await ve('comprado'); await foto('comprado');
+  await e(`pe.entrar('piso')`); await wait(800); await e(`J.x=3;J.z=298.4;J.yaw=0;J.pitch=-.3`); await wait(200);
+  console.log('cerca:', await e(`const s=pe.sitiosCerca();return s&&s.txt()`)); await e(`P.inv[0].roto=false;pe.sitiosCerca().usar()`); await foto('taller');
+  await e(`$('#panel .art').click()`); await foto('limpiar');
+  await e(`const c=$('#panel canvas'),r=c.getBoundingClientRect();c.onpointerdown({clientX:r.left+5,clientY:r.top+5});for(let y=0;y<=320;y+=12)for(let x=0;x<=420;x+=10)c.onpointermove({clientX:r.left+x*r.width/420,clientY:r.top+y*r.height/320});for(let y=0;y<=320;y+=12)for(let x=0;x<=420;x+=10)c.onpointermove({clientX:r.left+x*r.width/420,clientY:r.top+y*r.height/320})`);
+  await wait(1200); await ve('limpio');
+  await e(`document.dispatchEvent(new KeyboardEvent('keydown',{code:'Tab',bubbles:true}))`); await wait(200); await foto('movil');
+  await e(`$('[data-anuncia="0"]').click()`); await foto('anunciado'); await e(`$('#panel .x').click()`);
+  for (let i = 0; i < 40; i++) await e(`for(let i=0;i<20;i++)pe.cuadro(.5,false)`); await ve('tras esperar');
+  console.log('chats', await e(`return P.chats.length+' '+P.chats.map(m=>m.txt).slice(0,3).join(' | ')`));
+  await e(`document.dispatchEvent(new KeyboardEvent('keydown',{code:'Tab',bubbles:true}))`); await wait(200); await foto('mensajes');
+  await e(`$('[data-ok]')?.click()`); await ve('vendido'); await e(`$('#panel .x').click()`);
+  await e(`P.dinero+=2000;pe.ir('calle',22,-5.2,0)`); await wait(800); console.log('cerca:', await e(`const s=pe.sitiosCerca();return s&&s.txt()`)); await e(`pe.sitiosCerca().usar()`); await foto('boutique');
+  await e(`$('#panel .art[data-k="0"]').click();$('#panel .art[data-k="1"]').click()`); await ve('ropa'); await e(`$('#panel .x').click()`);
+  await e(`P.hora=23*60+5;pe.ir('calle',-22,5.2,Math.PI)`); await wait(800); console.log('cerca:', await e(`const s=pe.sitiosCerca();return s&&s.txt()`)); await e(`pe.sitiosCerca().usar()`); await foto('portero');
+  await e(`$('[data-a="entrar"]').click()`); await wait(900); await ve('en NOVA');
+  await e(`J.x=100;J.z=303.5;J.yaw=0;J.pitch=0`); await wait(100); console.log('cerca:', await e(`const s=pe.sitiosCerca();return s&&s.txt()`)); await e(`pe.sitiosCerca().usar()`); await wait(2500); await foto('baile');
+  for (let i = 0; i < 40; i++) { await e(`dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))`); await wait(260); } await wait(2500); await ve('bailado');
+  await e(`J.x=108.8;J.z=302;J.yaw=-Math.PI/2`); await wait(100); await e(`pe.sitiosCerca()?.usar()`); await foto('barra'); await e(`$('#panel .art[data-k="2"]').click()`); await ve('coctel'); await e(`$('#panel .x').click()`);
+  await e(`J.x=98;J.z=305;J.yaw=0;J.tercera=true;document.body.classList.add('tercera')`); await wait(300); await foto('tercera-disco'); await e(`J.tercera=false;document.body.classList.remove('tercera')`);
+  await e(`pe.salir('disco')`); await wait(800); await e(`pe.ir('calle',42,5.2,Math.PI)`); await wait(800); await e(`pe.sitiosCerca().usar()`); await wait(900); await ve('casino');
+  await e(`J.x=187.6;J.z=294;J.yaw=Math.PI/2`); await wait(100); console.log('cerca:', await e(`const s=pe.sitiosCerca();return s&&s.txt()`)); await e(`pe.sitiosCerca().usar();$('[data-a="tirar"]').click()`); await wait(2400); await foto('tragaperras'); await e(`$('#panel .x').click()`);
+  await e(`J.x=198;J.z=301.4;J.yaw=0`); await wait(100); console.log('cerca:', await e(`const s=pe.sitiosCerca();return s&&s.txt()`)); await e(`pe.sitiosCerca().usar();$('[data-a="girar"]').click()`); await wait(3500); await foto('ruleta'); await e(`$('#panel .x').click()`);
+  await e(`J.x=205;J.z=301.6;J.yaw=0`); await wait(100); console.log('cerca:', await e(`const s=pe.sitiosCerca();return s&&s.txt()`)); await e(`pe.sitiosCerca().usar();$('[data-a="reparte"]').click()`); await wait(400); await foto('blackjack'); await e(`$('[data-a="planta"]')?.click()`); await wait(300); await foto('blackjack2'); await e(`$('#panel .x').click()`);
+  await ve('final');
+  await e(`document.dispatchEvent(new KeyboardEvent('keydown',{code:'Tab',bubbles:true}))`); await wait(100); await e(`$('[data-t="metas"]').click()`); await foto('metas');
+} catch (x) { console.log('FALLO', x.message); }
+for (const l of b.logs.filter((l) => l.type === 'exception' || l.type === 'error').slice(0, 10)) console.log(l.type, l.text.slice(0, 500));
+b.close();

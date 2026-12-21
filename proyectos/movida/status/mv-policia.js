@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["mv-policia"]={"nombre": "Policía", "estado": "esperando", "tarea": "Persecución, polis listos y que se vean en todas las pantallas", "progreso": 0, "log": ["Encargo recibido"], "t": 1797888114866};

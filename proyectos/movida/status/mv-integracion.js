@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["mv-integracion"]={"nombre": "Integración", "estado": "esperando", "tarea": "Une todo, prueba con dos jugadores y arregla fallos", "progreso": 0, "log": ["Encargo recibido"], "t": 1797888114866};

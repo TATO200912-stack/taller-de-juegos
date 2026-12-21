@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["mv-historia"]={"nombre": "Historia", "estado": "esperando", "tarea": "Misiones en grupo: coches y enemigos iguales para todos", "progreso": 0, "log": ["Encargo recibido"], "t": 1797888114866};

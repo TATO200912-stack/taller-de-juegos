@@ -1,0 +1,22 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>La Movida</title>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/jsm/" } }</script>
+<link rel="stylesheet" href="estilo.css"></head><body>
+<canvas id="lienzo"></canvas>
+<div id="velo"></div>
+<div id="etiquetas"></div>
+<div class="hud" id="reloj"><b id="hora">09:00</b><span id="dia">Día 1</span><div class="energia"><i id="energia"></i></div><small id="energiaTxt">Energía</small><div class="vida"><i id="vidaBarra"></i><i id="chalecoBarra"></i></div></div>
+<div class="hud" id="dinero"><b id="dineroTxt">150 €</b></div>
+<div class="hud" id="fama"><span id="nivelTxt">Novato</span><div class="fbarra"><i id="famaBarra"></i></div><small id="estiloTxt">Estilo 0</small></div>
+<div class="hud" id="estrellas"></div><div class="hud" id="extra"><span id="merca"></span><span id="encargo"></span></div>
+<div id="detenido"></div><div id="herida"></div><div id="dialogo"></div><div id="rotulo"></div><div class="hud" id="armaHud"></div>
+<div class="hud" id="meta"><small id="metaTit">OBJETIVO</small><b id="metaTxt"></b></div>
+<div class="hud" id="flecha"><i></i><span></span></div>
+<div class="hud" id="mira"></div>
+<div class="hud" id="pista"></div>
+<div class="hud" id="movil-aviso"><b>Tab</b> Móvil<span id="badge"></span></div>
+<div class="hud" id="teclas">WASD andar · Mayús correr · E usar · F coche · Clic disparar · 1-7 / rueda armas · R recargar · Tab móvil · V cámara</div>
+<div id="aviso"></div>
+<section id="panel"></section>
+<section id="menu"></section>
+<div id="carga"><b>LA MOVIDA</b><div><i></i></div></div>
+<script type="module" src="src/juego.js"></script></body></html>

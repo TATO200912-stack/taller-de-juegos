@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["mv-sonido"]={"nombre": "Sonido", "estado": "esperando", "tarea": "Música, radio del coche, ambiente y efectos", "progreso": 0, "log": ["Encargo recibido"], "t": 1797888114866};

@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["mv-gente"]={"nombre": "Gente", "estado": "esperando", "tarea": "Peatones variados, animaciones y reacciones", "progreso": 0, "log": ["Encargo recibido"], "t": 1797888114866};

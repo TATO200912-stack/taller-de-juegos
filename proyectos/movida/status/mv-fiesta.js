@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["mv-fiesta"]={"nombre": "Fiesta y casino", "estado": "esperando", "tarea": "Discoteca, casino y minijuegos con amigos", "progreso": 0, "log": ["Encargo recibido"], "t": 1797888114866};

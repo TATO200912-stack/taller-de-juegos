@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["mv-coches"]={"nombre": "Coches", "estado": "esperando", "tarea": "Conducción, cámara, daños y radio", "progreso": 0, "log": ["Encargo recibido"], "t": 1797888114866};

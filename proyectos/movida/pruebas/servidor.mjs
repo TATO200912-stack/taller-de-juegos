@@ -1,0 +1,5 @@
+// Sirve el juego en http://localhost:8160/ para las pruebas (node pruebas/servidor.mjs). Sin salas de amigos: para eso, `npx wrangler dev`.
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const RAIZ = path.join(import.meta.dirname, '..', 'juego'), TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.svg': 'image/svg+xml' };
+http.createServer((req, res) => { let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html'; const f = path.join(RAIZ, p);
+  if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { res.writeHead(404); return res.end('no'); } res.writeHead(200, { 'Content-Type': TIPOS[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(res); }).listen(+process.env.PORT || 8160, () => console.log('La Movida en http://localhost:' + (process.env.PORT || 8160) + '/'));
