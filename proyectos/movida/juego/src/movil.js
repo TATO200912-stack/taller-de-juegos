@@ -9,7 +9,7 @@ import { P, aviso, borrar, pagar as pagarA, cobrar, horaTxt } from './estado.js'
 import { nombre, icono, valorReal, estadoTxt } from './objetos.js';
 import { mercado, aceptarOferta } from './mercado.js';
 import { abrir, cerrar, UI } from './ui.js';
-import { METAS } from './metas.js';
+import { METAS, panelExtra } from './metas.js';
 import { svg, retrato } from './iconos.js';
 import { sonido } from './audio.js';
 import { CALLES, LUGARES } from './mapa.js';
@@ -585,7 +585,7 @@ V.apuestas = () => {
 V.historia = () => { const H = window.pe?.historia; if (!H) return { t: 'Historia', h: '' }; const sig = H.siguiente();
   return { t: 'Historia', h: `<p class="mvSub">${Object.keys(P.historia?.hechas || {}).length} de ${H.MISIONES.length} misiones. Entre una y otra, la ciudad es tuya.</p>` + CAPS.map((c, i) => `<p class="mvSec">Capítulo ${i + 1} · ${c}</p>` + H.MISIONES.filter((m) => m.cap === i).map((m) => `<div class="meta-l ${P.historia?.hechas?.[m.id] ? 'hecha' : sig === m ? 'ahora' : ''}"><i></i><span>${m.n}${m.premio ? ` <small style="opacity:.6">· ${euros(m.premio)}</small>` : ''}</span></div>`).join('')).join('') }; };
 V.metas = () => { const k = METAS.findIndex((m) => !P.metas[m.id]);
-  return { t: 'Objetivos', h: METAS.map((m, i) => `<div class="meta-l ${P.metas[m.id] ? 'hecha' : i === k ? 'ahora' : ''}"><i></i><span>${m.txt}${m.premio ? ` <small style="opacity:.6">· premio ${euros(m.premio)}</small>` : ''}</span></div>`).join('') }; };
+  return { t: 'Objetivos', h: METAS.map((m, i) => `<div class="meta-l ${P.metas[m.id] ? 'hecha' : i === k ? 'ahora' : ''}"><i></i><span>${m.txt}${m.premio ? ` <small style="opacity:.6">· premio ${euros(m.premio)}</small>` : ''}${i === k && m.ayuda ? `<small style="display:block;opacity:.7">${m.ayuda}</small>` : ''}</span></div>`).join('') + (typeof panelExtra === 'function' ? panelExtra() : '') }; };
 V.banco = () => { const fila = (a, b) => `<div class="mvFila estatica"><span class="mvFt"><b>${a}</b></span><span class="mvPr">${b}</span></div>`, a = apu();
   return { t: 'Banco', h: `<div class="mvSaldo"><small>Saldo</small><b>${euros(P.dinero)}</b></div><div class="mvLista">` + fila('Ganado en total', euros(P.ganado)) + fila('Gastado en total', euros(P.gastado)) + fila('Casino', (P.casino >= 0 ? '+' : '') + euros(P.casino)) + fila('Apuestas', (a.gan - a.per >= 0 ? '+' : '−') + euros(Math.abs(a.gan - a.per))) +
     `</div><p class="mvSec">Lo que tienes</p><div class="mvLista">` + fila('Coches', P.garaje?.length || 0) + fila('Nave 3', P.nave ? `${P.nave.macetas.length} macetas` : 'no') + fila('Camellos', P.camellos?.length || 0) + fila('Chispa', `${P.merca || 0} bolsitas`) + fila('Armas', Math.max(0, Object.keys(P.armas || {}).length - 1)) + fila('Fama', Math.round(P.fama)) + '</div>' }; };

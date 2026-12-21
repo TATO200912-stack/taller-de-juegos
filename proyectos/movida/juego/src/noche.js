@@ -303,7 +303,7 @@ export function crearFiesta({ R, ciudad, red = () => window.pe?.red, auto = fals
   if (FIESTA) { if (!auto) FIESTA.integrado = true; return FIESTA; }
   const amb = R?.disco ? crearAmbiente({ R, ciudad }) : null, casino3D = R?.casino ? crearCasino3D(R.casino) : null;
   const retos = crearRetos({ red }), pk = mesaPoker({ red });
-  const amigoMesa = () => pk.mesasAbiertas()[0], dj = { x: R?.disco?.cx ?? 100, z: (R?.disco?.cz ?? 300) - 6.6 };
+  const amigoMesa = () => pk.mesasAbiertas()[0], dj = { x: R?.disco?.cx ?? 100, z: (R?.disco?.cz ?? 300) - 6.2 };
   FIESTA = {
     integrado: !auto, retos, poker: pk,
     sitios: () => [

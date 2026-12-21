@@ -440,7 +440,7 @@ export function crearSonido(A) {
       if (L.mar > .1 && ahora() > olaT) { ola(ambExt, L.mar); olaT = ahora() + azar(4.5, 8); } }
     else if (e.zona === 'casino') { if (ev(.5)) tragaperras(ambInt); if (ev(.6)) fichas(ambInt); } }
   function musicaTick() {
-    const e = est, dentro = e.zona !== 'calle', sub = dentro ? null : subzona(e.x, e.z), k = (e.jugando ? 1 : 0) * (e.coche ? .2 : 1) * (radioSuena() ? .1 : 1), h = (e.hora ?? 720) / 60, noche = h < 7 || h > 21.5;
+    const e = est, dentro = e.zona !== 'calle', sub = dentro ? null : subzona(e.x, e.z), k = (e.jugando ? 1 : 0) * (e.coche ? (radioSuena() ? 0 : .2) : radioSuena() ? .1 : 1), h = (e.hora ?? 720) / 60, noche = h < 7 || h > 21.5;
     let paseo = 0, playa = 0, casino = 0;
     if (!dentro) { paseo = ({ centro: .2, parque: .38, colonia: .14 }[sub] || 0) * (noche ? .7 : 1); playa = lim(1 - (Math.hypot(e.x - 128, e.z - 15) - 10) / 60) * .85; paseo *= 1 - playa; }
     else if (e.zona === 'casino') casino = .8; else if (esTienda(e.zona)) paseo = .28;

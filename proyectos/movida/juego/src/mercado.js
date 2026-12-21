@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { $, euros, azar, entre } from './base.js';
 import { P, aviso, pagar, cobrar } from './estado.js';
-import { nuevoObjeto, nombre, icono, valorTope, valorReal, estadoTxt, modelo, porId } from './objetos.js';
+import { nuevoObjeto, nombre, icono, valorTope, valorReal, estadoTxt, modelo, porId, detalle, pistaHtml } from './objetos.js';
 import { abrir, cerrar, UI } from './ui.js';
 
 export const mercado = () => 1 + Math.sin(P.dia * 1.7) * .08;
@@ -29,7 +29,7 @@ export function regatear(s) {
   const o = s.o, tope = valorTope(o, mercado()), lupa = P.tengo.lupa;
   let oferta = Math.round(s.pide * .75);
   const pinta = (msg = '', tono = '') => {
-    const p = abrir('regateo', `<div class="ficha"><div class="big">${icono(o)}</div><h2>${nombre(o)}</h2><p class="estado e${o.roto ? 0 : o.suc > .6 ? 1 : o.suc > .1 ? 2 : 3}">${estadoTxt(o)}</p>
+    const p = abrir('regateo', `<div class="ficha"><div class="big">${icono(o)}</div><h2>${nombre(o)}</h2><p class="estado e${o.roto ? 0 : o.suc > .6 ? 1 : o.suc > .1 ? 2 : 3}">${estadoTxt(o)}</p><p class="sub">${detalle(o)}</p>${pistaHtml(o)}
       <dl><dt>En Chollazo, perfecto, se vende por</dt><dd>~${euros(tope)}</dd>${porId[o.id].lujo && o.vr ? `<dt>¿Auténtico?</dt><dd>${lupa ? (o.falso ? '<b class="mal">Falso (lupa)</b>' : '<b class="bien">Auténtico (lupa)</b>') : '¿? (compra la lupa en el 24 h)'}</dd>` : ''}</dl>
       <div class="vend"><span>El vendedor pide</span><b>${euros(s.pide)}</b></div>
       ${s.enfadado ? '<p class="msg mal">«¡Que no! Ya no te lo vendo, chaval.»</p>' : `<p class="msg ${tono}">${msg || '«Precio de amigo, ¿eh?»'}</p>

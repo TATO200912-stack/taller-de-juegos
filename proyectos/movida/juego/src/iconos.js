@@ -33,6 +33,12 @@ const SVG = {
   moneda: P('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M15 9a3 3 0 0 0-3-2c-2 0-3 1-3 2.5s1 2.5 3 2.5 3 1 3 2.5-1 2.5-3 2.5a3 3 0 0 1-3-2 M12 5v2 M12 17v2'),
   senal: P('M4 20v-3 M9 20v-6 M14 20v-9 M19 20V5'), wifi: P('M2 9a15 15 0 0 1 20 0 M5 13a10 10 0 0 1 14 0 M8.5 16.5a5 5 0 0 1 7 0 M12 20h0'),
   mas: P('M12 5v14 M5 12h14'), menos: P('M5 12h14'), centrar: P('M12 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z'),
+  // categorías del rastro y logros (pedidos por mv-metas)
+  electronica: P('M3 5h18v11H3z M8 20h8 M12 16v4'), ropa: P('M8 3l4 2 4-2 5 4-3 3-2-1v11H7V9L5 10 2 7z'), coleccion: P('M4 4h16v16H4z M4 9h16 M9 9v11 M7 6.5h0'),
+  muebles: P('M4 11V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5 M2 11h20v6H2z M4 17v3 M20 17v3'), bici: P('M6 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M18 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M6 15l4-7h6l2 7 M9 5h3 M14 8l-4 7'),
+  instrumento: P('M9 18V5l12-2v13 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'), lupa: P('M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M15 15l6 6'),
+  limpiar: P('M14 3l7 7-4 4-7-7z M10 7l-7 7 3 3 2-2 2 2 3-3 M5 21h6'), baile: P('M12 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M8 21l3-7 2 3v4 M9 9l3-1 3 3 3-1 M12 8v6 M6 12l3-3'),
+  noche: P('M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z'), dado: P('M4 4h16v16H4z M8.5 8.5h0 M15.5 8.5h0 M12 12h0 M8.5 15.5h0 M15.5 15.5h0'), mal: P('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9 9l6 6 M15 9l-6 6'),
   atras: P('M15 5l-7 7 7 7'), cerrar: P('M6 6l12 12 M18 6L6 18'), estrella: P('M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4 6.5 20.3l1-6.2L3 9.7l6.2-.9z'),
 };
 const COLORES = ['#ff4a8a', '#3a8aff', '#2fbf71', '#ff8a3a', '#c04aff', '#ffd23a', '#3ac8d8', '#e84a3a'];
