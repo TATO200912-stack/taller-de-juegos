@@ -311,7 +311,7 @@ class Marcha {
     // orejas: muelle con el movimiento vertical
     const h = Math.min(dt, .02), ay = lim((this.asienta[2] - this.dyA) / Math.max(dt, .004), -2, 2); this.dyA = this.asienta[2]; this.oreV += ((-ay * .35 * am - this.oreP) * 180 - this.oreV * 14) * h; this.oreP += this.oreV * h; const op = lim(this.oreP, -.4, .4) + this.f.sac * .55 * Math.sin(this.t * 33 + 2), oi = Math.max(0, Math.sin(this.t * 1.3 + this.sem * 2) - .93) * 5 * idle, o = S.ore;
     for (const [L, s] of [['I', 1], ['D', -1]]) if (q['oreja1' + L]) {
-      if (galgo) { const ca_ = this.cria; hijo('oreja1' + L, 'cabeza', -.38 * o * (1 - ca_ * .6) + op * (.5 + ca_ * .8) + am * wg * .10 + ca_ * .10, s * (.25 * o + oi * .2), s * (.18 * o - ca_ * .75)); hijo('oreja2' + L, 'oreja1' + L, -.10 * o + op, 0, s * (.12 * o - am * wg * .12 - ca_ * .55)); }
+      if (galgo) { const ca_ = this.cria; hijo('oreja1' + L, 'cabeza', -.38 * o * (1 - ca_ * .6) + op * (.5 + ca_ * .8) + am * wg * .10 - ca_ * .50, s * (.25 * o + oi * .2), s * (.18 * o - ca_ * .50)); hijo('oreja2' + L, 'oreja1' + L, -.10 * o + op - ca_ * .55, 0, s * (.12 * o - am * wg * .12 - ca_ * .30)); }
       else { const atr = lim(-o, 0, 1), alza = lim(o, 0, 1); hijo('oreja1' + L, 'cabeza', mezcla(-.55, .35, alza) - atr * .45 + op * .25 + oi * .15, s * (alza * .35 + oi * .4), -s * .10 * alza); hijo('oreja2' + L, 'oreja1' + L, -.10 * (1 - alza) + op * .5, 0, 0); if (q['oreja3' + L]) hijo('oreja3' + L, 'oreja2' + L, -.06 + op * .6, 0, 0); }
     }
     // cola: timón en las curvas, balanceo elástico
