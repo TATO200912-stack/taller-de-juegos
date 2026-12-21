@@ -150,6 +150,8 @@ export function crearCoches(escena, aparcados) {
   const api = { reventar: null, _fx: () => ({ PH, PF }) };
   function reventar(c) { const q = api.reventar || window.pe?.armas?.quemar; if (q) q(c); else c.quemado = true; }
   let ultimo = 0;
+  /** La llama fija que pone armas.quemar se esconde: el fuego de partículas la sustituye. */
+  function tapaCono(c) { for (let i = escena.children.length - 1, n = 0; i >= 0 && n < 40; i--, n++) { const o = escena.children[i]; if (o.isMesh && o.geometry?.type === 'ConeGeometry' && Math.hypot(o.position.x - c.x, o.position.z - c.z) < 1.5) o.visible = false; } }
   /** Un paso de los efectos (humo, fuego, coches que arden y empujones). Va solo al pintar cada cuadro. */
   function efectos(dt) {
     const J = window.pe?.J;
@@ -157,7 +159,13 @@ export function crearCoches(escena, aparcados) {
       // empujón de otro coche: se desliza y gira un poco
       if (c.ex || c.ez) { const nx = c.x + c.ex * dt, nz = c.z + c.ez * dt; if (choca(c, nx, nz, c.r + (c.giroE || 0) * dt) === null) { c.x = nx; c.z = nz; c.r += (c.giroE || 0) * dt; colocar(c); } else { c.ex *= -.2; c.ez *= -.2; } const k = Math.exp(-dt * 3.2); c.ex *= k; c.ez *= k; c.giroE = (c.giroE || 0) * k; if (Math.hypot(c.ex, c.ez) < .15) { c.ex = c.ez = 0; c.giroE = 0; } }
       const d = c.dano || 0;
-      if (c.quemado) { c.eh = (c.eh || 0) + dt * 3; while (c.eh > 1) { c.eh--; const [x, , z] = capo(c); echaHumo(x, 1, z, .08, 1.3, 3, 1.4); } continue; }
+      if (c.quemado) {
+        // al explotar: bola de fuego, y luego arde un rato y echa humo negro
+        if (!c.explotado) { c.explotado = 1; c.ardeT = 10; const [x, y, z] = capo(c); for (let i = 0; i < 40; i++) { echaFuego(c.x + (Math.random() - .5) * 2.4, .6 + Math.random() * 1.4, c.z + (Math.random() - .5) * 2.4); PF[(iff + NF - 1) % NF].s *= 1.8; PF[(iff + NF - 1) % NF].vida *= 1.6; } for (let i = 0; i < 14; i++) echaHumo(x + (Math.random() - .5) * 2, y + Math.random(), z + (Math.random() - .5) * 2, .12, 1.8, 2.6, 2.2); tapaCono(c); }
+        c.ardeT -= dt; const [x, y, z] = capo(c), arde = c.ardeT > 0;
+        c.eh = (c.eh || 0) + dt * (arde ? 8 : 2.5); while (c.eh > 1) { c.eh--; echaHumo(x, y, z, .09, arde ? 1.3 : 1, 3, 1.4); }
+        if (arde) { c.ef = (c.ef || 0) + dt * 34; while (c.ef > 1) { c.ef--; echaFuego(x, y - .1, z); } }
+        continue; }
       if (d < HUMO) continue;
       const [x, y, z] = capo(c), ardiendo = d >= FUEGO;
       c.eh = (c.eh || 0) + dt * (ardiendo ? 9 : 2 + (d - HUMO) / 12); while (c.eh > 1) { c.eh--; echaHumo(x, y, z, ardiendo ? .1 : Math.max(.25, .7 - (d - HUMO) / 120), ardiendo ? 1.2 : .8, ardiendo ? 2.4 : 1.8); }
@@ -180,7 +188,7 @@ export function crearCoches(escena, aparcados) {
     humo.instanceMatrix.needsUpdate = true; humo.instanceColor.needsUpdate = true; alfa.needsUpdate = true; fuego.instanceMatrix.needsUpdate = true; fuego.instanceColor.needsUpdate = true;
   }
   // se mueve con el tiempo real al pintar (no hace falta llamarlo desde el bucle del juego)
-  humo.onBeforeRender = (ren, esc, cam) => { const ahora = performance.now(); if (!ultimo) ultimo = ahora; const dt = Math.min(.05, (ahora - ultimo) / 1000); if (dt >= .004) { ultimo = ahora; efectos(dt); } pintaParticulas(cam); };
+  humo.onBeforeRender = (ren, esc, cam) => { const ahora = performance.now(); if (!ultimo) ultimo = ahora; const dt = Math.min(.1, (ahora - ultimo) / 1000); if (dt >= .004) { ultimo = ahora; efectos(dt); } pintaParticulas(cam); };
 
   /* ---------- golpes y abolladuras ---------- */
   /** Hunde la carrocería alrededor del punto (lx, lz) en coordenadas del coche. */
