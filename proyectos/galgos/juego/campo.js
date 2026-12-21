@@ -267,7 +267,7 @@ const PELADOS = {
 // mata de cañas: tarjetas casi verticales
 function canas(THREE, semilla, cerca) {
   const G = malla(), q = rng(semilla), N = 26, n = cerca ? N : nMedia(N);
-  for (let k = 0; k < n; k++) { const a = q() * 6.283, d = Math.sqrt(q()) * .8, B = [Math.cos(a) * d, -.08, Math.sin(a) * d], D = uni([Math.cos(a) * .12 * d + (q() - .5) * .16, 1, Math.sin(a) * .12 * d + (q() - .5) * .16]), g = q() * 6.283, S = uni(cruz(D, [Math.cos(g), 0, Math.sin(g)])), l = 2.5 + q() * .9; carta(G, B, D, S, l, 1.5, CEL.cana, k / N, .7 + .3 * d, .09, uni([Math.cos(a) * .7, .5, Math.sin(a) * .7]), q, .06) }
+  for (let k = 0; k < n; k++) { const a = q() * 6.283, d = Math.sqrt(q()) * .8, B = [Math.cos(a) * d, -.08, Math.sin(a) * d], D = uni([Math.cos(a) * .12 * d + (q() - .5) * .16, 1, Math.sin(a) * .12 * d + (q() - .5) * .16]), g = q() * 6.283, S = uni(cruz(D, [Math.cos(g), 0, Math.sin(g)])), l = 2.5 + q() * .9; carta(G, B, D, S, l, 1.5, CEL.cana, k / N, .7 + .3 * d, .09, uni([Math.cos(a) * .3, 1, Math.sin(a) * .3]), q, .06) }
   return G.cerrar(THREE);
 }
 
@@ -276,7 +276,7 @@ function canas(THREE, semilla, cerca) {
 const CALIDAD = [
   { briznas: [8, 9], tarjetas: [34, 1.7], lindes: 110, surcos: 24, terrones: [8, 4], arbol: [9, 26, 70, 10], mata: [6, 14, 40, 8], sombraMata: false, rSombra: 55, sombraF: .3, mapa: 1024, aniso: 2 },
   { briznas: [15, 12], tarjetas: [70, 2.6], lindes: 190, surcos: 38, terrones: [12, 6], arbol: [14, 42, 120, 16], mata: [8, 24, 70, 12], sombraMata: true, rSombra: 90, sombraF: .4, mapa: 2048, aniso: 4 },
-  { briznas: [19, 14], tarjetas: [120, 2.8], lindes: 380, surcos: 64, terrones: [20, 9], arbol: [20, 60, 170, 22], mata: [12, 36, 100, 16], sombraMata: true, rSombra: 120, sombraF: .55, mapa: 4096, aniso: 8 },
+  { briznas: [18, 13], tarjetas: [110, 2.5], lindes: 380, surcos: 64, terrones: [20, 9], arbol: [20, 60, 170, 22], mata: [12, 36, 100, 16], sombraMata: true, rSombra: 120, sombraF: .55, mapa: 4096, aniso: 8 },
 ];
 const NIVEL = c => { const n = typeof c === 'string' ? { baja: 0, media: 1, alta: 2 }[c] : c; return n >= 0 && n <= 2 ? Math.round(n) : 1 };
 
@@ -285,8 +285,8 @@ const F = v => { const s = (+v).toFixed(5); return v < 0 ? '(' + s + ')' : s }, 
 const ORO = [.43, .325, .175], TIE = [.185, .130, .084], VER = [.088, .128, .042], HIE = [.285, .225, .125], CAM = [.33, .262, .18];
 const GL_COL = `const vec3 ORO=${V3(ORO)},TIE=${V3(TIE)},VER=${V3(VER)},HIE=${V3(HIE)},CAM=${V3(CAM)},SOL=${V3([SOL.x, SOL.y, SOL.z])},SOLH=normalize(vec3(SOL.x,0.,SOL.z));
 const float SURCO=${F(SURCO)},ASUR=${F(ASURCO)},HIL=${F(HILERA)},HSI=${F(HSIEMBRA)},DPI=6.2831853;
-vec3 tonoP(float T,float ti){ float f=fract(ti*5.37); return T==0.?mix(vec3(1.10,1.06,1.),vec3(.80,.69,.54),f):T==1.?mix(vec3(1.40,1.,.76),vec3(.74,.76,.80),f):T==2.?mix(vec3(.72,.90,.72),vec3(1.60,1.28,.84),f):vec3(1.); }`;
-const tonoJS = (T, ti) => { const f = (ti * 5.37) % 1, m = (a, c) => a.map((v, i) => v + (c[i] - v) * f); return T === 0 ? m([1.10, 1.06, 1], [.80, .69, .54]) : T === 1 ? m([1.40, 1, .76], [.74, .76, .80]) : m([.72, .90, .72], [1.60, 1.28, .84]) };
+vec3 tonoP(float T,float ti){ float f=fract(ti*5.37); return T==0.?mix(vec3(1.10,1.06,1.),vec3(.80,.69,.54),f):T==1.?mix(vec3(1.40,1.,.76),vec3(.74,.76,.80),f):T==2.?mix(vec3(.72,.90,.72),vec3(1.28,1.16,.84),f):vec3(1.); }`;
+const tonoJS = (T, ti) => { const f = (ti * 5.37) % 1, m = (a, c) => a.map((v, i) => v + (c[i] - v) * f); return T === 0 ? m([1.10, 1.06, 1], [.80, .69, .54]) : T === 1 ? m([1.40, 1, .76], [.74, .76, .80]) : m([.72, .90, .72], [1.28, 1.16, .84]) };
 // Bruma: fina en todo el campo y espesa en los hondos (exponencial con la altura), del color del horizonte en esa dirección.
 // Sustituye los trozos de niebla de three, así que la usan todos los materiales de la escena, también los animales.
 function ponerNiebla(THREE, y0) {
@@ -888,13 +888,13 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
 
   // ---------- fauna: solo adorno, no cuenta para el juego ----------
   // aves.alArrancar=({x,y,z,tipo})=>{} avisa cuando salta un bando de perdices, por si se quiere sonido
-  const NAV = 2 + 11 + 6 + 40, aves = { alArrancar: null }, avG = new THREE.InstancedBufferGeometry(), AV = []; {
+  const NAV = 2 + 11 + 6 + 40, aves = { alArrancar: null, bandos: [] }, avG = new THREE.InstancedBufferGeometry(), AV = []; {
     const P = [], A = [], tri = (...v) => { for (const [x, y, z, a] of v) { P.push(x, y, z); A.push(a) } }, an = [[0, 0, .5], [.075, .0, .12], [0, .075, .12], [-.075, 0, .12], [0, -.075, .12], [0, 0, -.32]];
     for (let k = 0; k < 4; k++) { const a = an[1 + k], b = an[1 + (k + 1) % 4]; tri([...an[0], 0], [...a, 0], [...b, 0]); tri([...an[5], 0], [...b, 0], [...a, 0]) } tri([0, 0, -.2, 0], [.1, 0, -.52, 0], [-.1, 0, -.52, 0]);
     for (const s of [-1, 1]) { tri([0, 0, .16, 0], [s * .5, 0, .16, .5], [0, 0, -.14, 0]); tri([0, 0, -.14, 0], [s * .5, 0, .16, .5], [s * .5, 0, -.12, .5]); tri([s * .5, 0, .16, .5], [s, 0, -.02, 1], [s * .5, 0, -.12, .5]); tri([s * .5, 0, -.12, .5], [s, 0, -.02, 1], [s * .92, 0, -.13, 1]) }
     avG.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); avG.setAttribute('ala', new THREE.Float32BufferAttribute(A, 1)); for (const n of ['b0', 'b1', 'b2']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(NAV * 4), 4); a.setUsage(THREE.DynamicDrawUsage); avG.setAttribute(n, a) } avG.instanceCount = NAV; malla1(avG, sm(VS_AVE, FS_AVE, { side: THREE.DoubleSide, lights: false }), 'aves', { frustumCulled: false });
     const r = rng(717); for (let i = 0; i < 2; i++) AV.push({ t: 'milano', cx: (r() - .5) * 500, cz: (r() - .5) * 500, R: 38 + r() * 40, h: 34 + r() * 22, f: r() * 6 }); for (let i = 0; i < 11; i++) AV.push({ t: 'grulla', i }); for (let i = 0; i < 6; i++) AV.push({ t: 'alondra', cx: (r() - .5) * 700, cz: (r() - .5) * 700, h: 7 + r() * 16, f: r() * 60, v: .8 + r() * .5 });
-    const pe = PB.perdederos.filter((_, i) => i % 3 === 0).slice(0, 5); for (const p of pe) { const a = r() * 6.28, b = { x: p.x + Math.cos(a) * (p.r + 14), z: p.z + Math.sin(a) * (p.r + 14), est: 0, t0: 0, a: 0 }; for (let i = 0; i < 8; i++) AV.push({ t: 'perdiz', b, dx: (r() - .5) * 5, dz: (r() - .5) * 5, f: r() * 6, ret: r() * .7, da: (r() - .5) * .5, v: 13 + r() * 3 }) }
+    const pe = PB.perdederos.filter((_, i) => i % 3 === 0).slice(0, 5); for (const p of pe) { const a = r() * 6.28, b = { x: p.x + Math.cos(a) * (p.r + 14), z: p.z + Math.sin(a) * (p.r + 14), est: 0, t0: 0, a: 0 }; aves.bandos.push(b); for (let i = 0; i < 8; i++) AV.push({ t: 'perdiz', b, dx: (r() - .5) * 5, dz: (r() - .5) * 5, f: r() * 6, ret: r() * .7, da: (r() - .5) * .5, v: 13 + r() * 3 }) }
   }
   function moverAves(dt, t) {
     const [B0, B1, B2] = ['b0', 'b1', 'b2'].map(n => avG.attributes[n]), px = U.uCam.value.x, pz = U.uCam.value.z;

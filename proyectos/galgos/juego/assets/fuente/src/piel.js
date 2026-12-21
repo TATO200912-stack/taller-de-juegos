@@ -29,9 +29,9 @@ vec3 pelo(vec3 p,vec4 rb,int t,float s,out float bl){
 }`;
 const PELO_LIEBRE = `
 vec3 pelo(vec3 p,vec4 rb,int t,float s,out float bl){
-  bl=0.;float n=fb(p*22.+s*3.),g=vn(p*vec3(420.,420.,130.)+s*11.),g2=vn(p*vec3(170.,170.,70.)+s);
+  bl=0.;float n=fb(p*22.+s*3.),g=vn(p*vec3(900.,900.,330.)+s*11.),g2=vn(p*vec3(430.,430.,170.)+s),g3=vn(p*vec3(90.,90.,45.)+s);
   float dor=smoothstep(.10,.25,p.y);vec3 c=mix(vec3(.33,.195,.088),vec3(.235,.150,.078),n);
-  float punt=smoothstep(.46,.66,g*.6+g2*.4+(n-.5)*.35);c=mix(c,vec3(.022,.016,.012),punt*(.35+.55*dor));c=mix(c,vec3(.56,.41,.24),smoothstep(.62,.80,vn(p*vec3(300.,300.,90.)+41.))*.55);
+  float punt=smoothstep(.44,.72,g*.45+g2*.40+g3*.15+(n-.5)*.30);c=mix(c,vec3(.034,.024,.017),punt*(.25+.45*dor));c=mix(c,vec3(.56,.41,.24),smoothstep(.62,.80,vn(p*vec3(620.,620.,210.)+41.))*.5);
   c=mix(c,vec3(.36,.185,.075),rb.g*.7);        // patas y costados leonados
   c=mix(c,vec3(.80,.77,.71),smoothstep(.35,.62,rb.b+(n-.5)*.25));bl=smoothstep(.35,.62,rb.b);
   c=mix(c,vec3(.010,.009,.009),smoothstep(.45,.62,rb.a));   // punta negra de las orejas y cola por encima

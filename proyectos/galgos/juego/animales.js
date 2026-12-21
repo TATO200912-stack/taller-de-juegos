@@ -472,13 +472,14 @@ class Manos {
     for (const L of ['I', 'D']) {
       const s = L === 'I' ? 1 : -1, w = _w1, fd = _w2, pl = _w3, po = _w4; w.set(s * .27, -.52, .28); fd.set(0, -.55, 1); pl.set(-s, -.2, 0); po.set(s * .6, -1, -.4); let ci = .4; // abajo, casi fuera de cuadro
       if (tr > .01) {
-        if (L === 'D') { const j = (Math.sin(t * 23) * .5 + Math.sin(t * 37) * .5) * .004 * ten; let hx = -.155, hy = -.245 + j, hz = .40 + .075 * ten; hy -= .015 * ten; let ab = .96; if (su < 1.5) { const a = suave(0, .22, su) * (1 - suave(.22, .42, su)), b = suave(.22, .45, su) * (1 - suave(.9, 1.45, su)); hz += -.10 * a + .13 * b; hy += -.03 * a + .10 * b; hx += .03 * b; ab = mezcla(.96, .06, b); } w.lerp(_n.set(hx, hy, hz), tr); fd.lerp(_n.set(.42, .10, 1), tr); pl.lerp(_n.set(.55, -.85, 0), tr); po.lerp(_n.set(-.55, -1, -.25), tr); ci = mezcla(ci, ab, tr); }
-        else { const k = tr * (.55 + .45 * ten); w.lerp(_n.set(.135, -.30 - .02 * (1 - ten), .335), k); fd.lerp(_n.set(-.62, .05, .8), k); pl.lerp(_n.set(-.5, -.86, 0), k); po.lerp(_n.set(.6, -1, -.2), k); ci = mezcla(ci, .85 * (su < 1.5 ? 1 - suave(.2, .5, su) : 1), k); }
+        if (L === 'D') { const j = (Math.sin(t * 23) * .5 + Math.sin(t * 37) * .5) * .004 * ten; let hx = -.135, hy = -.190 + j, hz = .365 + .075 * ten; hy -= .012 * ten; let ab = .96; if (su < 1.5) { const a = suave(0, .22, su) * (1 - suave(.22, .42, su)), b = suave(.22, .45, su) * (1 - suave(.9, 1.45, su)); hz += -.10 * a + .13 * b; hy += -.03 * a + .10 * b; hx += .03 * b; ab = mezcla(.96, .06, b); } w.lerp(_n.set(hx, hy, hz), tr); fd.lerp(_n.set(.42, .10, 1), tr); pl.lerp(_n.set(.55, -.85, 0), tr); po.lerp(_n.set(-.55, -1, -.25), tr); ci = mezcla(ci, ab, tr); }
+        else { const k = tr * (.55 + .45 * ten); w.lerp(_n.set(.130, -.235 - .02 * (1 - ten), .325), k); fd.lerp(_n.set(-.62, .05, .8), k); pl.lerp(_n.set(-.5, -.86, 0), k); po.lerp(_n.set(.6, -1, -.2), k); ci = mezcla(ci, .85 * (su < 1.5 ? 1 - suave(.2, .5, su) : 1), k); }
       }
       if (pris > .01) { w.lerp(_n.set(s * .092, -.085, .125), pris); fd.lerp(_n.set(-s * .42, .72, .35), pris); pl.lerp(_n.set(-s, -.1, -.25), pris); po.lerp(_n.set(s * .75, -1, 0), pris); ci = mezcla(ci, .52, pris); }
       w.x += bx; w.y += by * (s > 0 ? 1 : .8); w.add(o); c.mano[L].cierra = seg(S, 'ci' + L, ci, dt, 18); c.brazo(L, seg3(S, 'w' + L, w, dt, 17), seg3(S, 'f' + L, fd, dt, 15), seg3(S, 'p' + L, pl, dt, 15), seg3(S, 'o' + L, po, dt, 15));
     }
-    this.prisma.o.position.set(bx, o.y - .55 * (1 - pris) - .012 + by, o.z + .055 + .1 * (1 - pris)); this.prisma.o.visible = pris > .04; this.vuelta.o.visible = tr > .3 && !(su > .4 && su < 1.5); c.aplica();
+    this.prisma.o.position.set(bx, o.y - .55 * (1 - pris) - .012 + by, o.z + .055 + .1 * (1 - pris)); this.prisma.o.visible = pris > .04; this.g.visible = pris < .94; // con los prismáticos ya en los ojos solo se ve su óptica (la máscara la pone el juego)
+    this.vuelta.o.visible = tr > .3 && !(su > .4 && su < 1.5); c.aplica();
   }
   punto(cual, v) { v = v || V3(); this.objeto.updateMatrixWorld(true); if (!this.r) return v.set(cual === 'manoI' ? -.18 : .18, -.22, -.52).applyMatrix4(this.objeto.matrixWorld); const L = cual === 'manoI' ? 'I' : 'D'; return v.copy(this.c.mano[L].puno).applyMatrix4(this.c.h['mano' + L].matrixWorld); }
   liberar() { this.objeto.removeFromParent(); this.mats.forEach(m => m.dispose()); this.geos.forEach(g => g.dispose()); if (this.vuelta) { this.vuelta.libera(); this.prisma.libera(); } }

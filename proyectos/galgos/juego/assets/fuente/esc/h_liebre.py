@@ -24,6 +24,7 @@ negro=np.maximum.reduce([kk('trufa',.0002,.0010)*.6,kk('una',.0002,.0008),kk('ri
 cab=(D['cabeza']<.012);ojo_=np.linalg.norm(np.stack([np.abs(x)-.0185,(u_-.044)*.8,v_-.0075],1),axis=1);palo=np.clip((1-paso(ojo_,.0100,.0165))+paso(u_,.070,.084)*(v_<.004),0,1)*cab
 pat=np.clip(1-paso(y,.05,.12),0,1);lat=np.clip(1-paso(np.abs(y-.155),.012,.035),0,1)*(np.abs(N[:,0])>.5);leon=np.maximum(pat,lat*.6)
 bl=np.clip(-N[:,1]*1.3+.05,0,1)*(y>.105)*(y<.175)*(z<.09)*(z>-.21);bl=np.maximum(bl,np.clip(-N[:,0]*np.sign(x)*1.2,0,1)*(y<.15)*(y>.02)*.75);bl=np.maximum(bl,np.clip(-N[:,1]*1.2,0,1)*(z<-.205)*1.0);bl=np.maximum(bl,np.clip(-N[:,1]*1.1,0,1)*cab*(u_>.02)*.9)
+muslo=np.clip(1-paso(D['fem']-D['tronco'],-.004,.006),0,1);bl=bl*(1-muslo*np.clip(np.abs(N[:,0])*1.4+np.clip(N[:,2],0,1)*1.6,0,1));bl=difunde(bl[:,None],T,3,n)[:,0]
 neg=np.where(D['oreja']<.004,paso(t,.76,.90),0);neg=np.maximum(neg,np.clip(N[:,1]*1.6+.2,0,1)*(z<-.212)*(y>.19))
 RA=np.stack([A,negro,rosa,np.zeros(n)],1);RB=np.stack([palo,leon,bl,neg],1);piezas=[(V,N,T,W,RA,RB)]
 for s in(1,-1):
