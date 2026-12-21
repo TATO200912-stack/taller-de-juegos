@@ -148,7 +148,7 @@ const SITIOS = [
 ];
 const rastroAbierto = () => entreHoras(8, 21);
 /* ---------- puertas que se ven: marco de luz, puerta iluminada, felpudo y letrero «ENTRAR» ---------- */
-const PUERTAS_CALLE = [[-60, -6.6, 'Tu piso', 0xffd9a0, 0, 1], [-22, 6.5, 'NOVA', 0xc04aff, 0, -1], [42, 6.5, 'Casino', 0xffd23a, 0, -1], [14.1, 12, 'Armería', 0xff5a3a, -1, 0], [-2, 6.4, '24 horas', 0x3ae89a, 0, -1], [25.8, -6.4, 'Boutique', 0xff6ad8, 0, 1]];
+const PUERTAS_CALLE = [[-60, -6.6, 'Tu piso', 0xffd9a0, 0, 1], [-66, -6.4, 'Garaje', 0x7ab4ff, 0, 1], [-22, 6.5, 'NOVA', 0xc04aff, 0, -1], [42, 6.5, 'Casino', 0xffd23a, 0, -1], [14.1, 12, 'Armería', 0xff5a3a, -1, 0], [-2, 6.4, '24 horas', 0x3ae89a, 0, -1], [25.8, -6.4, 'Boutique', 0xff6ad8, 0, 1]];
 const marcas = (() => { const G = new THREE.Group(); ciudad.G.add(G); const L = [];
   // la fachada: se avanza desde la puerta hacia dentro hasta dar con un edificio (un muro con fondo de verdad, no un mostrador)
   const cara = (x, z, nx, nz) => { for (let q = 0; q < 6; q += .05) { const px = x - nx * q, pz = z - nz * q; const m = MUROS.find(([x0, x1, z0, z1]) => px >= x0 && px <= x1 && pz >= z0 && pz <= z1 && (nx ? x1 - x0 : z1 - z0) > 2.5 && (x1 - x0 < 80 || z1 - z0 < 80)); if (m) return { px: px + nx * .02, pz: pz + nz * .02, n: [nx, nz] }; } return null; };
