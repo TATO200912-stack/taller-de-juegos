@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["animales"]={"nombre": "Galgos y liebre", "estado": "trabajando", "tarea": "Buscando modelos libres de galgo y liebre", "progreso": 3, "log": ["Leo el contrato y las lecciones de la Montería"], "t": 1797813265168};
+window.TALLER=window.TALLER||{};TALLER["animales"]={"nombre": "Galgos y liebre", "estado": "trabajando", "tarea": "Comparando modelos libres", "progreso": 6, "log": ["Leo el contrato y las lecciones de la Montería", "Encontrados un galgo y varias liebres con licencia CC BY"], "t": 1797813321895};
