@@ -118,7 +118,7 @@ body.tac #tecl{display:none}
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 15:47</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 15:55</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -876,8 +876,9 @@ document.querySelectorAll('[data-hoja]').forEach(b=>b.onclick=async()=>{$(b.data
 document.querySelectorAll('[data-cierra]').forEach(b=>b.onclick=()=>b.closest('.ov').hidden=true);
 document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>SND.boton()));
 $('nm').value=LS.g('nm','');$('vol').value=LS.g('vol',80);
-async function montaCriadero(){try{const CRI=await conTope(import('./criadero.js'),15000);CRIA=CRI.crearCriadero(THREE,{renderer,scene,camera,campo:()=>campo,A:()=>A||AR,caballo:()=>CAB,sonido:SND,alSalir:()=>{limpiaMundo();menuVer(true)},alElegirCollera:()=>{limpiaMundo();me.propia=true;menuVer(true);$('bSolo').click()}})}catch(e){console.warn('criadero.js no está:',e.message);CRIA=null}$('bCria').hidden=!CRIA}
-$('bCria').onclick=async()=>{lee();SND.iniciar();await lista();if(!CRIA||jugando)return;menuVer(false);limpiaMundo();try{await CRIA.abrir()}catch(e){console.warn('criadero.abrir',e);menuVer(true)}};
+let montando=null;
+function montaCriadero(){return montando||(montando=(async()=>{try{const CRI=await traer('./criadero.js');CRIA=CRI.crearCriadero(THREE,{renderer,scene,camera,campo:()=>campo,A:()=>A||AR,caballo:()=>CAB,sonido:SND,alSalir:()=>{limpiaMundo();menuVer(true)},alElegirCollera:()=>{limpiaMundo();me.propia=true;menuVer(true);$('bSolo').click()}})}catch(e){console.warn('criadero.js:',e.message);CRIA=null}montando=null;return CRIA})())}
+$('bCria').onclick=async()=>{lee();SND.iniciar();const b=$('bCria'),t=b.dataset.t||(b.dataset.t=b.textContent);if(!cargado||!CRIA){b.textContent='Cargando a tus galgos…';b.disabled=true}await lista();if(!CRIA)await montaCriadero();b.textContent=t;b.disabled=false;if(!CRIA){estado('No se ha podido abrir el criadero. Pulsa otra vez para reintentarlo.');return}estado('');if(jugando||CRIA.abierto)return;menuVer(false);limpiaMundo();try{await CRIA.abrir()}catch(e){console.warn('criadero.abrir',e);menuVer(true)}};
 function menuVer(v){$('menu').hidden=!v;if(v){const r=+LS.g('rec',0),m=+LS.g('rec-meca-'+semillaCampo,0),t=+LS.g('recp',0);$('rec').textContent=[t?`Tu mejor partida: ${t} puntos`:'',r?`Mejor carrera: ${r}`:'',m?`Mecánica: ${m.toFixed(2)} s`:''].filter(Boolean).join('. ')}else $('menu').hidden=true;tam()}
 
 // ================= BUCLE =================
@@ -914,15 +915,23 @@ function retratos(lista){if(!A)return;lista=lista||COLLERAS.flatMap((q,i)=>q.g.m
 // ================= CARGA =================
 const respiro=()=>new Promise(r=>setTimeout(r,16)),barra=(p,t)=>{$('cbar').style.width=p+'%';if(t)$('ctxt').textContent=t};
 let cargado=false,cargando=null;const conTope=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(new Error('tarda demasiado')),ms))]);
-async function traerCaballo(){try{const m=await conTope(import('./caballo.js'),15000);const L={};try{const[a,b]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')]);L.GLTFLoader=a.GLTFLoader;L.SkeletonUtils=b}catch(e){}CAB=await conTope(m.cargarCaballo(THREE,L,()=>{}),30000);for(const[k,e]of ENT)if(k[0]==='c'){scene.remove(e.objeto);ENT.delete(k)}}catch(e){console.warn('caballo.js no está, uso el mío:',e.message);CAB=null}}
-async function traerAnimales(){let m=null;try{m=await conTope(import('./animales.js'),15000)}catch(e){console.warn('animales.js no está, uso el respaldo:',e.message)}
-  if(m){const L={};try{const[a,b]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')]);L.GLTFLoader=a.GLTFLoader;L.SkeletonUtils=b}catch(e){}
-    try{A=await conTope(m.cargarAnimales(THREE,L,p=>{}),40000);RESP.animales=false}catch(e){console.warn('animales.js falla:',e);try{A=m.animalesRespaldo?m.animalesRespaldo(THREE):null}catch(x){A=null}}}
-  limpiaMundo()}
+// Los módulos y modelos se esperan lo que haga falta: un PC cargado puede tardar medio minuto y no por eso se cambia a los modelos de respaldo.
+// Solo si la descarga falla de verdad se reintenta, y si sigue fallando se avisa en pantalla y se prueba otra vez por detrás.
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+async function traer(u,veces=4){for(let i=0;;i++)try{return await import(u.startsWith('.')&&i?u+'?r='+i+'-'+Date.now():u)}catch(e){console.warn('No llega '+u+', intento '+(i+1)+':',e.message);if(i>=veces-1)throw e;await espera(900*(i+1))}}
+async function cargadores(){const[a,b]=await Promise.all([traer('three/addons/loaders/GLTFLoader.js',2),traer('three/addons/utils/SkeletonUtils.js',2)]);return{GLTFLoader:a.GLTFLoader,SkeletonUtils:b}}
+const FALTA={galgos:false,caballo:false,campo:false};
+async function traerCaballo(){try{const m=await traer('./caballo.js');let L={};try{L=await cargadores()}catch(e){}let c=null;for(let i=0;i<3;i++){c=await m.cargarCaballo(THREE,L,()=>{});if(!c.respaldo)break;await espera(1200)}CAB=c;FALTA.caballo=!!c.respaldo;if(!jugando)for(const[k,e]of ENT)if(k[0]==='c'||k.startsWith('mc')){scene.remove(e.objeto);ENT.delete(k)}}catch(e){console.warn('caballo.js:',e.message);FALTA.caballo=true}}
+async function traerAnimales(){try{const m=await traer('./animales.js');let L={};try{L=await cargadores()}catch(e){}let a=null;for(let i=0;i<3;i++){a=await m.cargarAnimales(THREE,L,()=>{});if(!a.realista||a.realista.galgo&&a.realista.liebre)break;await espera(1200)}A=a;RESP.animales=false;FALTA.galgos=!!(a.realista&&!(a.realista.galgo&&a.realista.liebre))}catch(e){console.warn('animales.js:',e.message);FALTA.galgos=true}
+  if(!jugando)limpiaMundo()}
+// si algo no ha llegado: se dice, y se sigue intentando mientras se esté en el menú
+async function repara(){for(let n=0;FALTA.galgos||FALTA.caballo||FALTA.campo;n++){const q=[FALTA.galgos&&'los galgos',FALTA.caballo&&'el caballo',FALTA.campo&&'el campo'].filter(Boolean).join(' y ');if(!jugando)estado('No han llegado bien '+q+': van unos provisionales. Reintentando…');await espera(6000);if(jugando||CRIA&&CRIA.abierto)continue;
+    if(FALTA.campo)try{modCampo=await traer('./campo.js',1);const s=semillaCampo;semillaCampo=-1;montarCampo(s);if(campo.listo)await campo.listo;FALTA.campo=RESP.campo;MEN=null;ponCal(calN)}catch(e){}
+    if(FALTA.galgos){await traerAnimales();if(!FALTA.galgos)retratos()}if(FALTA.caballo)await traerCaballo();if(!FALTA.galgos&&!FALTA.caballo&&!FALTA.campo)estado('Ya está todo: galgos, caballo y campo de verdad.')}}
 async function arranca(){
   // el menú sale enseguida; el campo se termina de labrar por detrás
-  document.fonts&&await Promise.race([document.fonts.ready,respiro()]);menuVer(true);$('carga').classList.add('ido');setTimeout(()=>$('carga').hidden=true,600);window.__menu=performance.now();estado('Labrando el campo…');let yaEsta;cargando=new Promise(r=>yaEsta=r);await respiro();await respiro();tam();const ca=(async()=>{try{modCampo=await conTope(import('./campo.js'),15000)}catch(e){console.warn('campo.js no está, uso el respaldo:',e.message)}})();const bichos=Promise.all([traerAnimales(),traerCaballo()]);await ca;barra(45,'Rastrojos, lindes y barbechos…');await respiro();
-  montarCampo(SEMS[new Date().getDay()%SEMS.length]);if(campo.listo)await conTope(Promise.resolve(campo.listo),12000).catch(()=>{});barra(80,'Peinando el horizonte…');await respiro();ponCal(calN);await conTope(bichos,1500).catch(()=>{});menuEscena(.016,0);try{campo.actualizar(.016,0,camera);renderer.compile(scene,camera)}catch(e){console.warn(e)}renderer.render(scene,camera);ult=pulso=performance.now();requestAnimationFrame(bucle);$('cv').style.opacity=1;menuVer(!jugando);await bichos;try{A&&A.calidad&&A.calidad(calN)}catch(e){}retratos();await montaCriadero();cargado=true;window.__campo=performance.now();estado('');yaEsta()}
+  document.fonts&&await Promise.race([document.fonts.ready,respiro()]);menuVer(true);$('carga').classList.add('ido');setTimeout(()=>$('carga').hidden=true,600);window.__menu=performance.now();estado('Labrando el campo…');let yaEsta;cargando=new Promise(r=>yaEsta=r);await respiro();await respiro();tam();const lento=setTimeout(()=>estado('El ordenador va cargado y esto tarda un poco más. Ya casi está…'),11000);const ca=(async()=>{try{modCampo=await traer('./campo.js')}catch(e){console.warn('campo.js:',e.message);FALTA.campo=true}})();const bichos=Promise.all([traerAnimales(),traerCaballo()]);await ca;barra(45,'Rastrojos, lindes y barbechos…');await respiro();
+  montarCampo(SEMS[new Date().getDay()%SEMS.length]);if(campo.listo)await conTope(Promise.resolve(campo.listo),12000).catch(()=>{});barra(80,'Peinando el horizonte…');await respiro();ponCal(calN);await conTope(bichos,1500).catch(()=>{});menuEscena(.016,0);try{campo.actualizar(.016,0,camera);renderer.compile(scene,camera)}catch(e){console.warn(e)}renderer.render(scene,camera);ult=pulso=performance.now();requestAnimationFrame(bucle);$('cv').style.opacity=1;menuVer(!jugando);await bichos;try{A&&A.calidad&&A.calidad(calN)}catch(e){}retratos();await montaCriadero();clearTimeout(lento);cargado=true;window.__campo=performance.now();estado('');yaEsta();repara()}
 addEventListener('resize',tam);
 // ================= PRUEBAS (solo con #prueba en la dirección) =================
 // carreras simuladas sin gráficos: usa el W que haya. o:{ven, colt, punt(error de puntería), col, fo}
