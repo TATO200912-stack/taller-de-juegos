@@ -1,4 +1,4 @@
-// Dos jugadores contra `npx wrangler dev --port 8787`: se ven, la misión empieza para los dos, los pasos van juntos
+// Dos jugadores contra `npx wrangler dev --port 8787` (o `node pruebas/salas-local.mjs`): se ven, la misión empieza para los dos, los pasos van juntos
 // y al acabar cuenta para ambos.   node pruebas/dos-local.mjs   (BASE=http://localhost:8787/ por defecto)
 import { openBrowser, wait } from './navegador.mjs';
 const BASE = process.env.BASE || 'http://localhost:8787/', sala = process.env.SALA || 'PRUEBA';
@@ -24,13 +24,7 @@ try {
   // pasos: A avanza a mano (saltando escenas) y B debe seguirle
   const pasos = await A.eval('pe.historia.activa.m.pasos.length');
   const estado = (b) => b.eval('({k:pe.historia.activa?.k??null,m:pe.historia.activa?.m.id||null,hecha:!!pe.P.historia.hechas[' + JSON.stringify(mid) + ']})');
-  for (let i = 0; i < pasos + 2; i++) {
-    const a = await estado(A); if (!a.m) break;
-    // terminar la escena actual de A y saltar al siguiente paso
-    await A.eval('pe.historia._avanzar?pe.historia._avanzar():pe.historia.forzar?.()');
-    await wait(150);
-  }
-  // si no hay ganchos de avance, empujar con la lógica de escenas: saltar diálogos y cumplir pasos colocándose
+  // A cumple cada paso (salta diálogos, se coloca, acaba peleas...) y B debe seguirle
   for (let vuelta = 0; vuelta < 120; vuelta++) {
     const a = await estado(A); if (!a.m) break;
     await A.eval(`(()=>{const h=pe.historia,M=h.activa;if(!M)return;const s=M.m.pasos[M.k];document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}));dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}));
