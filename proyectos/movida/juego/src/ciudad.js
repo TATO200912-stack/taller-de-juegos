@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { pinta, junta, caja, cil, esf, torno, MAT, MAT_BRILLO, malla, neon, textura, letrero, azar, entre } from './base.js';
 import { crearPersona, aspecto } from './gente.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Calles que cruzan la avenida principal (x del centro). Calzada ±4, acera hasta ±7,5. */
 export const CRUCES = [-45, 8, 70];
@@ -28,7 +29,7 @@ export function fachada(color, pisos, cols, seed) {
 }
 
 export function crearCiudad(escena) {
-  const G = new THREE.Group(); escena.add(G); const MATS_LUZ = [], LUCES_NOCHE = [], anim = [];
+  const G = new THREE.Group(); escena.add(G); const MATS_LUZ = [], LUCES_NOCHE = [], anim = [], ESTAT = [];
   // suelo: asfalto, aceras con bordillo, paso de cebra
   const asf = new THREE.Mesh(new THREE.PlaneGeometry(200, 8).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: T_ASF, roughness: .55, metalness: 0, color: 0xc8c8cc })); asf.receiveShadow = true; G.add(asf);
   { const cortes = [-100, ...CRUCES.flatMap((c) => [c - 4, c + 4]), 100]; for (const s of [1, -1]) for (let i = 0; i < cortes.length; i += 2) { const a0 = cortes[i], a1 = cortes[i + 1], t = T_ACERA.clone(); t.needsUpdate = true; t.repeat.set((a1 - a0) / 3.3, 1); const a = new THREE.Mesh(new THREE.BoxGeometry(a1 - a0, .15, 3.5), new THREE.MeshStandardMaterial({ map: t, roughness: .75 })); a.position.set((a0 + a1) / 2, .075, s * 5.75); a.receiveShadow = true; G.add(a); } }
@@ -42,15 +43,17 @@ export function crearCiudad(escena) {
     while (x < 99) { const g = CRUCES.find((c) => x >= c - 7.51 && x < c + 7.5); if (g !== undefined) { x = g + 7.5; continue; } const sig = CRUCES.find((c) => c - 7.5 > x); let w = entre(9, 15); if (sig !== undefined && x + w > sig - 7.5 - 3) w = sig - 7.5 - x; if (x + w > 99 - 3) w = 100 - x; const pisos = 3 + (Math.random() * 6 | 0), h = pisos * 3.2 + 1, col = azar(['#b8826a', '#c8b08a', '#8a6a5a', '#d8c8b0', '#a85a4a', '#9aa0a8', '#c89a6a']);
       const { map, luz } = fachada(col, pisos, Math.max(2, Math.round(w / 3)), seed++ * 999);
       const m = new THREE.MeshStandardMaterial({ map, emissiveMap: luz, emissive: 0xffffff, emissiveIntensity: 0, roughness: .85 }); MATS_LUZ.push(m);
-      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 10), [new THREE.MeshStandardMaterial({ color: col, roughness: .9 }), new THREE.MeshStandardMaterial({ color: col, roughness: .9 }), new THREE.MeshStandardMaterial({ color: 0x3a3a40 }), new THREE.MeshStandardMaterial({ color: 0x3a3a40 }), s > 0 ? new THREE.MeshStandardMaterial({ color: col }) : m, s > 0 ? m : new THREE.MeshStandardMaterial({ color: col })]);
-      b.position.set(x + w / 2, h / 2 + 3.4, s * 12.5); b.castShadow = b.receiveShadow = true; G.add(b);
+      // la fachada es un plano con su textura; el resto del edificio va a la malla estática común (una sola llamada de dibujo)
+      const fa = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); fa.position.set(x + w / 2, h / 2 + 3.4, s * 7.49); if (s > 0) fa.rotation.y = Math.PI; fa.receiveShadow = true; G.add(fa);
+      const cor = new THREE.Color(col).lerp(new THREE.Color(0xf0e8dc), .45).getHex();
+      ESTAT.push(caja(w, h, 10, col, x + w / 2, h / 2 + 3.4, s * 12.5), caja(w + .02, .5, 10.3, 0x34343a, x + w / 2, h + 3.65, s * 12.5), caja(w, .4, .5, cor, x + w / 2, h + 3.2, s * 7.3), caja(w, .18, .28, cor, x + w / 2, 6.62, s * 7.42));
       // planta baja: zócalo oscuro con persiana o escaparate
-      const pb = new THREE.Mesh(new THREE.BoxGeometry(w, 3.4, 10), new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: .6 })); pb.position.set(x + w / 2, 1.7, s * 12.5); pb.receiveShadow = true; G.add(pb);
-      G.add(malla(junta(caja(w, .25, .4, 0xd8d0c0, x + w / 2, 3.45, s * 7.6), caja(w - 1, 2.6, .05, azar([0x4a4e56, 0x6a6e76, 0x3a3e46]), x + w / 2, 1.4, s * 7.52)), MAT));
+      ESTAT.push(caja(w, 3.4, 10, 0x2a2a2e, x + w / 2, 1.7, s * 12.5), caja(w, .25, .4, 0xd8d0c0, x + w / 2, 3.45, s * 7.6), caja(w - 1, 2.6, .05, azar([0x4a4e56, 0x6a6e76, 0x3a3e46]), x + w / 2, 1.4, s * 7.52));
+      { const n = Math.max(1, Math.floor(w / 3.2)); for (let i = 0; i <= n; i++) ESTAT.push(caja(.06, 2.6, .07, 0x24262c, x + .5 + i * (w - 1) / n, 1.4, s * 7.5)); }
       // balcones
-      for (let p = 1; p < pisos; p++) if (Math.random() < .5) G.add(malla(junta(caja(w * .3, .1, .8, 0x8a8a90, x + w * .35, 3.4 + p * 3.2, s * 7.2), ...Array.from({ length: 7 }, (_, i) => caja(.03, .8, .03, 0x2a2a30, x + w * .2 + i * w * .3 / 6.0, 3.8 + p * 3.2, s * 6.85)), caja(w * .3, .04, .04, 0x2a2a30, x + w * .35, 4.2 + p * 3.2, s * 6.85)), MAT));
+      for (let p = 1; p < pisos; p++) if (Math.random() < .5) ESTAT.push(caja(w * .3, .1, .8, 0x8a8a90, x + w * .35, 3.4 + p * 3.2, s * 7.2), ...Array.from({ length: 7 }, (_, i) => caja(.03, .8, .03, 0x2a2a30, x + w * .2 + i * w * .3 / 6.0, 3.8 + p * 3.2, s * 6.85)), caja(w * .3, .04, .04, 0x2a2a30, x + w * .35, 4.2 + p * 3.2, s * 6.85));
       muro(x, x + w, s * 7.5, s * 17.5); x += w; } };
-  fila(-1); fila(1);
+  fila(-1); fila(1); G.add(malla(junta(ESTAT), MAT));
   // edificios alrededor de la plaza del rastro, para que no se vea el vacío
   const bloque = (x0, x1, z0, z1, pisos, seed) => { const w = x1 - x0, d = z1 - z0, h = pisos * 3.2 + 4.4, col = azar(['#b8826a', '#c8b08a', '#8a6a5a', '#d8c8b0', '#a85a4a', '#c89a6a']);
     const { map, luz } = fachada(col, pisos, Math.max(2, Math.round(Math.max(w, d) / 3)), seed); const m = new THREE.MeshStandardMaterial({ map, emissiveMap: luz, emissive: 0xffffff, emissiveIntensity: 0, roughness: .85 }); MATS_LUZ.push(m);
@@ -61,12 +64,11 @@ export function crearCiudad(escena) {
   // farolas, con charco de luz en el suelo
   const pozo = textura(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,200,130,.55)'); r.addColorStop(1, 'rgba(255,200,130,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
   const matPozo = new THREE.MeshBasicMaterial({ map: pozo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
-  const bombilla = neon(0xffd090, 3), FAR = [];
+  const bombilla = neon(0xffd090, 3), FAR = [], BOMB = [], POZ = [];
   for (let x = -94; x < 99; x += 13) for (const s of [1, -1]) { if (enCruce(x, 8)) continue; const z = s * 4.5;
     FAR.push(cil(.07, .1, 5.5, 0x2a2e34, x, 2.75, z), cil(.13, .13, .3, 0x2a2e34, x, .15, z), caja(.06, .06, 1.2, 0x2a2e34, x, 5.4, z - s * .55));
-    const b = new THREE.Mesh(new THREE.SphereGeometry(.2, 12, 8).scale(1, .6, 1), bombilla); b.position.set(x, 5.3, z - s * 1.1); G.add(b);
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2), matPozo); p.position.set(x, .17, z - s * 1.1); G.add(p); muro(x - .15, x + .15, z - .15, z + .15); }
-  G.add(malla(junta(FAR), MAT_BRILLO));
+    BOMB.push(esf(.2, 0xffffff, x, 5.3, z - s * 1.1, 1, .6, 1, 12)); POZ.push(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2).translate(x, .17, z - s * 1.1)); FAR.push(cil(.26, .1, .2, 0x2a2e34, x, 5.44, z - s * 1.1, 12)); muro(x - .15, x + .15, z - .15, z + .15); }
+  G.add(malla(junta(FAR), MAT_BRILLO)); G.add(new THREE.Mesh(junta(BOMB), bombilla)); { const pz = new THREE.Mesh(mergeGeometries(POZ), matPozo); pz.renderOrder = 1; G.add(pz); }
   // coches aparcados
   const coche = (x, z, giro, color) => { const c = new THREE.Group(), L = 4.2;
     c.add(malla(junta(caja(L, .55, 1.8, color, 0, .55, 0), caja(L * .55, .5, 1.6, color, -.1, 1.05, 0), caja(L * .5, .42, 1.62, 0x1a2230, -.1, 1.07, 0), caja(.06, .3, 1.5, 0x1a2230, L * .17, 1.05, 0).rotateZ(-.5).translate(.15, .4, 0)), MAT_BRILLO));
@@ -75,10 +77,10 @@ export function crearCiudad(escena) {
     c.position.set(x, 0, z); c.rotation.y = giro; G.add(c); muro(x - 2.1, x + 2.1, z - 1, z + 1); return c; };
   const APARCADOS = [[-70, 1], [-52, -1], [-30, 1], [-14, -1], [52, 1], [72, -1], [88, 1], [-84, -1]].map(([x, s]) => ({ x, z: s * 2.9, r: s > 0 ? Math.PI / 2 : -Math.PI / 2 }));
   // papeleras, bancos, árboles en alcorque, contenedores
-  const DEC = [];
+  const DEC = [], COPAS = [];
   for (let x = -88; x < 95; x += 26) for (const s of [1, -1]) { if (enCruce(x + 6, 9)) continue; const z = s * 6.6; DEC.push(caja(2, .08, .5, 0x8a5a3a, x + 6, .55, z), caja(2, .5, .08, 0x8a5a3a, x + 6, .85, z + s * .22), caja(.08, .5, .4, 0x2a2e34, x + 5.1, .3, z), caja(.08, .5, .4, 0x2a2e34, x + 6.9, .3, z), cil(.22, .2, .7, 0x3a6a4a, x + 9, .35, z)); muro(x + 5, x + 7, z - .3, z + .3); }
-  for (let x = -82; x < 95; x += 20) for (const s of [1, -1]) { if (enCruce(x, 6)) continue; const z = s * 4.7; DEC.push(caja(1.2, .12, 1.2, 0x5a4a3a, x, .16, z), cil(.08, .12, 3, 0x5a3e2a, x, 1.6, z)); const copa = new THREE.Mesh(junta(esf(1.1, 0x2f5a2f, x, 3.6, z, 1, .9, 1, 10), esf(.8, 0x3a6a32, x + .5, 4.1, z + .3, 1, 1, 1, 9), esf(.7, 0x2a4a28, x - .5, 3.9, z - .3, 1, 1, 1, 9)), MAT); copa.castShadow = true; G.add(copa); muro(x - .3, x + .3, z - .3, z + .3); }
-  G.add(malla(junta(DEC), MAT));
+  for (let x = -82; x < 95; x += 20) for (const s of [1, -1]) { if (enCruce(x, 6)) continue; const z = s * 4.7; DEC.push(caja(1.2, .12, 1.2, 0x5a4a3a, x, .16, z), cil(.08, .12, 3, 0x5a3e2a, x, 1.6, z)); COPAS.push(esf(1.1, 0x2f5a2f, x, 3.6, z, 1, .9, 1, 10), esf(.8, 0x3a6a32, x + .5, 4.1, z + .3, 1, 1, 1, 9), esf(.7, 0x2a4a28, x - .5, 3.9, z - .3, 1, 1, 1, 9)); muro(x - .3, x + .3, z - .3, z + .3); }
+  G.add(malla(junta(DEC), MAT)); G.add(malla(junta(COPAS), MAT));
   // graffiti en el muro del fondo
   const graf = textura(1024, 512, (g, w, h) => { g.fillStyle = '#5a5a60'; g.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) { g.fillStyle = azar(['#ff3a8a', '#3ad8ff', '#ffd83a', '#8a3aff', '#3aff8a']); g.globalAlpha = .8; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, entre(60, 200), entre(30, 90), Math.random() * 3, 0, 7); g.fill(); }
     g.globalAlpha = 1; g.font = '900 170px Fredoka, sans-serif'; g.textAlign = 'center'; g.lineWidth = 16; g.strokeStyle = '#111'; g.strokeText('LA MOVIDA', w / 2, h / 2 + 60); g.fillStyle = '#ff4ab0'; g.fillText('LA MOVIDA', w / 2, h / 2 + 60); });
