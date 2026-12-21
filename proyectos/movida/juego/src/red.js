@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import { crearPersona } from './gente.js';
 import { modeloCoche } from './coches.js';
 import { empunar, postura } from './armas.js';
+import { patrullasAjenas } from './ilegal.js';
 export function crearRed({ escena, cam, nombre, aspecto, aviso, alRonda, alDar, alMision = () => {} }) {
   const url = new URL(location.href); let sala = (url.searchParams.get('sala') || localStorage.getItem('movida-sala') || '').toUpperCase();
   if (!/^[A-Z0-9]{3,8}$/.test(sala)) sala = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random() * 32 | 0]).join('');
   localStorage.setItem('movida-sala', sala); if (url.searchParams.get('sala') !== sala) { url.searchParams.set('sala', sala); history.replaceState(null, '', url); }
   let id = localStorage.getItem('movida-id'); if (!id) { id = Math.random().toString(36).slice(2, 10); localStorage.setItem('movida-id', id); }
-  const otros = new Map(), capa = document.getElementById('etiquetas');
+  const otros = new Map(), capa = document.getElementById('etiquetas'), pa = patrullasAjenas(escena);
   let ws = null, abierto = false, intentos = 0, enviaT = 0; const v3 = new THREE.Vector3();
   function abrir() {
     if (location.protocol === 'file:' || !location.host || /:81[56]0$|github\.io$/.test(location.host)) return; // en el taller no hay servidor de salas
@@ -27,8 +28,8 @@ export function crearRed({ escena, cam, nombre, aspecto, aviso, alRonda, alDar, 
       if (o.t === 'mision') { let d = null; try { d = JSON.parse(o.d); } catch { /* nada */ } if (d) alMision(o.id, o.n, d, otros.get(o.id)); } };
   }
   const leeA = (s) => { try { return JSON.parse(s); } catch { return undefined; } };
-  function nuevo(j) { const pj = crearPersona(leeA(j.a)); escena.add(pj.g); const tag = document.createElement('div'); tag.className = 'amigo'; tag.innerHTML = '<b></b>'; capa.append(tag); const a = { pj, as: j.a, tag, x: j.x, y: j.y, z: j.z, r: j.r, obj: j, f: 0 }; otros.set(j.id, a); return a; }
-  function quitar(k) { const a = otros.get(k); if (!a) return; if (a.coche) escena.remove(a.coche.g); escena.remove(a.pj.g); a.tag.remove(); otros.delete(k); }
+  function nuevo(j) { const pj = crearPersona(leeA(j.a)); escena.add(pj.g); const tag = document.createElement('div'); tag.className = 'amigo'; tag.innerHTML = '<b></b>'; capa.append(tag); const a = { id: j.id, pj, as: j.a, tag, x: j.x, y: j.y, z: j.z, r: j.r, obj: j, f: 0 }; otros.set(j.id, a); return a; }
+  function quitar(k) { pa.quitar(k); const a = otros.get(k); if (!a) return; if (a.coche) escena.remove(a.coche.g); escena.remove(a.pj.g); a.tag.remove(); otros.delete(k); }
   const yoTag = document.createElement('div'); yoTag.className = 'amigo yo'; capa.append(yoTag);
   function burbuja(tag, e) { const d = document.createElement('i'); d.textContent = e; tag.append(d); setTimeout(() => d.remove(), 2500); }
   abrir();
@@ -43,7 +44,7 @@ export function crearRed({ escena, cam, nombre, aspecto, aviso, alRonda, alDar, 
     actualizar(dt, t, yo, jugando) {
       enviaT -= dt; if (abierto && enviaT <= 0) { enviaT = .1; manda({ t: 'yo', id, n: nombre(), a: JSON.stringify(aspecto()), ...yo }); }
       const W2 = innerWidth / 2, H2 = innerHeight / 2;
-      for (const a of otros.values()) { const o = a.obj, q = Math.min(1, dt * 10); a.x += (o.x - a.x) * q; a.y += (o.y - a.y) * q; a.z += (o.z - a.z) * q; let d = o.r - a.r; d = (d + Math.PI * 3) % (Math.PI * 2) - Math.PI; a.r += d * q;
+      for (const a of otros.values()) { const o = a.obj, q = Math.min(1, dt * 10); pa.pintar(a.id, o.pc, dt, t, jugando); a.x += (o.x - a.x) * q; a.y += (o.y - a.y) * q; a.z += (o.z - a.z) * q; let d = o.r - a.r; d = (d + Math.PI * 3) % (Math.PI * 2) - Math.PI; a.r += d * q;
         if (Math.hypot(o.x - a.x, o.z - a.z) > 8) { a.x = o.x; a.z = o.z; } // ha cruzado una puerta
         if (a.as !== o.a) { escena.remove(a.pj.g); a.pj = crearPersona(leeA(o.a)); a.as = o.a; escena.add(a.pj.g); a.pj.armaId = null; }
         const cc = o.c ? o.c.split(',') : null; if (cc) { const k = cc[3] + cc[4] + cc[5]; if (!a.coche || a.cocheK !== k) { if (a.coche) escena.remove(a.coche.g); a.coche = modeloCoche(+cc[3], cc[4] === '1', +cc[5]); a.cocheK = k; escena.add(a.coche.g); a.cx = +cc[0]; a.cz = +cc[1]; a.cr = +cc[2]; }

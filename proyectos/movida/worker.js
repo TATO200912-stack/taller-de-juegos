@@ -14,7 +14,7 @@ export class Sala {
     const [c, w] = Object.values(new WebSocketPair()); w.accept(); this.ws.set(w, null);
     if (!this.timer) this.timer = setInterval(() => { const L = [...this.ws.values()].filter(Boolean); if (L.length) this.manda({ t: 'todos', L }); }, 100);
     w.addEventListener('message', (e) => { let o; try { o = JSON.parse(e.data); } catch { return; }
-      if (o.t === 'yo' && typeof o.id === 'string') { const antes = this.ws.get(w); this.ws.set(w, { id: o.id.slice(0, 20), n: String(o.n || '').slice(0, 16), a: String(o.a || '').slice(0, 400), x: +o.x || 0, y: +o.y || 0, z: +o.z || 0, r: +o.r || 0, v: +o.v || 0, b: +o.b || 0, e: Math.min(5, o.e | 0), c: String(o.c || '').slice(0, 80) , w: String(o.w || '').slice(0, 10)}); if (!antes) this.manda({ t: 'entra', n: o.n }, w); return; }
+      if (o.t === 'yo' && typeof o.id === 'string') { const antes = this.ws.get(w); this.ws.set(w, { id: o.id.slice(0, 20), n: String(o.n || '').slice(0, 16), a: String(o.a || '').slice(0, 400), x: +o.x || 0, y: +o.y || 0, z: +o.z || 0, r: +o.r || 0, v: +o.v || 0, b: +o.b || 0, e: Math.min(5, o.e | 0), c: String(o.c || '').slice(0, 80), pc: String(o.pc || '').slice(0, 200), w: String(o.w || '').slice(0, 10)}); if (!antes) this.manda({ t: 'entra', n: o.n }, w); return; }
       const yo = this.ws.get(w); if (!yo) return;
       if (o.t === 'emoji') this.manda({ t: 'emoji', id: yo.id, e: String(o.e).slice(0, 12) });
       if (o.t === 'hito') this.manda({ t: 'hito', n: yo.n, txt: String(o.txt).slice(0, 80) }, w);

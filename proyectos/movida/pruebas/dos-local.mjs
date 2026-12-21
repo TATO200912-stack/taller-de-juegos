@@ -20,6 +20,12 @@ try {
   await pasos(B, 3); await wait(400); await pasos(A, 30); const pl = await B.eval('[pe.J.x,pe.J.z]');
   ok(await A.eval(`[...pe.red.otros.values()].every(a=>a.pj.g.parent&&Math.hypot(a.x-(${pl[0]}),a.z-(${pl[1]}))<2)`), 'Ana dibuja a Leo donde está');
   console.log('  etiquetas en pantalla:', ve.join(' | '));
+  // patrullas: Ana tiene policía detrás y Leo debe recibir sus coches patrulla (campo pc del mensaje yo)
+  const hijos0 = await B.eval('pe.ciudad?.escena?.children.length ?? document.querySelector("canvas")&&0');
+  await A.eval(`pe.crimen.subir(3,'Prueba')`); let pcA = '', pcB = '';
+  for (let i = 0; i < 30 && !(pcA && pcB); i++) { await pasos(A, 15); await wait(200); await pasos(B, 3); pcA = await A.eval('pe.crimen.resumenRed()'); pcB = await B.eval('[...pe.red.otros.values()].map(a=>a.obj.pc||"").join("")'); }
+  ok(!!pcA, 'Ana tiene patrullas (' + pcA.slice(0, 40) + ')'); ok(!!pcB, 'a Leo le llegan las patrullas de Ana');
+  await A.eval('pe.crimen.perder?.()||(pe.P.estrellas=0)'); for (let i = 0; i < 5; i++) { await pasos(A, 30); await pasos(B, 5); }
   ok(await A.eval('pe.red?.n') === 1 && await B.eval('pe.red?.n') === 1, 'cada uno tiene un amigo en la sala');
   // misiones seguidas (MISIONES=3 por defecto): A las juega, B debe ir siempre al mismo paso y acabar a la vez
   const salta = `document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}))`;
