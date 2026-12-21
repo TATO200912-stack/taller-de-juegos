@@ -205,7 +205,7 @@ function calcRuta() {
   RUTA = { ...calcula(s.x, s.z, obj.x, obj.z), obj, mision, fuera: P.zona !== 'calle' };
 }
 function ponerRuta(x, z, n) {
-  D().ruta = { x, z, n: n || cercaDe(x, z) }; gpsPuesto = null; calcRuta(); guiar();
+  D().ruta = { x, z, n: n || `tu marca (${cercaDe(x, z)})` }; gpsPuesto = null; calcRuta(); guiar();
   aviso(`Ruta a <b>${esc(D().ruta.n)}</b>${RUTA?.total ? ` · ${Math.round(RUTA.total)} m` : ''}. Sigue el rombo amarillo.`, 2.4, 'bien');
 }
 function quitarRuta() { D().ruta = null; P.gps = null; gpsPuesto = null; RUTA = null; }
@@ -850,6 +850,6 @@ body.mvCamara .hud{opacity:0!important;transition:opacity .2s}
 #mvFlash{position:fixed;inset:0;background:#fff;z-index:28;pointer-events:none;animation:mvFlash .42s ease-out forwards}@keyframes mvFlash{from{opacity:.9}to{opacity:0}}
 .mvVuela{position:fixed;z-index:27;pointer-events:none;overflow:hidden;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.6);transition:all .48s cubic-bezier(.5,0,.3,1)}.mvVuela .mvFotoI,.mvVuela img{width:100%;height:100%;object-fit:cover}
 @media (max-width:720px){#panel.movilP.mvx,.mvFantasma{right:calc(50% - 176px)}}
-@media (max-height:700px){#panel.movilP.mvx,.mvFantasma{height:calc(100vh - 92px);min-height:440px;bottom:12px}.mvDock{margin-bottom:22px}.mvWidget{padding:8px 12px}.mvReloj{font-size:56px;margin-top:6px}.mvApps{gap:10px 6px;margin-top:10px}}
+@media (max-height:700px){#panel.movilP.mvx,.mvFantasma{height:calc(100vh - 100px);min-height:440px;bottom:12px}.mvDock{margin-bottom:22px}.mvWidget{padding:8px 12px}.mvReloj{font-size:56px;margin-top:6px}.mvApps{gap:10px 6px;margin-top:10px}}
 `;
 if (!document.getElementById('mvEstilo')) { const s = document.createElement('style'); s.id = 'mvEstilo'; s.textContent = CSS; document.head.append(s); }

@@ -323,7 +323,7 @@ function carreraMotos() {
     if (fin) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, W, H); g.textAlign = 'center'; g.fillStyle = fin.ok ? '#ffd23a' : '#ff6a6a'; g.font = '700 54px Fredoka'; g.fillText(fin.tit, W / 2, H / 2 - 10); g.fillStyle = '#fff'; g.font = '600 22px Fredoka'; g.fillText(fin.sub, W / 2, H / 2 + 30); }
   };
   const acabar = (ok) => { const b = BX(), tt = Math.round(t * 10) / 10; let premio = 0, sub = '';
-    if (ok) { premio = tt < 60 ? 30 + Math.round((60 - tt) * 3.2) : 0; const rec = !b.motos || tt < b.motos; if (rec) b.motos = tt; sub = premio ? `${dinero(premio)} de premio${rec ? ' · ¡récord!' : ''}` : 'Sin premio: baja del minuto'; if (premio) cobrar(premio, 'Carrera de boyas'); sonido(premio ? 'premio' : 'tic'); fama(rec ? 12 : 4, rec ? 'Nuevo récord en las motos de agua' : 'Carrera de boyas'); if (rec) hito(`ha hecho su récord en las motos de agua: ${coma(tt)} s`); }
+    if (ok) { premio = tt < 60 ? 20 + Math.round((60 - tt) * 2) : 0; const rec = !b.motos || tt < b.motos; if (rec) b.motos = tt; sub = premio ? `${dinero(premio)} de premio${rec ? ' · ¡récord!' : ''}` : 'Sin premio: baja del minuto'; if (premio) cobrar(premio, 'Carrera de boyas'); sonido(premio ? 'premio' : 'tic'); fama(rec ? 12 : 4, rec ? 'Nuevo récord en las motos de agua' : 'Carrera de boyas'); if (rec) hito(`ha hecho su récord en las motos de agua: ${coma(tt)} s`); }
     else { sub = 'Se acabó el alquiler: 90 segundos'; sonido('mal'); }
     fin = { ok, tit: ok ? `${coma(tt)} s` : 'Tiempo', sub }; setTimeout(() => { if (UI.abierto === id) cerrar(); }, 2600); };
   bucle(id, (dt) => {
