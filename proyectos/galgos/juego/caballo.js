@@ -86,7 +86,7 @@ class Motor {
 
   actualizar(objeto, est, dt) {
     dt = lim(dt || 0, 0, .1); const p1 = objeto.position, e = objeto.quaternion, y1 = Math.atan2(2 * (e.x * e.z + e.w * e.y), 1 - 2 * (e.x * e.x + e.y * e.y));
-    if (this.yaw === null || this.pos.distanceTo(p1) > 3 + (est.vel || 0) * dt * 4) { this.pos.copy(p1); this.yaw = y1; this.ini = true; this.extra.set(0, 0, 0); }
+    if (this.yaw === null || this.pos.distanceTo(p1) > .6 + (est.vel || 0) * dt * 4 || Math.abs(dAng(y1 - this.yaw)) > .5 + 6 * dt) { this.pos.copy(p1); this.yaw = y1; this.ini = true; this.extra.set(0, 0, 0); }
     const p0 = this.p0 || (this.p0 = V3()), y0 = this.yaw; p0.copy(this.pos); const n = dt > 1 / 45 ? Math.ceil(dt * 60) : 1, q = this.p1 || (this.p1 = V3());
     for (let k = 1; k <= n; k++) this.paso(q.copy(p0).lerp(p1, k / n), y0 + dAng(y1 - y0) * k / n, est, dt / n);
   }
