@@ -442,7 +442,8 @@ void main(){
  vec4 D=mapaD(p); float d=D.r*12.75,c=(D.g*255.-127.)/10.; bool li=d<1.25+(h.z-.5)*.9||D.b>.5; if(abs(c)<2.3+(h.z-.5)*.5)li=abs(c)<.34&&h.z<.7; bool sec=uG.w<.5&&abs(c)>2.6&&(li?h.z>.955:h.z>.993);
 #ifdef BRIZNAS
  if(sec)return;
-#endif float alto,ancho=1.,tipo; vec3 tin; vec2 t=vec2(cos(h.w*DPI),sin(h.w*DPI)); float fl=1.,cor=abs(c)<2.3?.3:1.;
+#endif
+ float alto,ancho=1.,tipo; vec3 tin; vec2 t=vec2(cos(h.w*DPI),sin(h.w*DPI)); float fl=1.,cor=abs(c)<2.3?.3:1.;
  if(uG.w>.5&&!li)return; if((li||sec)&&uG.w<.5)k=uG.z>0.?k0*smoothstep(.6,1.7,di):k0; if(k<=.02)return;
  if(sec){ vec4 I=mapaI(p); if(!li&&(I.r==2.||d<1.6))return; tipo=4.; alto=h2.z<.5?.42+.5*h2.w:.3+.22*h2.w; ancho=alto*(h2.z<.5?.62:.75); tin=vec3(.78,.72,.66)*(.8+.4*h2.y); fl=.35; }
  else if(li){ alto=(D.b>.5?.34:.42)+h2.z*h2.z*.6; alto*=cor; tipo=h2.w<.55?0.:1.; if(tipo>.5)alto*=.75; ancho=.8+h.z*.5; tin=mix(vec3(1.),vec3(.72,.92,.55),step(.78,h2.y)*.8)*(.8+.4*h2.w); if(uG.w<.5&&uG.z>0.&&h.z>.75)return; if(uG.z<=0.)alto=min(alto,.55)*.8; }
