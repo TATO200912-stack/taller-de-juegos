@@ -217,9 +217,9 @@ class Motor {
 // ===================== CAPAS Y MATERIALES =====================
 // alto/bajo: color del cuerpo arriba y abajo · cabo: patas, hocico y puntas · crin · calzado y careta (blancos) · rodado: tordo
 const CAPAS = {
-  castano: { alto: 0x66361c, bajo: 0x82502c, cabo: 0x130d0a, cabos: 1, crin: [0x120d0a, 0x2c1e16], calzado: 0, careta: 0, rodado: 0, brillo: .50, lustre: 1.15 },
+  castano: { alto: 0x66361c, bajo: 0x82502c, cabo: 0x130d0a, cabos: 1, crin: [0x0d0907, 0x20150f], calzado: 0, careta: 0, rodado: 0, brillo: .50, lustre: 1.15 },
   tordo: { alto: 0xb4b1ab, bajo: 0xd2cec6, cabo: 0x45434a, cabos: .8, crin: [0x8f9094, 0xe2dfd8], calzado: 0, careta: 0, rodado: 1, brillo: .60, lustre: .7 },
-  negro: { alto: 0x17130f, bajo: 0x231a13, cabo: 0x0b0908, cabos: .9, crin: [0x0c0a09, 0x1f1916], calzado: 0, careta: .25, rodado: 0, brillo: .40, lustre: 1.1 },
+  negro: { alto: 0x17130f, bajo: 0x231a13, cabo: 0x0b0908, cabos: .9, crin: [0x090706, 0x171210], calzado: 0, careta: .25, rodado: 0, brillo: .40, lustre: 1.1 },
   alazan: { alto: 0x74391c, bajo: 0x945a34, cabo: 0x582a14, cabos: .35, crin: [0x7a3d18, 0xa86a36], calzado: 1, careta: 1, rodado: 0, brillo: .48, lustre: 1.25 },
 };
 // el sol del campo es unas cuatro veces más fuerte que una luz de estudio: con estos factores el pelo y el cuero quedan como en una foto
@@ -246,8 +246,8 @@ vR=position;vNr=normal;{vec3 p=position;float iz=step(0.,p.x),es=bul(p,vec3(sign
  c=mix(c,vec3(.80,.77,.72),max(cal,car));
  {float zr=p.z/1.16-.25,yr=p.y/1.16-.8807,yc=.468*(zr-.395)*(zr-.735)/.216125+.677*(zr-.07)*(zr-.735)/-.1105+.805*(zr-.07)*(zr-.395)/.2261;c=mix(c,uCrC,smoothstep(.085,.045,yc-yr+(n1-.5)*.03)*smoothstep(.05,.10,zr)*smoothstep(.80,.75,zr));}
  float cas=1.-smoothstep(.088,.098,p.y+(p.z>.0?p.z-.53:p.z+.66)*.16);vec3 cc=mix(vec3(.055,.047,.04),vec3(.20,.16,.115),cal)*(0.75+.5*rui(vec3(p.x*8.,p.y*130.,p.z*8.)));c=mix(c,cc,cas);
- float ojo=smoothstep(1.15,.85,length(vec2((p.y-1.774)/.0135,(p.z-1.206)/.019)))*step(.05,ax);c=mix(c,vec3(.012,.008,.006),ojo);
- c*=mix(det,1.,ojo)*(.90+.20*pel)*(.94+.12*n1);gBri=mix(uBri+.10*pel,.55,cas)+.2*max(cal,car);gBri=mix(gBri,.2,ojo);diffuseColor.rgb*=c*${SOLP};}`)
+ {float an=length(vec2((p.y-1.772)/.030,(p.z-1.206)/.040));c=mix(c,uCabo*1.4,.62*(1.-smoothstep(.55,1.25,an))*step(.05,ax));}float ojo=smoothstep(1.15,.85,length(vec2((p.y-1.774)/.0135,(p.z-1.206)/.019)))*step(.05,ax);c=mix(c,vec3(.012,.008,.006),ojo);
+ c*=mix(det,1.,ojo)*(.90+.20*pel)*(.94+.12*n1);gBri=mix(max(uBri,.62)+.10*pel,.55,cas)+.2*max(cal,car);gBri=mix(gBri,.2,ojo);diffuseColor.rgb*=c*${SOLP};}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gBri,.2,1.);');
   };
   m.customProgramCacheKey = () => 'pelo' + (tx ? 1 : 0); return m;
@@ -280,8 +280,8 @@ function matCrin(u) {
       .replace('#include <lights_fragment_end>', `
 #if NUM_DIR_LIGHTS>0
 {vec3 L=directLight.direction,V=normalize(vViewPosition),H=normalize(L+V),t=normalize(vTa+normal*(diffuseColor.g/max(vColor.g,.004)-.4)*.35);float d1=dot(normalize(t+normal*.05),H),d2=dot(normalize(t-normal*.09),H),nl=saturate(dot(normal,L)*.8+.3);
- reflectedLight.directSpecular+=directLight.color*.42*nl*(pow(max(1.-d1*d1,0.),90.)*(.007+.14*diffuseColor.rgb)+pow(max(1.-d2*d2,0.),16.)*.26*diffuseColor.rgb);
- float tr=pow(saturate(dot(-L,V)),3.);reflectedLight.directDiffuse+=directLight.color*.42*tr*(.25+.75*vSu)*(diffuseColor.rgb*.9+.0012);}
+ reflectedLight.directSpecular+=directLight.color*.42*nl*(pow(max(1.-d1*d1,0.),90.)*(.0035+.14*diffuseColor.rgb)+pow(max(1.-d2*d2,0.),16.)*.26*diffuseColor.rgb);
+ float tr=pow(saturate(dot(-L,V)),3.);reflectedLight.directDiffuse+=directLight.color*.30*tr*(.15+.85*vSu)*diffuseColor.rgb;}
 #endif
 #include <lights_fragment_end>`)
       .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=cobC;');
