@@ -12,7 +12,7 @@ export function crearRed({ escena, cam, nombre, aspecto, aviso, alRonda, alDar, 
   const otros = new Map(), capa = document.getElementById('etiquetas'), pa = patrullasAjenas(escena);
   let ws = null, abierto = false, intentos = 0, enviaT = 0; const v3 = new THREE.Vector3();
   function abrir() {
-    if (location.protocol === 'file:' || !location.host || /:81[56]0$|github\.io$/.test(location.host)) return; // en el taller no hay servidor de salas
+    if (location.protocol === 'file:' || !location.host || /:81\d\d$|github\.io$/.test(location.host)) return; // en el taller no hay servidor de salas
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/sala/${sala}`);
     ws.onopen = () => { abierto = true; intentos = 0; };
     ws.onclose = () => { abierto = false; if (intentos++ < 30) setTimeout(abrir, 1500 + intentos * 500); };

@@ -1,7 +1,7 @@
 // Coches que se pueden robar y conducir (tecla F), y la policía que te persigue según tus estrellas.
 // Conducción: inercia, frenada, derrape con el freno de mano (Espacio), golpes que abollan, humo y fuego.
 import * as THREE from 'three';
-import { caja, cil, esf, cap, junta, malla, textura, MAT, MAT_BRILLO, neon, azar } from './base.js';
+import { caja, cil, esf, cap, pinta, junta, malla, textura, MAT, MAT_BRILLO, neon, azar } from './base.js';
 import { MUROS } from './ciudad.js';
 import { aviso } from './estado.js';
 
@@ -65,17 +65,19 @@ export function modeloCoche(color, poli = false, tipo = 0) {
   if (F.moto) return modeloMoto(color, poli);
   const g = new THREE.Group(), L = F.L, W = F.W, c = poli ? 0xf2f2f2 : color, cristal = 0x141c28;
   const [cl, ch, cz] = F.cab, yb = F.y, P = [], arriba = yb + F.h / 2;
-  P.push(caja(W, F.h, L, c, 0, yb, 0), caja(W - .1, .1, L * .96, c, 0, arriba + .03, 0));
+  // chapa con más vértices para que se pueda abollar
+  const chapa = (w, h, d, cc, x, y, z) => pinta(new THREE.BoxGeometry(w, h, d, 4, 2, Math.max(4, Math.round(d * 2.2))).translate(x, y, z), cc);
+  P.push(chapa(W, F.h, L, c, 0, yb, 0), chapa(W - .1, .1, L * .96, c, 0, arriba + .03, 0));
   if (F.furgo) {
     // furgoneta: caja de carga sin ventanas detrás y cabina con lunas delante
     const zf = L / 2 - .55;
-    P.push(caja(W * .97, ch, L * .7, c, 0, arriba + ch / 2, -L * .13), caja(W * .97, ch * .82, .9, c, 0, arriba + ch * .41, zf - .2));
+    P.push(chapa(W * .97, ch, L * .7, c, 0, arriba + ch / 2, -L * .13), chapa(W * .97, ch * .82, .9, c, 0, arriba + ch * .41, zf - .2));
     P.push(caja(W * .98, ch * .5, .7, cristal, 0, arriba + ch * .52, zf - .35), caja(W * .9, ch * .62, .05, cristal, 0, arriba + ch * .4, zf + .26).rotateX(0));
     P.push(caja(W * .99, .05, L * .62, 0x111114, 0, arriba + ch * .1, -L * .13), caja(.02, ch * .9, .05, 0x111114, W * .49, arriba + ch * .45, -.1), caja(.02, ch * .9, .05, 0x111114, -W * .49, arriba + ch * .45, -.1));
     P.push(caja(.04, ch + F.h * .8, .04, 0x111114, 0, arriba + ch * .1, -L / 2 - .005), caja(W * .97, .06, .06, 0x9a9aa0, 0, arriba + ch + .06, -L * .3), caja(W * .97, .06, .06, 0x9a9aa0, 0, arriba + ch + .06, L * .05));
     P.push(caja(.1, .3, .06, 0x111114, W / 2 + .05, arriba + ch * .45, zf - .05), caja(.1, .3, .06, 0x111114, -W / 2 - .05, arriba + ch * .45, zf - .05));
   } else {
-    P.push(caja(W * .92, ch, L * cl, poli ? 0x1a2a6a : c, 0, arriba + ch / 2, cz * L / 4));
+    P.push(chapa(W * .92, ch, L * cl, poli ? 0x1a2a6a : c, 0, arriba + ch / 2, cz * L / 4));
     P.push(caja(W * .93, ch * .78, L * cl * .92, cristal, 0, arriba + ch * .48, cz * L / 4), caja(W * .86, ch * .7, .04, cristal, 0, arriba + ch * .45, cz * L / 4 + L * cl / 2 + .02));
   }
   P.push(caja(W + .04, .16, .2, 0x1a1a1e, 0, yb - F.h / 2 + .12, L / 2), caja(W + .04, .16, .2, 0x1a1a1e, 0, yb - F.h / 2 + .12, -L / 2), caja(W + .02, .1, L * .8, 0x1a1a1e, 0, yb - F.h / 2 + .05, 0));
@@ -145,7 +147,7 @@ export function crearCoches(escena, aparcados) {
   const marca = (x0, z0, x1, z1) => { const d = Math.hypot(x1 - x0, z1 - z0); if (d < .05 || d > 3) return; q4.setFromAxisAngle(e3.set(0, 1, 0), Math.atan2(x1 - x0, z1 - z0)); m4.compose(v3.set((x0 + x1) / 2, .035, (z0 + z1) / 2), q4, e3.set(1, 1, d + .04)); marcas.setMatrixAt(im, m4); im = (im + 1) % NM; marcas.instanceMatrix.needsUpdate = true; };
   /** Dónde sale el humo del motor (en el mundo). */
   const capo = (c) => { const F = FORMAS[c.tipo] || FORMAS[0], d = F.moto ? 0 : F.L / 2 - .75, y = F.moto ? .7 : F.y + F.h / 2 + .1; return [c.x + Math.sin(c.r) * d, y, c.z + Math.cos(c.r) * d]; };
-  const api = { reventar: null };
+  const api = { reventar: null, _fx: () => ({ PH, PF }) };
   function reventar(c) { const q = api.reventar || window.pe?.armas?.quemar; if (q) q(c); else c.quemado = true; }
   let ultimo = 0;
   /** Un paso de los efectos (humo, fuego, coches que arden y empujones). Va solo al pintar cada cuadro. */
@@ -185,10 +187,10 @@ export function crearCoches(escena, aparcados) {
   function abollar(c, lx, lz, fuerza) {
     if (c.moto || c.quemado) return; const cuerpo = c.k.children[0], pos = cuerpo.geometry.attributes.position, a = pos.array;
     if (!cuerpo.userData.orig) cuerpo.userData.orig = a.slice();
-    const o = cuerpo.userData.orig, R = 1 + Math.min(.8, fuerza * .015), hunde = Math.min(.16, fuerza * .006), n = Math.hypot(lx, lz) || 1, ux = -lx / n, uz = -lz / n;
-    for (let i = 0; i < a.length; i += 3) { const d = Math.hypot(a[i] - lx, a[i + 2] - lz); if (d > R) continue; const f = (1 - d / R) ** 2 * hunde * (.7 + Math.random() * .6);
+    const o = cuerpo.userData.orig, R = 1 + Math.min(.8, fuerza * .015), hunde = Math.min(.24, fuerza * .008), n = Math.hypot(lx, lz) || 1, ux = -lx / n, uz = -lz / n;
+    for (let i = 0; i < a.length; i += 3) { const d = Math.hypot(a[i] - lx, a[i + 2] - lz); if (d > R) continue; const h = Math.sin(o[i] * 12.99 + o[i + 1] * 78.23 + o[i + 2] * 37.72) * 43758.5, f = (1 - d / R) ** 1.5 * hunde * (.55 + (h - Math.floor(h)) * .9);
       a[i] += ux * f; a[i + 2] += uz * f; a[i + 1] -= f * .45; const dx = a[i] - o[i], dy = a[i + 1] - o[i + 1], dz = a[i + 2] - o[i + 2], m = Math.hypot(dx, dy, dz);
-      if (m > .32) { const k = .32 / m; a[i] = o[i] + dx * k; a[i + 1] = o[i + 1] + dy * k; a[i + 2] = o[i + 2] + dz * k; } }
+      if (m > .45) { const k = .45 / m; a[i] = o[i] + dx * k; a[i + 1] = o[i + 1] + dy * k; a[i + 2] = o[i + 2] + dz * k; } }
     pos.needsUpdate = true; cuerpo.geometry.computeVertexNormals();
     // el chasis se queda algo torcido y los faros se rompen
     c.ladeo = Math.max(-.035, Math.min(.035, (c.ladeo || 0) + Math.sign(lx || Math.random() - .5) * fuerza * .0007)); c.cabeceo = Math.max(-.025, Math.min(.025, (c.cabeceo || 0) + Math.sign(lz) * fuerza * .0004));
