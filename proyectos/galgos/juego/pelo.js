@@ -39,17 +39,21 @@ const V_COMUN = `attribute vec4 peine;attribute vec2 pielP;varying vec3 vPR;vary
 attribute float capaP;varying float vPH;uniform float uNP;uniform float uAltoP;uniform float uVisP;uniform float uTP;
 #endif`;
 const V_FIN = (p0) => `vPR=${p0};vPN=normal;vPT=peine.xyz;vPL=peine.w;vPZ=pielP;
+float bordeP=1.;
 {vec3 tp=peine.xyz;
 #ifdef USE_SKINNING
  tp=(bindMatrixInverse*vec4(mat3(skinMatrix)*(mat3(bindMatrix)*tp),0.)).xyz;
 #endif
  vPV=normalMatrix*tp;
 #ifdef PELO_CAPA
- float hP=clamp((uNP-capaP)/uNP,0.,1.);vPH=hP;vec3 nP=normalize(objectNormal);vec3 vp=(modelViewMatrix*vec4(transformed,1.)).xyz;float nv=dot(normalize(normalMatrix*nP),-normalize(vp)),bo=smoothstep(.62,.36,nv);float al=uAltoP*peine.w*uVisP*bo;
+ float hP=clamp((uNP-capaP)/uNP,0.,1.);vPH=hP;vec3 nP=normalize(objectNormal);vec3 vp=(modelViewMatrix*vec4(transformed,1.)).xyz;float nv=dot(normalize(normalMatrix*nP),-normalize(vp)),bo=smoothstep(.52,.28,nv);bordeP=bo;float al=uAltoP*peine.w*uVisP*bo;
  transformed+=nP*(al*hP-.0025*(1.-bo));vec3 vi=uVientoP-nP*dot(uVientoP,nP);transformed+=vi*al*hP*hP*(.8+.4*sin(uTP*9.+vPR.z*14.+vPR.y*9.));
 #endif
 }
-#include <project_vertex>`;
+#include <project_vertex>
+#ifdef PELO_CAPA
+ if(bordeP<.002)gl_Position.z=gl_Position.w*1.5; // lo que mira de frente no se dibuja: queda detrás del plano lejano y se recorta
+#endif`;
 const F_COMUN = `varying vec3 vPR;varying vec3 vPN;varying vec3 vPT;varying vec3 vPV;varying float vPL;varying vec2 vPZ;uniform float uVisP;uniform float uBriP;uniform float uHumP;uniform vec4 uSucP;uniform float uCelP;uniform float uTumP;uniform float uLarP;uniform highp sampler3D uRuP;
 #ifdef PELO_CAPA
 varying float vPH;float cobP=1.;
