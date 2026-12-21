@@ -64,7 +64,10 @@ function hacerMapa() {
   const warp = (x, z) => [x + (vn(x / 260 + 3, z / 260) - .5) * 24 + (vn(x / 60, z / 60 + 9) - .5) * 3, z + (vn(x / 260 + 40, z / 260 + 17) - .5) * 24 + (vn(x / 60 + 70, z / 60) - .5) * 3];
   const Q = { d: 0, c: 99, h: null }; // resultado reutilizado: distancia a la linde, distancia con signo al camino, parcela
   function donde(x, z) {
-    const [a, b] = warp(x, z); let n = raiz; while (n.hoja === undefined) n = a * n.nx + b * n.nz >= n.c ? n.a : n.b;
+    const [a, b] = warp(x, z); return dondeW(a, b);
+  }
+  function dondeW(a, b) {
+    let n = raiz; while (n.hoja === undefined) n = a * n.nx + b * n.nz >= n.c ? n.a : n.b;
     const h = hojas[n.hoja]; let d = 99, c = 99; for (const v of h.p) { const e = v.e; if (!e) continue; const s = a * e.nx + b * e.nz - e.c, q = Math.abs(s); if (e.cam) { if (q < Math.abs(c)) c = s; d = Math.min(d, Math.max(0, q - 2.2)) } else d = Math.min(d, q) }
     Q.d = d; Q.c = c; Q.h = h; return Q;
   }
@@ -75,7 +78,12 @@ function hacerMapa() {
     let ml = 0, an = 0; for (let i = 0; i < h.p.length; i++) { const a = h.p[i], b = h.p[(i + 1) % h.p.length], l = Math.hypot(b.x - a.x, b.z - a.z); if (l > ml) { ml = l; an = Math.atan2(b.z - a.z, b.x - a.x) } }
     h.tipo = t; h.aq = Math.round(((an + Math.PI * 2) % Math.PI) / Math.PI * 256) % 256; h.ang = h.aq / 256 * Math.PI; h.tinte = r() * 255 | 0; h.cos = Math.cos(h.ang); h.sin = Math.sin(h.ang); h.idx = R < 1500 && idx < 250 ? ++idx : 0; h.R = R;
   });
-  return { T0, H, HH, W, hmin, hojas, donde, arroyoX, dArroyo };
+    // recorre una rejilla de n x n píxeles sin calcular el ruido en cada uno (se interpola cada 8)
+  function recorrer(n, x0, paso, fn) {
+    const G = 8, m = Math.ceil(n / G) + 1, WX = new Float64Array(m * m), WZ = new Float64Array(m * m); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const [a, b] = warp(x0 + (i * G + .5) * paso, x0 + (j * G + .5) * paso); WX[j * m + i] = a; WZ[j * m + i] = b }
+    for (let j = 0; j < n; j++) { const jj = j >> 3, v = (j & 7) / G, z = x0 + (j + .5) * paso, ax = arroyoX(z), p = (arroyoX(z + 2) - arroyoX(z - 2)) / 4, ap = 1 / Math.sqrt(1 + p * p); for (let i = 0; i < n; i++) { const u = (i & 7) / G, k = jj * m + (i >> 3), f = A => (A[k] * (1 - u) + A[k + 1] * u) * (1 - v) + (A[k + m] * (1 - u) + A[k + m + 1] * u) * v, x = x0 + (i + .5) * paso; fn(i, j, x, z, dondeW(f(WX), f(WZ)), Math.abs(x - ax) * ap) } }
+  }
+  return { recorrer, T0, H, HH, W, hmin, hojas, donde, arroyoX, dArroyo };
 }
 
 // ================= qué hay en el campo (todo por semilla) =================
@@ -268,7 +276,7 @@ const CALIDAD = [
 const NIVEL = c => { const n = typeof c === 'string' ? { baja: 0, media: 1, alta: 2 }[c] : c; return n >= 0 && n <= 2 ? Math.round(n) : 1 };
 
 // ================= trozos de sombreador =================
-const F = v => { const s = (+v).toFixed(5); return s }, V3 = a => `vec3(${a.map(F).join()})`;
+const F = v => { const s = (+v).toFixed(5); return v < 0 ? '(' + s + ')' : s }, V3 = a => `vec3(${a.map(F).join()})`;
 const ORO = [.50, .345, .15], TIE = [.215, .135, .078], VER = [.098, .150, .038], HIE = [.30, .225, .105], CAM = [.37, .275, .175];
 const GL_COL = `const vec3 ORO=${V3(ORO)},TIE=${V3(TIE)},VER=${V3(VER)},HIE=${V3(HIE)},CAM=${V3(CAM)},SOL=${V3([SOL.x, SOL.y, SOL.z])},SOLH=normalize(vec3(SOL.x,0.,SOL.z));
 const float SURCO=${F(SURCO)},ASUR=${F(ASURCO)},HIL=${F(HILERA)},HSI=${F(HSIEMBRA)},DPI=6.2831853;`;
@@ -324,7 +332,8 @@ float luzTallo(vec3 v){ float k=dot(normalize(v.xz+1e-5),SOLH.xz); return .30+.3
 const GL_FIN = `
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- #include <fog_fragment>`;
+ #include <fog_fragment>
+`;
 // mapas del campo, leídos igual en vértices y en píxeles
 const GL_MAPA = `uniform sampler2D tD,tI,uR; uniform highp sampler2D tH;
 vec4 mapaD(vec2 p){ return textureLod(tD,(p+${F(L)})/${F(2 * L)},0.); }
@@ -643,11 +652,11 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   // ---------- mapas para la tarjeta gráfica ----------
   const dat = (D, w, h, o = {}) => { const t = new THREE.DataTexture(D, w, h, o.f || THREE.RGBAFormat, o.t || THREE.UnsignedByteType); t.minFilter = t.magFilter = o.n ? THREE.NearestFilter : THREE.LinearFilter; if (o.rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (o.mip) { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter } t.needsUpdate = true; des.push(t); return t };
   const DA = new Uint8Array(MP * MP * 4), ID = new Uint8Array(MP * MP * 4);
-  for (let j = 0; j < MP; j++) for (let i = 0; i < MP; i++) {
-    const x = (i + .5) * MM - L, z = (j + .5) * MM - L, q = donde(x, z), k = (j * MP + i) * 4, ar = M.dArroyo(x, z); let mb = 0;
+  M.recorrer(MP, -L, MM, (i, j, x, z, q, ar) => {
+    const k = (j * MP + i) * 4; let mb = 0;
     for (const p of PB.perdederos) { const d = Math.hypot(p.x - x, p.z - z); if (d < p.r + 4) mb = Math.max(mb, 1 - sst(p.r * (p.tipo === 'monte' ? .9 : p.tipo === 'linde' ? .45 : .75), p.r + (p.tipo === 'monte' ? 4 : 1), d)) }
     DA[k] = lim(Math.min(q.d, Math.max(0, ar - 3.4)) * 20, 0, 255); DA[k + 1] = lim(Math.round(q.c * 10 + 127), 0, 255); DA[k + 2] = 255 * mb; ID[k] = q.h.tipo; ID[k + 1] = q.h.aq; ID[k + 2] = q.h.tinte; ID[k + 3] = q.h.idx;
-  }
+  });
   { // sombras largas de árboles y edificios: se ven a cualquier distancia sin mapa de sombras
     const cot = Math.hypot(SOL.x, SOL.z) / SOL.y, dx = -.8, dz = -.6, som = (x, z, h0, h1, R, f) => {
       const m = (h0 + h1) / 2 * cot, a = (h1 - h0) / 2 * cot + R * .4, cx = x + dx * m, cz = z + dz * m, b = Math.max(a, R) * 1.25 + 2;
@@ -657,10 +666,9 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     const c = PB.cosas; for (const m of c.majanos) som(m.x, m.z, 0, m.h, m.r, .8); for (const p of c.pacas) som(p.x, p.z, 0, 1.15, .75, .85); if (c.palomar) som(c.palomar.x, c.palomar.z, 0, 6.6, 4.2, .95); if (c.nave) som(c.nave.x, c.nave.z, 0, 5.4, 9, .95);
   }
   const FA = new Uint8Array(FP * FP * 4), pal = [ORO, TIE, VER], s8 = v => 255 * Math.pow(lim(v, 0, 1), 1 / 2.2);
-  for (let j = 0; j < FP; j++) for (let i = 0; i < FP; i++) {
-    const x = (i + .5) / FP * 2 * LEJ - LEJ, z = (j + .5) / FP * 2 * LEJ - LEJ, k = (j * FP + i) * 4; if (Math.max(Math.abs(x), Math.abs(z)) < L - 30) continue;
-    const q = donde(x, z), t = q.h.tipo, f = .78 + .4 * q.h.tinte / 255, c = Math.abs(q.c) < 4 ? CAM : q.d < 4 ? HIE.map(e => e * .8) : pal[t].map(e => e * f); for (let e = 0; e < 3; e++) FA[k + e] = s8(c[e]); FA[k + 3] = 255 * [.95, 0, .6][t];
-  }
+  M.recorrer(FP, -LEJ, 2 * LEJ / FP, (i, j, x, z, q) => {
+    const k = (j * FP + i) * 4, t = q.h.tipo, f = .78 + .4 * q.h.tinte / 255, c = Math.abs(q.c) < 4 ? CAM : q.d < 4 ? HIE.map(e => e * .8) : pal[t].map(e => e * f); for (let e = 0; e < 3; e++) FA[k + e] = s8(c[e]); FA[k + 3] = 255 * [.95, 0, .6][t];
+  });
   const RU = new Uint8Array(256 * 256 * 4); { const r = rng(5); for (let i = 0; i < RU.length; i++) RU[i] = r() * 256 }
   hito('mapas');
   const tF = dat(FA, FP, FP, { mip: 1 }); tF.colorSpace = THREE.SRGBColorSpace; tF.anisotropy = 4;
