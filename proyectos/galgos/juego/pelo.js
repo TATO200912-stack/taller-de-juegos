@@ -72,21 +72,23 @@ vec2 mechaP(vec3 p,vec3 tP,vec3 nP,float h,float c0,float fo,float w){vec3 q=GIR
  vec3 a=mechonP(q/c0,nP);float k0=clamp((.62*(1.-h/a.y)-a.x)/max(w,.06)+.5,0.,1.),to=a.z;
  if(fo>.01){vec3 b=mechonP(q/(c0*2.)+17.,nP);k0=mix(k0,clamp((.62*(1.-h/b.y)-b.x)/max(w*.5,.06)+.5,0.,1.),fo);to=mix(to,b.z,fo);}
  return vec2(mix(k0,clamp(1.15-h*1.35,0.,1.),smoothstep(.6,1.3,w)*.7),to);}
+// al alejarse los mechones pierden contraste antes de parecer escamas
+float finoP(float c0,float fo){return smoothstep(.0052,.0016,c0*(1.+fo));}
 void escalaP(float px,out float c0,out float fo,out float w){float oc=max(0.,log2(max(px*2.4/uCelP,1e-4))),o=floor(oc);fo=smoothstep(.25,.85,oc-o);c0=uCelP*exp2(o);w=px/c0;}`;
 const F_CAPA = `
 #ifdef PELO_CAPA
 {if(vPL<.03)discard;vec3 nP=normalize(vPN),tP=normalize(vPT);float c0,fo,w;escalaP(max(length(dFdx(vPR)),length(dFdy(vPR))),c0,fo,w);
  vec2 m=mechaP(vPR,tP,GIRP*nP,vPH,c0,fo,w);cobP=m.x*smoothstep(0.,.15,uVisP)*smoothstep(.02,.55,vPB);if(cobP<.07)discard;
- tonP=mix(1.,(.60+.62*vPH)*(.86+.28*m.y)*(.62+.76*vetaP(vPR,tP,1./(c0*3.))),uVisP*(.4+.6*vPB));}
+ tonP=mix(1.,(.60+.62*vPH)*(.86+.28*m.y)*(.62+.76*vetaP(vPR,tP,1./(c0*3.))),uVisP*(.4+.6*vPB)*(.25+.75*finoP(c0,fo)));}
 #endif
 `;
 const F_COLOR = `{
 #ifndef PELO_CAPA
  {vec3 tP=normalize(vPT);float px=max(length(dFdx(vPR)),length(dFdy(vPR))),cf=smoothstep(.03,.5,vPL)*uVisP;
   float f2=px<.006?(vetaP(vPR,tP,260.)-.5)*smoothstep(.006,.0018,px):0.;tonP=1.+f2*.75*step(.03,vPL);
-  if(cf>.01){vec3 nP=GIRP*normalize(vPN);float c0,fo,w,re=1.,su=0.;escalaP(px,c0,fo,w);float gr=.62+.76*vetaP(vPR,tP,1./(c0*3.));
+  if(cf>.01&&px<uCelP*3.){vec3 nP=GIRP*normalize(vPN);float c0,fo,w,re=1.,su=0.;escalaP(px,c0,fo,w);float gr=.62+.76*vetaP(vPR,tP,1./(c0*3.));
    for(int i=0;i<5;i++){float h=.92-float(i)*.19;vec2 m=mechaP(vPR,tP,nP,h,c0,fo,w);su+=re*m.x*(.66+.62*h)*(.80+.40*m.y);re*=1.-m.x;if(re<.05)break;}
-   su+=re*.55;tonP=mix(tonP,su*gr*1.06,cf);altP=(1.-re)*.4;}}
+   su+=re*.55;tonP=mix(tonP,su*gr*1.06,cf*finoP(c0,fo));altP=(1.-re)*.4;}}
 #endif
  // suciedad: salpica desde los pies, a grumos · uSucP: color y altura en metros
  if(uSucP.w>.001||vPZ.y>.001){float sc=smoothstep(uSucP.w,uSucP.w*.25,vPR.y+(vnP(vPR*16.)-.5)*uSucP.w*.9)*(.35+.75*vnP(vPR*90.))*step(.001,uSucP.w);diffuseColor.rgb=mix(diffuseColor.rgb,uSucP.rgb*(.7+.5*vnP(vPR*140.)),clamp(sc+vPZ.y,0.,1.)*.72);}
@@ -141,10 +143,10 @@ export function aplicarPelo(THREE, malla, o = {}) {
   malla.parent.add(m);
   let q = lim(calidad | 0, 0, 2), activo = true; const c = new THREE.Vector3(), tam = new THREE.Vector2(), v = new THREE.Vector3(), vs = new THREE.Vector3(), mi = new THREE.Matrix3();
   // nivel por tamaño en pantalla, continuo: el pelo se acuesta y se funde con la piel antes de que desaparezcan las capas
-  m.onBeforeRender = (r, _, cam) => {
+  const antes0 = malla.onBeforeRender; malla.onBeforeRender = m.onBeforeRender = (r, _, cam) => {
     const rt = r.getRenderTarget(); if (rt) tam.set(rt.width, rt.height); else r.getDrawingBufferSize(tam); c.copy(m.boundingSphere.center).applyMatrix4(malla.matrixWorld); const e = malla.matrixWorld.elements, esc = Math.hypot(e[0], e[1], e[2]), d = cam.isPerspectiveCamera ? Math.max(.15, c.distanceTo(v.setFromMatrixPosition(cam.matrixWorld)) - m.boundingSphere.radius * esc * .45) : 6, px = cam.projectionMatrix.elements[5] * tam.y / 2 / (cam.isPerspectiveCamera ? d : 1);
     const vis = activo ? sv(.45, 2.4, largo * esc * px * (.7 + .3 * CALIDAD[q].k)) : 0, hp = largo * alto * esc * px * vis, bor = sv(.45, 1.3, hp), n = bor > .004 ? Math.min(CALIDAD[q].n, 1.6 + 1.05 * CALIDAD[q].k * largo * alto * esc * px * Math.sqrt(vis)) : 0; // capas según los píxeles que levanta el pelo
-    U.uVisP.value = vis; U.uBorP.value = bor; U.uNP.value = Math.max(n, 1); g.instanceCount = Math.min(CAPAS_MAX, Math.ceil(n)); mc.uniformsNeedUpdate = true;
+    U.uVisP.value = vis; U.uBorP.value = bor; U.uNP.value = Math.max(n, 1); g.instanceCount = Math.min(CAPAS_MAX, Math.ceil(n)); mc.uniformsNeedUpdate = base.uniformsNeedUpdate = true;
   };
   return {
     malla: m, material: mc, uniforms: U,
@@ -152,6 +154,6 @@ export function aplicarPelo(THREE, malla, o = {}) {
       U.uTP.value = (U.uTP.value + dt * (1 + .12 * (vel ? vel.length() : 0))) % 1e3; v.set(0, 0, 0); if (viento) v.add(viento); if (vel) v.sub(vel); const l = v.length(); if (l > 1e-4) v.multiplyScalar(Math.min(1.1, l * .09) / l); vs.lerp(v.applyMatrix3(mi.setFromMatrix4(malla.matrixWorld).invert()), 1 - Math.exp(-dt * 7)); U.uVientoP.value.copy(vs);
     },
     nivel(n) { activo = n >= 0; q = lim(n | 0, 0, 2); }, suciedad(h) { U.uSucP.value.w = h; }, humedad(h) { U.uHumP.value = lim(h, 0, 1); },
-    liberar() { m.removeFromParent(); g.dispose(); mc.dispose(); base.onBeforeCompile = compila0; base.customProgramCacheKey = clave0; base.needsUpdate = true; },
+    liberar() { m.removeFromParent(); g.dispose(); mc.dispose(); base.onBeforeCompile = compila0; base.customProgramCacheKey = clave0; base.needsUpdate = true; malla.onBeforeRender = antes0; },
   };
 }
