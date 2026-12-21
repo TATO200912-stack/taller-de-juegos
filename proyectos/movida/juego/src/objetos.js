@@ -155,7 +155,7 @@ export const icono = (o) => { const c = tipo(o); return svg(o.id) ? ico(o.id, c.
 /** Precio de mercado si estuviera perfecto (lo que «se suele pagar»). */
 export const valorTope = (o, mercado = 1) => tipo(o).v * (tipo(o).m[o.vr] ?? 1) * (.85 + (o.k ?? .5) * .3) * mercado;
 /** Lo que vale de verdad según su estado. Un falso apenas vale nada. Precintado: un 15 % más. */
-export function valorReal(o, mercado = 1) { let v = valorTope(o, mercado) * (o.roto ? .3 : 1) * (1 - .5 * (o.suc || 0)); if (o.precintado && !o.roto && !(o.suc > .1)) v *= 1.15; if (o.falso) v *= .08; return v; }
+export function valorReal(o, mercado = 1) { let v = valorTope(o, mercado) * (o.roto ? .3 : 1) * (1 - .5 * (o.suc || 0)); if (o.precintado && !o.roto && !(o.suc > .1)) v *= 1.15; if (o.falso) v *= .08; if (o.acabado && !o.roto) v *= 1 + o.acabado * .15; return v; }
 export function estadoTxt(o) { if (o.roto) return 'Roto'; if (o.suc > .6) return 'Muy sucio'; if (o.suc > .1) return 'Usado'; return o.precintado ? 'Precintado' : 'Como nuevo'; }
 /** Qué le pasa (para la ficha): «Roto · Cadena rota». */
 export const averia = (o) => (o.roto ? tipo(o).roto || 'Roto' : '');

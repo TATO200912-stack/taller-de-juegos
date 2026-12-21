@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { $, euros, azar, entre } from './base.js';
 import { P, aviso, pagar, cobrar } from './estado.js';
-import { nuevoObjeto, nombre, icono, valorTope, valorReal, estadoTxt, modelo, porId, detalle, pistaHtml } from './objetos.js';
+import { nuevoObjeto, nombre, icono, valorTope, valorReal, estadoTxt, modelo, porId, detalle, pistaHtml, averia } from './objetos.js';
 import { abrir, cerrar, UI } from './ui.js';
+import { sonido } from './audio.js';
 
 export const mercado = () => 1 + Math.sin(P.dia * 1.7) * .08;
 const lleno = () => P.inv.length >= P.cap;
@@ -55,22 +56,76 @@ export function taller(alAcabar) {
   const p = abrir('taller', `<h2>Mesa de trabajo</h2><p class="sub">Limpia y repara para venderlo mucho más caro.</p>${L.length ? `<div class="lista">${L.map(({ o, k }) => `<button class="art" data-k="${k}"><span class="ic">${icono(o)}</span><span class="tx"><b>${nombre(o)}</b><small>${estadoTxt(o)} · ahora vale ~${euros(valorReal(o, mercado()))}</small></span><span class="pr">${o.roto ? (P.tengo.herramientas ? 'Reparar' : ' herramientas') : 'Limpiar'}</span></button>`).join('')}</div>` : '<p class="vacio">No tienes nada sucio ni roto. Ve al rastro a por género.</p>'}`, 'tiendaP');
   p.querySelectorAll('.art').forEach((b) => { b.onclick = () => { const o = P.inv[+b.dataset.k]; if (o.roto) { if (!P.tengo.herramientas) return aviso('Necesitas la caja de herramientas (en el 24 horas)', 2.2, 'mal'); reparar(o, alAcabar); } else limpiar(o, alAcabar); }; });
 }
-function limpiar(o, alAcabar) {
-  const p = abrir('limpiar', `<h2>Frota para limpiar</h2><p class="sub">Mantén pulsado y pasa el ratón por la suciedad</p><div class="mesa"><div class="big">${icono(o)}</div><canvas width="420" height="320"></canvas></div><div class="barra"><i></i></div>`, 'miniP');
-  const c = p.querySelector('canvas'), g = c.getContext('2d'); g.fillStyle = '#6a5236'; for (let i = 0; i < 70; i++) { g.globalAlpha = entre(.5, .95); g.beginPath(); g.ellipse(entre(40, 380), entre(30, 290), entre(18, 55), entre(12, 40), Math.random() * 3, 0, 7); g.fill(); }
-  const tot = sucio(); let dale = false, hecho = false; const rad = P.tengo.limpiezaPro ? 34 : 22;
-  function sucio() { const d = g.getImageData(0, 0, 420, 320).data; let n = 0; for (let i = 3; i < d.length; i += 32) if (d[i] > 40) n++; return n; }
-  c.onpointerdown = (e) => { dale = true; frota(e); }; addEventListener('pointerup', () => { dale = false; }); c.onpointermove = (e) => { if (dale) frota(e); };
-  let cuenta = 0;
-  function frota(e) { if (hecho) return; const r = c.getBoundingClientRect(), x = (e.clientX - r.left) * 420 / r.width, y = (e.clientY - r.top) * 320 / r.height; g.globalCompositeOperation = 'destination-out'; g.globalAlpha = .35; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over';
-    if (++cuenta % 6) return; const f = 1 - sucio() / tot; p.querySelector('.barra i').style.width = Math.min(100, f / .92 * 100) + '%';
-    if (f > .92) { hecho = true; const antes = valorReal(o, mercado()); o.suc = 0; aviso(`¡Como nuevo! Ahora vale ~<b>${euros(valorReal(o, mercado()))}</b> (antes ${euros(antes)})`, 3, 'bien'); window.dispatchEvent(new CustomEvent('meta', { detail: 'limpiar' })); setTimeout(() => { cerrar(); alAcabar?.(); }, 700); } }
+/* ---------- la mesa de trabajo: foto del objeto de verdad y minijuegos por fases ---------- */
+let fotoR = null;
+/** Foto del modelo 3D del objeto (para la mesa), con su suciedad o su rotura. */
+function fotoObjeto(o, w = 520, h = 360) {
+  try { if (!fotoR) { fotoR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); fotoR.outputColorSpace = THREE.SRGBColorSpace; }
+    fotoR.setSize(w, h, false); const esc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, w / h, .01, 50); esc.add(new THREE.HemisphereLight(0xfff4e0, 0x3a2e24, 1.6)); const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(1.5, 3, 2); esc.add(d);
+    const m = modelo(o); esc.add(m); const b = new THREE.Box3().setFromObject(m), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), r = Math.max(s.x, s.y, s.z);
+    cam.position.set(c.x + r * .9, c.y + r * .8, c.z + r * 1.9); cam.lookAt(c); fotoR.render(esc, cam); return fotoR.domElement.toDataURL(); } catch { return ''; } }
+const pinta = (p, o) => { const f = fotoObjeto(o); p.querySelector('.foto').style.backgroundImage = f ? `url(${f})` : ''; };
+/** Acaba un trabajo: nota de 1 a 3 estrellas según la precisión, que da un extra al precio. */
+function nota(o, prec, alAcabar, txt) {
+  const est = prec > .85 ? 3 : prec > .6 ? 2 : 1, antes = valorReal(o, mercado()); o.acabado = Math.max(o.acabado || 0, (est - 1) / 2);
+  const p = abrir('nota', `<h2>${txt}</h2><div class="estrellas">${[1, 2, 3].map((i) => `<i class="${i <= est ? 'on' : ''}">★</i>`).join('')}</div><p class="sub">${['Hecho a lo bruto', 'Buen trabajo', 'Trabajo de profesional'][est - 1]}${est > 1 ? ` · +${est === 3 ? 15 : 8} % de valor` : ''}</p><p class="vale">Ahora vale <b>~${euros(valorReal(o, mercado()))}</b></p><div class="bts"><button data-a="ok">Seguir</button></div>`, 'miniP');
+  void antes; p.querySelector('[data-a="ok"]').onclick = () => { cerrar(); alAcabar?.(); }; window.dispatchEvent(new CustomEvent('meta', { detail: o.roto === false ? 'reparar' : 'limpiar' }));
 }
+
+/** Limpiar: 1) rocía las manchas duras con el espray, 2) frota la suciedad, 3) pule en círculos hasta que brille. */
+function limpiar(o, alAcabar) {
+  const p = abrir('limpiar', `<h2>Limpieza</h2><p class="sub fase">1 · Rocía las manchas duras (clic)</p><div class="mesa grande"><div class="foto"></div><canvas width="520" height="360"></canvas><div class="herr">Espray</div></div><div class="barra"><i></i></div>`, 'miniP');
+  pinta(p, o); const c = p.querySelector('canvas'), g = c.getContext('2d'), fase = p.querySelector('.fase'), herr = p.querySelector('.herr'), barra = p.querySelector('.barra i');
+  const manchas = Array.from({ length: 4 + (o.suc * 4 | 0) }, () => ({ x: entre(70, 450), y: entre(60, 300), r: entre(24, 40), moja: 0 }));
+  g.fillStyle = '#6a5236'; for (let i = 0; i < 60; i++) { g.globalAlpha = entre(.45, .9); g.beginPath(); g.ellipse(entre(40, 480), entre(30, 330), entre(18, 55), entre(12, 40), Math.random() * 3, 0, 7); g.fill(); }
+  const pintaManchas = () => { for (const m of manchas) { g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = m.moja ? '#4a6a7a' : '#2e2016'; g.beginPath(); g.arc(m.x, m.y, m.r, 0, 7); g.fill(); } };
+  pintaManchas(); g.globalAlpha = 1; let estado = 1, dale = false, cuenta = 0, fallos = 0, tot = 0, giro = 0, ultA = null, brillo = 0, pulidoT = 0;
+  const sucio = () => { const d = g.getImageData(0, 0, 520, 360).data; let n = 0; for (let i = 3; i < d.length; i += 40) if (d[i] > 40) n++; return n; };
+  const pos = (e) => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * 520 / r.width, (e.clientY - r.top) * 360 / r.height]; };
+  c.onpointerdown = (e) => { const [x, y] = pos(e); dale = true;
+    if (estado === 1) { const m = manchas.find((q) => !q.moja && Math.hypot(q.x - x, q.y - y) < q.r + 8); if (m) { m.moja = 1; sonido('tic'); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(120,200,255,.35)'; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(m.x + entre(-m.r, m.r), m.y + entre(-m.r, m.r), entre(2, 5), 0, 7); g.fill(); } g.fillStyle = '#4a6a7a'; g.beginPath(); g.arc(m.x, m.y, m.r * .9, 0, 7); g.fill(); }
+      else fallos++; barra.style.width = manchas.filter((q) => q.moja).length / manchas.length * 100 + '%';
+      if (manchas.every((q) => q.moja)) { estado = 2; tot = sucio(); fase.textContent = '2 · Frota la suciedad (mantén pulsado y mueve)'; herr.textContent = 'Bayeta'; barra.style.width = '0%'; } } };
+  addEventListener('pointerup', () => { dale = false; ultA = null; }, { once: false });
+  c.onpointermove = (e) => { if (!dale) return; const [x, y] = pos(e);
+    if (estado === 2) { g.globalCompositeOperation = 'destination-out'; g.globalAlpha = .4; g.beginPath(); g.arc(x, y, P.tengo.limpiezaPro ? 34 : 24, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      if (++cuenta % 6) return; const f = 1 - sucio() / tot; barra.style.width = Math.min(100, f / .9 * 100) + '%'; if (Math.random() < .3) sonido('tic', { vol: .2 });
+      if (f > .9) { g.clearRect(0, 0, 520, 360); estado = 3; fase.textContent = '3 · Pule en círculos hasta que brille'; herr.textContent = 'Paño'; barra.style.width = '0%'; } }
+    else if (estado === 3) { const a = Math.atan2(y - 180, x - 260); if (ultA !== null) { let d = a - ultA; d = ((d + Math.PI * 3) % (Math.PI * 2)) - Math.PI; if (Math.abs(d) < 1) giro += Math.abs(d); } ultA = a; brillo = Math.min(1, giro / (Math.PI * 2 * 5));
+      g.clearRect(0, 0, 520, 360); g.globalAlpha = brillo * .8; for (let i = 0; i < 8; i++) { const sx = 260 + Math.cos(i * .8 + giro) * 120, sy = 180 + Math.sin(i * 1.3 + giro) * 90; g.fillStyle = '#fffbe0'; g.beginPath(); g.moveTo(sx, sy - 10); g.lineTo(sx + 3, sy); g.lineTo(sx, sy + 10); g.lineTo(sx - 3, sy); g.fill(); g.beginPath(); g.moveTo(sx - 10, sy); g.lineTo(sx, sy + 3); g.lineTo(sx + 10, sy); g.lineTo(sx, sy - 3); g.fill(); } g.globalAlpha = 1;
+      barra.style.width = brillo * 100 + '%'; if (brillo >= 1 && estado === 3) { estado = 4; o.suc = 0; sonido('premio'); setTimeout(() => nota(o, Math.max(0, 1 - fallos * .12), alAcabar, '¡Como nuevo!'), 400); } } };
+}
+
+/** Reparar: 1) desenrosca la tapa girando cada tornillo, 2) encuentra la pieza rota con la lupa, 3) suelda siguiendo la grieta. */
 function reparar(o, alAcabar) {
-  const N = 6; let sig = 1, t = P.tengo.herramientasPro ? 9 : 6.5, fin = false;
-  const p = abrir('reparar', `<h2>Repara: aprieta los tornillos en orden</h2><p class="sub">Del 1 al ${N} antes de que acabe el tiempo</p><div class="mesa"><div class="big">${icono(o)}</div>${Array.from({ length: N }, (_, i) => `<button class="tornillo" data-n="${i + 1}" style="left:${entre(8, 86)}%;top:${entre(10, 80)}%">${i + 1}</button>`).join('')}</div><div class="barra t"><i></i></div>`, 'miniP');
-  p.querySelectorAll('.tornillo').forEach((b) => { b.onclick = () => { if (fin) return; if (+b.dataset.n === sig) { b.classList.add('ok'); sig++; if (sig > N) { fin = true; o.roto = false; o.suc = Math.max(o.suc, .3); aviso(`¡Reparado! Ahora vale ~<b>${euros(valorReal(o, mercado()))}</b>. Límpialo y valdrá más.`, 3, 'bien'); setTimeout(() => { cerrar(); alAcabar?.(); }, 700); } } else { t -= 1; b.classList.add('mal'); setTimeout(() => b.classList.remove('mal'), 300); } }; });
-  const t0 = t, iv = setInterval(() => { if (fin || UI.abierto !== 'reparar') return clearInterval(iv); t -= .05; p.querySelector('.barra i').style.width = Math.max(0, t / t0 * 100) + '%'; if (t <= 0) { fin = true; clearInterval(iv); aviso('Se te ha pasado el tiempo. Inténtalo otra vez.', 2, 'mal'); setTimeout(() => { cerrar(); }, 600); } }, 50);
+  const p = abrir('reparar', `<h2>Reparación · ${averia(o) || 'Avería'}</h2><p class="sub fase">1 · Desenrosca los tornillos: pulsa encima y gira en círculos</p><div class="mesa grande"><div class="foto"></div><canvas width="520" height="360"></canvas><div class="herr">Destornillador</div></div><div class="barra t"><i></i></div>`, 'miniP');
+  pinta(p, o); const c = p.querySelector('canvas'), g = c.getContext('2d'), fase = p.querySelector('.fase'), herr = p.querySelector('.herr'), barra = p.querySelector('.barra i');
+  const pos = (e) => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * 520 / r.width, (e.clientY - r.top) * 360 / r.height]; };
+  let estado = 1, dale = false, fallos = 0, t = P.tengo.herramientasPro ? 60 : 45, fin = false, sel = null, ultA = null, lupa = null, sold = 0, fuera = 0;
+  const torn = [[70, 60], [450, 60], [70, 300], [450, 300]].map(([x, y]) => ({ x, y, giro: 0, fuera: false }));
+  const piezas = Array.from({ length: 6 }, (_, i) => ({ x: 130 + (i % 3) * 130, y: 120 + (i / 3 | 0) * 120, w: 90, h: 70, rota: false })); piezas[Math.random() * 6 | 0].rota = true;
+  const grieta = (() => { const L = []; let x = 90, y = entre(140, 220); for (let i = 0; i <= 24; i++) { L.push([x, y]); x += 14.5; y = Math.max(80, Math.min(290, y + entre(-18, 18))); } return L; })();
+  const tapa = () => { g.fillStyle = 'rgba(60,64,72,.94)'; g.fillRect(40, 30, 440, 300); g.strokeStyle = '#8a8e98'; g.lineWidth = 3; g.strokeRect(40, 30, 440, 300); g.fillStyle = '#9aa0aa'; g.font = '700 18px Fredoka'; g.textAlign = 'center'; g.fillText('TAPA', 260, 186); };
+  function dibuja() { g.clearRect(0, 0, 520, 360);
+    if (estado === 1) { tapa(); for (const q of torn) { if (q.fuera) continue; g.save(); g.translate(q.x, q.y); g.rotate(q.giro); g.fillStyle = '#c8ccd4'; g.beginPath(); g.arc(0, 0, 16, 0, 7); g.fill(); g.strokeStyle = '#4a4e58'; g.lineWidth = 4; g.beginPath(); g.moveTo(-9, 0); g.lineTo(9, 0); g.moveTo(0, -9); g.lineTo(0, 9); g.stroke(); g.restore();
+        g.strokeStyle = 'rgba(255,210,58,.8)'; g.lineWidth = 3; g.beginPath(); g.arc(q.x, q.y, 22, -Math.PI / 2, -Math.PI / 2 + Math.min(1, q.giro / (Math.PI * 4)) * Math.PI * 2); g.stroke(); } }
+    if (estado === 2) { g.fillStyle = 'rgba(24,26,32,.92)'; g.fillRect(40, 30, 440, 300); for (const q of piezas) { g.fillStyle = '#2f6a4a'; g.fillRect(q.x - q.w / 2, q.y - q.h / 2, q.w, q.h); g.fillStyle = '#c8a04a'; for (let i = 0; i < 6; i++) g.fillRect(q.x - q.w / 2 + 8 + i * 13, q.y + q.h / 2 - 8, 6, 8); g.fillStyle = '#1a1a1e'; g.fillRect(q.x - 18, q.y - 14, 36, 24); }
+      if (lupa) { g.save(); g.beginPath(); g.arc(lupa[0], lupa[1], 46, 0, 7); g.clip(); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, 0, 520, 360); for (const q of piezas) if (q.rota && Math.hypot(q.x - lupa[0], q.y - lupa[1]) < 80) { g.strokeStyle = '#ff5a3a'; g.lineWidth = 2; g.beginPath(); g.moveTo(q.x - 30, q.y - 20); g.lineTo(q.x - 5, q.y); g.lineTo(q.x - 15, q.y + 8); g.lineTo(q.x + 25, q.y + 25); g.stroke(); g.fillStyle = '#ffd23a'; for (let i = 0; i < 4; i++) g.fillRect(q.x + entre(-20, 20), q.y + entre(-20, 20), 2, 2); } g.restore(); g.strokeStyle = '#e8e8f0'; g.lineWidth = 5; g.beginPath(); g.arc(lupa[0], lupa[1], 46, 0, 7); g.stroke(); g.beginPath(); g.moveTo(lupa[0] + 33, lupa[1] + 33); g.lineTo(lupa[0] + 62, lupa[1] + 62); g.stroke(); } }
+    if (estado === 3) { g.fillStyle = 'rgba(24,26,32,.92)'; g.fillRect(40, 30, 440, 300); g.strokeStyle = '#ff5a3a'; g.lineWidth = 3; g.setLineDash([6, 5]); g.beginPath(); grieta.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = '#d8dce4'; g.lineWidth = 7; g.beginPath(); for (let i = 0; i <= sold; i++) { const [x, y] = grieta[i]; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); const [nx, ny] = grieta[Math.min(sold + 1, grieta.length - 1)]; g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(nx, ny, 9, 0, 7); g.fill(); } }
+  dibuja();
+  c.onpointerdown = (e) => { if (fin) return; dale = true; const [x, y] = pos(e);
+    if (estado === 1) { sel = torn.find((q) => !q.fuera && Math.hypot(q.x - x, q.y - y) < 30) || null; ultA = null; }
+    if (estado === 2) { const q = piezas.find((q) => Math.abs(q.x - x) < q.w / 2 && Math.abs(q.y - y) < q.h / 2); if (q?.rota) { sonido('meta'); estado = 3; fase.textContent = '3 · Suelda: sigue la grieta sin salirte, del principio al final'; herr.textContent = 'Soldador'; barra.style.width = '0%'; } else if (q) { fallos++; t -= 4; sonido('mal'); } dibuja(); } };
+  addEventListener('pointerup', () => { dale = false; sel = null; });
+  c.onpointermove = (e) => { if (fin) return; const [x, y] = pos(e);
+    if (estado === 1 && dale && sel) { const a = Math.atan2(y - sel.y, x - sel.x); if (ultA !== null) { let d = a - ultA; d = ((d + Math.PI * 3) % (Math.PI * 2)) - Math.PI; if (Math.abs(d) < 1.2) sel.giro += Math.abs(d); } ultA = a;
+      if (sel.giro >= Math.PI * 4) { sel.fuera = true; sel = null; sonido('tic'); if (torn.every((q) => q.fuera)) { estado = 2; fase.textContent = '2 · Pasa la lupa por las placas y pulsa en la que esté rota'; herr.textContent = 'Lupa'; } } dibuja(); }
+    if (estado === 2) { lupa = [x, y]; dibuja(); }
+    if (estado === 3 && dale) { const [nx, ny] = grieta[sold + 1] || []; if (nx === undefined) return; const d = Math.hypot(nx - x, ny - y); if (d < 16) { sold++; if (Math.random() < .5) sonido('tic', { vol: .15 }); g.fillStyle = '#fff2a0'; for (let i = 0; i < 6; i++) g.fillRect(x + entre(-12, 12), y + entre(-12, 12), 2, 2); } else if (d > 40) { fuera += .02; }
+      barra.style.width = sold / (grieta.length - 1) * 100 + '%'; dibuja();
+      if (sold >= grieta.length - 1) { fin = true; o.roto = false; o.suc = Math.max(o.suc || 0, .3); sonido('premio'); setTimeout(() => nota(o, Math.max(0, 1 - fallos * .2 - fuera), alAcabar, '¡Reparado! (límpialo y valdrá más)'), 400); } } };
+  const t0 = t, iv = setInterval(() => { if (fin || UI.abierto !== 'reparar') return clearInterval(iv); t -= .05; if (estado !== 3 || !dale) { /* el tiempo corre siempre */ } p.querySelector('.barra.t i').style.background = t < 10 ? '#ff5a3a' : ''; if (estado !== 3) barra.style.width = Math.max(0, t / t0 * 100) + '%'; if (t <= 0) { fin = true; clearInterval(iv); aviso('Se te ha pasado el tiempo. Inténtalo otra vez.', 2, 'mal'); setTimeout(() => cerrar(), 600); } }, 50);
 }
 
 /* ---------- Chollazo: anuncios y compradores ---------- */

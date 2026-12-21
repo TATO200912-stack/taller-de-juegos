@@ -291,3 +291,11 @@ body.fuera #armaHud,body.fuera #velocimetro,body.fuera #meta{display:none!import
 @keyframes entraMenu{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
 
 #armaHud .lista{display:flex!important;flex-direction:row!important;flex-wrap:nowrap;gap:5px;grid-template-columns:none}#armaHud .lista i{width:34px;height:26px;position:relative;color:#fff}#armaHud .lista i small{position:absolute;right:2px;bottom:0;font-size:9px;opacity:.7}#armaHud .lista i.on{color:#000}
+
+.mesa.grande{width:520px;height:360px;max-width:92vw;aspect-ratio:520/360;height:auto;box-shadow:inset 0 0 60px rgba(0,0,0,.6),0 10px 30px rgba(0,0,0,.4);background:radial-gradient(circle at 50% 40%,#7a6248,#3a2e24 75%)}
+.mesa .foto{position:absolute;inset:0;background:center/contain no-repeat}
+.mesa .herr{position:absolute;left:12px;top:10px;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.55);color:#ffd23a;font:700 13px Fredoka;letter-spacing:.05em;text-transform:uppercase}
+.miniP .fase{font-weight:700;color:#ffd23a}
+.estrellas{display:flex;justify-content:center;gap:10px;margin:14px 0}.estrellas i{font-style:normal;font-size:54px;color:#3a3a44;transition:transform .3s}.estrellas i.on{color:#ffd23a;text-shadow:0 0 18px rgba(255,210,58,.7);animation:estrella .5s both}.estrellas i:nth-child(2){animation-delay:.15s}.estrellas i:nth-child(3){animation-delay:.3s}
+@keyframes estrella{0%{transform:scale(0) rotate(-30deg)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+.miniP .vale{text-align:center;font-size:18px}.miniP .vale b{color:#3ae89a}
