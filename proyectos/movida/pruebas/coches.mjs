@@ -1,7 +1,7 @@
 // Conducción: modelos, derrape con freno de mano, choques (abolladuras, humo, fuego), empujar coches y no quedarse atascado.
 import fs from 'node:fs'; import { openBrowser, wait } from './navegador.mjs';
 const D = 'D:/dev/taller/tmp/movida/coches/'; fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true });
-const b = await openBrowser({ width: 1280, height: 720 }), e = (x) => b.eval(`(()=>{const P=pe.P,J=pe.J,C=pe.coches,$=(q)=>document.querySelector(q);${x}})()`); let k = 0;
+const b = await openBrowser({ width: 1280, height: 720 }), e = (x) => b.eval(`(()=>{const P=pe.P,J=pe.J,C=pe.coches,$=(q)=>document.querySelector(q);${x}})()`).catch((er) => { console.log("EVAL", x.slice(0, 160)); throw er; }); let k = 0;
 const foto = async (n, ms = 300) => { await wait(ms); await b.shot(D + String(k++).padStart(2, '0') + '-' + n + '.png'); };
 const tecla = (c, t = 'keydown') => e(`document.dispatchEvent(new KeyboardEvent('${t}',{code:'${c}',bubbles:true}))`);
 const suelta = async (...L) => { for (const c of L) await tecla(c, 'keyup'); };
@@ -45,6 +45,6 @@ try {
   await e(`if(J.coche){J.coche.ocupado=false;J.coche=null}pe.ir('calle',30,46.5,Math.PI)`); await wait(900); await pasos(20); await foto('fuera-conce');
   await e(`pe.sitiosCerca().usar()`); await foto('conce');
   await e(`$('#panel .art[data-k="2"]').click()`); await pasos(10); console.log('garaje', await e(`return JSON.stringify(P.garaje)`));
-} catch (x) { console.log('FALLO', x.message); }
+} catch (x) { console.log("FALLO", x.message, x.stack.split("\n").slice(0,4).join(" / ")); }
 for (const l of b.logs.filter((l) => l.type === 'exception' || l.type === 'error').slice(0, 10)) console.log(l.type, l.text.slice(0, 500));
 b.close();
