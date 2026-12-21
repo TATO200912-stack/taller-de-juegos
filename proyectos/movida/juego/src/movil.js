@@ -608,7 +608,7 @@ export function movil(r, pestaña) {
   const v = V[pest]();
   const dir = !mismo && anterior ? (NIVEL(pest) >= NIVEL(anterior) ? 'entra' : 'vuelve') : '';
   const cab = v.sinCab ? '' : `<div class="mvCab"><button class="mvAtras" data-atras="1" aria-label="Volver">${svg('atras', 22)}</button>${v.cab || `<b>${esc(v.t)}</b>`}</div>`;
-  const html = `<button class="mvLado" data-apagar="1" aria-label="Guardar el móvil"></button><i class="mvVol"></i><div class="mvPant ${pest === 'inicio' ? 'inicio' : ''}">${pest === 'inicio' ? fondo() : ''}${isla()}<div class="mvBarra">${barra()}</div>${cab}<div class="mvApp ${pest} ${dir ? 'mv' + dir : ''}">${v.h}</div>${v.pie || ''}<button class="mvHome" data-home="1" aria-label="${pest === 'inicio' ? 'Guardar el móvil' : 'Inicio'}"></button></div>`;
+  const html = `<button class="mvLado" data-apagar="1" aria-label="Guardar el móvil"></button><i class="mvVol"></i><div class="mvPant ${pest === 'inicio' ? 'inicio' : ''}">${pest === 'inicio' ? fondo() : ''}${isla()}<div class="mvBarra">${barra()}</div>${cab}<div class="mvApp mvA-${pest} ${dir ? 'mv' + dir : ''}">${v.h}</div>${v.pie || ''}<button class="mvHome" data-home="1" aria-label="${pest === 'inicio' ? 'Guardar el móvil' : 'Inicio'}"></button></div>`;
   ultimoHTML = html; anterior = pest; if (pest !== 'foto') fotoBorrar = false;
   const p = abrir('movil', html, 'movilP mvx');
   const app = p.querySelector('.mvApp'); if (v.abajo) app.scrollTop = app.scrollHeight; else if (mismo) app.scrollTop = scroll;

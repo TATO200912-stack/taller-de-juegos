@@ -564,7 +564,9 @@ export function crearGentio(G, o = {}) {
 
   /* por cuadro */
   let tUlt = null, cuadroN = 0, creadosEste = 0; const RAP = [];
-  function actualizar(dt, t, noche = 0) {
+  function actualizar(dt, t, noche = 0) { const t0 = performance.now(); actualizar2(dt, t, noche); ms = ms * .95 + (performance.now() - t0) * .05; }
+  let ms = 0;
+  function actualizar2(dt, t, noche) {
     const P = pe()?.P, J = pe()?.J || { x: 0, z: 0 }, jugando = pe()?.jugando; cuadroN++;
     if (P && P.zona !== 'calle' && jugando) return; // dentro de un local no hace falta mover a nadie
     // disparos del jugador (armas de fuego), con el coche no
@@ -601,7 +603,7 @@ export function crearGentio(G, o = {}) {
     for (const b of BOC) if (b.vida > 0) { b.vida -= dt; const q = b.q; b.sp.position.set(q.x, q.y + 2.05 * q.A.altura + (q.yOff ? -1.2 : 0), q.z); b.sp.material.opacity = Math.min(1, b.vida * 3); if (b.vida <= 0 || !q.per?.g.visible) { b.sp.visible = false; b.vida = 0; } }
   }
   function tick(t) { if (t === tUlt) return; const dt = tUlt == null ? 1 / 60 : Math.max(0, Math.min(.1, t - tUlt)); tUlt = t; actualizar(dt, t); }
-  return { PEAT, TODOS, actualizar, alarma, panico, decir: (q, f) => decir(q, [f]) };
+  return { PEAT, TODOS, actualizar, get ms() { return ms; }, alarma, panico, decir: (q, f) => decir(q, [f]) };
 }
 
 /* Si la ciudad aún no usa crearGentio, el gentío se engancha solo a ciudad.PEAT: los peatones viejos se quitan y
