@@ -9,7 +9,7 @@ const TAU = Math.PI * 2, G = 9.81;
 const lim = (x, a, b) => x < a ? a : x > b ? b : x, mezcla = (a, b, t) => a + (b - a) * t, frac = x => x - Math.floor(x);
 const suave = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const dAng = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
-const campana = (s, c = .5) => { const x = s < c ? s / c * .5 : .5 + (s - c) / (1 - c) * .5; return Math.sin(Math.PI * x) ** 2; };
+const campana = (s, c = .5) => { const x = s < c ? s / c * .5 : .5 + (s - c) / (1 - c) * .5; return Math.sin(Math.PI * x) ** 1.5; };
 const azar = x => frac(Math.sin(x * 127.1 + 311.7) * 43758.5453);
 
 // ---- andaduras: toques = fase en que pisa cada pata [DI, DD, TI, TD] (delantera izda/dcha, trasera izda/dcha)
@@ -19,7 +19,7 @@ const MARCHA = {
     paso: v => ({ f: .92 + .60 * v, ap: [.62, .62], toques: [.25, .75, 0, .5], alza: [.060, .055], dy: -.004, bote: .007, fb: .12, cab: .012, fc: .1, flex: .02, ff: 0, desv: [0, 0], pliega: [.50, .32], cuello: .16, cola: .05, ancho: .82, ondula: .045 }),
     trote: v => ({ f: 1.45 + .34 * v, ap: [.43, .43], toques: [.5, 0, 0, .5], alza: [.115, .090], dy: -.012, bote: .016, fb: .46, cab: .008, fc: .2, flex: .035, ff: .1, desv: [.02, .02], pliega: [.95, .55], cuello: .22, cola: .30, ancho: .66, ondula: .03 }),
     // Galope rotatorio de doble suspensión: TD -> TI -> (suspensión extendida) -> DI -> DD -> (suspensión recogida)
-    galope: v => { const k = suave(4, 13, v); return { f: 1.95 + .088 * v, ap: [.27, .29], toques: [.41, .53, .10, 0], alza: [mezcla(.13, .20, k), mezcla(.12, .20, k)], dy: mezcla(-.030, -.066, k), bote: mezcla(.022, .034, k), fb: .345, cab: mezcla(.055, .095, k), fc: .64, flex: mezcla(.42, 1, k), ff: .885, desv: [mezcla(.03, .05, k), mezcla(.02, .03, k)], pliega: [mezcla(1.15, 1.45, k), mezcla(.75, 1.0, k)], cuello: mezcla(.36, .62, k), cola: .50, ancho: .50, ondula: 0 }; },
+    galope: v => { const k = suave(4, 13, v); return { f: 1.95 + .088 * v, ap: [.27, .29], toques: [.41, .53, .10, 0], alza: [mezcla(.13, .20, k), mezcla(.12, .20, k)], dy: mezcla(-.030, -.066, k), bote: mezcla(.022, .034, k), fb: .345, cab: mezcla(.055, .095, k), fc: .64, flex: mezcla(.42, 1, k), ff: .885, desv: [mezcla(.015, .02, k), mezcla(.02, .03, k)], pliega: [mezcla(1.0, 1.15, k), mezcla(.65, .80, k)], cuello: mezcla(.36, .62, k), cola: .50, ancho: .50, ondula: 0 }; },
   },
   liebre: {
     umbral: [.01, .02], recorrido: [.24, .37],
@@ -134,13 +134,13 @@ class Marcha {
     if (acc === 'saltar' && !this.H) dy += .30 * E * Math.sin(Math.PI * lim((ts - .1) / .8, 0, 1)) * (ts < 1 ? 1 : 0);
     const lado = .010 * E * peso + P.ondula * am * .10 * Math.cos(TAU * (f - .25)); this.asienta = [flex, cab, dy];
     // si una pata apoyada no llega, el cuerpo baja lo justo
-    let baja = Math.max(0, this.hund - dt * .55 * E); this.tronco(flex, cab, dy - baja, lado, P, f, am);
+    const tope = this.hund + dt * .75 * E * (1 + v * .06); let baja = Math.max(0, this.hund - dt * .35 * E); this.tronco(flex, cab, dy - baja, lado, P, f, am);
     this.piernas(P, duty, Tc, dt, marcha, aire, tuck, S, acc);
     for (let it = 0; it < 3; it++) {
       let falta = 0; for (const c of this.patas) if (c.apoyo) { this.coloca(c, S, false); falta = Math.max(falta, c.falta); } if (falta < .0004) break;
-      const lb = Math.min(.12 * E, baja + falta * 1.35); if (lb <= baja) break; baja = lb; this.tronco(flex, cab, dy - baja, lado, P, f, am);
+      const lb = Math.min(.12 * E, baja + falta * 1.2, tope); if (lb <= baja) break; baja = lb; this.tronco(flex, cab, dy - baja, lado, P, f, am);
     }
-    this.hund = baja; for (const c of this.patas) { this.coloca(c, S, true); if (c.apoyo && c.falta > .010 * E && marcha) { this.levanta(c); c.espera = true; } }
+    this.hund = baja; for (const c of this.patas) { this.coloca(c, S, true); if (c.apoyo && c.falta > (c.dmax * .035 + .022 * E) && marcha && c.fa > .5) { this.levanta(c); c.espera = true; } }
     this.anda = marcha; this.adornos(P, S, f, am, dt, est, acc, wg);
   }
 
@@ -201,12 +201,12 @@ class Marcha {
     const q = this.q, del = c.del, bq = del ? q.tor2 : q.pelvis, bp = del ? this.p.tor2 : this.p.pelvis, raiz = _a;
     if (del) { // la escápula acompaña a la mano
       raiz.copy(this.loc['esc' + c.L]).applyQuaternion(bq).add(bp); _b.copy(this.loc[c.n[0]]).applyQuaternion(bq).add(raiz); const la = Math.atan2(_b.z - c.pos.z, Math.max(.05, _b.y - c.pos.y)) - c.lam0;
-      _qe.copy(bq).multiply(_q3.setFromAxisAngle(_X, lim(la * .46, -.40, .36))); if (escribe) q['esc' + c.L].copy(_qe); raiz.add(_b.copy(this.loc[c.n[0]]).applyQuaternion(_qe));
+      _qe.copy(bq).multiply(_q3.setFromAxisAngle(_X, lim(la * .50, -.46, .42))); if (escribe) q['esc' + c.L].copy(_qe); raiz.add(_b.copy(this.loc[c.n[0]]).applyQuaternion(_qe));
     } else raiz.copy(this.loc[c.n[0]]).applyQuaternion(bq).add(bp);
     const st = Math.atan2(this.suelo(c.pos.x, c.pos.z + .06) - this.suelo(c.pos.x, c.pos.z - .06), .12), qd = _q3.setFromAxisAngle(_X, c.tau - st), mcp = _b.copy(c.vp).applyQuaternion(qd).negate().add(c.pos);
     const la = Math.atan2(raiz.z - mcp.z, Math.max(.03, raiz.y - mcp.y)) - c.lam0, carga = c.apoyo ? Math.sin(Math.PI * lim(c.fa, 0, 1)) * this.amp * this.w[2] : 0, fijo = del ? S.am : S.at;
     const alfa = lim((del ? la * .92 - .22 * carga : la * (la > 0 ? .95 : .55) - .05 * carga) * (1 - Math.min(1, Math.abs(fijo) * .8)) + fijo + c.pl, -1.5, 1.75), qm = _qg.copy(q._lean).multiply(_q4.setFromAxisAngle(_X, alfa));
-    const art = _d.copy(c.v23).applyQuaternion(qm).negate().add(mcp), dir = _c.copy(art).sub(raiz); let d = dir.length(); dir.multiplyScalar(1 / Math.max(d, 1e-5)); if (dir.y > -.20) { dir.y = -.20; dir.normalize(); } c.falta = Math.max(0, d - c.dmax); d = lim(d, c.dmin, c.dmax); if (!escribe) return;
+    const art = _d.copy(c.v23).applyQuaternion(qm).negate().add(mcp), dir = _c.copy(art).sub(raiz); let d = dir.length(); dir.multiplyScalar(1 / Math.max(d, 1e-5)); if (dir.y > -.20) { dir.y = -.20; dir.normalize(); } c.falta = Math.max(0, d - c.dmax * .965); const x0 = .90 * c.dmax; if (d > x0) d = c.dmax - (c.dmax - x0) * Math.exp(-(d - x0) / (c.dmax - x0)); d = Math.max(d, c.dmin); if (!escribe) return;
     const lat = _l.set(1, 0, 0).applyQuaternion(bq); lat.addScaledVector(dir, -lat.dot(dir)).normalize(); const pol = _m.crossVectors(dir, lat), ca = lim((c.a * c.a + d * d - c.b * c.b) / (2 * c.a * d), -1, 1), sa = Math.sqrt(1 - ca * ca) * (del ? -1 : 1);
     const u1 = _g.copy(dir).multiplyScalar(ca).addScaledVector(pol, sa), u2 = _h.copy(dir).multiplyScalar(d).addScaledVector(u1, -c.a).normalize();
     orienta(q[c.n[0]], c.v01, u1, lat); orienta(q[c.n[1]], c.v12, u2, lat); q[c.n[2]].copy(qm); q[c.n[3]].copy(qd);
