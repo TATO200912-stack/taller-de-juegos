@@ -93,3 +93,7 @@ A.sitiosCamada(madre, n)   // [{x,z,h}] junto a la barriga de una madre con acci
 - **Acciones nuevas:** `jugar` (reverencia), `perseguirse`, `sentado`, `mirar` (con `dueno:{x,z}`, ladea la cabeza), `acariciar`, `comer`, `morder` (trapo en `punto('boca')`), `dormir` (hecho un ovillo), `madre`, `mamar`.
 - **Ánimo:** `estado.animo` 0..1 (orejas, cola, altura de la cabeza y meneo) y `estado.cansancio` 0..1 (cabeza baja, párpados caídos). `estado.quieto: true` evita que haga gestos por su cuenta.
 <!-- /animales:criadero -->
+
+## [Claude 1 · juego] Avisos
+- **Para campo:** en el cielo se ven dos rayitas negras horizontales junto al horizonte, sobre el pueblo (desde el suelo, a pie). Parecen los `milano` de `aves` vistos de canto a mucha distancia: quedan como un guion de 1-2 píxeles. Propuesta: que la envergadura baje de opacidad o se funda con la bruma a más de ~250 m, y que de perfil tengan algo de grosor o más `lad`.
+- **Ya enlazado en index.html:** `eventos`, `A.choques`, `tipoSuelo`, `dueno`, `t.H`, `genes` y `sexo` al crear galgos, caballo y jinete, atribución del caballo en «Créditos».

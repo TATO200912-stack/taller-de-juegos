@@ -95,7 +95,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,t
 #pal{position:absolute;left:26px;bottom:26px;width:128px;height:128px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(40,30,10,.2);pointer-events:auto;touch-action:none}#pal i{position:absolute;left:41px;top:41px;width:46px;height:46px;border-radius:50%;background:rgba(243,239,228,.85)}
 body.tac #tecl{display:none}
 @media(max-width:820px){#pared header,#form,#zoc{padding-left:22px;padding-right:22px}#cod{display:none}#feed{top:86px;width:46vw;font-size:14px}#arr{width:92vw}#cols{gap:6px}.co{padding:6px;font-size:13px}.co strong{font-size:15px}.co small{display:none}.tec{columns:1}.pe{width:132px}#perr{gap:14px}#carr{bottom:64px}}
-@media(max-height:760px){#pared header{padding-top:20px}h1{font-size:40px}#form{gap:9px;padding-bottom:14px}.gr{min-height:46px;padding:9px 18px}#zoc{padding-top:8px;padding-bottom:10px}}
+@media(max-height:760px){#pared header{padding-top:20px}h1{font-size:40px}#form{gap:5px;padding-top:4px;padding-bottom:8px}#pared header p{font-size:15px;line-height:1.25;margin-top:6px}.sel button{min-height:32px;padding:2px 0}#rec:empty{display:none}.gr{min-height:46px;padding:9px 18px}#zoc{padding-top:8px;padding-bottom:10px}}
 @media(prefers-reduced-motion:reduce){#velo,#carga,#surco i{transition:none}}
 </style>
 </head>
@@ -113,12 +113,11 @@ body.tac #tecl{display:none}
     <div class="campo"><span>Caballo</span><div class="sel" id="selC" role="group" aria-label="Capa del caballo"><button data-v="0">Castaño</button><button data-v="1">Tordo</button><button data-v="2">Negro</button><button data-v="3">Alazán</button></div></div>
     <div class="campo"><span>Calidad</span><div class="sel cal" role="group" aria-label="Calidad gráfica"><button data-c="0">Baja</button><button data-c="1">Media</button><button data-c="2">Alta</button></div></div>
     <button class="gr" id="bSolo">Salir al campo</button>
-    <button class="se" id="bEnt">Entrenar con la liebre mecánica</button>
-    <button class="se" id="bHost">Crear cuadrilla con amigos</button>
+    <div class="fila"><button class="se" id="bEnt">Entrenar con la mecánica</button><button class="se" id="bHost">Cuadrilla con amigos</button></div>
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 11:36</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 11:37</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -189,7 +188,7 @@ const COLS=['#c8371f','#2f5fae','#e0a21b','#3f8a4a','#7c4a9e','#e8e2d2'];
 // cualidades de 1 a 5: velocidad, fondo, quiebro y vista
 const COLLERAS=[
   {n:'La viva',d:'Salen como un tiro y se apagan pronto. Para perdederos cercanos.',g:[{n:'Centella',p:'canela',pe:'canela clara',g:{k:['y','y'],s:['S','S'],tono:.12,veta:.3,blanco:.2,talla:.4,semilla:21},c:[5,2,3,4]},{n:'Lucero',p:'blanco',pe:'blanco',g:{k:['y','y'],s:['p','p'],tono:.4,veta:.3,blanco:1,talla:.55,semilla:5},c:[4,3,3,3]}]},
-  {n:'La dura',d:'Fondo de sobra. Para carreras largas y barbechos pesados.',g:[{n:'Barcina',p:'barcino',pe:'barcina atigrada',g:{k:['b','y'],s:['S','S'],tono:.35,veta:.9,blanco:.1,talla:.5,semilla:8},c:[3,5,3,3]},{n:'Moruno',p:'negro',pe:'negro',g:{k:['N','y'],s:['S','S'],tono:.2,veta:.5,blanco:.1,talla:.9,semilla:13},c:[3,5,2,4]}]},
+  {n:'La dura',d:'Fondo de sobra. Para carreras largas y barbechos pesados.',g:[{n:'Barcina',p:'barcino',pe:'barcina atigrada',g:{k:['b','b'],s:['S','S'],tono:.8,veta:1,blanco:.1,talla:.5,semilla:8},c:[3,5,3,3]},{n:'Moruno',p:'negro',pe:'negro',g:{k:['N','y'],s:['S','S'],tono:.2,veta:.5,blanco:.1,talla:.9,semilla:13},c:[3,5,2,4]}]},
   {n:'La lista',d:'Huelen el quiebro y cortan bien. Para liebres revueltas.',g:[{n:'Golondrina',p:'berrendo',pe:'berrenda en negro',g:{k:['N','y'],s:['p','p'],tono:.2,veta:.5,blanco:.42,talla:.3,semilla:34},c:[3,3,5,4]},{n:'Tordo',p:'canela',pe:'canela tostado, pies blancos',g:{k:['y','y'],s:['p','S'],tono:.98,veta:.8,blanco:.9,talla:.6,semilla:55},c:[4,2,5,2]}]}];
 
 const COLLAR=['#c8371f','#2a55b8','#e2ac22'],CAPAS=['castano','tordo','negro','alazan'];
@@ -876,14 +875,15 @@ try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessag
 document.addEventListener('visibilitychange',()=>{ultFoto=performance.now()});
 // menú: una collera con su dueño esperando en la llanura
 let MEN=null;
-function menuEscena(dt,t){if(!MEN){const c=camasBuenas()[0]||{x:0,z:0};MEN={x:c.x,z:c.z,a:.6}}cuadro++;const M=MEN,g=ent('mg','galguero',{color:COLS[0],semilla:1}),h=M.a+PI-.5;mueve(g,M.x,M.z,h,0,0,'atraillado',0,0,dt);const e=[0,1].map(k=>{const d=ent('md'+k,'galgo',{color:COLS[0],pelaje:['canela','barcino'][k],genes:COLLERAS[k].g[0].g,sexo:'h',semilla:k+1}),s=k?-.62:.62;mueve(d,M.x+sin(h)*1.15+cos(h)*s,M.z+cos(h)*1.15-sin(h)*s,h+(k?-.25:.18),0,0,k?'alerta':'idle',0,.1,dt);return d});
+function menuEscena(dt,t){if(!MEN){const c=camasBuenas()[0]||{x:0,z:0};const s=campo.dirSol;MEN={x:c.x,z:c.z,a:s?atan2(s.x,s.z)-PI+.75:.6}}cuadro++;const M=MEN,g=ent('mg','galguero',{color:COLS[0],semilla:1}),h=M.a+PI-.5;mueve(g,M.x,M.z,h,0,0,'atraillado',0,0,dt);const e=[0,1].map(k=>{const d=ent('md'+k,'galgo',{color:COLS[0],pelaje:['canela','barcino'][k],genes:COLLERAS[k].g[0].g,sexo:'h',semilla:k+1}),s=k?-.62:.62;mueve(d,M.x+sin(h)*1.15+cos(h)*s,M.z+cos(h)*1.15-sin(h)*s,h+(k?-.25:.18),0,0,k?'alerta':'idle',0,.1,dt);return d});
+  if(cargado){const cp=max(0,+LS.g('capa',-1)),c=ent('mc'+cp,'caballo',{semilla:1,capa:CAPAS[cp]});mueve(c,M.x-cos(h)*1.95-sin(h)*.7,M.z+sin(h)*1.95-cos(h)*.7,h+.75,0,0,'quieto',0,0,dt);for(const[k,e]of ENT)if(k.startsWith('mc')&&k!=='mc'+cp)e.objeto.visible=false}
   const tr=trailla('menu',COLS[0]);punto(g,'mano',v1,1);punto(e[0],'collar',v2,.68);punto(e[1],'collar',v3,.68);try{tr.actualizar(v1,v2,v3,dt)}catch(x){}
   const a=M.a+(CALMA.matches?0:sin(t*.07)*.22),R=5.4,x=M.x+sin(a+PI)*-R*-1,z=M.z+cos(a+PI)*R;camera.position.set(x,max(W.H(x,z)+.75,W.H(M.x,M.z)+.8),z);camera.lookAt(M.x,W.H(M.x,M.z)+1.25,M.z);if(camera.fov!==46){camera.fov=fov=46;camera.updateProjectionMatrix()}limpiaEnt()}
 
 // retratos de los galgos para las fichas: se dibujan una vez con el modelo de verdad
 const RET={};
-function retratos(){if(!A)return;const s=new THREE.Scene(),c=new THREE.PerspectiveCamera(24,4/3,.05,20),k=document.createElement('canvas');k.width=258;k.height=192;const x=k.getContext('2d'),l=new THREE.DirectionalLight(0xffe6c4,4.2);l.position.set(2.5,3,2.2);s.add(l,new THREE.HemisphereLight(0xdfe8f5,0xb99a68,2.4));s.background=new THREE.Color(0xd9c9a2);const pr=renderer.getPixelRatio(),t=renderer.getSize(new THREE.Vector2());renderer.setRenderTarget(null);renderer.setPixelRatio(1);renderer.setSize(516,384,false);
-  try{COLLERAS.forEach((q,i)=>q.g.forEach((b,j)=>{const g=A.crear('galgo',{color:COLLAR[i],pelaje:b.p,genes:b.g,sexo:b.n.endsWith('a')?'h':'m',semilla:i*2+j+1});s.add(g.objeto);g.objeto.rotation.y=.95;for(let n=0;n<8;n++)g.animar({vel:0,giro:0,accion:'alerta',pendiente:0,fatiga:0,quieto:true},.05);c.position.set(.12,.72,2.75);c.lookAt(.06,.52,0);renderer.render(s,c);x.drawImage(renderer.domElement,0,0,258,192);RET[b.n]=k.toDataURL('image/jpeg',.86);s.remove(g.objeto);g.liberar&&g.liberar()}))}catch(e){console.warn('retratos',e)}renderer.setPixelRatio(pr);renderer.setSize(t.x,t.y,false);tam()}
+function retratos(){if(!A)return;const s=new THREE.Scene(),c=new THREE.PerspectiveCamera(20,4/3,.05,20),k=document.createElement('canvas');k.width=258;k.height=192;const x=k.getContext('2d'),l=new THREE.DirectionalLight(0xffe6c4,4.2);l.position.set(2.5,3,2.2);s.add(l,new THREE.HemisphereLight(0xdfe8f5,0xb99a68,2.4));s.background=new THREE.Color(0xd9c9a2);const pr=renderer.getPixelRatio(),t=renderer.getSize(new THREE.Vector2());renderer.setRenderTarget(null);renderer.setPixelRatio(1);renderer.setSize(516,384,false);
+  try{COLLERAS.forEach((q,i)=>q.g.forEach((b,j)=>{const g=A.crear('galgo',{color:COLLAR[i],pelaje:b.p,genes:b.g,sexo:b.n.endsWith('a')?'h':'m',semilla:i*2+j+1});s.add(g.objeto);g.objeto.rotation.y=.95;for(let n=0;n<8;n++)g.animar({vel:0,giro:0,accion:'alerta',pendiente:0,fatiga:0,quieto:true},.05);c.position.set(.1,.74,2.55);c.lookAt(.03,.47,0);renderer.render(s,c);x.drawImage(renderer.domElement,0,0,258,192);RET[b.n]=k.toDataURL('image/jpeg',.86);s.remove(g.objeto);g.liberar&&g.liberar()}))}catch(e){console.warn('retratos',e)}renderer.setPixelRatio(pr);renderer.setSize(t.x,t.y,false);tam()}
 
 // ================= CARGA =================
 const respiro=()=>new Promise(r=>setTimeout(r,16)),barra=(p,t)=>{$('cbar').style.width=p+'%';if(t)$('ctxt').textContent=t};
