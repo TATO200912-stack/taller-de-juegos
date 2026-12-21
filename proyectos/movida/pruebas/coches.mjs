@@ -15,6 +15,7 @@ try {
   // los siete modelos en fila
   await e(`for(const o of [...C.L])if(Math.abs(o.z)<9&&o.x>-12&&o.x<44)C.quitar(o);[0,5,4,2,1,6,3].forEach((t,i)=>{const c=C.nuevo(-8+i*6,-1.5,Math.PI*.82,[0xc0392b,0xeeeeee,0xe8b23a,0x2f6a4a,0x2a5aa8,0xff6a1a,0x1a1a1e][i],false,t)});J.x=10;J.z=9;J.yaw=-.08;J.pitch=-.18;J.tercera=false`); await pasos(4); await foto('modelos');
   await e(`for(const o of [...C.L])if(Math.abs(o.z)<9&&o.x>-12&&o.x<44)C.quitar(o);[4,5,6].forEach((t,i)=>{const c=C.nuevo(-4+i*6.5,-1.5,-.6,[0xe8b23a,0xeeeeee,0xff6a1a][i],false,t)});J.x=2.5;J.z=7;J.yaw=0;J.pitch=-.22`); await pasos(4); await foto('nuevos');
+  await e(`for(const o of [...C.L])if(Math.abs(o.z)<9&&o.x>-12&&o.x<44)C.quitar(o);const m=C.nuevo(4,-1.5,-1.1,0x2a5aa8,false,4);m.ocupado=true;m.giro=.6;m.v=12;C.mover(m,1/60,0,.6);m.v=0;const n=C.nuevo(8.5,-1.5,-2.2,0xc0392b,false,4);J.x=6;J.z=3.4;J.yaw=0;J.pitch=-.42`); await pasos(2); await foto('motos');
   await e(`for(const o of [...C.L])if(Math.abs(o.z)<9&&o.x>-12&&o.x<44)C.quitar(o)`);
   // conducir el Centella y derrapar con el freno de mano
   await subirA(6, -40, -1.5, Math.PI / 2); await estado('subido'); await foto('centella-parado');

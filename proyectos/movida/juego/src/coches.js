@@ -23,7 +23,7 @@ export const MANEJO = [
   { acc: 13, frena: 26, giro: 2.1, agarre: 11, suelta: .2, peso: 1, max: 27, fragil: 1.1 },
   { acc: 8.5, frena: 18, giro: 1.6, agarre: 7, suelta: .22, peso: 1.7, max: 21, fragil: .7 },
   { acc: 17, frena: 30, giro: 2.2, agarre: 12.5, suelta: .18, peso: 1.1, max: 34, fragil: 1.15 },
-  { acc: 15, frena: 24, giro: 2.7, agarre: 13, suelta: .5, peso: .4, max: 29, fragil: 1.5 },
+  { acc: 15, frena: 24, giro: 2.4, agarre: 13, suelta: .5, peso: .4, max: 29, fragil: 1.5 },
   { acc: 7, frena: 16, giro: 1.45, agarre: 6.5, suelta: .25, peso: 2.2, max: 17, fragil: .6 },
   { acc: 15, frena: 26, giro: 2.0, agarre: 7.5, suelta: .14, peso: 1.25, max: 31, fragil: 1 },
 ];

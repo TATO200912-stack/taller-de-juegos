@@ -24,7 +24,7 @@ try {
   const F = await fuera(); const angs = F.map((f) => f.a).sort((a, b) => a - b); let hueco = 0; for (let i = 0; i < angs.length; i++) hueco = Math.max(hueco, ((angs[(i + 1) % angs.length] - angs[i]) + Math.PI * 4) % (Math.PI * 2) || Math.PI * 2);
   console.log('C 3★ a pie:', F.length, 'agentes; distancias', F.map((f) => f.d.toFixed(1)).join(' '), '; con cobertura', F.filter((f) => f.cob).length, 'en ella', F.filter((f) => f.en).length, '; mayor hueco angular', (hueco * 180 / Math.PI).toFixed(0), 'grados; vida perdida', await e(`return (5000-P.vida).toFixed(0)`), JSON.stringify(F.map(f=>[f.modo,f.ve])));
   console.log('   dentro de muros:', await e(`return C.polis.filter(c=>c.fuera&&pe.coches.empuja(c.ax,c.az,.2).x!==c.ax).length`));
-  await e(`const L=C.polis.filter(c=>c.fuera);if(L.length){let x=0,z=0;for(const c of L){x+=c.ax;z+=c.az}J.yaw=Math.atan2(-(x/L.length-J.x),-(z/L.length-J.z))}J.tercera=true;J.pitch=-.35`); await pasos(3); await foto('rodeo-alto'); await e(`J.pitch=-.05`); await pasos(3); await foto('rodeo-tercera');
+  await e(`const L=C.polis.filter(c=>c.fuera);if(L.length){let x=0,z=0;for(const c of L){x+=c.ax;z+=c.az}J.yaw=Math.atan2(-(x/L.length-J.x),-(z/L.length-J.z))}J.tercera=true;J.pitch=-.5`); await pasos(3); await foto('rodeo-alto'); await e(`J.yaw+=.8;J.pitch=-.2`); await pasos(3); await foto('rodeo-tercera'); await e(`J.yaw-=1.6`); await pasos(3); await foto('rodeo-tercera2');
   // persecución en coche por la avenida z=40 con piloto automático
   await e(`C.olvidar();P.vida=5000;pe.ir('calle',-150,44,0)`); await wait(900);
   await e(`const c=pe.coches.nuevo(-150,40,Math.PI/2,0xc0392b,false,1);c.max=27;J.x=-150;J.z=41.5;dispatchEvent(new KeyboardEvent('keydown',{code:'KeyF'}))`); await pasos(2);

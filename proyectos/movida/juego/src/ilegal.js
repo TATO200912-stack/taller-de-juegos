@@ -257,7 +257,7 @@ export function crearCrimen({ escena, ciudad, coches, J, ir, alDetenido, carrete
     const pie = fuera(), n = pie.length; let sx = 0, sz = 0; for (const c of pie) { sx += c.ax - J.x; sz += c.az - J.z; } const ang0 = Math.atan2(sx, sz);
     pie.sort((a, b) => { const fa = ((Math.atan2(a.ax - J.x, a.az - J.z) - ang0 + Math.PI * 3) % (Math.PI * 2)), fb = ((Math.atan2(b.ax - J.x, b.az - J.z) - ang0 + Math.PI * 3) % (Math.PI * 2)); return fa - fb; });
     for (const c of [...polis]) {
-      const d = Math.hypot(c.x - J.x, c.z - J.z); if (d < 12 || (d < 45 && veo(c.x, c.z, J.x, J.z))) visto = true;
+      const d = Math.hypot(c.x - J.x, c.z - J.z); if (d < 28 || (d < 45 && veo(c.x, c.z, J.x, J.z))) visto = true;
       if (!c.agente) { c.agente = nuevoAgente(); c.ax = c.x; c.az = c.z; c.af = 0; c.fuera = false; }
       if (c.agMuerto) { c.agMuerto -= dt; c.agente.g.rotation.x = Math.max(-Math.PI / 2, c.agente.g.rotation.x - dt * 6); c.agente.g.position.y = .25; if (c.control) sirena(c, t); if (c.agMuerto <= 0) { escena.remove(c.agente.g); polis.splice(polis.indexOf(c), 1); c.poli = true; c.ocupado = false; c.v = 0; } continue; }
       const parado = enCoche && Math.abs(enCoche.v) < 2;
