@@ -1,6 +1,7 @@
 // Minimapa redondo como en los juegos de mundo abierto: calles, edificios, barrios, sitios con su icono, objetivo, policía y amigos.
 import { CALLES, LUGARES, MARCAS, DIBUJOS } from './mapa.js';
 import { MUROS } from './ciudad.js';
+import { rutaActual } from './movil.js';
 const ESC = 2.2, W = 220, MX = -180, MZ = -140, MW = 340, MH = 300; // píxeles por metro del mapa de fondo
 /** Letras que pone juego.js con ponIcono, y el dibujo que les toca. */
 const LETRA = { R: 'rastro', C: 'casa', N: 'nota', $: 'diamante', B: 'percha', 24: 'cesta', T: 'pistola', A: 'coche', L: 'nave', G: 'surtidor', E: 'euro' };
@@ -42,6 +43,8 @@ export function crearMinimapa() {
       const yaw = J.coche ? J.coche.r + Math.PI : J.yaw; yawAct = yaw;
       g.translate(W / 2, W / 2); g.rotate(yaw); g.translate(-(J.x - MX) * ESC, -(J.z - MZ) * ESC);
       g.drawImage(F, 0, 0);
+      // la ruta del GPS del móvil (petición de mv-movil)
+      const ru = rutaActual(); if (ru) { g.beginPath(); ru.forEach((p, i) => { const x = (p.x - MX) * ESC, y = (p.z - MZ) * ESC; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = 9; g.strokeStyle = 'rgba(10,20,40,.6)'; g.stroke(); g.lineWidth = 6; g.strokeStyle = '#3aa8ff'; g.stroke(); }
       // nombres de los barrios
       g.font = '700 11px Fredoka'; g.textAlign = 'center'; for (const [n, x, z] of BARRIOS) { if (Math.hypot(x - J.x, z - J.z) > 70) continue; g.save(); g.translate((x - MX) * ESC, (z - MZ) * ESC); g.rotate(-yaw); g.lineWidth = 3; g.strokeStyle = 'rgba(10,8,18,.75)'; g.strokeText(n, 0, 0); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText(n, 0, 0); g.restore(); }
       const pt = (x, z, r, c, borde) => { g.beginPath(); g.arc((x - MX) * ESC, (z - MZ) * ESC, r, 0, 7); g.fillStyle = c; g.fill(); if (borde) { g.lineWidth = 2; g.strokeStyle = borde; g.stroke(); } };
