@@ -30,12 +30,13 @@ try {
   for (const [b, x] of [[A, -30], [B, -30]]) { await H(b, `const c=pe.coches.L.find(c=>!c.poli&&!c.objetivo&&!c.quemado&&!c.ocupado);c.x=${x};c.z=${b === A ? 1.5 : -1.5};c.r=-Math.PI/2;J.x=c.x;J.z=c.z+2.2`); await pasos(b, 2); await b.eval(`document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyF',bubbles:true}))`); }
   await juntos(10);
   ok(await H(A, `return H.activa?.m.pasos[H.activa.k]?.t==='perseguir'`) && await H(B, `return H.activa?.m.pasos[H.activa.k]?.t==='perseguir'`), 'los dos en la persecución');
-  let peor = 0; for (let i = 0; i < 25; i++) { await juntos(1, 6); const a = await H(A, `const c=H.activa?.d.coche;return c?[c.x,c.z]:null`), b2 = await H(B, `const c=H.activa?.d.coche;return c?[c.x,c.z]:null`); if (a && b2 && i > 3) peor = Math.max(peor, Math.hypot(a[0] - b2[0], a[1] - b2[1])); }
+  const detras = (b, o) => H(b, `const c=H.activa?.d.coche;if(c&&J.coche){J.coche.x=c.x-Math.sin(c.r)*${o};J.coche.z=c.z-Math.cos(c.r)*${o};J.coche.r=c.r}`);
+  let peor = 0; for (let i = 0; i < 25; i++) { await detras(A, 14); await detras(B, 20); await juntos(1, 6); const a = await H(A, `const c=H.activa?.d.coche;return c?[c.x,c.z]:null`), b2 = await H(B, `const c=H.activa?.d.coche;return c?[c.x,c.z]:null`); if (a && b2 && i > 3) peor = Math.max(peor, Math.hypot(a[0] - b2[0], a[1] - b2[1])); }
   console.log('  máxima diferencia de posición del coche entre pantallas:', peor.toFixed(2), 'm');
   ok(peor < 6, 'el coche del Cuervo está en el mismo sitio para los dos');
   await Promise.all([A.shot(D + '00-ana.png'), B.shot(D + '01-leo.png')]);
   // Leo le da un buen golpe: a Ana le baja la vida del coche
-  await H(B, `H.activa.d.coche.dano=(H.activa.d.coche.dano||0)+80`); await juntos(4);
+  console.log('  ', await H(B, `return H.activa?'Leo en '+H.activa.m.id+' paso '+H.activa.k:'Leo: '+document.getElementById('rotulo').textContent`)); await H(B, `H.activa.d.coche.dano=(H.activa.d.coche.dano||0)+80`); await juntos(4);
   ok(await H(A, `return (H.activa?.d.coche?.dano||0)>=80`), 'el daño de Leo le llega a Ana (' + await H(A, `return H.activa?.d.coche?.dano`) + ')');
   // Ana se va: Leo sigue la persecución él solo
   const antes = await H(B, `const c=H.activa.d.coche;return [c.x,c.z]`); A.close(); for (let i = 0; i < 30; i++) { await pasos(B, 6); await wait(60); }
