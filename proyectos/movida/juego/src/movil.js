@@ -115,7 +115,7 @@ function vigilarHistoria() {
   const sig = H.siguiente?.();
   if (!M && sig && d.vistos.sig !== sig.id && performance.now() > vig.invT) {
     d.vistos.sig = sig.id; const q = quienDa(sig), c = aCalle(sig), donde = c?.dentro || (c ? cercaDe(c.x, c.z) : 'el sitio de siempre');
-    const txt = sig.id === 'llegada' ? '¡Primo, ya estás aquí! Estoy en el piso: ven, que te enseño cómo va esto.' : `${frase('invita', q)} Te espero en ${donde}.`;
+    const txt = sig.id === 'llegada' ? '¡Primo, ya estás aquí! Estoy en el piso: ven, que te enseño cómo va esto.' : `${frase('invita', q)} Punto de encuentro: ${donde}.`;
     mensaje('h:' + q, q, 'h', { txt, sub: `Misión · ${sig.n}`, ...(c && (sig.zona || 'calle') !== P.zona ? { acc: { t: 'ruta', x: c.x, z: c.z, n: c.dentro || sig.n } } : {}) }, 2);
   }
 }
@@ -199,7 +199,7 @@ function indicacion(pts) {
 let RUTA = null, gpsPuesto = null;
 function calcRuta() {
   const H = window.pe?.historia; let obj = null, mision = false;
-  if (D().ruta) obj = D().ruta; else if (H?.activa) { const c = aCalle(H.destino?.()); if (c) { obj = { ...c, n: c.dentro || 'Misión' }; mision = true; } }
+  if (D().ruta) obj = D().ruta; else if (H?.activa) { const c = aCalle(H.destino?.()); if (c) { obj = { ...c, n: H.activa.m.n }; mision = true; } }
   if (!obj) { RUTA = null; return; }
   const s = dondeEstoy(); if (!s) { RUTA = { pts: [], total: 0, obj, mision, fuera: true }; return; }
   RUTA = { ...calcula(s.x, s.z, obj.x, obj.z), obj, mision, fuera: P.zona !== 'calle' };
@@ -850,6 +850,6 @@ body.mvCamara .hud{opacity:0!important;transition:opacity .2s}
 #mvFlash{position:fixed;inset:0;background:#fff;z-index:28;pointer-events:none;animation:mvFlash .42s ease-out forwards}@keyframes mvFlash{from{opacity:.9}to{opacity:0}}
 .mvVuela{position:fixed;z-index:27;pointer-events:none;overflow:hidden;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.6);transition:all .48s cubic-bezier(.5,0,.3,1)}.mvVuela .mvFotoI,.mvVuela img{width:100%;height:100%;object-fit:cover}
 @media (max-width:720px){#panel.movilP.mvx,.mvFantasma{right:calc(50% - 176px)}}
-@media (max-height:700px){#panel.movilP.mvx,.mvFantasma{height:calc(100vh - 36px);bottom:12px}.mvReloj{font-size:56px;margin-top:6px}.mvApps{gap:10px 6px;margin-top:10px}}
+@media (max-height:700px){#panel.movilP.mvx,.mvFantasma{height:calc(100vh - 92px);min-height:440px;bottom:12px}.mvDock{margin-bottom:22px}.mvWidget{padding:8px 12px}.mvReloj{font-size:56px;margin-top:6px}.mvApps{gap:10px 6px;margin-top:10px}}
 `;
 if (!document.getElementById('mvEstilo')) { const s = document.createElement('style'); s.id = 'mvEstilo'; s.textContent = CSS; document.head.append(s); }

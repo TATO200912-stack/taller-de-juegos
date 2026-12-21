@@ -118,7 +118,7 @@ body.tac #tecl{display:none}
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 23:18</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 23:20</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -204,7 +204,7 @@ const COLLAR=['#c8371f','#2a55b8','#e2ac22','#3f8a4a','#8a4fa8'],CAPAS=['castano
 
 // ================= FÍSICA E INTELIGENCIA =================
 const STEP=1/60,SU={rastrojo:{g:1,v:1},barbecho:{g:.84,v:.96},siembra:{g:.92,v:.982},camino:{g:1.04,v:1.01},linde:{g:.9,v:.96}};
-const AJ={lance:.87,qmin:240,lejos:12,cerca:15.3,punta:17.4,gasto:4.5,galgo:1,ac:1.6,cq:6,ca:3.5}; // equilibrio
+const AJ={jlead:10,jq:4,dia:.03,reac:.5,lance:.87,qmin:240,lejos:12,cerca:15.3,punta:17.4,gasto:4.5,galgo:1,ac:1.6,cq:6,ca:3.5}; // equilibrio
 function nuevoPerro(b,pid,k,mul){return{pid,k,n:b.n,c:b.c,fo:b.fo==null?100:b.fo,b,mul:mul||1,x:0,z:0,h:0,dv:0,sp:0,w:0,f:100,ago:false,trop:0,salto:0,lz:0,cd:0,gol:0,ens:0,ta:0,der:0,pe:0,px:0,pz:0,ph:0,emp:0,te:0,rol:'',a:'idle'}}
 // i: {st giro -1..1, v velocidad deseada, sp esprinta, fr frena}
 function fisPerro(d,i,dt){
@@ -271,8 +271,8 @@ function pasoMeca(L,C,dt){const p=L.ruta[L.ri];if(!p){L.sp=max(0,L.sp-6*dt);L.st
 
 function nuevaCarrera(L,ev){return{L,dd:[],t:0,nq:0,ult:-9,vmax:0,alc:null,fin:null,ev:ev||(()=>{}),lid:0,lado:1,tl:0,dmin:99,lances:0,cho:0,ven:0}}
 // los dos salen hacia donde mira su dueño; tardan en verla según vista, distancia y puntería
-function soltar(C,p,yaw,dd){if(C.comp)C.sc=dd.map(()=>({q:0,qq:0,lz:0,lead:0,sal:0,vm:0}));const L=C.L,ven=hypot(L.x-p.x,L.z-p.z),de=abs(an(atan2(L.x-p.x,L.z-p.z)-yaw)),pronto=ven<30&&!L.meca;
-  const la=p.mon?1.15:.6,ad=p.mon?1.7:1.1;dd.forEach((d,i)=>{const s=i?-la:la;d.x=d.px=p.x+sin(yaw)*ad+cos(yaw)*s;d.z=d.pz=p.z+cos(yaw)*ad-sin(yaw)*s;d.h=d.dv=d.ph=yaw;d.sp=3.5*(d.b.sal||1);d.f=100;d.ta=.16+(5-d.c[3])*.09+min(2.6,max(0,de-.2)*2.4)+max(0,ven-60)*.022;d.ens=pronto?1.1+(30-ven)*.07+i*.2:0;d.cd=.5});
+function soltar(C,p,yaw,dd){if(C.comp){C.sc=dd.map(()=>({q:0,qq:0,lz:0,lead:0,sal:0,vm:0}));for(const d of dd){d.mul*=1+AJ.dia*rr(-1,1)}}const L=C.L,ven=hypot(L.x-p.x,L.z-p.z),de=abs(an(atan2(L.x-p.x,L.z-p.z)-yaw)),pronto=ven<30&&!L.meca;
+  const la=p.mon?1.15:.6,ad=p.mon?1.7:1.1;dd.forEach((d,i)=>{const s=i?-la:la;d.x=d.px=p.x+sin(yaw)*ad+cos(yaw)*s;d.z=d.pz=p.z+cos(yaw)*ad-sin(yaw)*s;d.h=d.dv=d.ph=yaw;d.sp=3.5*(d.b.sal||1);d.f=100;d.ta=.16+(5-d.c[3])*.09+min(2.6,max(0,de-.2)*2.4)+max(0,ven-60)*.022;d.ens=pronto?1.1+(30-ven)*.07+i*.2:0;d.cd=.5;if(C.comp)d.ta+=rr(0,AJ.reac)});
   if(pronto)L.susto=9;C.dd=dd;C.ven=ven;C.t=0;C.ult=-9;C.lid=dd[1]&&dd[1].c[0]>dd[0].c[0]?1:0}
 // los galgos rodean a la gente y a los caballos
 function rodeaGente(d,C){if(!C.gente)return 0;const fx=sin(d.dv),fz=cos(d.dv);for(const g of C.gente){const dx=g.x-d.x,dz=g.z-d.z,ad=dx*fx+dz*fz;if(ad<-.5||ad>9)continue;const la=dx*fz-dz*fx,r=g.mon?1.9:1;if(abs(la)<r)return(la>0?-1:1)*(1.1-abs(la)/r*.5)}return 0}
@@ -325,7 +325,7 @@ function pasoCarrera(C,dt){
 // EL JUEZ: puntúa a cada galgo y explica cada punto. Carrera nula si la liebre se va enseguida o nadie llega a perseguirla
 function juez(C){const f=C.fin||{t:'pies'},S=C.sc||[],tot=max(C.t,1),pts=[],det=[];
   const valida=!(f.t==='salva'&&C.t<9)&&C.dmin<12&&f.t!=='llama'&&f.t!=='larga';
-  C.dd.forEach((d,i)=>{const s=S[i]||{},l=[],pon=(a,b)=>{if(b)l.push([a,round(b)])};pon('Salida: llegó primero a la liebre',s.sal?6:0);pon('Velocidad: punta de '+round(s.vm*3.6)+' km/h',cl((s.vm-15.5)*4,0,6));pon('Persecución: delante el '+round(100*s.lead/tot)+' % del tiempo',s.lead/tot*20);pon(s.q+(s.q===1?' quiebro provocado':' quiebros provocados'),s.q*3);pon((s.qq===1?'1 quiebro de':s.qq+' quiebros de')+' más de 90 grados',s.qq*2);pon(min(3,s.lz)+(s.lz===1?' lance':' lances'),min(3,s.lz)*2);pon('Cobro',f.t==='cobro'&&f.d===d?12:0);
+  C.dd.forEach((d,i)=>{const s=S[i]||{},l=[],pon=(a,b)=>{if(b)l.push([a,round(b)])};pon('Salida: llegó primero a la liebre',s.sal?6:0);pon('Velocidad: punta de '+round(s.vm*3.6)+' km/h',cl((s.vm-15.5)*3,0,4));pon('Persecución: delante el '+round(100*s.lead/tot)+' % del tiempo',s.lead/tot*AJ.jlead);pon(s.q+(s.q===1?' quiebro provocado':' quiebros provocados'),s.q*AJ.jq);pon((s.qq===1?'1 quiebro de':s.qq+' quiebros de')+' más de 90 grados',s.qq*2);pon(min(3,s.lz)+(s.lz===1?' lance':' lances'),min(3,s.lz)*2);pon('Cobro',f.t==='cobro'&&f.d===d?12:0);
     pts.push(l.reduce((a,b)=>a+b[1],0));det.push(l)});
   const gan=!valida||pts[0]===pts[1]?-1:pts[0]>pts[1]?0:1;return{valida,pts,det,gan,empate:valida&&pts[0]===pts[1]}}
 // cada liebre tiene su querencia: solo cuentan los perdederos a una carrera de distancia de su cama

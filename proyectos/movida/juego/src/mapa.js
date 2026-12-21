@@ -141,7 +141,7 @@ export function crearMapa(escena, G0) {
   /* ---------- el mar y las montañas del fondo ---------- */
   const marT = tex('#1a5a8a', '#3a8ac8', 4000, [30, 30]); const mar = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: marT, color: 0x6aa8d8, roughness: .15, metalness: .35 })); mar.position.set(852, -.4, 0); G.add(mar);
   const mar2 = new THREE.Mesh(new THREE.PlaneGeometry(1200, 800).rotateX(-Math.PI / 2), mar.material); mar2.position.set(-448, -.4, -527); G.add(mar2); anim.push((t) => { marT.offset.set(t * .004, t * .002); });
-  for (let i = 0; i < 26; i++) { const x = -260 + i * 22 + entre(-8, 8), z = entre(320, 360), h = entre(70, 120); B.push(pinta(new THREE.ConeGeometry(entre(45, 75), h, 7).translate(x, h / 2 - 30, z), azar([0x3a5a3a, 0x4a6a3a, 0x2f4f32]))); }
+  for (let i = 0; i < 26; i++) { const x = -260 + i * 22 + entre(-8, 8), z = entre(285, 315), h = entre(70, 120); B.push(pinta(new THREE.ConeGeometry(entre(45, 75), h, 7).translate(x, h / 2 - 30, z), azar([0x3a5a3a, 0x4a6a3a, 0x2f4f32]))); }
   for (let i = 0; i < 12; i++) { const z = -100 + i * 25, h = entre(30, 70); B.push(pinta(new THREE.ConeGeometry(entre(40, 60), h, 7).translate(-250 + entre(-20, 20), h / 2 - 2, z), azar([0x3a5a3a, 0x4a6a3a]))); }
   plano(-400, -176, -127, 164, cesped, 0); plano(-176, 152, 160, 164, cesped, 0); plano(-176, -164, -92, 92, cesped, .008);
   const lug = crearLugares(G, escena, { arbol, farola, plano, tex, cesped, agua, B, MATS_LUZ });
@@ -592,9 +592,9 @@ function crearLugares(G, escena, { arbol, farola, plano, tex, B }) {
     sitio(kx - 2.4, kz, 2.8, () => 'Motos de agua', () => (entreHoras(10, 20) ? 'Habla con Kike: carrera de boyas, 30 €' : 'Cerrado · de 10:00 a 20:00'), () => motos());
     LUGARES.motos = { x: kx - 2.4, z: kz }; MARCAS.push({ x: kx, z: kz, c: '#2fb8e0', k: 'moto', n: 'Motos de agua' });
     // en el mar: circuito de boyas y dos motos dando vueltas
-    const cxm = 192, czm = 50, boyas = new THREE.Mesh(junta(...Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return junta(esf(.38, 0xff6a1a, cxm + Math.cos(a) * 27, 0, czm + Math.sin(a) * 15, 1, .8, 1, 10), cil(.05, .05, .5, 0xf2f2f2, cxm + Math.cos(a) * 27, .4, czm + Math.sin(a) * 15, 6)); })), MAT_BRILLO); boyas.position.y = -.4; G.add(boyas);
+    const cxm = 172, czm = 50, boyas = new THREE.Mesh(junta(...Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return junta(esf(.38, 0xff6a1a, cxm + Math.cos(a) * 19, 0, czm + Math.sin(a) * 12, 1, .8, 1, 10), cil(.05, .05, .5, 0xf2f2f2, cxm + Math.cos(a) * 19, .4, czm + Math.sin(a) * 12, 6)); })), MAT_BRILLO); boyas.position.y = -.4; G.add(boyas);
     const estelaT = textura(128, 64, (g, w, h) => { const r = g.createLinearGradient(0, 0, w, 0); r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(1, 'rgba(255,255,255,.75)'); g.fillStyle = r; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, h * .35); g.lineTo(w, h * .65); g.lineTo(0, h); g.fill(); });
-    const motosMar = [[0xe8b23a, 1, 0, 27, 15, .42], [0x3ac86a, -1, 2.2, 21, 10, .5]].map(([col, dir, f, rx, rz, w]) => { const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo);
+    const motosMar = [[0xe8b23a, 1, 0, 16, 9.5, .55], [0x3ac86a, -1, 2.2, 22, 14, .45]].map(([col, dir, f, rx, rz, w]) => { const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo);
       cuerpo.add(new THREE.Mesh(motoGeo(col), MAT_BRILLO), new THREE.Mesh(junta(cap(.17, .34, 0xff7a1a, -.35, 1.12, 0).rotateZ(-.35), esf(.13, 0xe0ac86, -.18, 1.56, 0), caja(.5, .09, .09, 0xff7a1a, .1, 1.18, .17).rotateZ(-.2), caja(.5, .09, .09, 0xff7a1a, .1, 1.18, -.17).rotateZ(-.2), caja(.5, .12, .12, 0x22283a, -.3, .78, .14), caja(.5, .12, .12, 0x22283a, -.3, .78, -.14), esf(.14, 0x1a1a1e, -.2, 1.62, 0, 1, .6, 1, 10)), MAT));
       const es = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.6).rotateX(-Math.PI / 2).translate(-4.4, .12, 0), new THREE.MeshBasicMaterial({ map: estelaT, transparent: true, depthWrite: false })); g.add(es); G.add(g); return { g, cuerpo, dir, f, rx, rz, w }; });
     anim.push((t) => { const ver = entreHoras(9, 21); boyas.position.y = -.42 + Math.sin(t * 1.6) * .06; for (const m of motosMar) { m.g.visible = ver; if (!ver) continue; const a = t * m.w * m.dir + m.f, x = cxm + Math.cos(a) * m.rx, z = czm + Math.sin(a) * m.rz, dx = -Math.sin(a) * m.rx * m.dir, dz = Math.cos(a) * m.rz * m.dir;
@@ -607,6 +607,7 @@ function crearLugares(G, escena, { arbol, farola, plano, tex, B }) {
     L.push(caja(26, 4.6, .3, 0xe8e8e0, cx, 2.3, -113.35), caja(26.02, 1.3, .32, 0x3a6a9a, cx, .65, -113.35), caja(.3, 4.6, 7, 0xe8e8e0, 68.15, 2.3, -110), caja(.3, 4.6, 7, 0xe8e8e0, 93.85, 2.3, -110), caja(.32, 1.3, 7.02, 0x3a6a9a, 68.15, .65, -110), caja(.32, 1.3, 7.02, 0x3a6a9a, 93.85, .65, -110));
     for (const x of [68.5, 75, 81, 87, 93.5]) { L.push(cil(.22, .22, 4.9, 0xd8d8d0, x, 2.45, -98.9, 10)); muro(x - .25, x + .25, -99.15, -98.65); }
     L.push(caja(27, .35, 15.8, 0x2a5a8a, cx, 5.05, -106), caja(27.2, 1, .2, 0x2a5a8a, cx, 4.55, -98.2), caja(27.2, .14, .26, 0xf2f2f2, cx, 4.02, -98.15));
+    { const te = new THREE.Mesh(new THREE.PlaneGeometry(26.4, 15.4).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd8dce0, emissive: 0x5a6470, roughness: .9 })); te.position.set(cx, 4.86, -106); G.add(te); }
     rotulo('LONJA DEL PUERTO', '#8ae0ff', .72, cx, 4.58, -98.05);
     const tubos = []; for (const x of [73, 81, 89]) for (const z of [-102, -108]) tubos.push(caja(3, .07, .2, 0xffffff, x, 4.82, z)); G.add(new THREE.Mesh(junta(tubos), neon(0xe8f4ff, 1.6)));
     L.push(caja(3.2, 1.1, 1, 0x5a3a2a, cx, .55, -103.4), caja(3.4, .08, 1.15, 0x3a2416, cx, 1.12, -103.4), cil(.015, .015, .4, 0x1a1a1e, cx + .5, 1.35, -103.2, 4), esf(.05, 0x1a1a1e, cx + .5, 1.56, -103.15, 1, 1, 1, 8)); muro(cx - 1.6, cx + 1.6, -103.9, -102.9);
@@ -658,13 +659,13 @@ function crearLugares(G, escena, { arbol, farola, plano, tex, B }) {
     sitio(mx, 159.2, 3.2, () => 'Mirador de Las Colinas', () => 'Hazte una foto o descansa mirando el valle', () => mirador());
     LUGARES.mirador = { x: mx, z: 157 }; MARCAS.push({ x: mx, z: 158, c: '#8ad8ff', k: 'mirador', n: 'Mirador' });
     // la ladera que baja al valle, el lago y los bosques
-    const lad = new THREE.PlaneGeometry(580, 72, 116, 18).rotateX(-Math.PI / 2).translate(-110, 0, 198), pp = lad.attributes.position, col = new Float32Array(pp.count * 3), c = new THREE.Color();
-    for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), z = pp.getZ(i), k = Math.max(0, Math.min(1, (z - 162.5) / 70)), s = k * k * (3 - 2 * k), ru = Math.sin(x * .21) * Math.cos(z * .33) * 1.6 + Math.sin(x * .07 + z * .11) * 2.4;
+    const lad = new THREE.PlaneGeometry(580, 44, 116, 14).rotateX(-Math.PI / 2).translate(-110, 0, 184), pp = lad.attributes.position, col = new Float32Array(pp.count * 3), c = new THREE.Color();
+    for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), z = pp.getZ(i), k = Math.max(0, Math.min(1, (z - 162.5) / 42)), s = k * k * (3 - 2 * k), ru = Math.sin(x * .21) * Math.cos(z * .33) * 1.6 + Math.sin(x * .07 + z * .11) * 2.4;
       pp.setY(i, -33 * s + (k > .02 && k < .98 ? ru * Math.sin(k * Math.PI) : 0)); const roca = Math.sin(k * Math.PI) * (.5 + .5 * Math.sin(x * .3 + z * .2)); c.setRGB(.26 - roca * .02, .46 - roca * .14, .2 - roca * .02).lerp(new THREE.Color(0x6a6458), roca * .55); col.set([c.r, c.g, c.b], i * 3); }
     lad.setAttribute('color', new THREE.BufferAttribute(col, 3)); lad.computeVertexNormals(); const ladera = new THREE.Mesh(lad, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true })); ladera.receiveShadow = true; G.add(ladera);
-    plano(-400, 400, 233.5, 560, new THREE.MeshStandardMaterial({ map: tex('#3e7a34', '#2a5a22', 3000, [40, 20]), roughness: 1 }), -33);
-    const lago = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2).scale(70, 1, 24), new THREE.MeshStandardMaterial({ color: 0x3a7ab8, roughness: .06, metalness: .45 })); lago.position.set(-30, -32.9, 258); G.add(lago);
-    for (let i = 0; i < 140; i++) { const x = entre(-300, 160), z = entre(205, 330); if (Math.hypot((x + 30) / 74, (z - 258) / 27) < 1) continue; const y = z < 233 ? -33 * (((z - 162.5) / 70) ** 2 * (3 - 2 * (z - 162.5) / 70)) : -33, h = entre(5, 10);
+    plano(-400, 400, 205.5, 560, new THREE.MeshStandardMaterial({ map: tex('#3e7a34', '#2a5a22', 3000, [40, 20]), roughness: 1 }), -33);
+    const lago = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2).scale(60, 1, 20), new THREE.MeshStandardMaterial({ color: 0x3a7ab8, roughness: .06, metalness: .45 })); lago.position.set(-30, -32.9, 236); G.add(lago);
+    for (let i = 0; i < 140; i++) { const x = entre(-300, 160), z = entre(190, 290); if (Math.hypot((x + 30) / 64, (z - 236) / 23) < 1) continue; const y = z < 205 ? -33 * (((z - 162.5) / 42) ** 2 * (3 - 2 * (z - 162.5) / 42)) : -33, h = entre(5, 10);
       B.push(cil(.25, .35, 2, 0x5a3e2a, x, y + 1, z, 5), pinta(new THREE.ConeGeometry(entre(1.8, 2.8), h, 7).translate(x, y + 1.5 + h / 2, z), azar([0x2a5a2a, 0x2f4f2a, 0x3a6a32, 0x24502a]))); } }
 
   /* ---------- VILLA SALGADO: Benito en la verja y fiesta en la piscina ---------- */

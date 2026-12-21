@@ -4,7 +4,7 @@ import { MUROS } from './ciudad.js';
 const ESC = 2.2, W = 220, MX = -180, MZ = -140, MW = 340, MH = 300; // píxeles por metro del mapa de fondo
 /** Letras que pone juego.js con ponIcono, y el dibujo que les toca. */
 const LETRA = { R: 'rastro', C: 'casa', N: 'nota', $: 'diamante', B: 'percha', 24: 'cesta', T: 'pistola', A: 'coche', L: 'nave', G: 'surtidor', E: 'euro' };
-const BARRIOS = [['LA PLAYA', 134, -40], ['EL PUERTO', -60, -108], ['LAS COLINAS', 60, 140], ['LA COLONIA', -134, 62], ['VALLE', -18.5, 170]];
+const BARRIOS = [['LA PLAYA', 134, -40], ['EL PUERTO', -60, -108], ['LAS COLINAS', 60, 140], ['LA COLONIA', -134, 62]];
 const trazos = {};
 const trazo = (k) => (trazos[k] ||= DIBUJOS[k] ? new Path2D(DIBUJOS[k]) : null);
 
