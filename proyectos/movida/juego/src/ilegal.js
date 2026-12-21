@@ -186,7 +186,7 @@ export function crearCrimen({ escena, ciudad, coches, J, ir, alDetenido, carrete
     if (!sitios.every((p) => coches.libre(p.x, p.z, 2.2))) return false;
     for (const p of sitios) { const c = coches.nuevo(p.x, p.z, p.r, 0xffffff, true); c.control = true; c.fase = Math.random(); polis.push(c);
       // los agentes se bajan y esperan detrás del coche
-      c.agente = nuevoAgente(); c.fuera = true; const dx = c.x - enCoche.x, dz = c.z - enCoche.z, d = Math.hypot(dx, dz) || 1; c.ax = c.x + dx / d * 2.2; c.az = c.z + dz / d * 2.2; c.cob = { x: c.ax, z: c.az, coche: 1 }; c.cobT = 8; }
+      c.agente = nuevoAgente(); c.af = 0; c.fuera = true; const dx = c.x - enCoche.x, dz = c.z - enCoche.z, d = Math.hypot(dx, dz) || 1; c.ax = c.x + dx / d * 2.2; c.az = c.z + dz / d * 2.2; c.cob = { x: c.ax, z: c.az, coche: 1 }; c.cobT = 8; }
     aviso('¡Control policial en el próximo cruce!', 2.2, 'mal'); API.cuenta.controles++; return true;
   }
   const nuevoAgente = () => { const a = crearPersona({ ...aspecto(.9), arriba: 'camisa', ropa: 0x1a2a5a, pant: 0x1a1a2a, peinado: 'gorra', ropa2: 0x1a2a5a }); a.g.visible = false; escena.add(a.g); return a; };
