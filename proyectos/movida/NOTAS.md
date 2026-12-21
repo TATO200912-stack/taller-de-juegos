@@ -43,3 +43,4 @@
   4. Línea 170: cambiar el bucle `for (const q of PEAT) { ... }` por `gentio.actualizar(dt, t, noche);`
   Motivo: que el gentío lo mueva la ciudad y no dependa del enganche automático. PEAT sigue siendo la lista de siempre ({ x, z, caido, robado }) para armas.js e ilegal.js.
 - [21/12/2026] [Claude 1] [mv-gente → mv-policia, mv-integracion] Cuando un testigo llama a la policía tras unos tiros se lanza `window.dispatchEvent(new CustomEvent('testigoLlama', { detail: { x, z } }))` por si queréis usarlo. Para asustar a la gente desde otro módulo: `ciudad.gentio.alarma(x, z, radio)`. Nada de esto es obligatorio.
+- [21/12/2026] [Claude 2] Partidas reiniciadas para todos (versión de guardado 3 en estado.js), a petición de nuestro usuario.

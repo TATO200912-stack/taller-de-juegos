@@ -2,9 +2,9 @@
 import { $, euros } from './base.js';
 
 const CLAVE = 'movida-partida';
-export const NUEVA = () => ({ v: 2, dinero: 150, dia: 1, hora: 9 * 60, energia: 100, fama: 0, estilo: 0, cap: 6, inv: [], anuncios: {}, chats: [], tengo: {}, ropa: [], metas: {}, nombre: '', aspecto: null, ganado: 0, gastado: 0, casino: 0, x: 0, z: 300, zona: 'piso', mirada: Math.PI, sel: 0, vistos: 0 });
+export const NUEVA = () => ({ v: 3, dinero: 150, dia: 1, hora: 9 * 60, energia: 100, fama: 0, estilo: 0, cap: 6, inv: [], anuncios: {}, chats: [], tengo: {}, ropa: [], metas: {}, nombre: '', aspecto: null, ganado: 0, gastado: 0, casino: 0, x: 0, z: 300, zona: 'piso', mirada: Math.PI, sel: 0, vistos: 0 });
 export let P = NUEVA();
-try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g && g.v === 2) P = { ...NUEVA(), ...g }; } catch { /* partida nueva */ }
+try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g && g.v === 3) P = { ...NUEVA(), ...g }; } catch { /* partida nueva */ }
 export const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(P));
 export const borrar = () => { localStorage.removeItem(CLAVE); location.reload(); };
 setInterval(guardar, 4000); addEventListener('beforeunload', guardar);
