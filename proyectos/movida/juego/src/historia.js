@@ -337,6 +337,7 @@ export function crearHistoria(H) {
     else if (plano && dlg.classList.contains('ver')) { plano.t += dt; cineCam = { pos: plano.pos.clone().addScaledVector(plano.deriva, plano.t), mira: plano.mira, corte: true }; }
     for (const a of actores) { a.p.animar(0, 0, 0, t); if (a.q === hablaQ) { a.p.bD.hombro.rotation.x = -.5 + Math.sin(t * 5) * .25; a.p.bD.codo.rotation.x = -.9; a.p.cabeza.rotation.x = Math.sin(t * 7) * .05; } }
     if (dlg.classList.contains('ver')) { lineaT -= dt; if (lineaT <= 0) otra(); }
+    { const dm = Math.hypot(marca.position.x - J.x, marca.position.z - J.z), dentro = P.zona !== 'calle'; marca.scale.set(dentro ? .4 : 1, dentro ? .45 : 1, dentro ? .4 : 1); marca.position.y = dentro ? 1.15 : 2.5; marca.material.opacity = Math.max(.12, Math.min(1, (dm - 1) / (dentro ? 5 : 8))); }
     marca.rotation.y += dt; arco.rotation.y += dt * .5; bolsa.rotation.y += dt * 2;
     const sig = siguiente();
     if (!M) { // marcador de la siguiente misión
