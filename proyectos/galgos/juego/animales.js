@@ -44,7 +44,7 @@ const POSTURA = {
     andar: { resp: .3 }, trotar: { resp: .5 }, galopar: { resp: .6 }, volver: { boca: .20, lengua: .65, resp: 1, cola: .25, cu: .08 },
     atraillado: { cu: -.02, resp: .3, cola: .05 },
     tirar: { dy: -.030, cab: .05, mz: -.05, pz: -.10, cu: .20, ca: -.16, ore: 1, cola: .55, resp: .8, boca: .10 },
-    beber: { dy: -.105, cab: .30, mz: .085, mx: .045, cu: 1.88, ca: .12, boca: .10, lengua: .55, resp: .2, cola: -.03 },
+    beber: { dy: -.130, cab: .37, mz: .11, mx: .045, cu: 1.88, ca: .12, boca: .10, lengua: .55, resp: .2, cola: -.03 },
     jadear: { boca: .34, lengua: 1, resp: 1, cu: .10, ca: -.10, cola: -.02, dy: -.006 },
     cobrar: { dy: -.085, cab: .24, mz: .05, mx: .03, cu: 1.55, ca: .22, boca: .26, resp: .8, cola: .30 },
     tumbado: { dy: -.325, cab: -.02, flex: .12, mz: .175, mx: .012, am: -1.42, pz: .235, px: .055, at: -1.36, cu: -.05, ca: .04, cola: .75, colaL: .35, resp: .3 },
@@ -56,7 +56,7 @@ const POSTURA = {
   liebre: {
     idle: { dy: -.040, cab: -.13, flex: .55, pz: .095, at: -1.22, resp: .8, ore: .75 },
     alerta: { dy: -.018, cab: -.42, flex: .35, pz: .085, at: -1.20, cu: -.10, ca: .30, resp: .6, ore: 1 },
-    encamada: { dy: -.146, cab: -.02, flex: .22, mz: .020, am: -1.30, pz: .135, at: -1.45, px: .016, cu: .50, ca: -.42, ore: -1, resp: .35 },
+    encamada: { dy: -.126, cab: .0, flex: .22, mz: .046, am: -1.45, pz: .135, at: -1.45, px: .016, cu: .50, ca: -.42, ore: -1, resp: .35 },
     galopar: { ore: -.25, resp: 1 }, quiebro: { dy: -.045, cab: -.05, flex: .30, mz: .03, pz: .05, mx: .025, px: .040, ore: -.5, resp: 1 }, saltar: { ore: -.6 }, saltoLateral: { ore: -.6 }, amago: { dy: -.030, flex: .25, mx: .02, px: .03, ore: -.4, resp: 1 }, tumbado: { ore: -.5, resp: .1, cu: .15 }, caer: { ore: -.5 }, sacudirse: { dy: -.04, cab: -.13, flex: .5, pz: .09, at: -1.2, ore: .3 }, olfatear: { dy: -.045, cab: .02, flex: .45, pz: .09, at: -1.2, cu: .55, ca: .1, ore: .5, resp: 1 },
   },
 };
@@ -78,7 +78,7 @@ class Marcha {
       c.lam0 = Math.atan2(j[0].z - j[3].z, j[0].y - j[3].y);
       Object.assign(c, { apoyo: true, ancla: new T3.Vector3(), s0: new T3.Vector3(), pos: punta.clone(), t: 0, dur: 0, toque: 0, tau: 0, pl: 0, fa: 0, espera: false, modo: 0, s: 0, obj: new T3.Vector3(), fl: [0, 0, 0, 0], nb: (del ? ['esc' + L] : []).concat(n.map(k => k + L)), L0: [0, 1, 2, 3, 4].map(() => new T3.Quaternion()), fi0: undefined, falta: 0 }); this.patas.push(c);
     }
-    this.fase = frac(semilla * .618); this.w = [1, 0, 0]; this.amp = 0; this.v = 0; this.giro = 0; this.incl = 0; this.pend = 0; this.tanP = 0; this.hund = 0; this.yaw = null; this.pos = new T3.Vector3(); this.extra = new T3.Vector3(); this.t = semilla * 3.7; this.sem = semilla;
+    this.fase = frac(semilla * .618); this.w = [1, 0, 0]; this.amp = 0; this.v = 0; this.giro = 0; this.incl = 0; this.pend = 0; this.tanP = 0; this.hund = 0; this.nuevo = true; this.yaw = null; this.pos = new T3.Vector3(); this.extra = new T3.Vector3(); this.t = semilla * 3.7; this.sem = semilla;
     this.S = { ...NEUTRO }; this.dS = {}; this.acc = ''; this.antes = ''; this.tAcc = 0; this.curva = 0; this.aire = 0; this.vy = 0; this.miraT = 0; this.miraA = 0; this.miraY = 0; this.sinMover = 0; this.oreV = 0; this.oreP = 0; this.colaY = 0; this.colaV = 0; this.par = null; this.resp = semilla; this.dyA = 0;  this.cy = 1; this.sy = 0; this.qx = 0; this.qz = 0; this.yawO = 0; this.asienta = [0, 0, 0]; this.anda = false; this.ev = []; this.f = { y: 0, vy: 0, x: 0, vx: 0, r: 0, vr: 0, cr: 0, vcr: 0, res: 0, piel: 0, vp: 0, tev: 0, sac: 0, trop: 0, enf: 0, cae: null, rod: 0, echado: 0, gesto: '', tg: 0, prox: 4 + 6 * azar(semilla * 2.3), sucio: 0 }; this.acel = 0; this.vAnt = 0; this.asp = [0, 0]; this.mano = azar(semilla * 3.1) < .5 ? -1 : 1; this.ritmo = .965 + .07 * azar(semilla * 5.3 + 1); this.brio = .93 + .14 * azar(semilla * 9.7 + 2);
   }
   // altura del terreno en el marco del animal
@@ -93,7 +93,7 @@ class Marcha {
     this.ev.length = 0; dt = lim(dt || 0, 0, .1); const n = dt > 1 / 45 ? Math.ceil(dt * 60) : 1;
     const p1 = objeto.position, e = objeto.quaternion, yaw1 = Math.atan2(2 * (e.x * e.z + e.w * e.y), 1 - 2 * (e.x * e.x + e.y * e.y));
     if (this.yaw === null) { this.pos.copy(p1); this.yaw = this.yawO = yaw1; this.ini = true; }
-    const reini0 = this.ini; let reini = reini0; const p0 = _v0.copy(this.pos), y0 = this.yawO; if (p0.distanceTo(p1) > 2.5 + (est.vel || 0) * dt * 4) { p0.copy(p1); this.pos.copy(p1); this.yaw = this.yawO = yaw1; this.ini = reini = true; this.extra.set(0, 0, 0); }
+    const reini0 = this.ini; let reini = reini0; const p0 = _v0.copy(this.pos), y0 = this.yawO; if ((this.nuevo && dt > 0) || p0.distanceTo(p1) > .5 + (est.vel || 0) * dt * 4) { if (dt > 0) this.nuevo = false; p0.copy(p1); this.pos.copy(p1); this.yaw = this.yawO = yaw1; this.ini = reini = true; this.extra.set(0, 0, 0); }
     for (let i = 1; i <= n; i++) { const k = i / n; this.paso(_v1.copy(p0).lerp(p1, k), y0 + dAng(yaw1 - y0) * k, est, dt / n); }
     dentro.rotation.y = dAng(this.yaw - yaw1) + 0; this.aplica(reini ? 0 : dt);
   }
@@ -196,7 +196,7 @@ class Marcha {
   golpe(dx, dz, fuerza) { // empujón en coordenadas del mundo: el cuerpo acusa el golpe y se recompone solo
     const f = lim(fuerza, 0, 1.5), l = Math.hypot(dx, dz) || 1, x = (dx * this.cy - dz * this.sy) / l; this.f.vx += x * f * .9 * this.E; this.f.vr += -x * f * 3.2; this.f.vy -= f * .35 * this.E; if (this.f.enf <= 0) { this.evento('choque', x * -.12, .1, f); this.f.enf = .5; } if (f > .8 && this.v > 5) this.tropieza(f); }
   tropieza(f) { if (this.f.trop <= 0 && !this.f.cae) { this.f.trop = .42; this.f.ftrop = lim(f, .3, 1.3); this.evento('tropiezo', 0, .25 * this.E, f); } }
-  pisa(c) { if (!this.ini && this.amp > .3) { const k = lim(this.v / 15, .1, 1.2); this.f.vy -= .16 * k * this.E * (1 + .5 * Math.abs(this.acel) / 12); this.evento('apoyo', c.pos.x, c.pos.z, k, { pata: c.i }); } c.apoyo = true; c.espera = false; c.fi0 = undefined; c.dur = 0; c.pos.y = this.suelo(c.pos.x, c.pos.z); this.aMundo(c.pos, c.ancla); }
+  pisa(c) { if (!this.ini && this.amp > .3) { const k = lim(this.v / 15, .1, 1.2); this.f.vy -= .16 * k * this.E * (1 + .5 * Math.abs(this.acel) / 12); this.evento('apoyo', c.pos.x, c.pos.z, k, { pata: c.i }); } c.apoyo = true; c.espera = false; c.fi0 = undefined; c.dur = 0; c.pos.y = this.suelo(c.pos.x, c.pos.z); this.aMundo(c.pos, c.ancla); c.st = Math.atan2(this.suelo(c.pos.x, c.pos.z + .06) - this.suelo(c.pos.x, c.pos.z - .06), .12); }
 
   piernas(P, duty, Tc, dt, marcha, aire, tuck, S, acc) {
     const galgo = this.tipo === 'galgo', v = this.v, E = this.E, k45 = 1 - Math.exp(-dt * 45); let enAlto = 0; for (const c of this.patas) if (!c.apoyo) enAlto++;
@@ -267,7 +267,7 @@ class Marcha {
       raiz.copy(this.loc['esc' + c.L]).applyQuaternion(bq).add(bp); _b.copy(this.loc[c.n[0]]).applyQuaternion(bq).add(raiz); const la = Math.atan2(_b.z - c.pos.z, Math.max(.05, _b.y - c.pos.y)) - c.lam0;
       _qe.copy(bq).multiply(_q3.setFromAxisAngle(_X, lim(la * .50, -.46, .42))); if (escribe) q['esc' + c.L].copy(_qe); raiz.add(_b.copy(this.loc[c.n[0]]).applyQuaternion(_qe));
     } else raiz.copy(this.loc[c.n[0]]).applyQuaternion(bq).add(bp);
-    const st = Math.atan2(this.suelo(c.pos.x, c.pos.z + .06) - this.suelo(c.pos.x, c.pos.z - .06), .12), qd = _q3.setFromAxisAngle(_X, c.tau - st), mcp = _b.copy(c.vp).applyQuaternion(qd).negate().add(c.pos);
+    const st = c.modo === 1 && !c.lento ? 0 : c.st || 0, qd = _q3.setFromAxisAngle(_X, c.tau - st), mcp = _b.copy(c.vp).applyQuaternion(qd).negate().add(c.pos);
     const la = Math.atan2(raiz.z - mcp.z, Math.max(.03, raiz.y - mcp.y)) - c.lam0, carga = c.apoyo ? Math.sin(Math.PI * lim(c.fa, 0, 1)) * this.amp * this.w[2] : 0, fijo = del ? S.am : S.at, K = this.K;
     const alfa = lim((la * (la > 0 ? K[del ? 1 : 4] : K[del ? 0 : 3]) - K[del ? 2 : 5] * carga) * (1 - Math.min(1, Math.abs(fijo) * .8)) + fijo + c.pl, -1.5, 1.75), qm = _qg.copy(q._lean).multiply(_q4.setFromAxisAngle(_X, alfa));
     const art = _d.copy(c.v23).applyQuaternion(qm).negate().add(mcp), dir = _c.copy(art).sub(raiz); let d = dir.length(); dir.multiplyScalar(1 / Math.max(d, 1e-5)); if (dir.y > -.20) { dir.y = -.20; dir.normalize(); } c.falta = Math.max(0, d - c.dmax * .965); const x0 = .90 * c.dmax; if (d > x0) d = c.dmax - (c.dmax - x0) * Math.exp(-(d - x0) / (c.dmax - x0)); d = Math.max(d, c.dmin); if (!escribe) return;

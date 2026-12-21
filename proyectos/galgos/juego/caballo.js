@@ -38,6 +38,15 @@ for (const [L, s] of [['I', 1], ['D', -1]]) {
   p('fem', j('fem'), j('tib'), .22); p('tib', j('tib'), j('met'), .15); p('met', j('met'), j('pme'), .11); p('pme', j('pme'), j('pca'), .085); p('pca', j('pca'), [.155 * s, -.88, -.78], .10);
 }
 function dSeg(x, y, z, a, b) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], t = lim(((x - a[0]) * ux + (y - a[1]) * uy + (z - a[2]) * uz) / (ux * ux + uy * uy + uz * uz), 0, 1); return Math.hypot(x - a[0] - ux * t, y - a[1] - uy * t, z - a[2] - uz * t); }
+// suaviza los pesos por vecindad (vértices soldados por posición): sin esto la nalga y la babilla se parten al galopar
+function difunde(si, sw, P, ind, veces) {
+  const n = P.length / 3, K = NOMBRES.length, M = new Map(), r = new Uint32Array(n); for (let i = 0; i < n; i++) { const k = Math.round(P[i * 3] * 2e3) + ',' + Math.round(P[i * 3 + 1] * 2e3) + ',' + Math.round(P[i * 3 + 2] * 2e3); let v = M.get(k); if (v === undefined) M.set(k, v = M.size); r[i] = v; }
+  const m = M.size; let A = new Float32Array(m * K), B = new Float32Array(m * K); const g = new Uint8Array(m), y = new Float32Array(m); for (let i = 0; i < n; i++) { y[r[i]] = P[i * 3 + 1]; for (let k = 0; k < 4; k++) if (sw[i * 4 + k]) A[r[i] * K + si[i * 4 + k]] = sw[i * 4 + k]; }
+  const ar = new Set(); for (let i = 0; i < ind.length; i += 3) for (let j = 0; j < 3; j++) { const a = r[ind[i + j]], b = r[ind[i + (j + 1) % 3]]; if (a !== b) ar.add(a < b ? a * m + b : b * m + a); }
+  const E2 = [...ar].map(k => [Math.floor(k / m), k % m]); for (const [a, b] of E2) { g[a]++; g[b]++; }
+  for (let v = 0; v < veces; v++) { B.fill(0); for (const [a, b] of E2) for (let k = 0, p = a * K, q = b * K; k < K; k++, p++, q++) { B[p] += A[q]; B[q] += A[p]; } for (let i = 0; i < m; i++) { const f = g[i] ? .5 * suave(.35, .8, y[i]) + (g[i] ? .12 : 0) : 0, d = f / (g[i] || 1); for (let k = 0, p = i * K; k < K; k++, p++) A[p] = A[p] * (1 - f) + B[p] * d; } }
+  for (let i = 0; i < n; i++) { const o = r[i] * K, c = []; for (let k = 0; k < K; k++) if (A[o + k] > .004) c.push([k, A[o + k]]); c.sort((a, b) => b[1] - a[1]); c.length = Math.min(4, c.length); const t = c.reduce((a, q) => a + q[1], 0) || 1; for (let k = 0; k < 4; k++) { si[i * 4 + k] = c[k] ? c[k][0] : 0; sw[i * 4 + k] = c[k] ? c[k][1] / t : 0; } }
+}
 function pesosPiel(P, modo) { // P en metros
   const n = P.length / 3, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) {
@@ -54,7 +63,7 @@ function pesosPiel(P, modo) { // P en metros
   }
   return [si, sw];
 }
-function ponPiel(g, modo) { const [si, sw] = pesosPiel(g.attributes.position.array, modo); g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4)); return g; }
+function ponPiel(g, modo, veces = 0) { const [si, sw] = pesosPiel(g.attributes.position.array, modo); if (veces) difunde(si, sw, g.attributes.position.array, g.index.array, veces); g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4)); return g; }
 
 // ===================== ANDADURAS =====================
 // toques: fase en que pisa cada pata [mano I, mano D, pie I, pie D]. Paso: lateral en 4 tiempos. Trote: diagonales.
@@ -129,8 +138,8 @@ class Motor {
     hijo('torax', 'cuerpo', -W(2) * .03 * onda(fi, .1), curva * .3, 0);
     // --- cuello: cabecea contra el dorso, se estira al galope y se dobla hacia la curva
     const nod = W(0) * P.nod * onda(fi, .2, 2) + W(1) * P.nod * onda(fi, .1, 2) + W(2) * P.nod * onda(fi, .56); this.cuelloL += (lim(this.giro * .3 + (est.mira || 0) * .6, -.75, .75) - this.cuelloL) * ex(0, 4); if (this.amp < .3) this.miraL += ((azar(Math.floor(t / 4.7) + this.sem) - .5) * (pas > .3 ? .15 : .9) - this.miraL) * ex(0, 1.3); else this.miraL *= 1 - ex(0, 3);
-    const estira = W(2) * mez(.10, .30, suave(6, 15, v)), alza = -.10 * W(1) - si * .28 - .10 * W(2) * (1 - suave(6, 12, v)), cu = nod + estira + alza - cab * .75 + this.pend * .35 - this.aire * .05 + pas * 1.72 + (1 - this.amp) * (Math.sin(t * .31 + this.sem) * .035 + .02), l = this.cuelloL + this.miraL; this.cu = (this.cu ?? cu) + (cu - (this.cu ?? cu)) * ex(0, 22); const c = this.cu;
-    hijo('cue1', 'torax', c * .42, l * .28, -rol * .4); hijo('cue2', 'cue1', c * .30, l * .28, -rol * .3); hijo('cue3', 'cue2', c * .20, l * .24, 0); hijo('cabeza', 'cue3', -c * (.55 - pas * .52) - nod * .3 + si * .22 + W(2) * .06 + pas * (.05 + .05 * Math.sin(t * 5.2)), l * .25, Math.sin(t * .7) * .015 * (1 - this.amp));
+    const estira = W(2) * mez(.10, .30, suave(6, 15, v)), alza = -.10 * W(1) - si * .28 - .10 * W(2) * (1 - suave(6, 12, v)), cu = nod + estira + alza - cab * .75 + this.pend * .35 - this.aire * .05 + pas * 2.35 + (1 - this.amp) * (Math.sin(t * .31 + this.sem) * .035 + .02), l = this.cuelloL + this.miraL; this.cu = (this.cu ?? cu) + (cu - (this.cu ?? cu)) * ex(0, 22); const c = this.cu;
+    hijo('cue1', 'torax', c * .42, l * .28, -rol * .4); hijo('cue2', 'cue1', c * .30, l * .28, -rol * .3); hijo('cue3', 'cue2', c * .20, l * .24, 0); hijo('cabeza', 'cue3', -c * (.55 - pas * .43) - nod * .3 + si * .22 + W(2) * .06 + pas * (.05 + .05 * Math.sin(t * 5.2)), l * .25, Math.sin(t * .7) * .015 * (1 - this.amp));
     // orejas: juegan de reposo, adelante al trote, algo atrás al galope
     for (let i = 0; i < 2; i++) { const k = Math.floor(t * .55 + i * .37), a = azar(k + i * 17 + this.sem), ob = this.amp > .5 ? mez(-.05, .55, suave(8, 15, v)) + (a > .75 ? .35 : 0) : a > .55 ? .55 : -.12; this.ore[i] += (ob - this.ore[i]) * ex(0, 9); const L = i ? 'D' : 'I', s = i ? -1 : 1; hijo('ore' + L, 'cabeza', -this.ore[i], this.ore[i] > .2 ? s * this.ore[i] * .9 : 0, 0); }
     // --- cola y crin: muelles que arrastran detrás del movimiento
@@ -240,7 +249,7 @@ function texMechon() { // mechones finos sobre fondo transparente
   _txPelo = new T.CanvasTexture(c); _txPelo.colorSpace = T.SRGBColorSpace; _txPelo.anisotropy = 4; return _txPelo;
 }
 function matCrin(uCrin) {
-  const m = new T.MeshStandardMaterial({ map: texMechon(), vertexColors: true, side: T.DoubleSide, alphaTest: .42, roughness: .55 });
+  const m = new T.MeshStandardMaterial({ map: texMechon(), vertexColors: true, side: T.DoubleSide, alphaTest: .42, roughness: .78 }); m.envMapIntensity = .55;
   m.onBeforeCompile = s => { s.uniforms.uCrin = uCrin; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float suelto;uniform vec3 uCrin;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\ntransformed+=uCrin*suelto*suelto*(1.+.35*sin(position.z*37.+position.y*11.));'); };
   m.customProgramCacheKey = () => 'crin'; return m;
 }
@@ -251,12 +260,13 @@ function geoPelo(capa, sem) {
     const b = P.length / 3, n = pts.length; t.copy(ca).lerp(cb, tono); const u0 = r() < .5 ? 0 : 1;
     pts.forEach((p, i) => { const s = i / (n - 1), w = an * (1 - .35 * s * s) / 2; for (const e of [-1, 1]) { P.push(p[0] + lat[0] * w * e, p[1] + lat[1] * w * e, p[2] + lat[2] * w * e); N.push(...nor(p, e)); U.push(e < 0 ? u0 : 1 - u0, 1 - s); const q = .8 + .35 * s; C.push(t.r * q, t.g * q, t.b * q); S.push(s); const [a, bb, w1] = pes(p, s); SI.push(a, bb, 0, 0); SW.push(1 - w1, w1, 0, 0); } if (i < n - 1) { const o = b + i * 2; I.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); } });
   };
+  const cu = [[190,193,205,207,204,196,174,146,82,0,0,0,0,0,0,0,0],[176,179,185,188,183,176,165,140,90,45,0,0,0,0,0,0,0],[159,161,164,164,163,160,153,134,103,64,0,0,0,0,0,0,0],[140,142,143,146,148,146,139,130,112,77,46,0,0,0,0,0,0],[110,118,125,132,132,128,127,123,116,92,61,0,0,0,0,0,0],[0,74,98,107,111,111,112,114,112,103,76,46,0,0,0,0,0],[0,0,0,55,84,98,103,105,105,105,92,70,39,0,74,80,73],[0,0,0,0,8,73,90,97,99,100,100,90,77,93,103,97,83],[0,0,0,0,0,0,64,84,92,96,99,98,93,105,105,97,81],[0,0,0,0,0,0,0,56,79,90,96,97,97,103,101,89,77],[0,0,0,0,0,0,0,0,34,70,84,89,91,97,100,90,74],[0,0,0,0,0,0,0,0,0,0,47,67,75,85,94,91,62],[0,0,0,0,0,0,0,0,0,0,0,0,27,59,81,88,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,75,0]], hwn = (y, z) => { const a = lim((y - .20) / .62 * 13, 0, 12.999), b = lim(z / .80 * 16, 0, 15.999), i = a | 0, j = b | 0; return mez(mez(cu[i][j], cu[i][j + 1], b - j), mez(cu[i + 1][j], cu[i + 1][j + 1], b - j), a - i) / 1000; }; // semianchura real del cuello
   const cre = [[.468, .07], [.53, .185], [.605, .29], [.677, .395], [.735, .495], [.772, .595], [.795, .68], [.805, .735]], en = (f, j) => { const x = f * (cre.length - 1), i = Math.min(cre.length - 2, x | 0); return mez(cre[i][j], cre[i + 1][j], x - i); };
   const ce = ['torax', 'cue1', 'cue2', 'cue3', 'cabeza'], zc = [.12, .27, .42, .55, .68], pc = z => { let i = 0; while (i < 3 && z > zc[i + 1]) i++; return [IDX[ce[i]], IDX[ce[i + 1]], suave(zc[i], zc[i + 1], z)]; };
   for (let i = 0; i < 92; i++) {
-    const f = lim((i % 46 + r() * .9) / 46, 0, 1), y = en(f, 0), z = en(f, 1), lado = i < 46 ? -1 : r() < .72 ? -1 : 1, la = (.20 + .10 * Math.sin(f * 2.6) + r() * .05) * (lado > 0 ? .6 : 1), pts = [], hw = mez(.105, .072, f), cae = .10 + r() * .1, w = pc(z);
-    for (let j = 0; j < 7; j++) { const s = j / 6, d = s * la, x = lado * (hw * (1 - Math.exp(-d / .055)) + .010 + .02 * s * r()); pts.push(m3(x, y + .012 + .016 * Math.sin(Math.min(1, s * 5) * Math.PI / 2) - d * .96, z + cae * d + .012 * s)); }
-    tira(pts, .062 + r() * .03, [0, .25, .97], () => [lado * .8, .55, .1], () => w, r());
+    const f = lim((i % 46 + r() * .9) / 46, 0, 1), y = en(f, 0), z = en(f, 1), lado = i < 46 ? -1 : r() < .72 ? -1 : 1, la = (.20 + .10 * Math.sin(f * 2.6) + r() * .05) * (lado > 0 ? .6 : 1), pts = [], hw = mez(.105, .072, f), cae = .10 + r() * .1, gro = r(), w = pc(z);
+    for (let j = 0; j < 7; j++) { const s = j / 6, d = s * la, yy = y + .012 + .016 * Math.sin(Math.min(1, s * 5) * Math.PI / 2) - d * .96, zz = z + cae * d + .012 * s, x = lado * (Math.max(hw * (1 - Math.exp(-d / .055)) * .8, hwn(yy, zz), hwn(yy - .03, zz)) + .012 + (.004 + .018 * s) * gro); pts.push(m3(j ? x : lado * .004, yy, zz)); }
+    tira(pts, .062 + r() * .03, [0, .25, .97], (p, e) => [lado * (.75 + .1 * e), .5, .35 * e], () => w, r());
   }
   for (let i = 0; i < 9; i++) { const x0 = (i / 8 - .5) * .07, la = .17 + r() * .09, pts = []; for (let j = 0; j < 6; j++) { const s = j / 5; pts.push(m3(x0 * (1 + s * .6), .812 - la * s * .86 + .015 * Math.sin(s * 3.1), .755 + la * s * .56 + .018 + .012 * Math.sin(s * 3.1))); } tira(pts, .05, [1, 0, 0], () => [0, .4, .9], () => [IDX.cabeza, 0, 0], r()); }
   const eje = [[.375, -.93], [.33, -.985], [.25, -1.02], [.11, -1.045], [-.05, -1.055], [-.21, -1.06], [-.40, -1.065], [-.56, -1.07]], cq = ['pelvis', 'col1', 'col2', 'col3', 'col4', 'col5'], yq = [.40, .30, .17, .03, -.12, -.28];
@@ -273,7 +283,7 @@ const b64 = (s, C) => { const b = atob(s), u = new Uint8Array(b.length); for (le
 let _resp = null; const MODO = { silla: 'silla', manta: 'manta', estribos: 'estribos' };
 function piezasRespaldo() {
   if (_resp) return _resp; _resp = {};
-  for (const n in MALLA) { const p = b64(MALLA[n][0], Int16Array), P = new Float32Array(p.length); for (let i = 0; i < P.length; i++) P[i] = p[i] / 10000; const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(new T.BufferAttribute(b64(MALLA[n][1], Uint16Array), 1)); g.computeVertexNormals(); _resp[n] = ponPiel(g, MODO[n]); }
+  for (const n in MALLA) { const p = b64(MALLA[n][0], Int16Array), P = new Float32Array(p.length); for (let i = 0; i < P.length; i++) P[i] = p[i] / 10000; const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(new T.BufferAttribute(b64(MALLA[n][1], Uint16Array), 1)); g.computeVertexNormals(); _resp[n] = ponPiel(g, MODO[n], n === 'cuerpo' ? 4 : 0); }
   return _resp;
 }
 const CUERO = 0x4a2a18, NR = 12;
@@ -364,7 +374,7 @@ function cuerpoJinete(J, cha) {
     // zahones de cuero abiertos por detrás
     const base = pi.P.length / 3, cc = col(zah), f = [q, r, b], nu = 7, na = 8;
     for (let i = 0; i <= nu; i++) {
-      const u = i / nu, e = u < .52 ? 0 : 1, tt = e ? (u - .52) / .48 * .78 : u / .52, rr = e ? mez(.078, .072, tt) : mez(.098, .078, tt);
+      const u = i / nu, e = u < .52 ? 0 : 1, tt = e ? (u - .52) / .48 * .78 : u / .52, rr = e ? mez(.090, .076, tt) : mez(.100, .088, tt);
       for (let j = 0; j <= na; j++) { const w = (j / na - .5) * 3.5 + (e ? .5 : .25), ab = e ? 1 + .22 * tt : 1, hx = Math.sin(w) * s, hz = Math.cos(w), k2 = j === 0 || j === na ? .75 : 1; pi.P.push(...L3(f[e], f[e + 1], tt, e ? [hx * rr * ab, 0, hz * rr * ab] : [hx * rr, hz * rr * .8 + .004, hz * rr * .62])); pi.C.push(cc.r * k2, cc.g * k2, cc.b * k2); const wq = e ? suave(-.1, .22, tt) * .5 + .5 : suave(.78, 1.05, tt) * .5; pi.SI.push(JI[Q], JI[R], 0, 0); pi.SW.push(1 - wq, wq, 0, 0); if (i < nu && j < na) { const o = base + i * (na + 1) + j; s > 0 ? pi.I.push(o, o + na + 1, o + 1, o + 1, o + na + 1, o + na + 2) : pi.I.push(o, o + 1, o + na + 1, o + 1, o + na + 2, o + na + 1); } }
     }
   }
@@ -402,8 +412,8 @@ function hazJinete({ color = 0x3f5a3a, semilla = 1 } = {}) {
         const h = metas[l].copy(J['man' + L]); h.y += .015 + ga * .015 + si * .05; h.z += .03 + ga * mez(.06, .16, k) - si * .10 + (M ? ga * .03 * onda(fi, .56) + pa * .012 * onda(fi, .2, 2) : 0); if (fuera > .01) h.lerp(e.set(l ? .10 : .02, .10, l ? -.18 : .28), Math.min(1, fuera * 2.2));
         dos(H, 'cod' + L, 'man' + L, h, e.set(.62 * s, -.75, -.55)); q['man' + L].copy(q['cod' + L]);
         const t2 = pies[l].copy(J['tob' + L]); t2.z += si * .10; if (cb) { f.set(...m3(.268 * s, -.198, -.18)).sub(cb.motor.J['est' + L]).applyMatrix4(cb.huesos['est' + L].matrixWorld).applyMatrix4(mm); t2.set(f.x + .012 * s, f.y + .108, f.z - .085); }
-        if (l && mo < 1) { t2.x = mez(.62, t2.x, suave(.45, 1, st.mon)); t2.y = mez(-1.35, t2.y, suave(.1, .55, st.mon)) + Math.sin(Math.PI * lim((st.mon - .25) / .75, 0, 1)) * .95; t2.z = mez(-.1, t2.z, mo) - arco * .45; }
-        dos(Q, 'rod' + L, 'tob' + L, t2, e.set(.50 * s, .12, .86)); X(q['tob' + L], -.12 + (tr * .05 + ga * .04) * onda(fi, .4), .20 * s, 0); q['pie' + L].copy(q['tob' + L]);
+        if (l && mo < 1) { t2.x = mez(.62, t2.x, suave(.45, 1, st.mon)); t2.y = mez(-1.35, t2.y, suave(.1, .55, st.mon)) + Math.sin(Math.PI * lim((st.mon - .25) / .75, 0, 1)) * .95; t2.z = mez(-.1, t2.z, mo) - arco * .80; }
+        dos(Q, 'rod' + L, 'tob' + L, t2, e.set(.50 * s, .12 - (l ? arco : 0), .86)); X(q['tob' + L], -.12 + (tr * .05 + ga * .04) * onda(fi, .4), .20 * s, 0); q['pie' + L].copy(q['tob' + L]);
       }
       for (const n of JN) { const pd = JH[n][0]; if (pd) B[n].quaternion.copy(qa.copy(q[pd]).invert()).multiply(q[n]); else { B[n].quaternion.copy(q[n]); B[n].position.copy(p[n]); } }
       objeto.updateMatrixWorld(true); if (cb) cb.tiendeRiendas(); return api;
@@ -421,5 +431,17 @@ export const INFO = {
 };
 const fabrica = (piezas, tex, respaldo) => ({ crear: (o = {}) => hazCaballo(piezas, tex, o), crearJinete: (o = {}) => hazJinete(o), INFO, respaldo });
 export function caballoRespaldo(THREE) { T = THREE; return fabrica(piezasRespaldo(), null, true); }
-//--CARGA--
-export async function cargarCaballo(THREE, { GLTFLoader } = {}, onProgreso = () => { }) { return caballoRespaldo(THREE); }
+// Modelo con texturas; si algo falla se devuelve el de respaldo, que comparte esqueleto y animación
+let _real = null;
+export async function cargarCaballo(THREE, { GLTFLoader } = {}, onProgreso = () => { }) {
+  T = THREE; if (_real) { onProgreso(1); return _real; }
+  try {
+    const gl = await new Promise((ok, mal) => new GLTFLoader().load(BASE + 'caballo.glb', ok, e => e.total && onProgreso(.9 * e.loaded / e.total), mal)), piezas = {}, mt = {};
+    gl.scene.traverse(o => { if (o.isMesh) { piezas[o.name] = o.geometry; mt[o.name] = o.material; } }); for (const n of ['cuerpo', 'silla', 'manta', 'arnes', 'estribos']) if (!piezas[n]) throw new Error('falta ' + n);
+    for (const n in piezas) ponPiel(piezas[n], MODO[n], n === 'cuerpo' ? 9 : 0);
+    const de = m => { for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8; return { map: m.map, normal: m.normalMap, orm: m.roughnessMap }; }, tc = de(mt.cuerpo);
+    const tex = { cuerpo: tc, silla: de(mt.silla), arnes: de(mt.arnes), manta(color) { // la manta comparte lámina con el cuerpo: se queda el tejido y se tiñe
+      const m = new T.MeshStandardMaterial({ color, map: tc.map, normalMap: tc.normal, roughness: .95, side: T.DoubleSide }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '{vec3 tm=texture2D(map,vMapUv).rgb;float l=dot(tm,vec3(.35,.5,.15))/.045;diffuseColor.rgb=mix(diffuseColor.rgb*clamp(l,.3,1.25),vec3(.50,.40,.24),smoothstep(2.2,4.,l));}'); }; m.customProgramCacheKey = () => 'manta'; return m; } };
+    onProgreso(1); return _real = fabrica(piezas, tex, false);
+  } catch (e) { console.warn('caballo: uso el de respaldo (' + (e?.message || e) + ')'); onProgreso(1); return caballoRespaldo(THREE); }
+}
