@@ -544,7 +544,7 @@ attribute vec4 b0; varying vec3 vH; void main(){ vec3 V=cameraPosition-b0.xyz; v
 }`;
 const FS_HUMO = `#include <common>
 #include <fog_pars_fragment>
-varying vec3 vH; uniform sampler2D uN0; uniform float uTn; float r2(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(uN0,(i+f+.5)/256.,0.).r; } void main(){ float s=vH.y,x=vH.x*2.-1.,n=r2(vec2(x*1.6*(1.+s)+vH.z*9.,s*9.-uTn*.55))*.6+r2(vec2(x*4.+vH.z*31.,s*22.-uTn*.9))*.4; float a=smoothstep(1.,.25,abs(x)+(n-.5)*.9)*smoothstep(0.,.05,s)*pow(1.-s,1.3)*(.35+.6*n)*.75; gl_FragColor=vec4(vec3(.66,.66,.70),a); ${GL_FIN} }`;
+varying vec3 vH; uniform sampler2D uN0; uniform float uTn; float r2(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(uN0,(i+f+.5)/256.,0.).r; } void main(){ float s=vH.y,x=vH.x*2.-1.,n=r2(vec2(x*1.6*(1.+s)+vH.z*9.,s*9.-uTn*.55))*.6+r2(vec2(x*4.+vH.z*31.,s*22.-uTn*.9))*.4; float a=smoothstep(1.,.25,abs(x)+(n-.5)*.9)*smoothstep(0.,.05,s)*pow(clamp(1.-s,0.,1.),1.3)*(.35+.6*n)*.75; gl_FragColor=vec4(vec3(.66,.66,.70),a); ${GL_FIN} }`;
 const VS_POLVO = `${GL_VS0}
 attribute vec4 p0,p1,p2; uniform float uT; varying vec4 vC; varying vec2 vQ; varying float vK; void main(){ float e=uT-p0.w,du=p1.w<.5?1.5:.95,s=e/du; gl_Position=vec4(2.,2.,2.,1.); if(e<0.||s>=1.)return; vec3 wp=p0.xyz,nw=vec3(0.,1.,0.); float ta=p2.w; vec2 q=position.xy-vec2(0.,.5);
  if(p1.w<.5){ wp+=p1.xyz*(1.-exp(-e*3.2))/3.2+vec3(.35,.12,.2)*e; ta*=.5+2.6*sqrt(s); vC=vec4(p2.rgb,smoothstep(0.,.07,s)*(1.-s)*(1.-s)*.27); }
