@@ -113,12 +113,12 @@ body.tac #tecl{display:none}
     <div class="campo"><span>Caballo</span><div class="sel" id="selC" role="group" aria-label="Capa del caballo"><button data-v="0">Castaño</button><button data-v="1">Tordo</button><button data-v="2">Negro</button><button data-v="3">Alazán</button></div></div>
     <div class="campo"><span>Calidad</span><div class="sel cal" role="group" aria-label="Calidad gráfica"><button data-c="0">Baja</button><button data-c="1">Media</button><button data-c="2">Alta</button></div></div>
     <button class="gr" id="bSolo">Salir al campo</button>
-    <button class="se" id="bCria">Tu criadero: cría y entrena a tus galgos</button>
+    <button class="se" id="bCria">Mis galgos: cría y entrena</button>
     <div class="fila"><button class="se" id="bEnt">Entrenar con la mecánica</button><button class="se" id="bHost">Cuadrilla con amigos</button></div>
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 15:34</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 15:37</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -398,18 +398,19 @@ const CALI=[{post:false},{post:true,msaa:4,ao:8,dof:10,mov:5},{post:true,msaa:4,
 const PQ=new THREE.Scene(),PCAM=new THREE.OrthographicCamera(-1,1,1,-1,0,1),PM=new THREE.Mesh(new THREE.PlaneGeometry(2,2));PM.frustumCulled=false;PQ.add(PM);
 const pmat=(u,f,d={})=>new THREE.ShaderMaterial({uniforms:u,defines:d,vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:f,depthTest:false,depthWrite:false}),un=v=>({value:v}),RTP={};let postOK=true;
 const GLIN='uniform float cn,cf;float lin(float d){return cn*cf/(cf-d*(cf-cn));}';
-const AOM=pmat({tD:un(null),px:un(new THREE.Vector2()),tn:un(new THREE.Vector2()),cn:un(.05),cf:un(2600)},`uniform sampler2D tD;uniform vec2 px,tn;varying vec2 vU;${GLIN}
+const AOM=pmat({tD:un(null),px:un(new THREE.Vector2()),tn:un(new THREE.Vector2()),cn:un(.05),cf:un(2600),sol:un(new THREE.Vector3(0,1,0))},`uniform sampler2D tD;uniform vec2 px,tn;uniform vec3 sol;varying vec2 vU;${GLIN}
  vec3 P(vec2 u){float z=lin(texture2D(tD,u).x);return vec3((u*2.-1.)*tn*z,-z);}
  void main(){vec3 p=P(vU);float z=-p.z;if(z>120.){gl_FragColor=vec4(1.,z,0.,1.);return;}
   vec3 r=P(vU+vec2(px.x,0.))-p,l=p-P(vU-vec2(px.x,0.)),u=P(vU+vec2(0.,px.y))-p,d=p-P(vU-vec2(0.,px.y));
   vec3 dx=abs(r.z)<abs(l.z)?r:l,dy=abs(u.z)<abs(d.z)?u:d;vec3 n=normalize(cross(dx,dy));
   float R=z<1.2?.05:.42,sr=min(R/(z*tn.y)*.5,.11);float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853,o=0.;
   for(int i=0;i<NS;i++){float k=(float(i)+.5)/float(NS);float t=a+float(i)*2.3999632;vec2 q=vU+vec2(cos(t)*tn.y/tn.x,sin(t))*sr*sqrt(k);vec3 v=P(q)-p;float D=length(v);o+=max(dot(v/max(D,1e-4),n)-.12-.0012*z,0.)*smoothstep(R*1.8,0.,D);}
-  gl_FragColor=vec4(clamp(1.-o*2.7/float(NS),0.,1.),z,0.,1.);}`,{NS:8});
+  float cs=0.;if(z<34.&&dot(n,sol)>.02){float pa=(.05+z*.0035);vec3 q=p+n*(.012+z*.0012);for(int i=0;i<8;i++){q+=sol*pa*(i==0?.35+fract(a):1.);vec2 u=q.xy/(-q.z)/tn*.5+.5;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)break;float dz=-q.z-lin(texture2D(tD,u).x);if(dz>.012+z*.0015&&dz<.30){cs=1.-float(i)/9.;break;}}cs*=smoothstep(34.,18.,z);}
+  gl_FragColor=vec4(clamp(1.-o*2.7/float(NS),0.,1.)*(1.-.42*cs),z,0.,1.);}`,{NS:8});
 const BLM=pmat({t:un(null),d:un(new THREE.Vector2())},'uniform sampler2D t;uniform vec2 d;varying vec2 vU;void main(){vec2 c=texture2D(t,vU).xy;float s=c.x,w=1.;for(int i=-3;i<=3;i++){if(i==0)continue;vec2 q=texture2D(t,vU+d*float(i)).xy;float k=exp(-float(i*i)*.14)*max(0.,1.-abs(q.y-c.y)/(.12+c.y*.025));s+=q.x*k;w+=k;}gl_FragColor=vec4(s/w,c.y,0.,1.);}');
 const BRM=pmat({t:un(null),px:un(new THREE.Vector2())},'uniform sampler2D t;uniform vec2 px;varying vec2 vU;void main(){vec3 c=vec3(0.);for(int x=0;x<2;x++)for(int y=0;y<2;y++)c+=min(max(texture2D(t,vU+(vec2(x,y)-.5)*2.*px).rgb,vec3(0.)),vec3(12.));c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.2,3.4,l),1.);}');
 const GAM=pmat({t:un(null),d:un(new THREE.Vector2())},'uniform sampler2D t;uniform vec2 d;varying vec2 vU;void main(){vec3 s=texture2D(t,vU).rgb*.2;float w=.2;for(int i=1;i<6;i++){float k=exp(-float(i*i)*.1)*.2;s+=(texture2D(t,vU+d*float(i)).rgb+texture2D(t,vU-d*float(i)).rgb)*k;w+=k*2.;}gl_FragColor=vec4(s/w,1.);}');
-const FIM=pmat({tC:un(null),tA:un(null),tB:un(null),tD:un(null),ao:un(1),dof:un(0),foc:un(6),mov:un(0),re:un(new THREE.Matrix4()),px:un(new THREE.Vector2()),cn:un(.05),cf:un(2600),T:un(0)},`uniform sampler2D tC,tA,tB,tD;uniform float ao,dof,foc,mov,T;uniform vec2 px;uniform mat4 re;varying vec2 vU;${GLIN}
+const FIM=pmat({tC:un(null),tA:un(null),tB:un(null),tD:un(null),ao:un(1),dof:un(0),foc:un(6),mov:un(0),re:un(new THREE.Matrix4()),px:un(new THREE.Vector2()),cn:un(.05),cf:un(2600),T:un(0),so:un(new THREE.Vector3())},`uniform vec3 so;uniform sampler2D tC,tA,tB,tD;uniform float ao,dof,foc,mov,T;uniform vec2 px;uniform mat4 re;varying vec2 vU;${GLIN}
  float coc(float z){return clamp((abs(1./z-1./foc)-.012)*dof,0.,1.);}
  vec3 cru(vec2 u){vec3 c=min(max(texture2D(tC,u).rgb,vec3(0.)),vec3(40.));if(!(c.r+c.g+c.b>=0.))c=vec3(.2);return c;}
  vec3 sombra(vec2 u){vec3 c=vec3(1.);if(ao>0.){vec2 a=texture2D(tA,u).xy;float k=mix(1.,a.x,ao*smoothstep(115.,35.,a.y));c*=mix(vec3(k),vec3(1.),.25*(1.-k)*vec3(1.,.55,.25));}return c;}
@@ -417,7 +418,7 @@ const FIM=pmat({tC:un(null),tA:un(null),tB:un(null),tD:un(null),ao:un(1),dof:un(
   // movimiento: solo el que produce la cámara; lo que va a la distancia de enfoque (los galgos) queda nítido
   vec2 v=vec2(0.);if(mov>0.){vec4 p=re*vec4(vU*2.-1.,d0*2.-1.,1.);v=(vU-(p.xy/p.w*.5+.5))*mov;float l=length(v/px);v*=min(1.,22./max(l,1e-3))*smoothstep(.10,.55,abs(z-foc)/foc);if(length(v/px)>1.){vec3 s=c;float w=1.;for(int i=0;i<NM;i++){vec2 u=vU+v*((float(i)+rn)/float(NM)-.5);float zz=lin(texture2D(tD,u).x),k=smoothstep(.06,.4,abs(zz-foc)/foc)+.02;s+=cru(u)*k;w+=k;}c=s/w;}}
   if(dof>0.){float r=coc(z)*min(11.,.0085/px.y);if(r>.7){vec3 s=c;float w=1.;for(int i=0;i<ND;i++){float t=float(i)*2.3999632+rn*6.28,q=sqrt((float(i)+.5)/float(ND))*r;vec2 u=vU+vec2(cos(t),sin(t))*q*px;float zz=lin(texture2D(tD,u).x),k=zz<z*.92?coc(zz):1.;k+=.01;s+=cru(u)*k;w+=k;}c=s/w;}}
-  c*=som;c+=texture2D(tB,vU).rgb*.12;gl_FragColor=vec4(c,1.);
+  c*=som;if(so.z>0.){vec2 dv=(so.xy-vU)/12.,u=vU+dv*rn;float h=0.;for(int i=0;i<10;i++){float s=texture2D(tD,clamp(u,0.,1.)).x;h+=smoothstep(.99990,1.,s)*(1.-float(i)*.07);u+=dv;}vec2 e=(vU-so.xy)*vec2(1.6,1.);c+=vec3(1.,.72,.42)*h*.1*so.z*exp(-dot(e,e)*3.2);}c+=texture2D(tB,vU).rgb*.12;gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   c=gl_FragColor.rgb;float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.05);
@@ -432,12 +433,12 @@ function pintar(T,dt){const inf=renderer.info;inf.autoReset=false;inf.reset();co
   if(!RTP.c){renderer.setRenderTarget(null);renderer.render(scene,camera);cuenta();return}
   try{const w=RTP.c.width,h=RTP.c.height,D=RTP.c.depthTexture,ty=Math.tan(camera.fov*PI/360),lento=CALMA.matches,pri=me.pris&&!enCarrera&&jugando;if(!jugando)enCarrera=false;
     renderer.setRenderTarget(RTP.c);renderer.render(scene,camera);cuenta();
-    {const u=AOM.uniforms;u.tD.value=D;u.px.value.set(1/w,1/h);u.tn.value.set(ty*camera.aspect,ty);u.cn.value=camera.near;u.cf.value=camera.far;pase(AOM,RTP.a);BLM.uniforms.t.value=RTP.a.texture;BLM.uniforms.d.value.set(2/w,0);pase(BLM,RTP.b);BLM.uniforms.t.value=RTP.b.texture;BLM.uniforms.d.value.set(0,2/h);pase(BLM,RTP.a)}
+    {const u=AOM.uniforms;u.tD.value=D;u.px.value.set(1/w,1/h);u.tn.value.set(ty*camera.aspect,ty);u.cn.value=camera.near;u.cf.value=camera.far;if(campo.dirSol)u.sol.value.copy(campo.dirSol).transformDirection(camera.matrixWorldInverse);pase(AOM,RTP.a);BLM.uniforms.t.value=RTP.a.texture;BLM.uniforms.d.value.set(2/w,0);pase(BLM,RTP.b);BLM.uniforms.t.value=RTP.b.texture;BLM.uniforms.d.value.set(0,2/h);pase(BLM,RTP.a)}
     BRM.uniforms.t.value=RTP.c.texture;BRM.uniforms.px.value.set(1/w,1/h);pase(BRM,RTP.d);GAM.uniforms.t.value=RTP.d.texture;GAM.uniforms.d.value.set(5/w,0);pase(GAM,RTP.e);GAM.uniforms.t.value=RTP.e.texture;GAM.uniforms.d.value.set(0,5/h);pase(GAM,RTP.d);
     // el enfoque sigue a los galgos en su cámara; en los prismáticos, a la carrera o a lo lejos
     let foc=0;if(!lento){if(enCarrera)foc=CC.foco;else if(pri)foc=V.L?hypot(V.L[0]-me.x,V.L[1]-me.z):60}
     AVM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);const f=FIM.uniforms;f.re.value.multiplyMatrices(PVM,IVM.copy(AVM).invert());const salto=!pvOK||!enCarrera||repi&&repi.t<.05||velCam>45;f.mov.value=lento||salto||!enCarrera?0:.42*min(1.6,.0167/max(dt,.004))*(repi?.6:1);PVM.copy(AVM);pvOK=enCarrera;
-    f.tC.value=RTP.c.texture;f.tA.value=RTP.a.texture;f.tB.value=RTP.d.texture;f.tD.value=D;f.ao.value=pri?0:.8;f.dof.value=foc?(enCarrera?3.1:42):0;f.foc.value=max(foc,enCarrera?1:18);f.px.value.set(1/w,1/h);f.cn.value=camera.near;f.cf.value=camera.far;f.T.value=T%10;pase(FIM,null)}
+    f.tC.value=RTP.c.texture;f.tA.value=RTP.a.texture;f.tB.value=RTP.d.texture;f.tD.value=D;f.ao.value=pri?0:.8;f.dof.value=foc?(enCarrera?3.1:42):0;f.foc.value=max(foc,enCarrera?1:18);f.px.value.set(1/w,1/h);f.cn.value=camera.near;f.cf.value=camera.far;f.T.value=T%10;{const s=f.so.value;s.z=0;if(campo.dirSol){v3.copy(campo.dirSol).multiplyScalar(500).add(camera.position).project(camera);const e=max(abs(v3.x),abs(v3.y));if(v3.z<1&&e<1.7)s.set(v3.x*.5+.5,v3.y*.5+.5,.34*cl((1.7-e)/.7,0,1))}}pase(FIM,null)}
   catch(e){console.warn('post',e);postOK=false;renderer.setRenderTarget(null);postTam()}}
 // polvo que levantan los galgos
 const POL=(()=>{const N=260,p=new Float32Array(N*3),c=new Float32Array(N*4),V=[],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,4));
@@ -624,6 +625,12 @@ function rastroDe(e,k,x,z,h,v,dt,acc){const per=k[0]==='d',cab=k[0]==='c',f=per?
   if(e.eventos&&(per||k[0]==='l')){for(const q of e.eventos){const p=q.pos;if(!p||!Number.isFinite(p.x))continue;const f=q.fuerza||0;if(q.tipo==='apoyo'){if(per&&v>1.5&&!repi)SND.pisa(p,f,W.suelo(p.x,p.z));HUE.pon(p.x,p.z,q.dir||h,per?.03:.017);if(per&&f>.5&&!repi&&rnd()<.75)POL.echa(p.x,p.z,1+f*2,W.suelo(p.x,p.z),sin(h)*v*.5,cos(h)*v*.5)}else if(q.tipo==='derrape'){POL.echa(p.x,p.z,3+f*5,W.suelo(p.x,p.z),sin(h)*v,cos(h)*v);HUE.pon(p.x,p.z,h,.045)}else if(q.tipo==='tropiezo'){POL.echa(p.x,p.z,7,W.suelo(p.x,p.z),sin(h)*v*.7,cos(h)*v*.7);SND.derrape(p,.45);HUE.pon(p.x,p.z,h,.055)}else if(q.tipo==='levanta'||q.tipo==='salto'){POL.echa(p.x,p.z,3,W.suelo(p.x,p.z),sin(h)*v*.5,cos(h)*v*.5)}else if(q.tipo==='caida'||q.tipo==='recepcion'||q.tipo==='choque'){POL.echa(p.x,p.z,q.tipo==='caida'?11:4,W.suelo(p.x,p.z),sin(h)*v*.6,cos(h)*v*.6);if(q.tipo!=='choque'&&hypot(p.x-camera.position.x,p.z-camera.position.z)<40)SND.golpeTrailla()}}}
   else if(e.zz>1){e.zz%=1;e.pa=1-(e.pa||0);const l=(e.pa?1:-1)*(cab?.14:.07),d=e.pa?(per?.32:cab?.55:.1):(per?-.32:cab?-.55:-.1),px=x+sin(h)*d+cos(h)*l,pz=z+cos(h)*d-sin(h)*l;HUE.pon(px,pz,h,cab?.062:per?.03:.018);if(v>8&&!repi&&k[0]!=='l')POL.echa(px,pz,cab?4:2+rnd()*2,W.suelo(px,pz),sin(h)*v*.5,cos(h)*v*.5);if(acc===AI.derrapar&&v>5)for(let i=0;i<3;i++)HUE.pon(px+sin(h)*i*.14,pz+cos(h)*i*.14,h,.05)}
   if((per||cab)&&hypot(x-camera.position.x,z-camera.position.z)<14){e.va=(e.va||0)-dt;if(e.va<0){e.va=(cab?2.6:v>5?.42:1.5)*rr(.8,1.2);const b=punto(e,cab?'cabeza':'boca',v3,cab?1.7:.75);VAH.echa(b,h,v)}}}
+// motas de polvo y briznas de paja suspendidas: brillan a contraluz
+const MOT=(()=>{const N=420,B=[26,7,26],p=new Float32Array(N*3),a=new Float32Array(N*4),r=semi(99);for(let i=0;i<N;i++){p.set([r()*B[0],r()*B[1],r()*B[2]],i*3);a.set([r(),r(),r(),r()],i*4)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('a',new THREE.BufferAttribute(a,4));
+  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{T:{value:0},c:{value:new THREE.Vector3()},y0:{value:0},v:{value:new THREE.Vector2()},sol:{value:new THREE.Vector3(0,1,0)},h:{value:700}},
+    vertexShader:`uniform float T,y0,h;uniform vec3 c,sol;uniform vec2 v;attribute vec4 a;varying vec3 vA;void main(){vec3 B=vec3(26.,7.,26.);vec3 q=position+vec3(v.x*T,-.05*T*a.x,v.y*T)+vec3(sin(T*(.4+a.y)+a.z*6.)*.35,sin(T*(.5+a.x)+a.w*6.)*.25,cos(T*(.3+a.z)+a.y*6.)*.35);q=mod(q-vec3(c.x,0.,c.z)+B*.5,B)-B*.5+vec3(c.x,0.,c.z);q.y=y0+mod(q.y,B.y)*a.w+.15;vec3 d=q-cameraPosition;float l=length(d),k=pow(max(dot(d/l,sol),0.),5.);float paja=step(.86,a.x);vA=vec3((.10+1.3*k)*smoothstep(13.,6.,l)*smoothstep(.35,1.2,l),paja,T*(2.+a.y*4.)+a.z*6.);vec4 mv=viewMatrix*vec4(q,1.);gl_Position=projectionMatrix*mv;gl_PointSize=min(34.,h*projectionMatrix[1][1]*mix(.0055,.045,paja)*(.6+a.y*.8)/max(.3,-mv.z));}`,
+    fragmentShader:'varying vec3 vA;void main(){vec2 q=gl_PointCoord*2.-1.;float s=sin(vA.z),c=cos(vA.z);vec2 r=vec2(q.x*c-q.y*s,q.x*s+q.y*c);float k=vA.y>.5?smoothstep(.11,.05,abs(r.y))*step(abs(r.x),.9)*.8:smoothstep(1.,.1,length(q));gl_FragColor=vec4(vec3(1.5,1.18,.72)*(vA.y>.5?.35+vA.x:1.),k*min(1.,vA.x));}'});
+  const o=new THREE.Points(g,m);o.frustumCulled=false;o.renderOrder=9;scene.add(o);return(dt,ver)=>{o.visible=ver&&calN>0;if(!o.visible)return;const u=m.uniforms;u.T.value+=dt;u.c.value.copy(camera.position);u.y0.value=le(u.y0.value,W.H(camera.position.x,camera.position.z),.2);u.h.value=innerHeight*.5*renderer.getPixelRatio();u.v.value.set(sin(J.v[0])*J.v[1]*1.4,cos(J.v[0])*J.v[1]*1.4);if(campo.dirSol)u.sol.value.copy(campo.dirSol)}})();
 // halo tenue para distinguir la liebre de lejos, y rastros de huellas y cagarrutas
 const halo=(()=>{const k=document.createElement('canvas');k.width=k.height=64;const x=k.getContext('2d'),g=x.createRadialGradient(32,32,3,32,32,31);g.addColorStop(0,'rgba(255,240,205,.85)');g.addColorStop(.45,'rgba(255,232,180,.3)');g.addColorStop(1,'rgba(255,225,160,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(k),transparent:true,depthWrite:false,fog:false,toneMapped:false}));s.visible=false;scene.add(s);return s})();
 let pastor=null,ras=[],rasV=null,rasM=null;
@@ -886,7 +893,7 @@ function bucle(now){requestAnimationFrame(bucle);let dt=min(.1,(now-ult)/1000),r
     if(!esH&&$('roto').hidden){const s=(now-ultFoto)/1000;if(s>12)roto('El anfitrión lleva un rato sin dar señales.');else if(s>3&&now>avisoRed){avisoRed=now+5000;dice('Se ha perdido la señal del anfitrión, esperando…')}}
     const enG=me.cam==='galgos'||repi;SND.actualizar(dt,{x:camera.position.x,z:camera.position.z,yaw:enG?atan2(camera.getWorldDirection(v3).x,v3.z):me.yaw,vcam:enG?velCam:0,viento:J.v[1],pasos:pausado||enG||me.ca.st!=='libre'&&me.ca.st!=='viene'?0:me.mv,caballo:pausado?null:{x:me.ca.x,z:me.ca.z,v:me.ca.v,mon:monta(),ag:me.ca.ag,suelo:W.suelo(me.ca.x,me.ca.z)},suelo:W.suelo(me.x,me.z),sucesos:!!(A&&!RESP.animales),perros:repi||pausado?[]:V.D.map(d=>({x:d[0],z:d[1],v:d[3],jad:d[3]<9?1-d[6]/100:.25,suelo:W.suelo(d[0],d[1])}))})}
   else if(campo)menuEscena(dt,now/1000);
-  if(campo){try{campo.actualizar(dt,now/1000,camera)}catch(e){if(!campo.mal){campo.mal=1;console.warn('campo.actualizar',e)}}pintar(now/1000,dt)}
+  if(campo){MOT(dt,!(CRIA&&CRIA.abierto));try{campo.actualizar(dt,now/1000,camera)}catch(e){if(!campo.mal){campo.mal=1;console.warn('campo.actualizar',e)}}pintar(now/1000,dt)}
   FPS.n++;if(now-FPS.t>1000){FPS.v=round(FPS.n*1000/(now-FPS.t));FPS.n=0;FPS.t=now;if(!$('fps').hidden)$('fps').textContent=FPS.v+' fps, calidad '+['baja','media','alta'][calN]+', '+INFO.calls+' llamadas, '+(INFO.tris/1e6).toFixed(2)+' M triángulos';if(jugando&&!document.hidden&&FPS.v<42){if(++FPS.malo>=5&&calN>0){FPS.malo=0;ponCal(calN-1);dice('Bajo la calidad para que vaya suave')}}else FPS.malo=0}}
 // con la pestaña en segundo plano el anfitrión sigue llevando la partida y el invitado da señales
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'])));w.onmessage=()=>{if(!document.hidden||!jugando)return;const n=performance.now(),d=min(1,(n-pulso)/1000);pulso=n;if(esH)anfitrion(d);else{envT-=d;if(envT<=0&&con&&con.open){envT=1;con.send({t:'p',x:r2(me.x),z:r2(me.z),y:r2(me.yaw),m:0,n:V.n,c:cabRed()})}}}}catch(e){}

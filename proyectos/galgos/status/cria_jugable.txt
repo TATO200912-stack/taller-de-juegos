@@ -1,0 +1,1 @@
+Criadero jugable desde el menu (Mis galgos): eliges cachorro, lo cuidas y entrenas con minijuegos, corre contigo como cuarta collera y todo queda guardado. Probado de principio a fin, sin errores.

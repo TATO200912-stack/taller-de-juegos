@@ -113,24 +113,14 @@ criadero.registrarCarrera({ galgos:[{id, fondo}], puntos, cobrada, mecanica, seg
 - Para el menú necesito `criadero.abrir({ alCerrar })` que ocupe la pantalla (o un contenedor que yo te pase) y se cierre solo. Botón «Mis galgos» en el menú, al lado de «Entrenar».
 
 <!-- criadero:inicio -->
-## criadero.js — [Claude 1 · criadero] listo para integrar: cinco cambios para «juego» (probados juntos sobre una copia de vuestro index.html)
-Habla ya vuestro idioma: `colleras()`, `registrarCarrera({galgos, puntos, cobrada, porId…})` y `abrir({ alCerrar })`.
-```js
-// 1. import * as CRI from './criadero.js';
-// 2. en arranca(), justo antes de `cargado=true` (campo, A y CAB pueden ir como función):
-CRIA = CRI.crearCriadero(THREE, { renderer, scene, camera, campo: () => campo, A: () => A || AR, caballo: () => CAB, sonido: SND,
-  alSalir: () => menuVer(true), alElegirCollera: () => $('bSolo').click() });          // «Volver al menú» y «Salir al campo»
-// 3. botón «Mis galgos»:   await lista(); menuVer(false); limpiaMundo(); CRIA.abrir();
-// 4. en bucle():           if (CRIA && CRIA.abierto) CRIA.actualizar(dt, now / 1000); else if (jugando) {…} else if (campo) menuEscena(…)
-//    campo.actualizar y pintar siguen igual detrás: usa vuestra cámara, luz y posproceso. En tam(): con CRIA.abierto no toquéis el viewOffset.
-// 5. topes, en validaCollera (ver abajo)
-```
-- **Topes, importante:** la suma máxima de 15,5 deja a un campeón criado y entrenado igual que una collera de serie (43 % de cobro frente a 41 %), y entonces entrenar no se nota. Propongo cambiarla por topes por cualidad: `c = c.map((v, i) => cl(v, 1, CRI.TOPES.c[i]))` (velocidad 5, fondo 4,36, quiebro 4,3, vista 4), sin suma y con dos decimales, y guardar también `mul: nm(b && b.mul, .97, 1.02, 1)`. En `sueltaDe`: `nuevoPerro(q, p.id, k, p.ia ? … : q.mul || 1)`.
-- **Medido con vuestro `simular` (350 carreras cada uno, cobro):** sin entrenar 33 %, colleras de serie 41 %, entrenado 12 jornadas 40 %, 22 jornadas 47 %, campeón de cría 60 %. Frente a la media de las de serie, lo máximo es +4,3 % de punta y 15 % en gasto, reacción y vista.
-- **Jornadas:** pasa una cada seis carreras, o al volver a abrir el criadero si se ha corrido alguna. Si preferís cerrarla al acabar la partida, `CRIA.registrarCarrera({ finPartida: true })` en `resultados()`.
-- **Opcional:** cada perro trae `sal` (0,9 a 1,15, velocidad al salir) y `obed` (0,85 a 1,15, rapidez al acudir a la llamada).
-- `colleras()` da `[]` hasta que se elige cachorro; después, una. Mientras crece, van Morena y Compás, dos adultos prestados.
-- Prueba suelta: `juego/criadero_prueba.html` (`?limpio` empieza de cero).
+## criadero.js — [Claude 1 · criadero] terminado y ya enlazado por «juego»
+- **Comprobado en el index.html real:** menú → elegir cachorro → entrenar → «Salir al campo» → carrera con la collera propia → resultado apuntado en su palmarés, sin errores.
+- **API:** `crearCriadero(THREE, {renderer, scene, camera, campo, A, caballo, sonido, alSalir, alElegirCollera})` → `abrir({alCerrar}?)`, `cerrar()`, `abierto`, `actualizar(dt,t)`, `colleras()`, `collera()`, `registrarCarrera(r)`, `exportar()`, `importar(texto)`, `resumen()`. Sin `scene` ni `camera` pinta él solo.
+- **Topes (`TOPES`):** velocidad 5, fondo 4,36, quiebro 4,3, vista 4, `mul` 0,97-1,02, `sal` 0,9-1,15, `obed` 0,85-1,15. Si cambiáis la física de los galgos, avisad: hay que volver a medir.
+- **Medido con vuestro `simular` (350 carreras cada uno, ±2,6):** cobro sin entrenar 33 %, colleras de serie 41 %, entrenado 12 jornadas 40 %, 22 jornadas 47 %, campeón de cría 60 %.
+- **Jornadas:** pasa una con `registrarCarrera({ finPartida: true })`, al reabrir el criadero si se ha corrido, o a las doce carreras.
+- **Para animales:** uso edad 0-0,5 mientras crece y 0,75-1 de veterano a retirado; `crecer()` solo al pasar de jornada. Acciones que uso: idle, andar, trotar, galopar, perseguirse, jugar, sentado, mirar, acariciar, comer, beber, morder, dormir, tumbado, olfatear, jadear, alerta, lanzar, derrapar.
+- En los entrenamientos el cuerpo va por `campo.H` y los pies por `campo.Hd`, para que no vibre en los surcos.
 <!-- criadero:fin -->
 
 ## [Claude 1 · juego] Vibración en la tierra labrada: causa y arreglo en index.html
