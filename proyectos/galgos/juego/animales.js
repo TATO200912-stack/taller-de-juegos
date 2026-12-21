@@ -28,6 +28,8 @@ const MARCHA = {
     galope: v => { const k = suave(2, 12, v); return { f: 1.7 + suave(0, 4, v) + .062 * v, ap: [.22, .30], toques: [.50, .62, .035, 0], alza: [mezcla(.030, .052, k), mezcla(.030, .058, k)], dy: mezcla(-.012, -.030, k), bote: mezcla(.022, .045, k), fb: .37, cab: mezcla(.16, .13, k), fc: .68, flex: mezcla(.65, 1, k), ff: .93, desv: [.03, mezcla(.05, .085, k)], pl: [[0.22, 1.082, 1.92, 0.4], [-0.4, 1.012, 1.222, 0.45]], cuello: mezcla(.1, .42, k), cola: .3, ancho: [.72, 1.1], ondula: 0 }; },
   },
 };
+// caña: cuánto sigue a la línea de la pata [mano delante, mano detrás, carga de la muñeca, pie delante, pie detrás, carga del corvejón]
+const CANA = { galgo: [.92, .92, .22, .55, .95, .05], liebre: [.92, .92, .22, .55, .95, .05] };
 const CLAVES = ['f', 'dy', 'bote', 'cab', 'flex', 'cuello', 'cola', 'ondula'], PARES = ['ancho', 'ap', 'alza', 'desv'];
 
 // ---- posturas: se suman a la marcha o al reposo. mz/pz: manos/pies adelante · mx/px: separación · am/at: caña · cu/ca: cuello y cabeza
@@ -61,7 +63,7 @@ class Marcha {
     this.q = {}; for (const n in huesos) this.q[n] = new T3.Quaternion(); this.q._lean = new T3.Quaternion();
     this.p = {}; for (const n of ['cuerpo', 'lum1', 'pelvis', 'tor1', 'tor2']) this.p[n] = V(n);
     this.padre = {}; this.loc = {}; for (const n in huesos) { const pa = reposo.padre[n]; this.padre[n] = pa; this.loc[n] = pa ? this.J[n].clone().sub(this.J[pa]) : this.J[n].clone(); }
-    this.patas = [];
+    this.K = CANA[tipo].slice(); this.patas = [];
     for (let i = 0; i < 4; i++) {
       const del = i < 2, L = i % 2 ? 'D' : 'I', n = del ? ['hum', 'rad', 'car', 'ded'] : ['fem', 'tib', 'met', 'dedp'], j = n.map(k => V(k, L));
       const punta = new T3.Vector3(j[3].x, 0, j[3].z + reposo.dedo), c = { i, del, L, s: i % 2 ? -1 : 1, n: n.map(k => k + L), j, punta, base: del ? V('esc', L) : V('pelvis'),
@@ -219,8 +221,8 @@ class Marcha {
       _qe.copy(bq).multiply(_q3.setFromAxisAngle(_X, lim(la * .50, -.46, .42))); if (escribe) q['esc' + c.L].copy(_qe); raiz.add(_b.copy(this.loc[c.n[0]]).applyQuaternion(_qe));
     } else raiz.copy(this.loc[c.n[0]]).applyQuaternion(bq).add(bp);
     const st = Math.atan2(this.suelo(c.pos.x, c.pos.z + .06) - this.suelo(c.pos.x, c.pos.z - .06), .12), qd = _q3.setFromAxisAngle(_X, c.tau - st), mcp = _b.copy(c.vp).applyQuaternion(qd).negate().add(c.pos);
-    const la = Math.atan2(raiz.z - mcp.z, Math.max(.03, raiz.y - mcp.y)) - c.lam0, carga = c.apoyo ? Math.sin(Math.PI * lim(c.fa, 0, 1)) * this.amp * this.w[2] : 0, fijo = del ? S.am : S.at;
-    const alfa = lim((del ? la * .92 - .22 * carga : la * (la > 0 ? .95 : .55) - .05 * carga) * (1 - Math.min(1, Math.abs(fijo) * .8)) + fijo + c.pl, -1.5, 1.75), qm = _qg.copy(q._lean).multiply(_q4.setFromAxisAngle(_X, alfa));
+    const la = Math.atan2(raiz.z - mcp.z, Math.max(.03, raiz.y - mcp.y)) - c.lam0, carga = c.apoyo ? Math.sin(Math.PI * lim(c.fa, 0, 1)) * this.amp * this.w[2] : 0, fijo = del ? S.am : S.at, K = this.K;
+    const alfa = lim((la * (la > 0 ? K[del ? 1 : 4] : K[del ? 0 : 3]) - K[del ? 2 : 5] * carga) * (1 - Math.min(1, Math.abs(fijo) * .8)) + fijo + c.pl, -1.5, 1.75), qm = _qg.copy(q._lean).multiply(_q4.setFromAxisAngle(_X, alfa));
     const art = _d.copy(c.v23).applyQuaternion(qm).negate().add(mcp), dir = _c.copy(art).sub(raiz); let d = dir.length(); dir.multiplyScalar(1 / Math.max(d, 1e-5)); if (dir.y > -.20) { dir.y = -.20; dir.normalize(); } c.falta = Math.max(0, d - c.dmax * .965); const x0 = .90 * c.dmax; if (d > x0) d = c.dmax - (c.dmax - x0) * Math.exp(-(d - x0) / (c.dmax - x0)); d = Math.max(d, c.dmin); if (!escribe) return;
     const lat = _l.set(1, 0, 0).applyQuaternion(bq); lat.addScaledVector(dir, -lat.dot(dir)).normalize(); const pol = _m.crossVectors(dir, lat), ca = lim((c.a * c.a + d * d - c.b * c.b) / (2 * c.a * d), -1, 1), sa = Math.sqrt(1 - ca * ca) * (del ? -1 : 1);
     const u1 = _g.copy(dir).multiplyScalar(ca).addScaledVector(pol, sa), u2 = _h.copy(dir).multiplyScalar(d).addScaledVector(u1, -c.a).normalize();
