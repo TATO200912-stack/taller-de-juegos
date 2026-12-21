@@ -93,11 +93,11 @@ class Marcha {
     if (!this.H) return z * this.tanP;
     const c = this.cy, s = this.sy; return this.H(this.pos.x + x * c + z * s, this.pos.z - x * s + z * c) - this.pos.y;
   }
-  // Terreno para el cuerpo: media ponderada a lo largo de 1,6 m (dos surcos), seguida por un filtro crítico con velocidad, que no se retrasa en las cuestas.
+  // Terreno para el cuerpo: media ponderada a lo largo de 2,6 m (tres surcos), seguida por un filtro crítico con velocidad, que no se retrasa en las cuestas.
   // Solo los pies buscan el relieve fino. Así el tronco no copia los surcos aunque se crucen a 17 m/s.
   firme(est, pos, dt) {
     if (!this.H) { const m = Math.atan(Math.tan(lim(est.pendiente || 0, -.7, .7))); this.pend = this.ini ? m : this.pend + (m - this.pend) * (1 - Math.exp(-dt * 12)); this.plano = 0; this.alto_ = 0; return; }
-    const L = .8 / (this.kr || 1), c = this.cy, s = this.sy; let y = 0, m = 0, w2 = 0; for (let i = 0; i < 9; i++) { const u = (i - 4) / 4.5, w = Math.cos(u * Math.PI / 2) ** 2, z = u * L, h = this.H(pos.x + z * s, pos.z + z * c); y += w * h; m += w * z * h; w2 += w * z * z; } y /= 4.5; m = lim(m / w2, -1, 1);
+    const L = 1.3 / (this.kr || 1), c = this.cy, s = this.sy; let y = 0, m = 0, w2 = 0, w0_ = 0; for (let i = 0; i < 13; i++) { const u = (i - 6) / 6.5, w = Math.cos(u * Math.PI / 2) ** 4, z = u * L, h = this.H(pos.x + z * s, pos.z + z * c); y += w * h; m += w * z * h; w2 += w * z * z; w0_ += w; } y /= w0_; m = lim(m / w2, -1, 1);
     const alto = pos.y - y, salta = est.accion === 'saltar' || est.accion === 'saltoLateral' || alto > .16 || (this.salta && alto > .05); this.salta = salta; this.alto_ = salta ? alto : 0; const T = this.T || (this.T = { y, v: 0, m, a: 0 });
     if (this.ini || dt <= 0 || Math.abs(y - T.y) > .6) { T.y = y; T.v = 0; T.m = m; T.a = 0; } else { const n = Math.ceil(dt / .009), e = dt / n, w0 = 13, w1 = 10; const vy = (y - (this.yAnt === undefined ? y : this.yAnt)) / dt; this.vyS = (this.vyS || 0) + (vy - (this.vyS || 0)) * (1 - Math.exp(-dt * 9)); for (let i = 0; i < n; i++) { T.v += ((y - T.y) * w0 * w0 + (this.vyS - T.v) * 2 * w0) * e; T.y += T.v * e; T.a += ((m - T.m) * w1 * w1 - T.a * 2 * w1) * e; T.m += T.a * e; } } this.yAnt = y;
     this.pend = Math.atan(T.m); this.plano = T.y - (pos.y - Math.max(0, this.alto_));

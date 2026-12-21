@@ -89,6 +89,16 @@ class Marcha {
     if (!this.H) return z * this.tanP;
     const c = this.cy, s = this.sy; return this.H(this.pos.x + x * c + z * s, this.pos.z - x * s + z * c) - this.pos.y;
   }
+  // Terreno para el cuerpo: media ponderada a lo largo de 2,6 m (tres surcos), seguida por un filtro crítico con velocidad, que no se retrasa en las cuestas.
+  // Solo los pies buscan el relieve fino. Así el tronco no copia los surcos aunque se crucen a 17 m/s.
+  firme(est, pos, dt) {
+    if (!this.H) { const m = Math.atan(Math.tan(lim(est.pendiente || 0, -.7, .7))); this.pend = this.ini ? m : this.pend + (m - this.pend) * (1 - Math.exp(-dt * 12)); this.plano = 0; this.alto_ = 0; return; }
+    const L = 1.3 / (this.kr || 1), c = this.cy, s = this.sy; let y = 0, m = 0, w2 = 0, w0_ = 0; for (let i = 0; i < 13; i++) { const u = (i - 6) / 6.5, w = Math.cos(u * Math.PI / 2) ** 4, z = u * L, h = this.H(pos.x + z * s, pos.z + z * c); y += w * h; m += w * z * h; w2 += w * z * z; w0_ += w; } y /= w0_; m = lim(m / w2, -1, 1);
+    const alto = pos.y - y, salta = est.accion === 'saltar' || est.accion === 'saltoLateral' || alto > .16 || (this.salta && alto > .05); this.salta = salta; this.alto_ = salta ? alto : 0; const T = this.T || (this.T = { y, v: 0, m, a: 0 });
+    if (this.ini || dt <= 0 || Math.abs(y - T.y) > .6) { T.y = y; T.v = 0; T.m = m; T.a = 0; } else { const n = Math.ceil(dt / .009), e = dt / n, w0 = 13, w1 = 10; const vy = (y - (this.yAnt === undefined ? y : this.yAnt)) / dt; this.vyS = (this.vyS || 0) + (vy - (this.vyS || 0)) * (1 - Math.exp(-dt * 9)); for (let i = 0; i < n; i++) { T.v += ((y - T.y) * w0 * w0 + (this.vyS - T.v) * 2 * w0) * e; T.y += T.v * e; T.a += ((m - T.m) * w1 * w1 - T.a * 2 * w1) * e; T.m += T.a * e; } } this.yAnt = y;
+    this.pend = Math.atan(T.m); this.plano = T.y - (pos.y - Math.max(0, this.alto_));
+  }
+  base_(x, z) { return this.H ? this.plano + z * this.tanP : z * this.tanP; }
   aMarco(w, o) { const dx = w.x - this.qx, dz = w.z - this.qz; return o.set(dx * this.cy - dz * this.sy, w.y - this.pos.y, dx * this.sy + dz * this.cy); }
   aMundo(m, o) { return o.set(this.qx + m.x * this.cy + m.z * this.sy, m.y + this.pos.y, this.qz - m.x * this.sy + m.z * this.cy); }
 
@@ -106,12 +116,12 @@ class Marcha {
     // --- movimiento real: el ritmo sale del desplazamiento medido; si el objeto está quieto pero vel > 0 funciona como en una cinta
     const dx = pos.x - this.pos.x, dz = pos.z - this.pos.z, dyw = pos.y - this.pos.y, vm = Math.hypot(dx, dz) / h, ve = Math.max(0, est.vel || 0);
     if (dt > 0) this.sinMover = vm < ve * .1 && ve > .25 ? this.sinMover + dt : 0; this.pos.copy(pos);
-    const cinta = this.sinMover > .05 || (this.sinMover > 0 && this.v < .3), vr = cinta || Math.abs(vm - ve) > ve * .6 ? ve : vm; this.v += (vr - this.v) * (1 - Math.exp(-dt * 14)); const v = this.v;
+    const cinta = this.sinMover > .05 || (this.sinMover > 0 && this.v < .3), vr = est.vel === undefined ? vm : ve; this.v += (vr - this.v) * (1 - Math.exp(-dt * 14)); const v = this.v;
     const maxG = (galgo ? 11 : 16) * dt, dg = dAng(yawO - this.yaw), gm = dt > 0 ? dAng(yawO - this.yawO) / h : this.giro; this.yawO = yawO; this.yaw += lim(dg, -maxG, maxG);
     if (cinta) { this.extra.x += Math.sin(this.yaw) * ve * dt; this.extra.z += Math.cos(this.yaw) * ve * dt; }
     this.qx = pos.x + this.extra.x; this.qz = pos.z + this.extra.z; this.cy = Math.cos(this.yaw); this.sy = Math.sin(this.yaw);
-    const giro = lim(cinta ? (est.giro || 0) : (Math.abs(gm) > .02 ? gm : 0), -12, 12); this.giro += (giro - this.giro) * (1 - Math.exp(-dt * 12));
-    this.H = est.H || null; this.t += dt; const pendE = Math.atan(lim(this.H ? (this.suelo(0, .3 * E) - this.suelo(0, -.3 * E)) / (.6 * E) : Math.tan(lim(est.pendiente || 0, -.7, .7)), -.8, .8)); this.pend = this.ini ? pendE : this.pend + (pendE - this.pend) * (1 - Math.exp(-dt * 12)); this.tanP = Math.tan(this.pend);
+    const giro = lim(cinta ? (est.giro || 0) : gm, -12, 12); this.giro += (giro - this.giro) * (1 - Math.exp(-dt * 12));
+    this.H = est.H || null; this.t += dt; this.firme(est, pos, dt); this.tanP = Math.tan(this.pend);
     // --- acción
     let acc = est.accion || 'idle'; const F = this.f; if (acc === 'tumbarse') acc = 'tumbado';
     // vida en reposo: de vez en cuando se sacude, se estira u olfatea por su cuenta (est.quieto lo evita)
@@ -136,7 +146,7 @@ class Marcha {
     F.y = lim(F.y, -.045 * E, .03 * E); F.x = lim(F.x, -.09 * E, .09 * E); F.r = lim(F.r, -.35, .35); F.piel = lim(F.piel, -.012, .012);
     if (acc === 'sacudirse') F.sac = campana(lim(this.tAcc / 1.25, 0, 1), .4); else F.sac *= Math.exp(-dt * 12);
     // vuelo: lo da la altura sobre el terreno o, si no se conoce, el propio gesto de saltar
-    const alto = this.H ? pos.y - this.H(pos.x, pos.z) : 0; this.vy += ((dt > 0 ? dyw / h : 0) - this.vy) * (1 - Math.exp(-dt * 18)); const ts = this.tAcc / .55;
+    const alto = this.alto_ || 0; this.vy += ((dt > 0 ? dyw / h : 0) - this.vy) * (1 - Math.exp(-dt * 18)); const ts = this.tAcc / .55;
     let aire = alto > .06 && !F.cae ? 1 : 0, tuck = lim(.5 - this.vy * .16, 0, 1); if (acc === 'saltar' && !this.H) { aire = ts > .18 && ts < .82 ? 1 : 0; tuck = lim(ts, 0, 1); }
     if (aire && !this.aire0) { this.evento('salto', 0, -.2 * E, lim(.4 + v / 14, 0, 1.3)); this.tuck = 0; } if (!aire && this.aire0) { const fz = lim(Math.abs(this.vyMin || 2) / 3.5, .25, 1.3); F.vy -= .55 * fz * E; this.evento('recepcion', 0, .3 * E, fz); } this.vyMin = aire ? Math.min(this.vyMin || 0, this.vy) : this.vyMin * .9; this.aire0 = aire;
     this.aire += (aire - this.aire) * (1 - Math.exp(-dt * 16));
@@ -174,13 +184,11 @@ class Marcha {
     dy += F.y - F.hundido + F.alza; this.vyc = (dy - (this.dyP || 0)) / h; this.dyP = dy;
     const jg = acc === 'jugar' ? suave(.3, .8, this.tAcc) : 0, mo_ = acc === 'morder' ? suave(.2, .7, this.tAcc) : 0; if (jg) dy += .020 * Math.abs(Math.sin(this.t * 7)) * jg; const lado = F.x + S.lad * .25 + jg * .03 * Math.sin(this.t * 5.1) + mo_ * .02 * Math.sin(this.t * 9) + .010 * E * peso + P.ondula * am * .10 * Math.cos(TAU * (f - .25)); this.asienta = [flex, cab, dy];
     // si una pata apoyada no llega, el cuerpo baja lo justo
-    const tope = this.hund + dt * .75 * E * (1 + v * .06); let baja = Math.max(0, this.hund - dt * .35 * E); this.tronco(flex, cab, dy - baja, lado, P, f, am);
-    this.rod_ = Math.max(floja, suave(.35, .8, F.dor || 0)); this.piernas(P, duty, Tc, dt, marcha, aire, tuck, S, acc);
-    for (let it = 0; it < 3; it++) {
-      let falta = 0; for (const c of this.patas) if (c.apoyo) { this.coloca(c, S, false); falta = Math.max(falta, c.falta); } if (falta < .0004) break;
-      const lb = Math.min(.12 * E, baja + falta * 1.2, tope); if (lb <= baja) break; baja = lb; this.tronco(flex, cab, dy - baja, lado, P, f, am);
-    }
-    this.hund = baja; for (const c of this.patas) { if (c.modo === 1) this.oscila(c, S); else if (c.modo === 2) this.articula(c); else this.coloca(c, S, true); if (galgo && !marcha && c.apoyo && !this.ini && dt > 0) { this.punta(c, _p); const er = Math.hypot(_p.x - c.pos.x, _p.z - c.pos.z); if (er > .02 * E) { this.neutro(c, P, S, _n); if (Math.hypot(c.pos.x - _n.x, c.pos.z - _n.z) > .03 * E) { c.pos.copy(_p); this.levanta(c); } else { _p.y = c.pos.y; this.aMundo(_p, c.ancla); } } }
+    const baja = this.hund; this.tronco(flex, cab, dy - baja, lado, P, f, am);
+    this.f.floja_ = floja; this.rod_ = Math.max(floja, suave(.35, .8, F.dor || 0)); this.piernas(P, duty, Tc, dt, marcha, aire, tuck, S, acc);
+    { let falta = 0; for (const c of this.patas) if (c.apoyo && !c.modo) { this.coloca(c, S, false); falta = Math.max(falta, c.falta); } this.pideH = Math.max(Math.min(.11 * E, baja + falta * .9), (this.pideH || 0) * Math.exp(-dt * 6) - dt * .02 * E, 0); if (falta < .0004 && this.pideH < .002) this.pideH = 0;
+      const n = Math.ceil(dt / .009) || 1, e = dt / n, w = 17; for (let i = 0; i < n && dt > 0; i++) { this.vH = (this.vH || 0) + ((this.pideH - this.hund) * w * w - (this.vH || 0) * 2 * w) * e; this.hund += this.vH * e; } this.hund = Math.max(0, this.hund); }
+    for (const c of this.patas) { if (c.modo === 1) this.oscila(c, S); else if (c.modo === 2) this.articula(c); else this.coloca(c, S, true); if (galgo && !marcha && c.apoyo && !this.ini && dt > 0) { this.punta(c, _p); const er = Math.hypot(_p.x - c.pos.x, _p.z - c.pos.z); if (er > .02 * E) { this.neutro(c, P, S, _n); if (Math.hypot(c.pos.x - _n.x, c.pos.z - _n.z) > .03 * E) { c.pos.copy(_p); this.levanta(c); } else { _p.y = c.pos.y; this.aMundo(_p, c.ancla); } } }
       if (c.apoyo && c.falta > (c.dmax * .035 + .022 * E) && marcha && c.fa > .5) { this.levanta(c); c.espera = true; } }
     this.anda = marcha; this.adornos(P, S, f, am, dt, est, acc, wg);
   }
@@ -189,8 +197,8 @@ class Marcha {
     const q = this.q, p = this.p, J = this.J, k = this.tipo === 'galgo' ? 1 : 1.12, cu = this.curva + this.S.ovi * -.10, on = P.ondula * am * Math.cos(TAU * (f - .1)); this.base = -this.pend * .88 + cab;
     const F = this.f, sc = k_ => F.sac * .30 * Math.sin(this.t * 33 - k_ * 1.1), eul = (x, y, z) => _q2.setFromEuler(_e.set(x, y, z, 'YXZ')), hijo = (n, pa, x, y, z) => { _v2.copy(this.loc[n]).applyQuaternion(q[pa]); p[n].copy(p[pa]).add(_v2); q[n].copy(q[pa]).multiply(eul(x, y, z)); };
     // el cuerpo se inclina alrededor del punto de apoyo
-    q._lean.setFromEuler(_e.set(0, 0, this.incl + F.r - this.S.lad, 'YXZ')); p.cuerpo.set(lado, J.cuerpo.y + dy, J.cuerpo.z).applyQuaternion(q._lean); p.cuerpo.y += this.suelo(p.cuerpo.x, p.cuerpo.z);
-    q.cuerpo.copy(q._lean).multiply(eul(this.base - flex * .04, cu * .10, on * .2)); if (F.cr) { _q3.setFromAxisAngle(_Yy, F.cr * .55); q.cuerpo.premultiply(_q3); } if (F.rueda) { const ey = F.eje + dy, cx = p.cuerpo.x, sy = this.suelo(cx, p.cuerpo.z); _q3.setFromAxisAngle(_Zz, F.rueda); _v2.set(cx * .4, p.cuerpo.y - sy - ey, 0).applyQuaternion(_q3); p.cuerpo.x = cx * .6 + _v2.x; p.cuerpo.y = sy + ey + _v2.y; q.cuerpo.premultiply(_q3); } const fl = flex > 0 ? flex : flex * .52;
+    q._lean.setFromEuler(_e.set(0, 0, this.incl + F.r - this.S.lad, 'YXZ')); p.cuerpo.set(lado, J.cuerpo.y + dy, J.cuerpo.z).applyQuaternion(q._lean); p.cuerpo.y += this.base_(p.cuerpo.x, p.cuerpo.z);
+    q.cuerpo.copy(q._lean).multiply(eul(this.base - flex * .04, cu * .10, on * .2)); if (F.cr) { _q3.setFromAxisAngle(_Yy, F.cr * .55); q.cuerpo.premultiply(_q3); } if (F.rueda) { const ey = F.eje + dy, cx = p.cuerpo.x, sy = this.base_(cx, p.cuerpo.z); _q3.setFromAxisAngle(_Zz, F.rueda); _v2.set(cx * .4, p.cuerpo.y - sy - ey, 0).applyQuaternion(_q3); p.cuerpo.x = cx * .6 + _v2.x; p.cuerpo.y = sy + ey + _v2.y; q.cuerpo.premultiply(_q3); } const fl = flex > 0 ? flex : flex * .52;
     hijo('lum1', 'cuerpo', -.30 * fl * k, -cu * .26 + on + F.cr * .2, sc(2) * .6); hijo('pelvis', 'lum1', -.34 * fl * k, -cu * .30 + on + F.cr * .25, on * .5 + sc(3));
     hijo('tor1', 'cuerpo', .20 * fl * k, cu * .20 - on * .7 - F.cr * .2, sc(1) * .6); hijo('tor2', 'tor1', .17 * fl * k, cu * .20 - on * .7 - F.cr * .2, -on * .5 + sc(0));
   }
@@ -241,7 +249,7 @@ class Marcha {
   // Vuelo de la pata: de la postura en que despegó a la postura en que va a pisar, flexionando codo-carpo o babilla-corvejón por el camino
   oscila(c, S) {
     if (c.lento) { const e = c.s * c.s * (3 - 2 * c.s), y0 = c.s0.y - this.suelo(c.s0.x, c.s0.z); c.pos.x = mezcla(c.s0.x, c.obj.x, e); c.pos.z = mezcla(c.s0.z, c.obj.z, e); c.pos.y = this.suelo(c.pos.x, c.pos.z) + Math.max(0, y0) * (1 - e) + c.alzaI * campana(c.s); c.tau *= .85; c.pl = 0; this.coloca(c, S, true); return; }
-    const hay = c.fl ? 1 : 0; if (!hay) c.fl = _cero; const q = this.q, n = c.nb, e0 = Math.pow(c.s, c.tarda), e = e0 * e0 * (3 - 2 * e0), gal = this.w[2] * (this.tipo === 'galgo' ? 1 : .9), ap = c.del ? .42 : .44 + .09 * gal, alcance = c.del ? .34 * gal * campana(lim((c.s - .52) / .48, 0, 1), .45) : 0, sigue = c.del ? 0 : gal * campana(lim(c.s / .52, 0, 1), .42), bu = hay * campana(c.s, ap), bt = campana(c.s, ap - .08), t0 = c.tau, p0 = c.pl; _p.copy(c.pos); c.pos.copy(c.obj); c.pos.y = c.obj.y + this.suelo(c.obj.x, c.obj.z); c.tau = -.10 * campana(suave(.5, 1, c.s)); c.pl = 0; this.coloca(c, S, true); c.tau = t0 * .8; c.pl = p0;
+    const hay = c.fl ? 1 : 0; if (!hay) c.fl = _cero; const q = this.q, n = c.nb, e0 = Math.pow(c.s, c.tarda), e = e0 * e0 * (3 - 2 * e0), gal = this.w[2] * (this.tipo === 'galgo' ? 1 : .9), ap = c.del ? .42 : .44 + .09 * gal, alcance = c.del ? .34 * gal * campana(lim((c.s - .52) / .48, 0, 1), .45) : 0, sigue = c.del ? 0 : gal * campana(lim(c.s / .52, 0, 1), .42), bu = hay * campana(c.s, ap), bt = campana(c.s, ap - .08), t0 = c.tau, p0 = c.pl; _p.copy(c.pos); c.pos.copy(c.obj); { const k = suave(.72, .98, c.s); c.pos.y = c.obj.y + mezcla(this.base_(c.obj.x, c.obj.z), k > 0 ? this.suelo(c.obj.x, c.obj.z) : 0, k); } c.tau = -.10 * campana(suave(.5, 1, c.s)); c.pl = 0; this.coloca(c, S, true); c.tau = t0 * .8; c.pl = p0;
     const pa = c.del ? q.tor2 : q.pelvis, o = c.del ? 1 : 0, sg = c.del ? 1 : -1, vs = [c.v01, c.v12, c.v23]; for (let i = 0; i < n.length; i++) _W[i].copy(q[n[i]]);
     for (let i = 0; i < n.length; i++) {
       _q2.copy(i ? _W[i - 1] : pa).invert().multiply(_W[i]); _q3.copy(c.L0[i]).slerp(_q2, e); const k = i - o;
