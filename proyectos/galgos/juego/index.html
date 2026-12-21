@@ -118,7 +118,7 @@ body.tac #tecl{display:none}
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 11:56</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 15:33</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -520,7 +520,7 @@ function pasoJuego(dt){
     if(p.ia){if(G.iv==null)G.iv=p.ia===1?rr(16,80):p.ia===2?rr(27,60):rr(35,50);if(G.ven>G.iv&&G.ts>.4)sueltaDe(p,atan2(G.L.x-p.x,G.L.z-p.z))}
     if(G.ph==='salta'&&(G.ven>112||G.C.fin||G.ts>14))terminar({t:'larga'})}
   else if(G.ph==='carrera'){G.cr+=dt;const C=G.C;C.gente=C.t>1.2?Object.values(G.P):null;pasoCarrera(C,dt);for(const d of C.dd)d.b.fo=d.fo;if(C.fin)terminar(C.fin)}
-  else if(G.ph==='final'){G.tl-=dt;const C=G.C,L=G.L,f=C&&C.fin;if(C)C.dd.forEach((d,i)=>{let I=FRE;if(f&&f.t==='cobro'){const s=i?.55:.0,tx=L.x+(d===f.d?0:cos(L.h)*.9),tz=L.z-(d===f.d?0:sin(L.h)*.9),q=hypot(tx-d.x,tz-d.z);if(q>.75)I={st:cl(an(atan2(tx-d.x,tz-d.z)-d.h)*2,-1,1),v:min(9,q*2.2),sp:false,fr:q<4}}fisPerro(d,I,dt)});if(G.tl<=0)volverPerros()}
+  else if(G.ph==='final'){G.tl-=dt;const C=G.C,L=G.L,f=C&&C.fin;if(L){L.px=L.x;L.pz=L.z;L.ph=L.h}if(C)C.dd.forEach((d,i)=>{let I=FRE;if(f&&f.t==='cobro'){const s=i?.55:.0,tx=L.x+(d===f.d?0:cos(L.h)*.9),tz=L.z-(d===f.d?0:sin(L.h)*.9),q=hypot(tx-d.x,tz-d.z);if(q>.75)I={st:cl(an(atan2(tx-d.x,tz-d.z)-d.h)*2,-1,1),v:min(9,q*2.2),sp:false,fr:q<4}}fisPerro(d,I,dt)});if(G.tl<=0)volverPerros()}
   else if(G.ph==='vuelta'){G.tl-=dt;const p=G.P[G.duen],C=G.C;let en=0;if(p&&C)C.dd.forEach((d,i)=>{const s=(i?-1:1)*(p.mon?1.15:.5),tx=p.x+sin(p.ry)*1.45+cos(p.ry)*s,tz=p.z+cos(p.ry)*1.45-sin(p.ry)*s,q=hypot(tx-d.x,tz-d.z);if(q<.6){d.en=true;en++}fisPerro(d,q<.35?FRE:{st:cl(an(atan2(tx-d.x,tz-d.z)-d.h)*2.4,-1,1)+esquiva(d,true),v:cl(q*1.1,1.2,8.5*(d.b.obed||1)),sp:false,fr:q<5},dt)});if(G.tl<=0||(en>1&&G.tl<8))siguiente()}
 }
 // el galguero rival anda en línea con los demás, sin adelantarse
@@ -542,7 +542,7 @@ function posDe(id,m){const p=G&&G.P[id];if(!p||![m.x,m.z,m.y].every(Number.isFin
 function accPerro(d){if(G.ph==='final'&&G.C.fin&&G.C.fin.t==='cobro'&&d.sp<1.2)return d===G.C.fin.d&&G.tl>4?AI.cobrar:AI.jadear;if(d.cae>0)return AI.caer;if(d.trop>0)return AI.tropiezo;if(d.lz>0)return AI.lanzar;if(d.salto>0)return AI.saltar;if(d.der>.15)return AI.derrapar;if(d.vu&&d.sp>.4)return AI.volver;return d.sp>8.5?AI.galopar:d.sp>3?AI.trotar:d.sp>.3?AI.andar:d.f<60?AI.jadear:AI.alerta}
 const accL=L=>L.st==='cama'?AI.encamada:L.st==='cobrada'?AI.tumbado:L.q>0||L.av>0?AI.quiebro:L.sp>3?AI.galopar:AI.alerta;
 const r2=v=>Math.round(v*100)/100;
-function foto(k=1){const C=G.C,L=G.L,iv=o=>[r2(le(o.px,o.x,k)),r2(le(o.pz,o.z,k)),r2(anle(o.ph,o.h,k))],su=G.ph==='carrera'||G.ph==='final'||G.ph==='vuelta';
+function foto(k=1,fina=false){const r2=fina?v=>v:v=>Math.round(v*100)/100,r3=fina?v=>v:v=>Math.round(v*1e3)/1e3;const C=G.C,L=G.L,iv=o=>[r2(le(o.px,o.x,k)),r2(le(o.pz,o.z,k)),r3(anle(o.ph,o.h,k))],su=G.ph==='carrera'||G.ph==='final'||G.ph==='vuelta';
   return{t:'s',T:Math.round(G.t*1e4)/1e4,ph:G.ph,tl:r2(max(0,G.tl)),n:G.n,tu:G.turno,du:su?G.duen:'',ve:r2(G.ven),cr:r2(G.cr||0),
     P:Object.values(G.P).map(p=>[p.id,r2(p.x),r2(p.z),r2(p.ry),p.mv,...(p.cab||[])]),
     D:su&&C?C.dd.map(d=>[...iv(d),r2(d.sp),r2(d.w),accPerro(d),round(d.f),round(d.fo),d.rol,r2(d.pe)]):[],
@@ -554,7 +554,7 @@ function mezcla(a,b,k){const v={...b};const m=(p,q,ix,ia)=>{const r=q.slice();fo
   v.P=b.P.map(q=>{const p=a.P.find(o=>o[0]===q[0]);if(!p||a.n!==b.n)return q;const r=m(p,q,[1,2],3);if(q.length>9&&p.length>9){const t=m(p,q,[5,6,8,9],7);for(let i=5;i<10;i++)r[i]=t[i]}return r});v.D=b.D.map((q,i)=>a.D[i]&&a.du===b.du&&a.ph!=='vuelta'===(b.ph!=='vuelta')?m(a.D[i],q,[0,1,3,4],2):q);v.L=b.L&&a.L&&a.n===b.n?m(a.L,b.L,[0,1,3,4],2):b.L;return v}
 let acum=0;
 function mundoVisto(now){let v=null;
-  if(esH)v=foto(cl(acum/STEP,0,1));
+  if(esH)v=foto(cl(acum/STEP,0,1),true);
   else if(FOT.length){const T=now/1000-desf-.12;while(FOT.length>2&&FOT[1].T<=T)FOT.shift();const a=FOT[0],b=FOT[1];v=b&&T>=a.T?mezcla(a,b,cl((T-a.T)/(b.T-a.T||1),0,1)):a}
   if(v)Object.assign(V,v);
   // repetición: los últimos segundos otra vez, despacio
@@ -569,7 +569,7 @@ function ent(k,tipo,o){let e=ENT.get(k);if(!e){e=crea(tipo,o);e.x=0;e.z=0;e.h=0;
 const COLS_PERRO=j=>Object.keys(J.d).length>1?COLS[j.c]:COLLAR[j.sel]||COLLAR[0];
 function limpiaEnt(todo){for(const[k,e]of ENT)if(todo||e.cu!==cuadro){if(!todo&&cuadro-e.cu<240){e.objeto.visible=false;continue}scene.remove(e.objeto);try{e.liberar&&e.liberar()}catch(x){}ENT.delete(k)}}
 const EST={};
-function mueve(e,x,z,h,vel,giro,acc,pe,fat,dt,mira){EST.mira=mira;e.x=x;e.z=z;e.h=h;e.objeto.position.set(x,W.H(x,z),z);e.objeto.rotation.y=h;if(acc===AI.saltar){e.tS=(e.tS||0)+dt;e.objeto.position.y+=sin(min(1,e.tS/.5)*PI)*.55}else e.tS=0;EST.vel=vel;EST.giro=giro;if(acc===AI.tropiezo){if(!e.trp){e.trp=true;try{e.tropezar&&e.tropezar(cl(vel/14,.5,1.2))}catch(x){}}acc=vel>5?AI.galopar:vel>2?AI.trotar:AI.andar}else e.trp=false;EST.accion=ACC[acc]||acc;EST.tipoSuelo=W.suelo;EST.dueno=e.du;EST.pendiente=pe;EST.fatiga=fat;EST.H=campo.Hd||W.H;if((acc===AI.encamada||acc===AI.tumbado)&&campo.Hd)e.objeto.position.y=min(campo.Hd(x,z),W.H(x,z));try{e.animar(EST,dt)}catch(x){if(!e.mal){e.mal=1;console.warn('animar',x)}}e.vv=vel;e.aa=acc}
+function mueve(e,x,z,h,vel,giro,acc,pe,fat,dt,mira){const k0=e.asiento?'caballo':'';EST.mira=mira;e.x=x;e.z=z;e.h=h;e.objeto.position.set(x,W.H(x,z),z);e.objeto.rotation.y=h;if(acc===AI.saltar){e.tS=(e.tS||0)+dt;e.objeto.position.y+=sin(min(1,e.tS/.5)*PI)*.55}else e.tS=0;EST.vel=vel;EST.giro=giro;if(acc===AI.tropiezo){if(!e.trp){e.trp=true;try{e.tropezar&&e.tropezar(cl(vel/14,.5,1.2))}catch(x){}}acc=vel>5?AI.galopar:vel>2?AI.trotar:AI.andar}else e.trp=false;EST.accion=ACC[acc]||acc;EST.tipoSuelo=W.suelo;EST.dueno=e.du;EST.pendiente=pe;EST.fatiga=fat;EST.H=W.H;EST.Hs=W.H;EST.Hd=campo.Hd||W.H;if(vel<3&&k0!=='caballo')EST.H=EST.Hd;if((acc===AI.encamada||acc===AI.tumbado)&&campo.Hd)e.objeto.position.y=min(campo.Hd(x,z),W.H(x,z));try{e.animar(EST,dt)}catch(x){if(!e.mal){e.mal=1;console.warn('animar',x)}}e.vv=vel;e.aa=acc}
 function punto(e,n,v,y){try{if(e.punto){const r=e.punto(n,v);if(r!==false&&Number.isFinite(v.x)&&v.lengthSq()>0)return v}}catch(x){}return v.set(e.x+sin(e.h)*.4,W.H(e.x,e.z)+y,e.z+cos(e.h)*.4)}
 const TRA=new Map();let manos=null,manoAcc=0;
 function trailla(id,c){let t=TRA.get(id);if(!t){const mk=A&&A.crearTrailla?A:AR;try{t=mk.crearTrailla({color:c})}catch(e){t=AR.crearTrailla({})}t.pu=true;scene.add(t.objeto);TRA.set(id,t)}t.H=W.H;return t}
@@ -582,7 +582,7 @@ function pintaMundo(dt){
     if(L[3]>4&&rnd()<dt*14&&!repi)POL.echa(L[0],L[1],3,W.suelo(L[0],L[1]),sin(L[2])*5,cos(L[2])*5)}
   V.Q.forEach((q,i)=>{const e=ent('liebre'+i,'liebre',{semilla:i+3});mueve(e,q[0],q[1],q[2],0,0,AI.encamada,0,0,dt)});rastros();if(pastor&&(V.ph==='mano'||V.ph==='salta')){const[a,b,c,d]=pastor,h=atan2(c-a,d-b),e=ent('pastor','galguero',{color:'#6d6248',semilla:9});mueve(e,a,b,h,0,0,'idle',0,0,dt);if(!e.pal){e.pal=new THREE.Mesh(new THREE.CylinderGeometry(.016,.022,1.25,7),new THREE.MeshStandardMaterial({color:0x5a3d22,roughness:.9}));e.pal.rotation.x=PI/2-.06;e.pal.position.set(-.24,1.36,.85);e.objeto.add(e.pal)}}
   halo.visible=false;if(L&&(V.ph==='carrera'||V.ph==='salta')){const d=hypot(L[0]-camera.position.x,L[1]-camera.position.z)*fov/66;if(d>7){halo.visible=true;halo.material.opacity=cl((d-7)/24,.12,1)*.5;halo.scale.setScalar(.75+d*.013);halo.position.set(L[0],W.H(L[0],L[1])+.27,L[1])}}
-  for(const q of V.P){const[id,px,pz,pry,pmv]=q,j=J.d[id];if(!j)continue;const mio=id===me.id,cm=mio?cabRed():q.length>9?q.slice(5,10+1):null,mon=!!(cm&&(mio?monta():cm[5])),x=mio?me.x:px,z=mio?me.z:pz,ry=mio?me.yaw:pry,mv=mio?me.mv:pmv,vel=mv===2?5:mv?2:0,su=suelto===id&&(V.D.length>0),ojo=mio&&me.cam==='ojo'&&!repi&&!me.ter;
+  for(const q of V.P){const[id,px,pz,pry,pmv]=q,j=J.d[id];if(!j)continue;const mio=id===me.id,cm=mio?[me.ca.x,me.ca.z,me.ca.h,me.ca.v,me.ca.w,monta()?1:0]:q.length>9?q.slice(5,10+1):null,mon=!!(cm&&(mio?monta():cm[5])),x=mio?me.x:px,z=mio?me.z:pz,ry=mio?me.yaw:pry,mv=mio?me.mv:pmv,vel=mv===2?5:mv?2:0,su=suelto===id&&(V.D.length>0),ojo=mio&&me.cam==='ojo'&&!repi&&!me.ter;
     let cb=null;if(cm){cb=ent('c'+id+':'+j.cp,'caballo',{semilla:j.c+1,capa:CAPAS[j.cp]});const v=cm[3];mueve(cb,cm[0],cm[1],cm[2],v,cm[4],mio&&me.ca.sal>0?'saltar':v<.15?(cb.asiento?'quieto':'idle'):v<2.8?'paso':v<6.5?'trote':'galope',W?cl((W.H(cm[0]+sin(cm[2])*1.2,cm[1]+cos(cm[2])*1.2)-W.H(cm[0]-sin(cm[2])*1.2,cm[1]-cos(cm[2])*1.2))/2.4,-.4,.4):0,0,dt);if(mio&&me.ca.sal>0){cb.objeto.position.y+=sin((1-me.ca.sal/.62)*PI)*.5}}
     const g=ent('g'+id,'galguero',{color:COLS[j.c],semilla:j.c+1});if(g.tSu>0)g.tSu-=dt;mueve(g,x,z,mon?cm[2]:anle(g.nu?ry:g.h,ry,1-exp(-dt*12)),mon?0:vel,0,mon?'montado':g.tSu>0?'soltar':su?(vel>3?'trotar':vel?'andar':'idle'):vel>3?'trotar':'atraillado',0,0,dt);g.nu=false;
     // jinete de verdad: va colgado de la silla, coge las riendas y el estribo
