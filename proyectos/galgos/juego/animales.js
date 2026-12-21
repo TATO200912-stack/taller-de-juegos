@@ -15,11 +15,11 @@ const azar = x => frac(Math.sin(x * 127.1 + 311.7) * 43758.5453);
 // ---- andaduras: toques = fase en que pisa cada pata [DI, DD, TI, TD] (delantera izda/dcha, trasera izda/dcha)
 const MARCHA = {
   galgo: {
-    umbral: [1.75, 4.3], recorrido: [0.5, 0.8],
+    umbral: [1.75, 4.3], recorrido: [0.54, 0.8],
     paso: v => ({ f: .92 + .60 * v, ap: [.62, .62], toques: [.25, .75, 0, .5], alza: [.060, .055], dy: -.004, bote: .007, fb: .12, cab: .012, fc: .1, flex: .02, ff: 0, desv: [0, 0], pl: [[0.08, 1.885, 2.478, 0.3], [-0.1, 1.885, 2.129, 0.22]], cuello: .16, cola: .05, ancho: [.82, .82], ondula: .045 }),
     trote: v => ({ f: 1.45 + .34 * v, ap: [.43, .43], toques: [.5, 0, 0, .5], alza: [.115, .090], dy: -.012, bote: .016, fb: .46, cab: .008, fc: .2, flex: .035, ff: .1, desv: [.02, .02], pl: [[0.14, 1.431, 2.059, 0.4], [-0.16, 1.501, 1.78, 0.32]], cuello: .22, cola: .30, ancho: [.66, .66], ondula: .03 }),
     // Galope rotatorio de doble suspensión: TD -> TI -> (suspensión extendida) -> DI -> DD -> (suspensión recogida)
-    galope: v => { const k = suave(4, 13, v); return { f: 2.05 + .088 * v, ap: [.24, .27], toques: [.42, .55, .055, 0], alza: [.05, .05], dy: -0.008, bote: 0.024, fb: 0.25, cab: mezcla(0.077, 0.11, k), fc: 0.500, flex: mezcla(0.65, 1.3, k), ff: 0.939, desv: [-0.05, -0.02], pl: [[0.28, 1.047, 1.676, 0.55], [-0.38, 0.942, 1.361, 0.5]], cuello: mezcla(.38, .72, k), cola: .55, ancho: [.50, mezcla(1.0, 1.12, k)], ondula: 0 }; },
+    galope: v => { const k = suave(4, 13, v); return { f: 2.05 + .088 * v, ap: [.24, .27], toques: [.42, .55, .055, 0], alza: [.05, .05], dy: -0.008, bote: 0.024, fb: 0.25, cab: mezcla(0.077, 0.11, k), fc: 0.500, flex: mezcla(0.65, 1.3, k), ff: 0.939, desv: [-0.02, -0.02], pl: [[0.28, 1.047, 1.676, 0.55], [-0.38, 0.942, 1.361, 0.5]], cuello: mezcla(.38, .72, k), cola: .55, ancho: [.50, mezcla(1.0, 1.12, k)], ondula: 0 }; },
   },
   liebre: {
     umbral: [.01, .02], recorrido: [.24, .37],
@@ -198,11 +198,11 @@ class Marcha {
   }
   // Vuelo de la pata: de la postura en que despegó a la postura en que va a pisar, flexionando codo-carpo o babilla-corvejón por el camino
   oscila(c, S) {
-    const hay = c.fl ? 1 : 0; if (!hay) c.fl = _cero; const q = this.q, n = c.nb, e0 = Math.pow(c.s, c.tarda), e = e0 * e0 * (3 - 2 * e0), gal = this.w[2] * (this.tipo === 'galgo' ? 1 : .5), ap = c.del ? .42 : .44 + .09 * gal, sigue = c.del ? 0 : gal * campana(lim(c.s / .52, 0, 1), .42), bu = hay * campana(c.s, ap), bt = campana(c.s, ap - .08), t0 = c.tau, p0 = c.pl; _p.copy(c.pos); c.pos.copy(c.obj); c.pos.y = c.obj.y + this.suelo(c.obj.x, c.obj.z); c.tau = -.10 * campana(suave(.5, 1, c.s)); c.pl = 0; this.coloca(c, S, true); c.tau = t0 * .8; c.pl = p0;
+    const hay = c.fl ? 1 : 0; if (!hay) c.fl = _cero; const q = this.q, n = c.nb, e0 = Math.pow(c.s, c.tarda), e = e0 * e0 * (3 - 2 * e0), gal = this.w[2] * (this.tipo === 'galgo' ? 1 : .5), ap = c.del ? .42 : .44 + .09 * gal, alcance = c.del ? .34 * gal * campana(lim((c.s - .52) / .48, 0, 1), .45) : 0, sigue = c.del ? 0 : gal * campana(lim(c.s / .52, 0, 1), .42), bu = hay * campana(c.s, ap), bt = campana(c.s, ap - .08), t0 = c.tau, p0 = c.pl; _p.copy(c.pos); c.pos.copy(c.obj); c.pos.y = c.obj.y + this.suelo(c.obj.x, c.obj.z); c.tau = -.10 * campana(suave(.5, 1, c.s)); c.pl = 0; this.coloca(c, S, true); c.tau = t0 * .8; c.pl = p0;
     const pa = c.del ? q.tor2 : q.pelvis, o = c.del ? 1 : 0, sg = c.del ? 1 : -1, vs = [c.v01, c.v12, c.v23]; for (let i = 0; i < n.length; i++) _W[i].copy(q[n[i]]);
     for (let i = 0; i < n.length; i++) {
       _q2.copy(i ? _W[i - 1] : pa).invert().multiply(_W[i]); _q3.copy(c.L0[i]).slerp(_q2, e); const k = i - o;
-      if (k === 0) _q3.multiply(_q4.setFromAxisAngle(_X, c.fl[0] * bu + .34 * sigue)); else if (k === 3) _q3.multiply(_q4.setFromAxisAngle(_X, c.fl[3] * bt + .55 * sigue));
+      if (k === 0) _q3.multiply(_q4.setFromAxisAngle(_X, c.fl[0] * bu + .10 * sigue - alcance)); else if (k === 3) _q3.multiply(_q4.setFromAxisAngle(_X, c.fl[3] * bt + .70 * sigue));
       else if (k > 0) { // codo, babilla, muñeca y corvejón: hacia su ángulo de flexión, nunca más allá de lo que dobla la articulación
         const a = vs[k - 1], b = _a.copy(vs[k]).applyQuaternion(_q3), f = Math.atan2(a.y * b.z - a.z * b.y, a.y * b.y + a.z * b.z), meta = (k === 1 ? -sg : sg) * (Math.PI - c.fl[k]); _q3.multiply(_q4.setFromAxisAngle(_X, (meta - f) * bu)); }
       q[n[i]].copy(i ? q[n[i - 1]] : pa).multiply(_q3);

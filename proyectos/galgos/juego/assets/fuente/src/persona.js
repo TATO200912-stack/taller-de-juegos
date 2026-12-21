@@ -1,0 +1,4 @@
+// ===================== GALGUERO Y MANOS (provisional) =====================
+function preparaPersona(g) { return null; }
+class Galguero { constructor(r, op) { this.objeto = new T3.Group(); const m = this.mat = new T3.MeshStandardMaterial({ color: 0x5b6240, roughness: .9 }), a = new T3.Mesh(new T3.CapsuleGeometry(.2, 1.3, 4, 12), m); a.position.y = .85; a.castShadow = true; this.objeto.add(a); this.a = a; } animar() { } punto(c, v) { v = v || new T3.Vector3(); this.objeto.updateMatrixWorld(true); return v.set(-.3, c === 'cabeza' ? 1.65 : .95, .2).applyMatrix4(this.objeto.matrixWorld); } liberar() { this.objeto.removeFromParent(); this.a.geometry.dispose(); this.mat.dispose(); } }
+class Manos { constructor() { this.objeto = new T3.Group(); } animar() { } punto(c, v) { v = v || new T3.Vector3(); this.objeto.updateMatrixWorld(true); return v.set(.18, -.3, -.5).applyMatrix4(this.objeto.matrixWorld); } liberar() { this.objeto.removeFromParent(); } }
