@@ -457,6 +457,9 @@ export function crearPoker({ red = () => window.pe?.red, cartera = { pagar, cobr
   }
   function mesaH({ pub: e, mias }) {
     const yo = miId(), miI = e.ap.findIndex((a) => a && a.id === yo), base = miI < 0 ? 0 : miI, N = e.ap.length;
+    if (C.vistoMano !== e.mano) { C.vistoMano = e.mano; C.visto = new Set(); }
+    const nv = (c) => { const k = c === -1 ? 'd' : c; if (c === null || c === undefined || C.visto.has(k + ':' + (c < 0 ? '' : ''))) return ''; return ' nv'; };
+    const marca = () => { for (const c of e.mesa) C.visto.add(c + ':'); for (const c of mias) C.visto.add(c + ':'); C.visto.add('d:'); if (e.fase === 'fin') C.visto.add('res:'); };
     const POS = [[50, 85], [12, 66], [16, 18], [50, 8], [84, 18], [88, 66]], hacia = (p, k) => [p[0] + (50 - p[0]) * k, p[1] + (45 - p[1]) * k];
     const gana = new Set((e.res?.botes || []).flatMap((b) => b.ganan)), mi = miI >= 0 ? e.ap[miI] : null, turnoYo = e.turno === miI && miI >= 0 && e.op;
     const asientos = e.ap.map((a, i) => {
@@ -472,9 +475,6 @@ export function crearPoker({ red = () => window.pe?.red, cartera = { pagar, cobr
     }).join('');
     const tablero = Array.from({ length: 5 }, (_, k) => cartaH(e.mesa[k] ?? null, nv(e.mesa[k]))).join('');
     const nomb = (x, id) => (id === yo ? 'Tú' : x);
-    if (C.vistoMano !== e.mano) { C.vistoMano = e.mano; C.visto = new Set(); }
-    const nv = (c) => { const k = c === -1 ? 'd' : c; if (c === null || c === undefined || C.visto.has(k + ':' + (c < 0 ? '' : ''))) return ''; return ' nv'; };
-    const marca = () => { for (const c of e.mesa) C.visto.add(c + ':'); for (const c of mias) C.visto.add(c + ':'); C.visto.add('d:'); if (e.fase === 'fin') C.visto.add('res:'); };
     const res = e.fase === 'fin' && e.res ? e.res.botes.filter((b) => !b.devuelto || e.res.botes.length === 1).map((b, k) => { const yoGano = b.ganan.includes(yo) && b.ganan.length === 1;
       return `<div>${k ? 'Bote paralelo' : 'Bote'}: <b>${b.nombres.map((x, j) => nomb(x, b.ganan[j])).join(' y ')}</b> ${b.ganan.length > 1 ? 'se reparten' : yoGano ? 'ganas' : 'gana'} ${euros(b.monto)}${b.jugada ? ' con ' + b.jugada.toLowerCase() : ''}</div>`; }).join('') : '';
     const valor = mias.length === 2 && e.mesa.length >= 3 ? nombreJugada(valor7([...mias, ...e.mesa])) : mias.length === 2 && mias[0] % 13 === mias[1] % 13 ? 'Pareja' : '';

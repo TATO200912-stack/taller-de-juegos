@@ -11,7 +11,7 @@ import { fama } from './noche.js';
 import { sonido } from './audio.js';
 import { nuevoObjeto, nombre, icono, valorReal, valorTope, porId, estadoTxt } from './objetos.js';
 import { retrato } from './iconos.js';
-import { mercado } from './mercado.js';
+import { mercado } from './mercado.js';
 
 export const AVENIDAS = [-40, 40];
 export const LIMITE = { x0: -100, x1: 100, z0: -84, z1: 84 };
@@ -542,7 +542,7 @@ function crearLugares(G, escena, { arbol, farola, plano, tex, B }) {
   const rotulo = (txt, color, alto, x, y, z, ry = 0) => { const l = letrero(txt, color, { alto }); l.position.set(x, y, z); l.rotation.y = ry; G.add(l); return l; };
   const etiqueta = (nom, rol, col) => { const t = textura(512, 140, (g, w, h) => { g.fillStyle = 'rgba(14,10,24,.82)'; g.beginPath(); g.roundRect(6, 10, w - 12, h - 20, 26); g.fill(); g.fillStyle = col; g.fillRect(6, 10, 10, h - 20);
       g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '700 50px Fredoka, sans-serif'; g.fillText(nom, w / 2 + 4, 62); g.fillStyle = col; g.font = '600 30px Fredoka, sans-serif'; g.fillText(rol, w / 2 + 4, 104); });
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.set(1.9, .52, 1); s.visible = false; G.add(s); return s; };
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.set(2.3, .63, 1); s.visible = false; G.add(s); return s; };
   const persona = (A, x, z, ry, nom, rol, { y = 0, baile = 0, mira = !!nom } = {}) => { const p = crearPersona({ ...aspecto(A.chica ? .1 : .9), ...A }); p.g.position.set(x, y, z); p.g.rotation.y = ry; G.add(p.g);
     const o = { p, x, z, r0: ry, baile, mira, fase: Math.random() * 9, vis: true }; if (nom) { o.et = etiqueta(nom, rol, COLN[nom] || '#ffd23a'); o.et.position.set(x, y + 2.28, z); } npcs.push(o); return o; };
   const sitio = (x, z, r, txt, sub, usar) => sitios.push({ zona: 'calle', x, z, r, txt, sub, usar });
@@ -736,7 +736,7 @@ function crearLugares(G, escena, { arbol, farola, plano, tex, B }) {
       cam ||= escena.children.find((o) => o.isCamera); const px = cam ? cam.position.x : 0, pz = cam ? cam.position.z : 0;
       const fiesta = entreHoras(22, 3); fiestaG.visible = fiesta; luzFiesta.intensity = fiesta ? 16 + Math.sin(t * 8.3) * 6 : 0; luzFiesta.color.setHSL((t * .08) % 1, .9, .55); for (const o of bailan) o.vis = fiesta;
       for (const f of LUZ) f(noche); focos.emissiveIntensity = noche * 2.2;
-      for (const o of npcs) { const d = Math.hypot(o.x - px, o.z - pz), ver = o.vis && d < 80; o.p.g.visible = ver; if (o.et) o.et.visible = ver && d < 13; if (!ver) continue;
+      for (const o of npcs) { const d = Math.hypot(o.x - px, o.z - pz), ver = o.vis && d < 80; o.p.g.visible = ver; if (o.et) o.et.visible = ver && d < 18; if (!ver) continue;
         o.p.animar(0, 0, o.baile, t + o.fase); const a = o.mira && d < 6.5 ? Math.atan2(px - o.x, pz - o.z) : o.r0; o.p.g.rotation.y = angHacia(o.p.g.rotation.y, a, .08); }
       if (bola) bola.position.y = .28 + Math.abs(Math.sin(t * 4.2)) * .75;
       for (const a of anim) a(t);
