@@ -126,7 +126,7 @@ body.tac #tecl{display:none}
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 23:53</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 23:55</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -144,7 +144,7 @@ body.tac #tecl{display:none}
   <div id="tab" hidden></div>
 </div>
 <div id="velo"></div>
-<div id="tac" hidden><div id="pal"><i></i></div><button data-t="KeyF" style="right:24px;bottom:120px;width:84px;height:84px">Soltar</button><button data-t="KeyE" style="right:122px;bottom:74px">Voz</button><button data-t="KeyG" style="right:36px;bottom:216px">Caballo</button><button data-t="KeyR" style="right:36px;bottom:36px">Llamar</button><button data-t="KeyC" style="right:122px;bottom:156px">Cámara</button></div>
+<div id="tac" hidden><div id="pal"><i></i></div><button data-t="KeyF" style="right:24px;bottom:120px;width:84px;height:84px">Soltar</button><button data-t="KeyE" style="right:122px;bottom:74px">Voz</button><button data-t="KeyG" style="right:36px;bottom:216px">Caballo</button><button data-t="KeyR" style="right:36px;bottom:36px">Llamar</button><button data-t="KeyC" style="right:122px;bottom:156px">Cámara</button><button data-t="Escape" aria-label="Pausa" style="left:auto;right:18px;top:96px;bottom:auto;width:52px;height:52px">II</button><button id="tPris" aria-label="Prismáticos" style="right:212px;bottom:36px">Ver lejos</button></div>
 <input id="chat" maxlength="120" placeholder="Escribe y pulsa Intro" hidden>
 
 <div id="ayu" class="ov" hidden><div class="hoja"><h2>Cómo se juega</h2><ol>
@@ -157,6 +157,7 @@ body.tac #tecl{display:none}
   <p>Puntúan la suelta, la velocidad, alcanzarla, cada quiebro, lo que dure la carrera y el cobro. Una buena carrera vale aunque la liebre se salve. En cuadrilla corre una collera por liebre: soltar fuera de turno penaliza.</p>
   <p><b>Tu criadero.</b> Elige un cachorro, cuídalo, entrénalo y corre con él. Tu collera sale como cuarta opción al elegir. Cada partida es una jornada: crecen, aprenden y pueden tener camada.</p>
   <div class="tec"><div><kbd>W A S D</kbd> andar</div><div><kbd>Mayús</kbd> correr</div><div><kbd>F</kbd> soltar, o listo</div><div><kbd>E</kbd> cantar la liebre, o animar</div><div><kbd>R</kbd> llamar a los galgos</div><div><kbd>C</kbd> cámara de los galgos</div><div>Clic derecho: prismáticos</div><div><kbd>V</kbd> primera o tercera persona</div><div><kbd>G</kbd> montar, desmontar o llamar al caballo</div><div><kbd>1 2 3</kbd> elegir collera</div><div><kbd>Q</kbd> dar agua</div><div><kbd>Tab</kbd> puntos</div><div><kbd>Intro</kbd> escribir</div><div><kbd>Esc</kbd> pausa</div><div><kbd>F3</kbd> fotogramas</div></div>
+  <p><b>Con mando:</b> palanca izquierda andar o cabalgar, derecha mirar, A soltar o listo, B voz, X llamar, Y cámara, gatillo izquierdo prismáticos, cruceta arriba caballo, LB agua, RB vista, Start pausa. En los menús, la cruceta mueve y A pulsa. <b>En pantalla táctil:</b> la palanca de la izquierda anda, arrastrar mira y los botones redondos hacen el resto.</p>
   <div class="fila"><button class="gr" data-cierra>Entendido</button></div></div></div>
 <div id="compM" class="ov" hidden><div class="hoja"><h2>Competición</h2><p>Dos galgos de dueños distintos, collar rojo y collar blanco, corren la misma liebre. Gana el que el juez puntúe más: salida, velocidad, persecución, quiebros que provoca, lances y cobro. Se puede apostar entre amigos con puntos del juego.</p>
   <div class="campo"><span>Formato</span><div class="sel" id="selF"><button data-v="duelo">Duelo al mejor de 3</button><button data-v="t4">Torneo de 4</button><button data-v="t8">Torneo de 8</button></div></div>
@@ -861,10 +862,16 @@ addEventListener('wheel',e=>{if(jugando&&me.cam==='galgos')me.zo=cl(me.zo*(e.del
 // táctil: palanca a la izquierda, arrastrar para mirar
 let dedoM=null;addEventListener('touchstart',()=>{if(!document.body.classList.contains('tac')){document.body.classList.add('tac');if(jugando)$('tac').hidden=false}},{passive:true,once:true});
 {const p=$('pal'),i=p.firstElementChild,mv=e=>{const r=p.getBoundingClientRect(),x=cl((e.clientX-r.x-64)/46,-1,1),y=cl((e.clientY-r.y-64)/46,-1,1);me.tac.x=x;me.tac.y=-y;i.style.transform=`translate(${x*40}px,${y*40}px)`},fin=()=>{me.tac.x=me.tac.y=0;i.style.transform=''};p.onpointerdown=e=>{p.setPointerCapture(e.pointerId);mv(e)};p.onpointermove=e=>{if(p.hasPointerCapture(e.pointerId))mv(e)};p.onpointerup=p.onpointercancel=fin;
- document.querySelectorAll('#tac button').forEach(b=>b.onclick=()=>tecla(b.dataset.t));const c=$('cv');c.addEventListener('touchstart',e=>{dedoM=e.changedTouches[0]},{passive:true});c.addEventListener('touchmove',e=>{const t=e.changedTouches[0];if(dedoM&&jugando)mira(t.clientX-dedoM.clientX,t.clientY-dedoM.clientY,2.2);dedoM=t},{passive:true})}
+ document.querySelectorAll('#tac button[data-t]').forEach(b=>b.onclick=()=>b.dataset.t==='Escape'?pausa(true):tecla(b.dataset.t));{const p=$('tPris');p.onpointerdown=()=>{me.pris=true};p.onpointerup=p.onpointercancel=p.onpointerleave=()=>{me.pris=false}}const c=$('cv');c.addEventListener('touchstart',e=>{dedoM=e.changedTouches[0]},{passive:true});c.addEventListener('touchmove',e=>{const t=e.changedTouches[0];if(dedoM&&jugando)mira(t.clientX-dedoM.clientX,t.clientY-dedoM.clientY,2.2);dedoM=t},{passive:true})}
 // mando: palancas, A suelta, B voz, X llama, Y cámara, gatillo izquierdo prismáticos
-const botA={};let mandoP=false;function mando(dt){const g=[...(navigator.getGamepads?.()||[])].find(q=>q&&q.connected);if(!g)return[0,0,0];const z=v=>abs(v||0)<.16?0:v,B=i=>g.buttons[i]&&g.buttons[i].pressed;for(const[i,k]of[[0,'KeyF'],[1,'KeyE'],[2,'KeyR'],[3,'KeyC'],[12,'KeyG'],[14,'Digit1'],[13,'Digit2'],[15,'Digit3']]){const v=B(i);if(v&&!botA[i]&&!bloq())tecla(k);botA[i]=v}
+const botA={};let mandoP=false;function mando(dt){const g=[...(navigator.getGamepads?.()||[])].find(q=>q&&q.connected);if(!g)return[0,0,0];const z=v=>abs(v||0)<.16?0:v,B=i=>g.buttons[i]&&g.buttons[i].pressed;const ap=J.modo==='comp'&&V.ph==='forma';for(const[i,k]of[[0,'KeyF'],[1,'KeyE'],[2,'KeyR'],[3,'KeyC'],[12,'KeyG'],[14,'Digit1'],[13,'Digit2'],[15,'Digit3'],[4,'KeyQ'],[5,'KeyV'],[9,'Escape']]){const v=B(i);if(v&&!botA[i]&&(!bloq()||k==='Escape')){if(k==='Escape')pausa($('pau').hidden);else if(ap&&(i===14||i===15))manda({t:'o',a:'apuesta',c:25,l:i===14?0:1});else tecla(k)}botA[i]=v}tablaVer(!!B(8)&&!bloq())
   const p=B(6);if(p!==mandoP){me.pris=p;mandoP=p}mira(z(g.axes[2])*dt*1100,z(g.axes[3])*dt*800);return[z(g.axes[0]),-z(g.axes[1]),B(10)||B(7)?1:0]}
+// con mando, en el menú y en las ventanas: la cruceta mueve el foco, A pulsa y B cierra
+const padA={};function padUI(){const g=[...(navigator.getGamepads?.()||[])].find(q=>q&&q.connected);if(!g)return;const B=i=>!!(g.buttons[i]&&g.buttons[i].pressed),ax=g.axes||[],pul=(i,v)=>{const r=v&&!padA[i];padA[i]=v;return r};
+  const ovs=[...document.querySelectorAll('.ov:not([hidden])')],raiz=ovs.length?ovs[ovs.length-1]:CRIA&&CRIA.abierto?document.body:!$('menu').hidden?$('pared'):jugando&&!$('col').hidden?$('col'):jugando&&!$('cmp').hidden?$('cmp'):null;if(!raiz)return;
+  const L=[...raiz.querySelectorAll('button,input')].filter(b=>b.offsetParent&&!b.disabled&&!(raiz===document.body&&b.closest('#menu,#hud,#tac'))),i=L.indexOf(document.activeElement);
+  const ab=pul(13,B(13)||ax[1]>.6)||pul(15,B(15)||ax[0]>.6),ar=pul(12,B(12)||ax[1]<-.6)||pul(14,B(14)||ax[0]<-.6);if(ab||ar){const n=L[(i<0?0:i+(ab?1:L.length-1))%L.length];n&&n.focus()}
+  if(pul(0,B(0))){(document.activeElement&&L.includes(document.activeElement)?document.activeElement:L[0])?.click()}if(pul(1,B(1))){const c=raiz.querySelector('[data-cierra]');if(c)c.click();else if(!$('pau').hidden)pausa(false)}}
 let envT=0;
 const cabRed=()=>{const c=me.ca;return[r2(c.x),r2(c.z),r2(c.h),r2(c.v),r2(c.w),monta()?1:0]};
 function botonCaballo(){const c=me.ca,d=hypot(c.x-me.x,c.z-me.z);if(V.ph==='fin')return;
@@ -973,6 +980,7 @@ function anfitrion(dt){ // paso fijo: el tiempo es real aunque bajen los fotogra
   fotoT-=dt;if(fotoT<=0&&cons.size){fotoT=.05;const f=foto();for(const c of cons.values())if(c.open)try{c.send(f)}catch(e){}}
   const n=performance.now();for(const[id,c]of cons)if(n-c.ult>12000){try{c.close()}catch(e){}bajaJug(id)}}
 function bucle(now){requestAnimationFrame(bucle);let dt=min(.1,(now-ult)/1000),real=min(1,(now-pulso)/1000);ult=now;pulso=now;dtR=dt;if(window.GAL_lento){dt*=window.GAL_lento;real*=window.GAL_lento}
+  if(!jugando||bloq()||!$('col').hidden&&!candado||!$('cmp').hidden&&!candado)padUI();
   if(CRIA&&CRIA.abierto){try{CRIA.actualizar(dt,now/1000)}catch(e){if(!CRIA.mal){CRIA.mal=1;console.warn('criadero.actualizar',e)}}}
   else if(jugando){anfitrion(real);if(!pausado)yoMueve(dt);mundoVisto(now);if(V.P.length){pintaMundo(pausado?0:dt);camara(dt);if(window.GAL_cam)window.GAL_cam(camera)}hud(dt);if((brT-=dt)<0){brT=1/30;brujula();plano()}ayudas()
     if(!esH&&$('roto').hidden){const s=(now-ultFoto)/1000;if(s>12)roto('El anfitrión lleva un rato sin dar señales.');else if(s>3&&now>avisoRed){avisoRed=now+5000;dice('Se ha perdido la señal del anfitrión, esperando…')}}
