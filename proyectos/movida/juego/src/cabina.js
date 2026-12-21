@@ -22,17 +22,17 @@ export function crearCabina() {
     const yd = S.y - .52, zd = S.z + .92;
     const piezas = [
       caja(W * .96, .26, .55, oscuro, 0, yd, zd + .1), caja(W * .96, .05, .62, plastico, 0, yd + .14, zd + .06), caja(W * .5, .12, .3, plastico, 0, yd - .1, zd - .25),
-      caja(.5, .12, .08, 0x101014, S.x, yd + .2, zd - .12), // visera de los relojes
+      caja(.48, .035, .16, 0x101014, S.x, yd + .27, zd - .1), // visera de los relojes
       caja(.06, .5, .06, tapiz, 0, yd - .35, zd - .55), // palanca
       // puertas con su ventanilla y la chapa del color del coche en el borde
       ...[-1, 1].flatMap((s) => [caja(.08, .5, 1.6, tapiz, s * W * .49, yd - .1, S.z + .05), caja(.1, .06, 1.6, col, s * W * .5, yd + .18, S.z + .05), caja(.06, .03, .5, plastico, s * W * .46, yd + .02, S.z + .1)]),
       // techo y su borde delantero
       caja(W * .98, .05, 1.6, 0x4a4648, 0, S.y + .46, S.z - .15), caja(W * .98, .08, .08, oscuro, 0, S.y + .43, S.z + .62),
       // retrovisor
-      caja(.26, .08, .03, 0x111114, 0, S.y + .33, S.z + .56), caja(.24, .065, .01, 0x8ab0c8, 0, S.y + .33, S.z + .545), caja(.02, .08, .02, 0x111114, 0, S.y + .38, S.z + .58),
+      caja(.2, .06, .03, 0x111114, 0, S.y + .36, S.z + .6), caja(.18, .045, .01, 0x8ab0c8, 0, S.y + .36, S.z + .585), caja(.02, .08, .02, 0x111114, 0, S.y + .38, S.z + .58),
     ];
     // pilares delanteros inclinados
-    for (const s of [-1, 1]) { const p = caja(.09, 1.02, .1, col, 0, 0, 0); p.rotateX(-.62); p.translate(s * W * .47, yd + .55, zd - .08); piezas.push(p); }
+    for (const s of [-1, 1]) { const p = caja(.055, 1.05, .07, col, 0, 0, 0); p.rotateX(-.78); p.translate(s * W * .485, yd + .52, zd - .02); piezas.push(p); }
     g.add(new THREE.Mesh(junta(piezas), MAT_C));
     // capó: un poco inclinado hacia delante, con la junta central
     const capo = junta(caja(W * .94, .06, 1.5, col, 0, 0, .75), caja(.03, .065, 1.5, new THREE.Color(col).multiplyScalar(.7).getHex(), 0, .005, .75)); capo.rotateX(.07); capo.translate(0, yd + .02, zd + .3); g.add(new THREE.Mesh(capo, MAT_CAPO));
@@ -40,7 +40,7 @@ export function crearCabina() {
     const r = new THREE.Mesh(new THREE.PlaneGeometry(.42, .16), new THREE.MeshBasicMaterial({ map: relojes, toneMapped: false })); r.position.set(S.x, yd + .155, zd - .16); r.rotation.x = -.35; r.rotation.y = Math.PI; g.add(r);
     agujas = [-1, 1].map((s) => { const a = new THREE.Mesh(new THREE.BoxGeometry(.004, .055, .004), new THREE.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false })); a.geometry.translate(0, .027, 0); const p = new THREE.Group(); p.position.set(S.x + s * .105, yd + .157, zd - .158); p.rotation.x = -.35; p.add(a); g.add(p); return a; });
     // volante con radios
-    volante = new THREE.Group(); volante.position.set(S.x, yd + .02, zd - .42); volante.rotation.x = -1.05; g.add(volante);
+    volante = new THREE.Group(); volante.position.set(S.x, yd + .06, zd - .5); volante.rotation.x = -.38; g.add(volante);
     volante.add(new THREE.Mesh(new THREE.TorusGeometry(.18, .022, 10, 28), new THREE.MeshStandardMaterial({ color: 0x141416, roughness: .5 })));
     volante.add(new THREE.Mesh(junta(caja(.32, .03, .02, 0x2a2a2e, 0, -.02, 0), caja(.03, .16, .02, 0x2a2a2e, 0, -.09, 0), cil(.05, .05, .04, 0x2a2a2e, 0, 0, 0, 14).rotateX(Math.PI / 2)), MAT_C));
     // se oculta la carrocería de fuera (si no, se ve por dentro)
