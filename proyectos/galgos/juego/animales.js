@@ -416,6 +416,7 @@ vec3 pelo(vec3 p,vec4 rb,int t,float s,out float bl){
   c=mix(c,c*vec3(.84,.82,.84)+vec3(.006),uCria*.5*(1.-w));float cj=smoothstep(.03,.0,abs(p.y-.862))*step(.42,p.z)*step(.018,abs(p.x))*.35;float ca=clamp(max(rb.r*1.25,cj*step(.5,cr))*uCana*1.5-(ve(p*330.,330.)*.55),0.,1.);c=mix(c,vec3(.52,.49,.45),ca*.85*step(.7,p.y));c=mix(c,c*1.15+vec3(.025),uCana*.35);
   return c;
 }`;
+const SOL_PIEL_G=.52,SOL_PIEL_L=.58;
 const PELO_LIEBRE = `float gHe;
 vec3 pelo(vec3 p,vec4 rb,int t,float s,out float bl){
   bl=0.;float n=fb(p*22.+s*3.),g=vn(p*vec3(900.,900.,330.)+s*11.),g2=vn(p*vec3(430.,430.,170.)+s),g3=vn(p*vec3(90.,90.,45.)+s);
@@ -439,7 +440,8 @@ attribute vec3 _p0;attribute vec4 _ra;attribute vec4 _rb;varying vec4 vA;varying
 if(_ra.a<.1){${liebre ? 'float k=smoothstep(-.02,.05,p0.z)*smoothstep(.16,.10,p0.z)*step(.08,p0.y);transformed+=normal*uResp*k*.003;vMus=0.;transformed.y+=uMus.y*.6*smoothstep(-.08,-.13,p0.z)*step(.10,p0.y);' : 'float k=smoothstep(-.12,.02,p0.z)*smoothstep(.17,.08,p0.z)*smoothstep(.34,.42,p0.y)*step(p0.y,.70);transformed+=normal*uResp*k*.006;float ks=smoothstep(.02,.16,p0.z)*smoothstep(.50,.36,p0.y)*step(.30,p0.y)+.6*smoothstep(-.12,-.22,p0.z)*smoothstep(.40,.48,p0.y)*smoothstep(.62,.55,p0.y)*smoothstep(.03,.07,abs(p0.x));transformed.y+=uPiel*ks;float mt=smoothstep(-.10,-.17,p0.z)*smoothstep(.36,.44,p0.y)*smoothstep(.64,.56,p0.y)*smoothstep(.025,.06,abs(p0.x)),mh=smoothstep(.04,.10,p0.z)*smoothstep(.30,.23,p0.z)*smoothstep(.38,.45,p0.y)*smoothstep(.65,.57,p0.y)*smoothstep(.03,.06,abs(p0.x));float fm=mt*(p0.x>0.?uFz.z:uFz.w)+mh*(p0.x>0.?uFz.x:uFz.y);vMus=min(fm,2.5);transformed+=normal*vMus*.0022;transformed.y+=uMus.y*mt+uMus.x*mh;'}}if(_ra.a>.4&&_ra.a<.6||_ra.a>.95)transformed.y+=uPiel*.9;if(uSinCol>.5&&(_ra.a>.4&&_ra.a<.6||_ra.a>.95))transformed=vec3(0.,.5,0.);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 #define TAU_ 6.2831853
-varying float vMus;varying vec4 vA;varying vec4 vB;varying vec3 vR;varying vec3 vNR;uniform int uTipo;uniform float uSem;uniform vec3 uCol;uniform float uBlanco;uniform float uTono;uniform float uVeta;uniform float uCana;uniform float uCria;uniform float uOjo;uniform float uPelo;float gOre;float gRug;float gAlt;float gMet;float gBr;${RUIDO}${liebre ? PELO_LIEBRE : PELO_GALGO}`)
+varying float vMus;varying vec4 vA;varying vec4 vB;varying vec3 vR;varying vec3 vNR;uniform int uTipo;uniform float uSem;uniform vec3 uCol;uniform float uBlanco;uniform float uTono;uniform float uVeta;uniform float uCana;uniform float uCria;uniform float uOjo;uniform float uPelo;float gOre;float gRug;float gAlt;float gMet;float gBr;${RUIDO}${liebre ? PELO_LIEBRE : PELO_GALGO}
+#define SOL_PIEL ${liebre ? SOL_PIEL_L.toFixed(3) : SOL_PIEL_G.toFixed(3)}`)
       .replace('#include <color_fragment>', `
 gOre=0.;vec3 p=vR;float det=clamp(1.6-length(fwidth(p))*${liebre ? '900.' : '420.'},0.,1.),bl;gRug=.72;gAlt=0.;gMet=0.;gBr=0.;float zo=vA.a;vec3 cc;
 if(zo<.12){
@@ -449,7 +451,7 @@ if(zo<.12){
   ${liebre ? '' : `float su_=surcos(p,vNR)*(1.-uCria)*(.75+.35*min(vMus,1.5));cc*=1.-.20*su_;gAlt-=.0026*su_;float cos_=smoothstep(-.10,-.02,p.z)*smoothstep(.15,.08,p.z)*smoothstep(.36,.44,p.y)*smoothstep(.65,.58,p.y)*(1.-uCria)*(1.-.4*uCana);gAlt+=.0006*cos_*sin((p.z+p.y*.42)*TAU_/.030);cc*=1.+.03*cos_*sin((p.z+p.y*.42)*TAU_/.030);`}
   float ne=vA.g,ro=vA.b;cc=mix(cc,mix(vec3(.30,.125,.095),vec3(.42,.20,.16),bl),ro*.75);cc=mix(cc,vec3(.0085,.0075,.0075),ne);gRug=mix(.70,.34,smoothstep(.6,1.,ne));if(ne>.8)gAlt+=(vn(p*900.)-.5)*.0004*det;
   if(ro>.75&&vB.a<.01&&p.z>.45){cc=vec3(.20,.045,.040);gRug=.25;}
-  gBr=(1.-.5*uPelo)*(1.-ne)*${liebre ? '.55' : '.32'};cc*=mix(.42,1.,pow(vA.r,1.+vMus*.8));
+  gBr=(1.-.5*uPelo)*(1.-ne)*${liebre ? '.55' : '.32'};cc*=mix(.42,1.,pow(vA.r,1.+vMus*.8));cc*=SOL_PIEL; // el sol del campo es unas cuatro veces una luz de estudio (juego)
 }else if(zo<.37){ // ojo
   float k=vB.r;float ir=smoothstep(${liebre ? '.55,.60' : '.72,.76'},k),pu=smoothstep(${liebre ? '.80,.84' : '.885,.905'},k);cc=mix(vec3(.030,.018,.014),${liebre ? 'vec3(.115,.048,.012)' : 'mix(vec3(.21,.090,.022),vec3(.085,.034,.012),fract(uSem*4.7))*(.75+.5*smoothstep(.76,.9,k))'}*(.6+.8*vn(p*1500.)),ir);cc=mix(cc,vec3(.002),pu);gRug=.06;if(p.y>mix(.93,.835,uOjo)+(p.z-.47)*(-.31)){cc=vec3(.030,.020,.016);gRug=.6;}
 }else if(zo<.62){ // collar ancho de cuero, con ribete

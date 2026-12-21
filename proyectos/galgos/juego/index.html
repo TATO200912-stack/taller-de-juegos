@@ -118,7 +118,7 @@ body.tac #tecl{display:none}
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 20:50</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 20:55</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -384,7 +384,7 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(66,1,.05,4000);scene.add(camera);
 const PRX=[.7,1,1.5];let calN=cl(+LS.g('cal',1)|0,0,2),campo=null,A=null,AR=animalesRespaldoPropio(),semillaCampo=0,modCampo=null,RESP={campo:true,animales:true};
 function tam(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(min(devicePixelRatio||1,PRX[calN]));renderer.setSize(w,h,false);camera.aspect=w/h;if(CRIA&&CRIA.abierto){camera.updateProjectionMatrix();postTam();return}if(!jugando&&w>900)camera.setViewOffset(w,h,-250,0,w,h);else camera.clearViewOffset();camera.updateProjectionMatrix();postTam()}
-function ponCal(n){calN=n;LS.s('cal',n);document.querySelectorAll('.cal button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===n));try{campo&&campo.calidad&&campo.calidad(n);A&&A.calidad&&A.calidad(n)}catch(e){console.warn(e)}tam()}
+function ponCal(n){calN=n;LS.s('cal',n);document.querySelectorAll('.cal button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===n));try{campo&&campo.calidad&&campo.calidad(n);A&&A.calidad&&A.calidad(n);for(const e of ENT.values())if(e.calidad&&e.asiento)e.calidad(n)}catch(e){console.warn(e)}tam()}
 function montarCampo(s){if(campo&&semillaCampo===s)return;if(campo)try{campo.liberar()}catch(e){}scene.background=null;scene.fog=null;semillaCampo=s;const o={scene,renderer,calidad:calN,semilla:s};campo=null;
   if(modCampo)try{campo=modCampo.crearCampo(THREE,o);RESP.campo=false}catch(e){console.warn('campo.js falla, uso el respaldo:',e);campo=null}
   if(!campo){campo=campoRespaldo(THREE,o);RESP.campo=true}
@@ -565,7 +565,7 @@ function mundoVisto(now){let v=null;
 const ENT=new Map();let cuadro=0;const v1=new THREE.Vector3(),v2=new THREE.Vector3(),v3=new THREE.Vector3();
 let CAB=null;
 function crea(tipo,o){if(tipo==='caballo'){if(CAB)try{return CAB.crear({capa:o.capa||'castano',semilla:o.semilla||1,montura:true})}catch(e){console.warn('caballo.js',e);CAB=null}return caballoPropio(o.capa)}try{if(A&&!(tipo==='galguero'&&A.realista&&!A.realista.galguero))return A.crear(tipo,o)}catch(e){console.warn('animales.js crear',e)}RESP.animales=true;return AR.crear(tipo,o)}
-function ent(k,tipo,o){let e=ENT.get(k);if(!e){e=crea(tipo,o);e.x=0;e.z=0;e.h=0;e.nu=true;scene.add(e.objeto);ENT.set(k,e)}e.cu=cuadro;e.objeto.visible=true;return e}
+function ent(k,tipo,o){let e=ENT.get(k);if(!e){e=crea(tipo,o);e.x=0;e.z=0;e.h=0;e.nu=true;scene.add(e.objeto);ENT.set(k,e)}e.cu=cuadro;e.objeto.visible=true;if(e.nu&&e.calidad&&e.asiento)try{e.calidad(calN)}catch(x){}return e}
 // jugando solo el collar es de la collera; con amigos, del color de cada uno
 const COLS_PERRO=j=>Object.keys(J.d).length>1?COLS[j.c]:COLLAR[j.sel]||COLLAR[0];
 function limpiaEnt(todo){for(const[k,e]of ENT)if(todo||e.cu!==cuadro){if(!todo&&cuadro-e.cu<240){e.objeto.visible=false;continue}scene.remove(e.objeto);try{e.liberar&&e.liberar()}catch(x){}ENT.delete(k)}}
@@ -624,7 +624,8 @@ const CON=(()=>{const g=new THREE.PlaneGeometry(2,2);g.rotateX(-PI/2);const m=ne
 function rastroDe(e,k,x,z,h,v,dt,acc){const per=k[0]==='d',cab=k[0]==='c',f=per?(v>7?1.5+v*.12:1+v*.35):cab?(v>6.5?1.25+v*.055:.5+v*.2):2+v*.18;e.zz=(e.zz||0)+dt*(v>.5?f*2:0);
   if(e.eventos&&(per||k[0]==='l')){for(const q of e.eventos){const p=q.pos;if(!p||!Number.isFinite(p.x))continue;const f=q.fuerza||0;if(q.tipo==='apoyo'){if(per&&v>1.5&&!repi)SND.pisa(p,f,W.suelo(p.x,p.z));HUE.pon(p.x,p.z,q.dir||h,per?.03:.017);if(per&&f>.5&&!repi&&rnd()<.75)POL.echa(p.x,p.z,1+f*2,W.suelo(p.x,p.z),sin(h)*v*.5,cos(h)*v*.5)}else if(q.tipo==='derrape'){POL.echa(p.x,p.z,3+f*5,W.suelo(p.x,p.z),sin(h)*v,cos(h)*v);HUE.pon(p.x,p.z,h,.045)}else if(q.tipo==='tropiezo'){POL.echa(p.x,p.z,7,W.suelo(p.x,p.z),sin(h)*v*.7,cos(h)*v*.7);SND.derrape(p,.45);HUE.pon(p.x,p.z,h,.055)}else if(q.tipo==='levanta'||q.tipo==='salto'){POL.echa(p.x,p.z,3,W.suelo(p.x,p.z),sin(h)*v*.5,cos(h)*v*.5)}else if(q.tipo==='caida'||q.tipo==='recepcion'||q.tipo==='choque'){POL.echa(p.x,p.z,q.tipo==='caida'?11:4,W.suelo(p.x,p.z),sin(h)*v*.6,cos(h)*v*.6);if(q.tipo!=='choque'&&hypot(p.x-camera.position.x,p.z-camera.position.z)<40)SND.golpeTrailla()}}}
   else if(e.zz>1){e.zz%=1;e.pa=1-(e.pa||0);const l=(e.pa?1:-1)*(cab?.14:.07),d=e.pa?(per?.32:cab?.55:.1):(per?-.32:cab?-.55:-.1),px=x+sin(h)*d+cos(h)*l,pz=z+cos(h)*d-sin(h)*l;HUE.pon(px,pz,h,cab?.062:per?.03:.018);if(v>8&&!repi&&k[0]!=='l')POL.echa(px,pz,cab?4:2+rnd()*2,W.suelo(px,pz),sin(h)*v*.5,cos(h)*v*.5);if(acc===AI.derrapar&&v>5)for(let i=0;i<3;i++)HUE.pon(px+sin(h)*i*.14,pz+cos(h)*i*.14,h,.05)}
-  if((per||cab)&&hypot(x-camera.position.x,z-camera.position.z)<14){e.va=(e.va||0)-dt;if(e.va<0){e.va=(cab?2.6:v>5?.42:1.5)*rr(.8,1.2);const b=punto(e,cab?'cabeza':'boca',v3,cab?1.7:.75);VAH.echa(b,h,v)}}}
+  if(cab&&e.aliento!==undefined){if(hypot(x-camera.position.x,z-camera.position.z)<16){const s=e.aliento;if(s>.35&&!(e.sop>.35)){const b=punto(e,'boca',v3,1.6);VAH.echa(b,h,v);VAH.echa(b,h,v)}e.sop=s}}
+  else if((per||cab)&&hypot(x-camera.position.x,z-camera.position.z)<14){e.va=(e.va||0)-dt;if(e.va<0){e.va=(cab?2.6:v>5?.42:1.5)*rr(.8,1.2);const b=punto(e,cab?'cabeza':'boca',v3,cab?1.7:.75);VAH.echa(b,h,v)}}}
 // motas de polvo y briznas de paja suspendidas: brillan a contraluz
 const MOT=(()=>{const N=420,B=[26,7,26],p=new Float32Array(N*3),a=new Float32Array(N*4),r=semi(99);for(let i=0;i<N;i++){p.set([r()*B[0],r()*B[1],r()*B[2]],i*3);a.set([r(),r(),r(),r()],i*4)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('a',new THREE.BufferAttribute(a,4));
   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{T:{value:0},c:{value:new THREE.Vector3()},y0:{value:0},v:{value:new THREE.Vector2()},sol:{value:new THREE.Vector3(0,1,0)},h:{value:700}},
