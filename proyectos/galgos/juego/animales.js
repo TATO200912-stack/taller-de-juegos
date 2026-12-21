@@ -15,9 +15,9 @@ const azar = x => frac(Math.sin(x * 127.1 + 311.7) * 43758.5453);
 // ---- andaduras: toques = fase en que pisa cada pata [DI, DD, TI, TD] (delantera izda/dcha, trasera izda/dcha)
 const MARCHA = {
   galgo: {
-    umbral: [1.75, 4.3], recorrido: [.62, .80],
-    paso: v => ({ f: .72 + .56 * v, ap: [.62, .62], toques: [.25, .75, 0, .5], alza: [.060, .055], dy: -.004, bote: .007, fb: .12, cab: .012, fc: .1, flex: .02, ff: 0, desv: [0, 0], pliega: [.50, .32], cuello: .16, cola: .05, ancho: .82, ondula: .045 }),
-    trote: v => ({ f: 1.18 + .34 * v, ap: [.43, .43], toques: [.5, 0, 0, .5], alza: [.115, .090], dy: -.012, bote: .016, fb: .46, cab: .008, fc: .2, flex: .035, ff: .1, desv: [.02, .02], pliega: [.95, .55], cuello: .22, cola: .30, ancho: .66, ondula: .03 }),
+    umbral: [1.75, 4.3], recorrido: [.57, .74],
+    paso: v => ({ f: .92 + .60 * v, ap: [.62, .62], toques: [.25, .75, 0, .5], alza: [.060, .055], dy: -.004, bote: .007, fb: .12, cab: .012, fc: .1, flex: .02, ff: 0, desv: [0, 0], pliega: [.50, .32], cuello: .16, cola: .05, ancho: .82, ondula: .045 }),
+    trote: v => ({ f: 1.45 + .34 * v, ap: [.43, .43], toques: [.5, 0, 0, .5], alza: [.115, .090], dy: -.012, bote: .016, fb: .46, cab: .008, fc: .2, flex: .035, ff: .1, desv: [.02, .02], pliega: [.95, .55], cuello: .22, cola: .30, ancho: .66, ondula: .03 }),
     // Galope rotatorio de doble suspensión: TD -> TI -> (suspensión extendida) -> DI -> DD -> (suspensión recogida)
     galope: v => { const k = suave(4, 13, v); return { f: 1.95 + .088 * v, ap: [.27, .29], toques: [.41, .53, .10, 0], alza: [mezcla(.13, .20, k), mezcla(.12, .20, k)], dy: mezcla(-.030, -.066, k), bote: mezcla(.022, .034, k), fb: .345, cab: mezcla(.055, .095, k), fc: .64, flex: mezcla(.42, 1, k), ff: .885, desv: [mezcla(.03, .05, k), mezcla(.02, .03, k)], pliega: [mezcla(1.15, 1.45, k), mezcla(.75, 1.0, k)], cuello: mezcla(.36, .62, k), cola: .50, ancho: .50, ondula: 0 }; },
   },
@@ -25,7 +25,7 @@ const MARCHA = {
     umbral: [.01, .02], recorrido: [.24, .37],
     paso: v => MARCHA.liebre.galope(v), trote: v => MARCHA.liebre.galope(v),
     // La liebre corre a saltos: manos casi seguidas y pies juntos, que pisan por delante de las manos
-    galope: v => { const k = suave(2, 12, v); return { f: 1.7 + suave(0, 4, v) + .062 * v, ap: [.22, .30], toques: [.50, .62, .035, 0], alza: [mezcla(.05, .095, k), mezcla(.05, .10, k)], dy: mezcla(-.012, -.030, k), bote: mezcla(.022, .045, k), fb: .37, cab: mezcla(.16, .13, k), fc: .68, flex: mezcla(.65, 1, k), ff: .93, desv: [.03, mezcla(.05, .085, k)], pliega: [1.1, .65], cuello: mezcla(.1, .42, k), cola: .3, ancho: .75, ondula: 0 }; },
+    galope: v => { const k = suave(2, 12, v); return { f: 1.7 + suave(0, 4, v) + .062 * v, ap: [.22, .30], toques: [.50, .62, .035, 0], alza: [mezcla(.030, .052, k), mezcla(.030, .058, k)], dy: mezcla(-.012, -.030, k), bote: mezcla(.022, .045, k), fb: .37, cab: mezcla(.16, .13, k), fc: .68, flex: mezcla(.65, 1, k), ff: .93, desv: [.03, mezcla(.05, .085, k)], pliega: [1.1, .65], cuello: mezcla(.1, .42, k), cola: .3, ancho: .75, ondula: 0 }; },
   },
 };
 const CLAVES = ['f', 'dy', 'bote', 'cab', 'flex', 'cuello', 'cola', 'ancho', 'ondula'], PARES = ['ap', 'alza', 'desv', 'pliega'];
@@ -67,7 +67,7 @@ class Marcha {
       const punta = new T3.Vector3(j[3].x, 0, j[3].z + reposo.dedo), c = { i, del, L, s: i % 2 ? -1 : 1, n: n.map(k => k + L), j, punta, base: del ? V('esc', L) : V('pelvis'),
         v01: j[1].clone().sub(j[0]), v12: j[2].clone().sub(j[1]), v23: j[3].clone().sub(j[2]), vp: punta.clone().sub(j[3]) };
       c.a = c.v01.length(); c.b = c.v12.length(); c.c = c.v23.length();
-      const an = g => Math.sqrt(c.a * c.a + c.b * c.b - 2 * c.a * c.b * Math.cos(g * Math.PI / 180)); c.dmin = an(del ? 40 : 38); c.dmax = an(del ? 169 : 166);
+      const an = g => Math.sqrt(c.a * c.a + c.b * c.b - 2 * c.a * c.b * Math.cos(g * Math.PI / 180)); c.dmin = an(tipo === 'galgo' ? (del ? 40 : 38) : 27); c.dmax = an(del ? 158 : 154);
       c.lam0 = Math.atan2(j[0].z - j[3].z, j[0].y - j[3].y);
       Object.assign(c, { apoyo: true, ancla: new T3.Vector3(), s0: new T3.Vector3(), pos: punta.clone(), t: 0, dur: 0, toque: 0, tau: 0, tau0: 0, pl: 0, fa: 0, espera: false, fi0: undefined, falta: 0 }); this.patas.push(c);
     }
@@ -86,9 +86,9 @@ class Marcha {
     dt = lim(dt || 0, 0, .1); const n = dt > 1 / 45 ? Math.ceil(dt * 60) : 1;
     const p1 = objeto.position, e = objeto.quaternion, yaw1 = Math.atan2(2 * (e.x * e.z + e.w * e.y), 1 - 2 * (e.x * e.x + e.y * e.y));
     if (this.yaw === null) { this.pos.copy(p1); this.yaw = this.yawO = yaw1; this.ini = true; }
-    const p0 = _v0.copy(this.pos), y0 = this.yawO; if (p0.distanceTo(p1) > 2.5 + (est.vel || 0) * dt * 4) { p0.copy(p1); this.pos.copy(p1); this.yaw = this.yawO = yaw1; this.ini = true; this.extra.set(0, 0, 0); }
+    const reini0 = this.ini; let reini = reini0; const p0 = _v0.copy(this.pos), y0 = this.yawO; if (p0.distanceTo(p1) > 2.5 + (est.vel || 0) * dt * 4) { p0.copy(p1); this.pos.copy(p1); this.yaw = this.yawO = yaw1; this.ini = reini = true; this.extra.set(0, 0, 0); }
     for (let i = 1; i <= n; i++) { const k = i / n; this.paso(_v1.copy(p0).lerp(p1, k), y0 + dAng(yaw1 - y0) * k, est, dt / n); }
-    dentro.rotation.y = dAng(this.yaw - yaw1); this.aplica();
+    dentro.rotation.y = dAng(this.yaw - yaw1); this.aplica(reini ? 0 : dt);
   }
 
   paso(pos, yawO, est, dt) {
@@ -206,7 +206,7 @@ class Marcha {
     const st = Math.atan2(this.suelo(c.pos.x, c.pos.z + .06) - this.suelo(c.pos.x, c.pos.z - .06), .12), qd = _q3.setFromAxisAngle(_X, c.tau - st), mcp = _b.copy(c.vp).applyQuaternion(qd).negate().add(c.pos);
     const la = Math.atan2(raiz.z - mcp.z, Math.max(.03, raiz.y - mcp.y)) - c.lam0, carga = c.apoyo ? Math.sin(Math.PI * lim(c.fa, 0, 1)) * this.amp * this.w[2] : 0, fijo = del ? S.am : S.at;
     const alfa = lim((del ? la * .92 - .22 * carga : la * (la > 0 ? .95 : .55) - .05 * carga) * (1 - Math.min(1, Math.abs(fijo) * .8)) + fijo + c.pl, -1.5, 1.75), qm = _qg.copy(q._lean).multiply(_q4.setFromAxisAngle(_X, alfa));
-    const art = _d.copy(c.v23).applyQuaternion(qm).negate().add(mcp), dir = _c.copy(art).sub(raiz); let d = dir.length(); dir.multiplyScalar(1 / Math.max(d, 1e-5)); c.falta = Math.max(0, d - c.dmax); d = lim(d, c.dmin, c.dmax); if (!escribe) return;
+    const art = _d.copy(c.v23).applyQuaternion(qm).negate().add(mcp), dir = _c.copy(art).sub(raiz); let d = dir.length(); dir.multiplyScalar(1 / Math.max(d, 1e-5)); if (dir.y > -.20) { dir.y = -.20; dir.normalize(); } c.falta = Math.max(0, d - c.dmax); d = lim(d, c.dmin, c.dmax); if (!escribe) return;
     const lat = _l.set(1, 0, 0).applyQuaternion(bq); lat.addScaledVector(dir, -lat.dot(dir)).normalize(); const pol = _m.crossVectors(dir, lat), ca = lim((c.a * c.a + d * d - c.b * c.b) / (2 * c.a * d), -1, 1), sa = Math.sqrt(1 - ca * ca) * (del ? -1 : 1);
     const u1 = _g.copy(dir).multiplyScalar(ca).addScaledVector(pol, sa), u2 = _h.copy(dir).multiplyScalar(d).addScaledVector(u1, -c.a).normalize();
     orienta(q[c.n[0]], c.v01, u1, lat); orienta(q[c.n[1]], c.v12, u2, lat); q[c.n[2]].copy(qm); q[c.n[3]].copy(qd);
@@ -235,8 +235,8 @@ class Marcha {
     this.colaV += ((cl - this.colaY) * 70 - this.colaV * 11) * h; this.colaY += this.colaV * h; let pa = 'pelvis'; const cp = cabeceoDe('pelvis');
     for (let i = 1; i <= 7 && q['cola' + i]; i++) { hijo('cola' + i, pa, ct * (i < 3 ? .34 : .10) * (i > 4 ? -.3 : 1) - (i === 1 ? cp * .75 : 0) + wg * am * .16 * Math.cos(TAU * (f - .55 - i * .07)) * (i / 5), -this.colaY * (.16 + .03 * i), 0); pa = 'cola' + i; }
   }
-  aplica() { // de giros en el marco a giros locales de cada hueso
-    const q = this.q, b = this.b, pd = this.padre; for (const n in b) { const pa = pd[n]; if (pa) b[n].quaternion.copy(q[pa]).invert().multiply(q[n]); else b[n].quaternion.copy(q[n]); }
+  aplica(dt) { // de giros en el marco a giros locales de cada hueso, con tope de velocidad angular (nada salta)
+    const q = this.q, b = this.b, pd = this.padre, tope = 24 * Math.PI / 180 * dt * 60; for (const n in b) { const pa = pd[n], o = b[n].quaternion; if (pa) _q2.copy(q[pa]).invert().multiply(q[n]); else _q2.copy(q[n]); if (dt > 0) o.rotateTowards(_q2, tope); else o.copy(_q2); }
     b.cuerpo.position.copy(this.p.cuerpo);
   }
 }
