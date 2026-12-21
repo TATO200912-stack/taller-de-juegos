@@ -1,9 +1,17 @@
 // Galgos en la llanura · pelo.js — pelaje por capas para mallas con esqueleto. Módulo ES sin dependencias (recibe THREE r160).
-// Una sola llamada de dibujo por animal: las capas son instancias de la misma malla, de fuera adentro y escribiendo profundidad,
-// así que cada píxel se ilumina casi una sola vez. Los bordes van por cobertura (MSAA), sin mezcla ni orden: no parpadea.
-// Reutiliza el material del animal (color calculado en su sombreador, sombras y niebla incluidas). Uso: ../NOTAS.md
+// Dentro del cuerpo, los mechones se resuelven en el propio sombreador de la piel (cinco alturas por píxel, un solo pintado).
+// En el contorno, donde el pelo asoma, hay capas de verdad: una sola llamada por animal, con instancias de la misma malla.
+// Bordes por cobertura (MSAA), sin mezcla ni orden: no parpadea. Reutiliza el material del animal (color de su sombreador,
+// sombras y niebla incluidas). Uso: ../NOTAS.md
 const lim = (x, a, b) => x < a ? a : x > b ? b : x, sv = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const CAPAS_MAX = 14, CALIDAD = [{ n: 6, k: .55 }, { n: 10, k: .85 }, { n: 14, k: 1 }], CACHE = new WeakMap(); let ID = 0;
+const CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
+
+// ruido suave en una textura 3D que se repite: una lectura en vez de ocho sorteos, y se difumina sola a lo lejos
+let RUI = null;
+function ruido3(THREE) {
+  if (RUI) return RUI; const n = 32, d = new Uint8Array(n * n * n); let k = 1234567; for (let i = 0; i < d.length; i++) { k = (k * 1103515245 + 12345) >>> 0; d[i] = (k >>> 16) & 255; }
+  RUI = new THREE.Data3DTexture(d, n, n, n); RUI.format = THREE.RedFormat; RUI.wrapS = RUI.wrapT = RUI.wrapR = THREE.RepeatWrapping; RUI.magFilter = THREE.LinearFilter; RUI.minFilter = THREE.LinearFilter; RUI.unpackAlignment = 1; RUI.needsUpdate = true; return RUI;
+}
 
 // ---- campo de peinado: hacia dónde cae el pelo en cada vértice (tangente en reposo) y cuánto mide (1 = `largo`)
 export function peinaMalla(THREE, geo, o = {}) {
@@ -37,43 +45,48 @@ const V_FIN = (p0) => `vPR=${p0};vPN=normal;vPT=peine.xyz;vPL=peine.w;vPZ=pielP;
 #endif
  vPV=normalMatrix*tp;
 #ifdef PELO_CAPA
- float hP=clamp((uNP-capaP)/uNP,0.,1.);vPH=hP;vec3 nP=normalize(objectNormal);float al=uAltoP*peine.w*uVisP;
- transformed+=nP*al*hP;vec3 vi=uVientoP-nP*dot(uVientoP,nP);transformed+=vi*al*hP*hP*(.8+.4*sin(uTP*9.+vPR.z*14.+vPR.y*9.));
+ float hP=clamp((uNP-capaP)/uNP,0.,1.);vPH=hP;vec3 nP=normalize(objectNormal);vec3 vp=(modelViewMatrix*vec4(transformed,1.)).xyz;float nv=dot(normalize(normalMatrix*nP),-normalize(vp)),bo=smoothstep(.62,.36,nv);float al=uAltoP*peine.w*uVisP*bo;
+ transformed+=nP*(al*hP-.0025*(1.-bo));vec3 vi=uVientoP-nP*dot(uVientoP,nP);transformed+=vi*al*hP*hP*(.8+.4*sin(uTP*9.+vPR.z*14.+vPR.y*9.));
 #endif
 }
 #include <project_vertex>`;
-const F_COMUN = `varying vec3 vPR;varying vec3 vPN;varying vec3 vPT;varying vec3 vPV;varying float vPL;varying vec2 vPZ;uniform float uVisP;uniform float uBriP;uniform float uHumP;uniform vec4 uSucP;uniform float uCelP;uniform float uTumP;uniform float uLarP;
+const F_COMUN = `varying vec3 vPR;varying vec3 vPN;varying vec3 vPT;varying vec3 vPV;varying float vPL;varying vec2 vPZ;uniform float uVisP;uniform float uBriP;uniform float uHumP;uniform vec4 uSucP;uniform float uCelP;uniform float uTumP;uniform float uLarP;uniform highp sampler3D uRuP;
 #ifdef PELO_CAPA
 varying float vPH;float cobP=1.;
 #endif
-float tonP=1.;
+float tonP=1.,altP=0.;
 float hsP(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 vec3 hs3P(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
-float vnP(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hsP(i),hsP(i+vec3(1,0,0)),f.x),mix(hsP(i+vec3(0,1,0)),hsP(i+vec3(1,1,0)),f.x),f.y),mix(mix(hsP(i+vec3(0,0,1)),hsP(i+vec3(1,0,1)),f.x),mix(hsP(i+vec3(0,1,1)),hsP(i+vec3(1,1,1)),f.x),f.y),f.z);}
-// un mechón por celda, en el plano de la piel: x = distancia a su eje, y = largo propio, z = tono propio
+float vnP(vec3 x){return texture(uRuP,x*.03125).r;}
 const mat3 GIRP=mat3(.7071,.4082,.5774,-.7071,.4082,.5774,0.,-.8165,.5774); // la retícula, girada respecto al cuerpo: si no, se ve como una tela
 // ruido arrastrado a lo largo del pelo: vetas finas que siguen el peinado
 float vetaP(vec3 p,vec3 t,float f){t*=1.1/f;p=GIRP*p;t=GIRP*t;return (vnP((p-t*1.6)*f)+vnP((p-t*.55)*f)+vnP((p+t*.55)*f)+vnP((p+t*1.6)*f))*.25;}
 vec3 mechonP(vec3 q,vec3 n){vec3 i=floor(q),h=hs3P(i),r=fract(q)-.5-(h-.5)*.45;r-=n*dot(r,n);return vec3(length(r),.45+.55*h.x,h.y);}`;
-// arranque de la capa: ¿pasa pelo por aquí? El tamaño del mechón crece por octavas con la distancia para no bajar nunca de ~2 px
+// cuánto pelo hay en la piel p a la altura h (0 raíz, 1 punta). El mechón crece por octavas con la distancia para no bajar de ~2 px
+const F_MECHA = `
+vec2 mechaP(vec3 p,vec3 tP,vec3 nP,float h,float c0,float fo,float w){vec3 q=GIRP*(p-tP*uLarP*vPL*uTumP*h*(1.-.35*h));
+ vec3 a=mechonP(q/c0,nP);float k0=clamp((.62*(1.-h/a.y)-a.x)/max(w,.06)+.5,0.,1.),to=a.z;
+ if(fo>.01){vec3 b=mechonP(q/(c0*2.)+17.,nP);k0=mix(k0,clamp((.62*(1.-h/b.y)-b.x)/max(w*.5,.06)+.5,0.,1.),fo);to=mix(to,b.z,fo);}
+ return vec2(mix(k0,clamp(1.15-h*1.35,0.,1.),smoothstep(.6,1.3,w)*.7),to);}
+void escalaP(float px,out float c0,out float fo,out float w){float oc=max(0.,log2(max(px*2.4/uCelP,1e-4))),o=floor(oc);fo=smoothstep(.25,.85,oc-o);c0=uCelP*exp2(o);w=px/c0;}`;
 const F_CAPA = `
 #ifdef PELO_CAPA
-{if(vPL<.03)discard;vec3 nP=normalize(vPN),tP=normalize(vPT);vec3 q=GIRP*(vPR-tP*uLarP*vPL*uTumP*vPH*(1.-.35*vPH));nP=GIRP*nP;
- float px=max(length(dFdx(vPR)),length(dFdy(vPR)));float oc=max(0.,log2(max(px*2.4/uCelP,1e-4))),o0=floor(oc),fo=smoothstep(.25,.85,oc-o0);float c0=uCelP*exp2(o0);
- vec3 a=mechonP(q/c0,nP);float w=px/c0,ra=.62*(1.-vPH/a.y),k0=clamp((ra-a.x)/max(w,.06)+.5,0.,1.);float to=a.z;
- if(fo>.01){vec3 b=mechonP(q/(c0*2.)+17.,nP);float rb=.62*(1.-vPH/b.y),k1=clamp((rb-b.x)/max(w*.5,.06)+.5,0.,1.);k0=mix(k0,k1,fo);to=mix(to,b.z,fo);}
- float me=clamp(1.15-vPH*1.35,0.,1.);k0=mix(k0,me,smoothstep(.6,1.3,w)*.7);cobP=k0*smoothstep(0.,.15,uVisP);if(cobP<.07)discard;
- float gr=vetaP(vPR,tP,1./(c0*3.));tonP=mix(1.,(.60+.62*vPH)*(.86+.28*to)*(.62+.76*gr),uVisP);}
+{if(vPL<.03)discard;vec3 nP=normalize(vPN),tP=normalize(vPT);float c0,fo,w;escalaP(max(length(dFdx(vPR)),length(dFdy(vPR))),c0,fo,w);
+ vec2 m=mechaP(vPR,tP,GIRP*nP,vPH,c0,fo,w);cobP=m.x*smoothstep(0.,.15,uVisP);if(cobP<.07)discard;
+ tonP=mix(1.,(.60+.62*vPH)*(.86+.28*m.y)*(.62+.76*vetaP(vPR,tP,1./(c0*3.))),uVisP);}
 #endif
 `;
 const F_COLOR = `{
 #ifndef PELO_CAPA
- {vec3 tP=normalize(vPT);float px=max(length(dFdx(vPR)),length(dFdy(vPR)));float f1=0.,f2=0.;if(px<.0016)f1=vetaP(vPR,tP,900.)-.5;if(px<.006)f2=vetaP(vPR,tP,260.)-.5;
-  tonP=1.+(f1*.9*smoothstep(.0016,.0005,px)+f2*.7*smoothstep(.006,.0018,px))*step(.03,vPL);tonP*=mix(1.,.86,uVisP*smoothstep(.03,.6,vPL));}
+ {vec3 tP=normalize(vPT);float px=max(length(dFdx(vPR)),length(dFdy(vPR))),cf=smoothstep(.03,.5,vPL)*uVisP;
+  float f2=px<.006?(vetaP(vPR,tP,260.)-.5)*smoothstep(.006,.0018,px):0.;tonP=1.+f2*.75*step(.03,vPL);
+  if(cf>.01){vec3 nP=GIRP*normalize(vPN);float c0,fo,w,re=1.,su=0.;escalaP(px,c0,fo,w);float gr=.62+.76*vetaP(vPR,tP,1./(c0*3.));
+   for(int i=0;i<5;i++){float h=.92-float(i)*.19;vec2 m=mechaP(vPR,tP,nP,h,c0,fo,w);su+=re*m.x*(.66+.62*h)*(.80+.40*m.y);re*=1.-m.x;if(re<.05)break;}
+   su+=re*.55;tonP=mix(tonP,su*gr*1.06,cf);altP=(1.-re)*.4;}}
 #endif
- // suciedad: salpica desde los pies, a grumos y manchando más la punta del pelo · uSucP: color y altura en metros
- float sc=smoothstep(uSucP.w,uSucP.w*.25,vPR.y+(vnP(vPR*16.)-.5)*uSucP.w*.9)*(.35+.75*vnP(vPR*90.))*step(.001,uSucP.w)*smoothstep(0.,.02,vPR.y+.5);
- diffuseColor.rgb*=tonP*mix(1.,.55,uHumP);diffuseColor.rgb=mix(diffuseColor.rgb,uSucP.rgb*(.7+.5*vnP(vPR*140.)),clamp(sc+vPZ.y,0.,1.)*.72);
+ // suciedad: salpica desde los pies, a grumos · uSucP: color y altura en metros
+ if(uSucP.w>.001||vPZ.y>.001){float sc=smoothstep(uSucP.w,uSucP.w*.25,vPR.y+(vnP(vPR*16.)-.5)*uSucP.w*.9)*(.35+.75*vnP(vPR*90.))*step(.001,uSucP.w);diffuseColor.rgb=mix(diffuseColor.rgb,uSucP.rgb*(.7+.5*vnP(vPR*140.)),clamp(sc+vPZ.y,0.,1.)*.72);}
+ diffuseColor.rgb*=tonP*mix(1.,.55,uHumP);
 }
 #include <alphatest_fragment>`;
 const F_NORMAL = `#include <clearcoat_normal_fragment_begin>
@@ -92,7 +105,7 @@ roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.80-.35*uHumP),smoothste
 const F_LUZ = `
 #if NUM_DIR_LIGHTS>0
 {vec3 L=directLight.direction,V=normalize(vViewPosition),tv=normalize(vPV+normal*.12),H=normalize(L+V);float pel=smoothstep(.03,.25,vPL),nl=saturate(dot(normal,L)*1.2+.12),nv=saturate(dot(normal,V));
- float jt=(tonP-1.)*.35,a1=dot(normalize(tv+normal*(.06+jt)),H),a2=dot(normalize(tv-normal*(.10-jt)),H),s1=pow(max(1.-a1*a1,0.),mix(46.,120.,uHumP)),s2=pow(max(1.-a2*a2,0.),13.);
+ float jt=clamp(tonP-1.,-.5,.5)*.35,a1=dot(normalize(tv+normal*(.06+jt)),H),a2=dot(normalize(tv-normal*(.10-jt)),H),s1=pow(max(1.-a1*a1,0.),mix(46.,120.,uHumP)),s2=pow(max(1.-a2*a2,0.),13.);
  vec3 dc=diffuseColor.rgb;reflectedLight.directSpecular+=directLight.color*nl*pel*uBriP*(s1*(.010+.11*dc)*(1.+2.2*uHumP)+s2*.12*dc);
  float bo=pow(1.-nv,2.6),tr=pow(saturate(dot(-L,V)),3.),so=smoothstep(-.55,.25,dot(normal,L));reflectedLight.directDiffuse+=directLight.color*pel*bo*(.05+.75*tr)*so*(dc*.9+.035);reflectedLight.indirectDiffuse*=1.+.35*bo*pel;}
 #endif
@@ -107,20 +120,21 @@ const F_LUZ = `
 export function aplicarPelo(THREE, malla, o = {}) {
   const { largo = .005, alto = .35, densidad = .8, brillo = .8, humedad = 0, suciedad = 0, barro = 0x5a4330, calidad = 1 } = o, base = malla.material, geo = malla.geometry; if (o.clave === undefined) o.clave = 'pelo' + (++ID);
   const z = peinaMalla(THREE, geo, o), p0 = geo.attributes._p0 ? '_p0' : 'position', bc = new THREE.Color(barro);
-  const U = { uVientoP: { value: new THREE.Vector3() }, uNP: { value: 8 }, uAltoP: { value: largo * alto }, uVisP: { value: 0 }, uTP: { value: 0 }, uBriP: { value: brillo }, uHumP: { value: humedad }, uSucP: { value: new THREE.Vector4(bc.r, bc.g, bc.b, suciedad) }, uCelP: { value: .001 / densidad }, uTumP: { value: Math.sqrt(Math.max(0, 1 - alto * alto)) }, uLarP: { value: largo } };
+  const U = { uVientoP: { value: new THREE.Vector3() }, uNP: { value: 8 }, uAltoP: { value: largo * alto }, uVisP: { value: 0 }, uTP: { value: 0 }, uBriP: { value: brillo }, uHumP: { value: humedad }, uSucP: { value: new THREE.Vector4(bc.r, bc.g, bc.b, suciedad) }, uCelP: { value: .001 / densidad }, uTumP: { value: Math.sqrt(Math.max(0, 1 - alto * alto)) }, uLarP: { value: largo }, uRuP: { value: ruido3(THREE) } };
   geo.setAttribute('peine', z.peine); geo.setAttribute('pielP', z.piel);
   const compila0 = base.onBeforeCompile, clave0 = base.customProgramCacheKey, claveB = clave0.call(base), viste = (mat, capa) => {
     mat.onBeforeCompile = function (s, r) {
       compila0.call(base, s, r); Object.assign(s.uniforms, U); const df = capa ? '#define PELO_CAPA\n' : ''; const cambia = (k, a, b) => { if (!s[k].includes(a)) console.warn('[pelo] no encuentro ' + a); s[k] = s[k].replace(a, b); };
       cambia('vertexShader', '#include <common>', df + '#include <common>\n' + V_COMUN); cambia('vertexShader', '#include <project_vertex>', V_FIN(p0));
-      cambia('fragmentShader', '#include <common>', df + '#include <common>\n' + F_COMUN); if (capa) cambia('fragmentShader', '#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + F_CAPA);
+      cambia('fragmentShader', '#include <common>', df + '#include <common>\n' + F_COMUN + F_MECHA); if (capa) cambia('fragmentShader', '#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + F_CAPA);
       cambia('fragmentShader', '#include <alphatest_fragment>', F_COLOR); cambia('fragmentShader', '#include <clearcoat_normal_fragment_begin>', F_NORMAL); cambia('fragmentShader', '#include <lights_fragment_end>', F_LUZ);
       if (capa) cambia('fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=cobP;');
     }; mat.customProgramCacheKey = () => claveB + (capa ? '|capa' : '|piel') + p0; mat.needsUpdate = true;
   };
   const mc = base.clone(); viste(mc, true); viste(base, false); mc.alphaToCoverage = true; soloCobertura(THREE, mc); mc.side = THREE.FrontSide;
   const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); const idx = new Float32Array(CAPAS_MAX); for (let i = 0; i < CAPAS_MAX; i++) idx[i] = i; g.setAttribute('capaP', new THREE.InstancedBufferAttribute(idx, 1)); g.instanceCount = 0;
-  const m = new THREE.SkinnedMesh(g, mc); m.name = 'pelo'; m.bind(malla.skeleton, malla.bindMatrix); m.bindMode = malla.bindMode; m.position.copy(malla.position); m.quaternion.copy(malla.quaternion); m.scale.copy(malla.scale); m.boundingSphere = malla.boundingSphere || new THREE.Sphere(new THREE.Vector3(0, .8, 0), 3); m.boundingBox = malla.boundingBox || null; m.castShadow = false; m.receiveShadow = true; m.renderOrder = (malla.renderOrder || 0) - 1; malla.parent.add(m);
+  const m = new THREE.SkinnedMesh(g, mc); m.name = 'pelo'; m.bind(malla.skeleton, malla.bindMatrix); m.bindMode = malla.bindMode; m.position.copy(malla.position); m.quaternion.copy(malla.quaternion); m.scale.copy(malla.scale); m.boundingSphere = malla.boundingSphere || new THREE.Sphere(new THREE.Vector3(0, .8, 0), 3); m.boundingBox = malla.boundingBox || null; m.castShadow = false; m.receiveShadow = true; m.renderOrder = (malla.renderOrder || 0) + .5; // después de la piel: lo que no asoma lo descarta la profundidad
+  malla.parent.add(m);
   let q = lim(calidad | 0, 0, 2), activo = true; const c = new THREE.Vector3(), tam = new THREE.Vector2(), v = new THREE.Vector3(), vs = new THREE.Vector3(), mi = new THREE.Matrix3();
   // nivel por tamaño en pantalla, continuo: el pelo se acuesta y se funde con la piel antes de que desaparezcan las capas
   m.onBeforeRender = (r, _, cam) => {

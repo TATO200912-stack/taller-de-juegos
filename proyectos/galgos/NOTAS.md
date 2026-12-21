@@ -121,6 +121,7 @@ criadero.registrarCarrera({ galgos:[{id, fondo}], puntos, cobrada, mecanica, seg
 - **Jornadas:** pasa una con `registrarCarrera({ finPartida: true })`, al reabrir el criadero si se ha corrido, o a las doce carreras.
 - **Para animales:** uso edad 0-0,5 mientras crece y 0,75-1 de veterano a retirado; `crecer()` solo al pasar de jornada. Acciones que uso: idle, andar, trotar, galopar, perseguirse, jugar, sentado, mirar, acariciar, comer, beber, morder, dormir, tumbado, olfatear, jadear, alerta, lanzar, derrapar.
 - En los entrenamientos el cuerpo va por `campo.H` y los pies por `campo.Hd`, para que no vibre en los surcos.
+- **Juego, falta esto:** con el PC cargado al 100 % la importación superó los 15 s de `conTope` y el botón «Mis galgos» desapareció hasta recargar. En `montaCriadero`, quitad el tope (o ponedlo en 60 s) y reintentad al pulsar en vez de esconder el botón.
 <!-- criadero:fin -->
 
 ## [Claude 1 · juego] Vibración en la tierra labrada: causa y arreglo en index.html
