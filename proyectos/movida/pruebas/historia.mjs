@@ -16,7 +16,7 @@ const coche = async (x, z) => { await e(`const c=pe.coches.L.find(c=>!c.poli&&!c
 try {
   await b.cmd('Page.addScriptToEvaluateOnNewDocument', { source: 'window.prueba=1;localStorage.clear()' }); await b.go('' + (process.env.BASE || 'http://localhost:8160/') + ''); for (let i = 0; i < 200 && !await b.eval('!!window.pe').catch(() => false); i++) await wait(250);
   await e(`P.nombre='Ana';pe.empezar()`); await wait(900); await pasos(5); await estado('inicio');
-  await e(`J.x=0;J.z=299.6;J.yaw=Math.PI`); await pasos(3); console.log('sitio', await e(`const s=pe.sitiosCerca();return s&&s.txt()`)); await e(`pe.sitiosCerca().usar()`); await pasos(30); await foto('grua'); await escena(); await estado('tras hablar');
+  await e(`J.x=0;J.z=299.6;J.yaw=Math.PI`); await pasos(3); console.log('sitio', await e(`const s=pe.sitiosCerca();return s&&s.txt()`)); await e(`pe.sitiosCerca().usar()`); await pasos(30); await foto('grua'); await pasos(70); await foto('dialogo'); await escena(); await estado('tras hablar');
   await e(`P.hechos.comprar=P.hechos.limpiar=P.hechos.vender=1;pe.ir('calle',-117,0,0)`); await wait(800); for (let i = 0; i < 20 && await e(`return H.activa?.m.pasos[H.activa.k]?.t!=='hablar'`); i++) { await wait(200); await pasos(10); } await escena(); await hecha('llegada');
   await e(`P.historia.hechas.noche=1;P.dinero=20000`); await pasos(5);
   // armería por dentro

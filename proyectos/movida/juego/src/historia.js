@@ -235,7 +235,7 @@ export function crearHistoria(H) {
     if (!a) { // sin nadie delante (llamadas): plano de frente a ti, o al coche desde fuera, de tres cuartos y algo más alto
       const r = J.coche ? J.coche.r : (J.cuerpo ?? J.yaw + Math.PI), fx = Math.sin(r), fz = Math.cos(r), lx = Math.cos(r), lz = -Math.sin(r);
       const [dd, dl, dy] = J.coche ? [6.5, 3, 1.8] : [2.3, .8, .15];
-      plano = { pos: yo.clone().add(new THREE.Vector3(fx * dd + lx * dl, dy, fz * dd + lz * dl)), mira: yo.clone().setY(yo.y + (J.coche ? .1 : -.05)), deriva: new THREE.Vector3(lx * .08, 0, lz * .08), corte: n === 0, t: 0 }; return; }
+      plano = { pos: yo.clone().add(new THREE.Vector3(fx * dd + lx * dl, dy, fz * dd + lz * dl)), mira: yo.clone().setY(yo.y + (J.coche ? -.9 : -.05)), deriva: new THREE.Vector3(lx * .08, 0, lz * .08), corte: n === 0, t: 0 }; return; }
     const ap = new THREE.Vector3(a.x, (a.p.g.position.y) + 1.55, a.z), dir = ap.clone().sub(yo).setY(0).normalize(), lado = new THREE.Vector3(-dir.z, 0, dir.x);
     if (n % 3 === 2) { const mid = yo.clone().add(ap).multiplyScalar(.5); plano = { pos: mid.clone().addScaledVector(lado, 3.4).setY(1.9), mira: mid.setY(1.3), deriva: dir.clone().multiplyScalar(.12), corte: true }; }
     else if (q === 'Tú') plano = { pos: ap.clone().addScaledVector(dir, 1.4).addScaledVector(lado, -1.05).setY(ap.y + .3), mira: yo.clone(), deriva: lado.clone().multiplyScalar(-.06), corte: true };
