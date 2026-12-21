@@ -273,7 +273,7 @@ function matCrin(u) {
  tt=(bindMatrixInverse*vec4(mat3(skinMatrix)*(mat3(bindMatrix)*tang),0.)).xyz;
 #endif
  vTa=normalMatrix*tt;}`);
-    s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n#if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0\n vDirectionalShadowCoord[0].z-=.0012; // que los mechones no se manchen de sombra unos a otros\n#endif');
+    s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n#if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0\n vDirectionalShadowCoord[0].z-=.0003; // que los mechones no se manchen de sombra unos a otros\n#endif');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTa;varying float vSu;float cobC;')
       .replace('#include <alphatest_fragment>', `{vec2 du=fwidth(vMapUv)*1024.;float mi=max(0.,log2(max(max(du.x,du.y),1.)));float a=diffuseColor.a*(1.+mi*.28);cobC=clamp((a-.38)/max(fwidth(a),.12)+.5,0.,1.);if(cobC<.06)discard;diffuseColor.a=1.;}`)
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')

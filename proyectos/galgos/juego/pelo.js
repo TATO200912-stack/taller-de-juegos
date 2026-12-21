@@ -31,8 +31,8 @@ export function peinaMalla(THREE, geo, o = {}) {
   c = { id: o.clave, peine: new THREE.BufferAttribute(A, 4), piel: new THREE.BufferAttribute(B, 2) }; CACHE.set(geo, c); return c;
 }
 
-// la alfa solo decide qué muestras se pintan: la del lienzo no se toca (si no, se transparentaría la página)
-export function soloCobertura(THREE, m) { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; }
+// la alfa solo decide qué muestras se pintan: la del lienzo solo puede subir (si no, se transparentaría la página)
+export function soloCobertura(THREE, m) { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.OneMinusDstAlphaFactor; m.blendDstAlpha = THREE.OneFactor; }
 
 const V_COMUN = `attribute vec4 peine;attribute vec2 pielP;varying vec3 vPR;varying vec3 vPN;varying vec3 vPT;varying vec3 vPV;varying float vPL;varying vec2 vPZ;uniform vec3 uVientoP;
 #ifdef PELO_CAPA
