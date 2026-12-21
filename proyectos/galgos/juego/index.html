@@ -118,7 +118,7 @@ body.tac #tecl{display:none}
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 15:55</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 15:57</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -943,8 +943,8 @@ function simular(n,o={}){const R={n,cobro:0,salva:0,pies:0,t:[],nq:[],vm:[],lan:
   for(let k=0;k<n;k++){const cs=camasBuenas(),c=cs[rnd()*cs.length|0],an0=rnd()*TAU;W.act=querencia(c);const L=nuevaLiebre(c),ev=o.ev||(()=>{}),C=nuevaCarrera(L,ev);
     const g={x:c.x+sin(an0)*7,z:c.z+cos(an0)*7};L.gente=g;L.st='corre';L.h=an(an0+PI+rr(-.6,.6));let y=0,i=0;const ob=o.ven==null?rr(32,54):Array.isArray(o.ven)?rr(...o.ven):o.ven;
     while(hypot(L.x-g.x,L.z-g.z)<ob&&i++<1200&&!C.fin)pasoLiebre(L,C,STEP);if(C.fin){R.salva++;continue}
-    y=atan2(L.x-g.x,L.z-g.z)+rr(-1,1)*(o.punt==null?.2:o.punt);const col=COLLERAS[o.col==null?k%3:o.col];
-    soltar(C,g,y,col.g.map((b,j)=>nuevoPerro({...b,fo:o.fo==null?rr(65,100):o.fo},'a',j,o.mul)));C.t=0;i=0;while(!C.fin&&i++<4000)pasoCarrera(C,STEP);
+    y=atan2(L.x-g.x,L.z-g.z)+rr(-1,1)*(o.punt==null?.2:o.punt);const col=o.propia?{n:'propia',g:o.propia}:COLLERAS[o.col==null?k%3:o.col];
+    soltar(C,g,y,col.g.map((b,j)=>nuevoPerro({...b,fo:o.fo==null?rr(65,100):o.fo},'a',j,(b.mul||1)*(o.mul||1))));C.t=0;i=0;while(!C.fin&&i++<4000)pasoCarrera(C,STEP);
     const f=C.fin?C.fin.t:'pies';R[f]++;R.t.push(C.t);R.nq.push(C.nq);R.vm.push(C.vmax*3.6);R.lan+=C.lances;const q=R.por[col.n]||(R.por[col.n]=[0,0]);q[1]++;if(f==='cobro')q[0]++}
   const s=a=>{a=[...a].sort((x,y)=>x-y);const p=k=>+(a[Math.min(a.length-1,a.length*k|0)]||0).toFixed(1);return{p10:p(.1),med:p(.5),p90:p(.9)}};
   return{cobro:+(100*R.cobro/n).toFixed(1),salva:R.salva,pies:R.pies,t:s(R.t),quiebros:s(R.nq),kmh:s(R.vm),lances:+(R.lan/n).toFixed(1),por:Object.fromEntries(Object.entries(R.por).map(([k,v])=>[k,round(100*v[0]/v[1])]))}}
