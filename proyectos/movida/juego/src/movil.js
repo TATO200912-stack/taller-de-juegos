@@ -298,7 +298,7 @@ function clic() {
 function entrarCamara() {
   if (UI.abierto) cerrar(); camOn = true; document.body.classList.add('mvCamara');
   let o = document.getElementById('mvCam'); if (!o) { o = document.createElement('div'); o.id = 'mvCam'; document.body.append(o); }
-  pintaCamara(); aviso('Cámara: <b>clic o Intro</b> para hacer la foto · <b>V</b> cambia de cámara · <b>Tab</b> vuelve al móvil', 3.2);
+  pintaCamara(); document.getElementById('aviso')?.classList.remove('ver');
 }
 function pintaCamara() {
   const o = document.getElementById('mvCam'); if (!o) return; const c = D().cam, ar = FORMATOS[c.fmt] || 4 / 3, aw = innerWidth * .9, ah = Math.max(160, innerHeight - 250);
@@ -600,7 +600,7 @@ V.ajustes = () => ({ t: 'Ajustes', h: `<p class="mvSec">Controles</p><p class="m
 
 /* --- pintar y enlazar --- */
 export function movil(r, pestaña) {
-  if (r !== undefined) RED = r; if (camOn) salirCamara();
+  if (r !== undefined) RED = r; if (camOn) salirCamara(); document.getElementById('mvNoti')?.classList.remove('ver');
   if (pestaña === 'camara') { entrarCamara(); return; }
   if (pestaña) pest = pestaña; if (!V[pest]) pest = 'inicio';
   const pv = document.getElementById('panel'), viejo = UI.abierto === 'movil' ? pv.querySelector('.mvApp') : null, mismo = anterior === pest && viejo, scroll = mismo ? viejo.scrollTop : 0;
@@ -742,7 +742,7 @@ const CSS = `
 .mvPant.inicio::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 70% 30%,rgba(255,80,160,.28),transparent 45%),radial-gradient(circle at 10% 80%,rgba(60,200,255,.18),transparent 40%);pointer-events:none}
 .mvFondoImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .mvPant.inicio:has(.mvFondoImg)::before{background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.05) 35%,rgba(0,0,0,.45));z-index:0}
-.mvPant>*{position:relative;z-index:1}
+.mvPant>*{position:relative;z-index:1}.mvPant>.mvFondoImg{position:absolute;z-index:0}
 .mvIsla{position:absolute!important;top:11px;left:50%;transform:translateX(-50%);width:100px;height:30px;border-radius:20px;background:#000;z-index:5!important;display:flex;align-items:center;justify-content:center;gap:6px;font:600 12px Fredoka;color:#7ae8a0;transition:width .3s}
 .mvIsla.ancha{width:136px}.mvIsla.oro{color:#ffd24a}
 .mvBarra{height:52px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:4px 30px 0 36px;font:600 14.5px Fredoka;text-shadow:0 1px 3px rgba(0,0,0,.4)}

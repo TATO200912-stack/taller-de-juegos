@@ -398,7 +398,10 @@ export function crearGentio(G, o = {}) {
   window.__gentio = true;
   const MUROS = o.MUROS || [], CRUCES = o.CRUCES || [-45, 8, 70], PUESTOS = o.PUESTOS || [], adaptador = !!o.adaptador, PEAT = o.PEAT || [];
   const enCruce = (x, m = 4) => CRUCES.some((c) => Math.abs(x - c) < m);
-  const libre = (x, z, r = .28) => !MUROS.some(([x0, x1, z0, z1]) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r);
+  // rejilla de 4 m con los muros, para no recorrerlos todos en cada paso (se rehace si alguien añade muros)
+  const REJ = new Map(); let nMuros = -1; const celda = (i, j) => i * 10007 + j;
+  const rehacer = () => { REJ.clear(); nMuros = MUROS.length; for (const m of MUROS) { const [x0, x1, z0, z1] = m; if (x1 - x0 > 400 || z1 - z0 > 400) continue; for (let i = Math.floor((x0 - 1) / 4); i <= Math.floor((x1 + 1) / 4); i++) for (let j = Math.floor((z0 - 1) / 4); j <= Math.floor((z1 + 1) / 4); j++) { const k = celda(i, j); let L = REJ.get(k); if (!L) REJ.set(k, (L = [])); L.push(m); } } };
+  const libre = (x, z, r = .28) => { if (nMuros !== MUROS.length) rehacer(); const L = REJ.get(celda(Math.floor(x / 4), Math.floor(z / 4))); if (!L) return true; for (const [x0, x1, z0, z1] of L) if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) return false; return true; };
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   /* muebles propios: terraza del 24 horas, toallas de la playa */
