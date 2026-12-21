@@ -311,10 +311,19 @@ export function crearHistoria(H) {
     c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.r; for (const w of c.ruedas || []) w.rotation.x = c.rueda; }
 
   /* ---------- conducir coches de misión por una ruta ---------- */
+  const angulo = (a) => ((a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  /** Lleva el coche por la ruta: frena antes de las curvas (sin freno de mano, que derrapa) y se desatasca marcha atrás;
+   *  si lleva mucho rato atascado, reaparece en el último punto de la ruta. Devuelve true al llegar al final (sin bucle). */
   function conducir(c, ruta, d, dt, bucle) { if (d.i >= ruta.length) { if (!bucle) return true; d.i = bucle; } const [tx, tz] = ruta[d.i], dx = tx - c.x, dz = tz - c.z, dist = Math.hypot(dx, dz); if (dist < 5) { d.i++; return false; }
-    let dif = Math.atan2(dx, dz) - c.r; dif = ((dif + Math.PI * 3) % (Math.PI * 2)) - Math.PI; const atras = d.atras > 0; if (atras) d.atras -= dt;
-    const g = H.coches.mover(c, dt, atras ? -1 : Math.abs(dif) > .9 ? .35 : 1, atras ? -Math.sign(dif) : Math.max(-1, Math.min(1, dif * 2.2)), Math.abs(dif) > 1.2 && Math.abs(c.v) > 8);
-    if (g > 3 || (Math.abs(c.v) < .4 && !atras && (d.quieto = (d.quieto || 0) + dt) > 1.2)) { d.atras = .8; d.quieto = 0; } return false; }
+    const dif = angulo(Math.atan2(dx, dz) - c.r), sig = ruta[d.i + 1] || (bucle ? ruta[bucle] : null), max = c.max || 18; let quiere = max;
+    if (sig) { const giro = Math.abs(angulo(Math.atan2(sig[0] - tx, sig[1] - tz) - Math.atan2(dx, dz))); if (giro > .5 && dist < 32) quiere = Math.max(8, max * Math.max(dist - 4, 0) / 28); }
+    if (Math.abs(dif) > .6) quiere = Math.min(quiere, 7);
+    const atras = d.atras > 0; if (atras) d.atras -= dt;
+    const g = H.coches.mover(c, dt, atras ? -1 : c.v > quiere + 1.5 ? -1 : c.v < quiere ? 1 : 0, atras ? -Math.sign(dif || 1) : Math.max(-1, Math.min(1, dif * 2.2)), false);
+    if (g > 3 || (Math.abs(c.v) < .6 && !atras && (d.quieto = (d.quieto || 0) + dt) > 1)) { d.atras = 1.1; d.quieto = 0; }
+    d.trabado = Math.abs(c.v) < 2 ? (d.trabado || 0) + dt : 0;
+    if (d.trabado > 5) { const [px, pz] = ruta[Math.max(0, d.i - 1)]; if (Math.hypot(px - J.x, pz - J.z) > 25) { c.x = px; c.z = pz; c.r = Math.atan2(tx - px, tz - pz); c.v = 4; d.atras = 0; } d.trabado = 0; }
+    return false; }
 
   /* ---------- cada cuadro ---------- */
   function actualizar(dt, t) {
