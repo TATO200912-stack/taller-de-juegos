@@ -118,7 +118,7 @@ body.tac #tecl{display:none}
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 15:33</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 15:34</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -542,7 +542,7 @@ function posDe(id,m){const p=G&&G.P[id];if(!p||![m.x,m.z,m.y].every(Number.isFin
 function accPerro(d){if(G.ph==='final'&&G.C.fin&&G.C.fin.t==='cobro'&&d.sp<1.2)return d===G.C.fin.d&&G.tl>4?AI.cobrar:AI.jadear;if(d.cae>0)return AI.caer;if(d.trop>0)return AI.tropiezo;if(d.lz>0)return AI.lanzar;if(d.salto>0)return AI.saltar;if(d.der>.15)return AI.derrapar;if(d.vu&&d.sp>.4)return AI.volver;return d.sp>8.5?AI.galopar:d.sp>3?AI.trotar:d.sp>.3?AI.andar:d.f<60?AI.jadear:AI.alerta}
 const accL=L=>L.st==='cama'?AI.encamada:L.st==='cobrada'?AI.tumbado:L.q>0||L.av>0?AI.quiebro:L.sp>3?AI.galopar:AI.alerta;
 const r2=v=>Math.round(v*100)/100;
-function foto(k=1,fina=false){const r2=fina?v=>v:v=>Math.round(v*100)/100,r3=fina?v=>v:v=>Math.round(v*1e3)/1e3;const C=G.C,L=G.L,iv=o=>[r2(le(o.px,o.x,k)),r2(le(o.pz,o.z,k)),r3(anle(o.ph,o.h,k))],su=G.ph==='carrera'||G.ph==='final'||G.ph==='vuelta';
+function foto(k=1,fina=false){const r2=fina?v=>v:v=>Math.round(v*100)/100,r3=fina?v=>v:v=>Math.round(v*1e3)/1e3;const C=G.C,L=G.L,iv=o=>[r3(le(o.px,o.x,k)),r3(le(o.pz,o.z,k)),r3(anle(o.ph,o.h,k))],su=G.ph==='carrera'||G.ph==='final'||G.ph==='vuelta';
   return{t:'s',T:Math.round(G.t*1e4)/1e4,ph:G.ph,tl:r2(max(0,G.tl)),n:G.n,tu:G.turno,du:su?G.duen:'',ve:r2(G.ven),cr:r2(G.cr||0),
     P:Object.values(G.P).map(p=>[p.id,r2(p.x),r2(p.z),r2(p.ry),p.mv,...(p.cab||[])]),
     D:su&&C?C.dd.map(d=>[...iv(d),r2(d.sp),r2(d.w),accPerro(d),round(d.f),round(d.fo),d.rol,r2(d.pe)]):[],
@@ -569,7 +569,9 @@ function ent(k,tipo,o){let e=ENT.get(k);if(!e){e=crea(tipo,o);e.x=0;e.z=0;e.h=0;
 const COLS_PERRO=j=>Object.keys(J.d).length>1?COLS[j.c]:COLLAR[j.sel]||COLLAR[0];
 function limpiaEnt(todo){for(const[k,e]of ENT)if(todo||e.cu!==cuadro){if(!todo&&cuadro-e.cu<240){e.objeto.visible=false;continue}scene.remove(e.objeto);try{e.liberar&&e.liberar()}catch(x){}ENT.delete(k)}}
 const EST={};
-function mueve(e,x,z,h,vel,giro,acc,pe,fat,dt,mira){const k0=e.asiento?'caballo':'';EST.mira=mira;e.x=x;e.z=z;e.h=h;e.objeto.position.set(x,W.H(x,z),z);e.objeto.rotation.y=h;if(acc===AI.saltar){e.tS=(e.tS||0)+dt;e.objeto.position.y+=sin(min(1,e.tS/.5)*PI)*.55}else e.tS=0;EST.vel=vel;EST.giro=giro;if(acc===AI.tropiezo){if(!e.trp){e.trp=true;try{e.tropezar&&e.tropezar(cl(vel/14,.5,1.2))}catch(x){}}acc=vel>5?AI.galopar:vel>2?AI.trotar:AI.andar}else e.trp=false;EST.accion=ACC[acc]||acc;EST.tipoSuelo=W.suelo;EST.dueno=e.du;EST.pendiente=pe;EST.fatiga=fat;EST.H=W.H;EST.Hs=W.H;EST.Hd=campo.Hd||W.H;if(vel<3&&k0!=='caballo')EST.H=EST.Hd;if((acc===AI.encamada||acc===AI.tumbado)&&campo.Hd)e.objeto.position.y=min(campo.Hd(x,z),W.H(x,z));try{e.animar(EST,dt)}catch(x){if(!e.mal){e.mal=1;console.warn('animar',x)}}e.vv=vel;e.aa=acc}
+// el cuerpo no copia los surcos: quieto o al paso pisa el relieve fino y, según corre, la altura suave del terreno
+let kH=0;const altSuelo=(x,z)=>{const h=W.H(x,z);return kH>0?h+(campo.Hd(x,z)-h)*kH:h};
+function mueve(e,x,z,h,vel,giro,acc,pe,fat,dt,mira){const k0=e.asiento?'caballo':'';EST.mira=mira;e.x=x;e.z=z;e.h=h;e.objeto.position.set(x,W.H(x,z),z);e.objeto.rotation.y=h;if(acc===AI.saltar){e.tS=(e.tS||0)+dt;e.objeto.position.y+=sin(min(1,e.tS/.5)*PI)*.55}else e.tS=0;EST.vel=vel;EST.giro=giro;if(acc===AI.tropiezo){if(!e.trp){e.trp=true;try{e.tropezar&&e.tropezar(cl(vel/14,.5,1.2))}catch(x){}}acc=vel>5?AI.galopar:vel>2?AI.trotar:AI.andar}else e.trp=false;EST.accion=ACC[acc]||acc;EST.tipoSuelo=W.suelo;EST.dueno=e.du;EST.pendiente=pe;EST.fatiga=fat;kH=cl((k0?1.8-vel:4.5-vel)/(k0?1.5:3.5),0,1);EST.H=campo.Hd?altSuelo:W.H;EST.Hs=W.H;EST.Hd=campo.Hd||W.H;if((acc===AI.encamada||acc===AI.tumbado)&&campo.Hd)e.objeto.position.y=min(campo.Hd(x,z),W.H(x,z));try{e.animar(EST,dt)}catch(x){if(!e.mal){e.mal=1;console.warn('animar',x)}}e.vv=vel;e.aa=acc}
 function punto(e,n,v,y){try{if(e.punto){const r=e.punto(n,v);if(r!==false&&Number.isFinite(v.x)&&v.lengthSq()>0)return v}}catch(x){}return v.set(e.x+sin(e.h)*.4,W.H(e.x,e.z)+y,e.z+cos(e.h)*.4)}
 const TRA=new Map();let manos=null,manoAcc=0;
 function trailla(id,c){let t=TRA.get(id);if(!t){const mk=A&&A.crearTrailla?A:AR;try{t=mk.crearTrailla({color:c})}catch(e){t=AR.crearTrailla({})}t.pu=true;scene.add(t.objeto);TRA.set(id,t)}t.H=W.H;return t}
