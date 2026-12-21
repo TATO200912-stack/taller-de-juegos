@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["caballo"]={"nombre":"Caballo","estado":"trabajando","tarea":"Empezando con el caballo","progreso":1,"log":["Encargo con prisa"],"t":1797816034659};
