@@ -880,7 +880,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   function polvo(x, z, dir = 0, fuerza = 1) { // dir: ángulo en radianes (x=cos, z=sin) o {x,z}: hacia dónde sale despedido
     const [dx, dz] = typeof dir === 'object' ? [dir.x, dir.z] : [Math.cos(dir), Math.sin(dir)], l = Math.hypot(dx, dz) || 1, f = lim(fuerza, 0, 1.5), y = Hd(x, z), n = Math.round(4 + 12 * f), P = POL[tipoSuelo(x, z)], R = Math.random;
     for (let i = 0; i < n; i++) {
-      const k = po.i++ % NPO * 4, u = R(), cl = u < P[0] * .6 ? 0 : u < 1 - P[1] * .6 ? 1 : 2, v = f * (cl ? 1.6 + R() * 2.8 : 1 + R() * 1.6), a = (R() - .5) * 1.1, ca = Math.cos(a), sa = Math.sin(a), c = cl === 0 ? P[2] : cl === 1 ? TIE.map(e => e * (.6 + R() * .6)) : [.62, .45, .2];
+      const k = po.i++ % NPO * 4, u = R(), cl = u < P[0] * .6 ? 0 : u < 1 - P[1] * .6 ? 1 : 2, v = f * (cl ? 1.6 + R() * 2.8 : 1 + R() * 1.6), a = (R() - .5) * 1.1, ca = Math.cos(a), sa = Math.sin(a), c = cl === 0 ? P[2] : cl === 1 ? TIE.map(e => e * (.55 + u)) : [.62, .45, .2];
       po.A[0].array.set([x + (R() - .5) * .2, y + .03, z + (R() - .5) * .2, U.uT.value + R() * .05], k); po.A[1].array.set([(dx * ca - dz * sa) / l * v, (cl ? 1.1 + R() * 2 : .3 + R() * .6) * f, (dx * sa + dz * ca) / l * v, cl], k); po.A[2].array.set([...c, cl === 0 ? .28 + .3 * R() * f : cl === 1 ? .018 + R() * R() * .055 : .11 + R() * .1], k);
     }
     for (const a of po.A) a.needsUpdate = true; po.t = U.uT.value + 1.7; po.m.visible = true;
