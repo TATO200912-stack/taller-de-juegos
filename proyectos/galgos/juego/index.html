@@ -202,7 +202,7 @@ function fisPerro(d,i,dt){
   if(abs(sl)>1.1){d.h=an(d.dv+(sl>0?1.1:-1.1));sl=an(d.h-d.dv)}
   const der=abs(sl)>.2&&d.sp>6&&!aire;d.der=der?min(1,abs(sl)*2):0;if(der)d.sp=max(4,d.sp-(abs(sl)-.12)*aG*1.15*dt);
   d.x+=sin(d.dv)*d.sp*dt;d.z+=cos(d.dv)*d.sp*dt;
-  const kf=(1.32-d.c[1]*.1)*(1.25-.25*min(1,d.fo/60));
+  const kf=(1.48-d.c[1]*.16)*(1.25-.25*min(1,d.fo/60));
   d.f=cl(d.f+(esp&&d.sp>13?-AJ.gasto*kf:d.sp>13?-.9*kf:d.sp>9?2.2:7)*dt*(d.pe>.05&&d.sp>13?1.5:1),0,100);
   if(d.sp>8)d.fo=max(0,d.fo-(esp?1.45:.85)*kf*dt);
   for(const k of['trop','salto','lz','cd','emp','ens'])if(d[k]>0)d[k]-=dt;
@@ -240,7 +240,7 @@ function pasoLiebre(L,C,dt){
     const o=atan2(vx,vz)+sin(L.t*2.1+L.on)*(dn<28?.3:.1),wm=dn<20?3:2.2,w=cl(an(o-L.h)*4,-wm,wm);L.w+=(w-L.w)*min(1,14*dt);L.h=an(L.h+L.w*dt)}
   L.pe=cl((W.H(L.x+fx*1.5,L.z+fz*1.5)-W.H(L.x,L.z))/1.5,-.45,.45);
   const s=SU[W.suelo(L.x,L.z)]||SU.rastrojo;let vm=(!N?13:dn>45?AJ.lejos:le(AJ.cerca,AJ.lejos,cl((dn-8)/37,0,1)))*(.78+.22*min(1,ai*1.4))*(1-.2*max(0,L.pe))*le(1,s.v,.5);
-  if(L.susto>0)vm+=.9;if(L.q>0)vm*=.8;L.sp+=cl(vm-L.sp,-14*dt,(L.t<1.2?15:9)*dt);
+  if(L.susto>0)vm+=1.3;if(L.q>0)vm*=.8;L.sp+=cl(vm-L.sp,-14*dt,(L.t<1.2?15:9)*dt);
   L.x+=sin(L.h)*L.sp*dt;L.z+=cos(L.h)*L.sp*dt;L.aire=max(0,L.aire-(dn<16?AJ.ca:dn<45?1.5:.7)*dt);
   for(const p of W.act)if(hypot(p.x-L.x,p.z-L.z)<max(5,p.r*.85)){L.st='salva';C.fin={t:'salva',p};return}
 }
@@ -251,13 +251,13 @@ function pasoMeca(L,C,dt){const p=L.ruta[L.ri];if(!p){L.sp=max(0,L.sp-6*dt);L.st
 function nuevaCarrera(L,ev){return{L,dd:[],t:0,nq:0,ult:-9,vmax:0,alc:null,fin:null,ev:ev||(()=>{}),lid:0,lado:1,tl:0,dmin:99,lances:0,cho:0,ven:0}}
 // los dos salen hacia donde mira su dueño; tardan en verla según vista, distancia y puntería
 function soltar(C,p,yaw,dd){const L=C.L,ven=hypot(L.x-p.x,L.z-p.z),de=abs(an(atan2(L.x-p.x,L.z-p.z)-yaw)),pronto=ven<30&&!L.meca;
-  dd.forEach((d,i)=>{const s=i?-.6:.6;d.x=d.px=p.x+sin(yaw)*1.1+cos(yaw)*s;d.z=d.pz=p.z+cos(yaw)*1.1-sin(yaw)*s;d.h=d.dv=d.ph=yaw;d.sp=3.5;d.f=100;d.ta=.16+(5-d.c[3])*.09+min(1.5,max(0,de-.3)*1.5)+max(0,ven-60)*.022;d.ens=pronto?.9+(30-ven)*.05+i*.2:0;d.cd=.5});
+  dd.forEach((d,i)=>{const s=i?-.6:.6;d.x=d.px=p.x+sin(yaw)*1.1+cos(yaw)*s;d.z=d.pz=p.z+cos(yaw)*1.1-sin(yaw)*s;d.h=d.dv=d.ph=yaw;d.sp=3.5;d.f=100;d.ta=.16+(5-d.c[3])*.09+min(2.6,max(0,de-.2)*2.4)+max(0,ven-60)*.022;d.ens=pronto?1.1+(30-ven)*.07+i*.2:0;d.cd=.5});
   if(pronto)L.susto=9;C.dd=dd;C.ven=ven;C.t=0;C.ult=-9;C.lid=dd[1]&&dd[1].c[0]>dd[0].c[0]?1:0}
 // CEREBRO: cada galgo ve la liebre con un retraso propio; el primero aprieta y el otro se abre a cortar la salida
 function cerebro(d,o,C,dt){
   const L=C.L,I={st:0,v:0,sp:false,fr:false};
   if(d.ta>0){d.ta-=dt;d.rol='busca';I.v=15;I.st=esquiva(d,true);return I}
-  const q=d.c[2],n=L.hn,rt=max(0,min(n-1,47,round((.3-.04*q)*60*(2-d.mul)))),P=L.hi[(n-1-rt)%48],PV=sin(P[2])*P[3],PU=cos(P[2])*P[3];
+  const q=d.c[2],n=L.hn,rt=max(0,min(n-1,47,round((.255-.026*q)*60*(2-d.mul)))),P=L.hi[(n-1-rt)%48],PV=sin(P[2])*P[3],PU=cos(P[2])*P[3];
   const la=rt/60,mx=P[0]+PV*la,mz=P[1]+PU*la,dx=mx-d.x,dz=mz-d.z,D=hypot(dx,dz)||.01,L0=C.dd[C.lid]===d,rd=hypot(L.x-d.x,L.z-d.z);
   let ax,az;const tp=min(D/max(d.sp,8)*.8,1);
   if(L0||!o){d.rol='aprieta';ax=mx+PV*tp;az=mz+PU*tp}
