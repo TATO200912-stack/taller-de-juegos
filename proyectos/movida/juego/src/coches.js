@@ -19,13 +19,13 @@ const FORMAS = [
 ];
 /** Cómo va cada modelo: aceleración, frenada, giro, agarre (menos = derrapa más), peso, velocidad máxima y lo que le afectan los golpes. */
 export const MANEJO = [
-  { acc: 9, frena: 22, giro: 1.9, agarre: 9, peso: 1, max: 20, fragil: 1 },
-  { acc: 13, frena: 26, giro: 2.1, agarre: 11, peso: 1, max: 27, fragil: 1.1 },
-  { acc: 8.5, frena: 18, giro: 1.6, agarre: 7, peso: 1.7, max: 21, fragil: .7 },
-  { acc: 17, frena: 30, giro: 2.2, agarre: 12.5, peso: 1.1, max: 34, fragil: 1.15 },
-  { acc: 15, frena: 24, giro: 2.7, agarre: 13, peso: .4, max: 29, fragil: 1.5 },
-  { acc: 7, frena: 16, giro: 1.45, agarre: 6.5, peso: 2.2, max: 17, fragil: .6 },
-  { acc: 15, frena: 26, giro: 2.0, agarre: 7.5, peso: 1.25, max: 31, fragil: 1 },
+  { acc: 9, frena: 22, giro: 1.9, agarre: 9, suelta: .2, peso: 1, max: 20, fragil: 1 },
+  { acc: 13, frena: 26, giro: 2.1, agarre: 11, suelta: .2, peso: 1, max: 27, fragil: 1.1 },
+  { acc: 8.5, frena: 18, giro: 1.6, agarre: 7, suelta: .22, peso: 1.7, max: 21, fragil: .7 },
+  { acc: 17, frena: 30, giro: 2.2, agarre: 12.5, suelta: .18, peso: 1.1, max: 34, fragil: 1.15 },
+  { acc: 15, frena: 24, giro: 2.7, agarre: 13, suelta: .5, peso: .4, max: 29, fragil: 1.5 },
+  { acc: 7, frena: 16, giro: 1.45, agarre: 6.5, suelta: .25, peso: 2.2, max: 17, fragil: .6 },
+  { acc: 15, frena: 26, giro: 2.0, agarre: 7.5, suelta: .14, peso: 1.25, max: 31, fragil: 1 },
 ];
 const HUMO = 70, FUEGO = 125; // daño a partir del que sale humo y empieza a arder
 
@@ -232,18 +232,18 @@ export function crearCoches(escena, aparcados) {
     else if (acel > 0) v += acel * M.acc * Math.max(.12, 1 - (Math.max(0, v) / max) ** 2) * dt;
     else if (acel < 0) v += acel * M.acc * .55 * dt;
     // sin gas, el coche sigue rodando (inercia) y se para poco a poco
-    v -= v * dt * (acel ? .06 : .3); if (!acel) v -= Math.sign(v) * Math.min(Math.abs(v), dt * .9);
+    v -= v * dt * (acel ? .06 : .16); if (!acel) v -= Math.sign(v) * Math.min(Math.abs(v), dt * .7);
     const derrapa = freno && Math.abs(v) > 4;
-    if (freno) v -= Math.sign(v) * Math.min(Math.abs(v), dt * (derrapa ? 6.5 : 14));
+    if (freno) v -= Math.sign(v) * Math.min(Math.abs(v), dt * (derrapa ? (c.moto ? 9 : 3.5) : 14));
     if (v > max) v += (max - v) * Math.min(1, dt * 2); v = Math.max(-9, v);
     // dirección: menos giro a tope de velocidad; con el freno de mano la trasera se suelta
     c.giro += (gira - c.giro) * Math.min(1, dt * (c.moto ? 7 : 6));
     const fv = Math.max(-1, Math.min(1, v / 4)) * (1 - .42 * Math.min(1, Math.abs(v) / max)), r0 = c.r;
-    const dth = c.giro * M.giro * fv * (derrapa ? 1.35 : 1) * dt; c.r += dth;
+    const dth = c.giro * M.giro * fv * (derrapa ? (c.moto ? .9 : 1.2) : 1) * dt; c.r += dth;
     // la velocidad no gira con el coche: lo que no agarran las ruedas es deslizamiento lateral
     const cs = Math.cos(dth), sn = Math.sin(dth); [v, vl] = [v * cs + vl * sn, -v * sn + vl * cs];
-    const agT = derrapa ? M.agarre * .1 : M.agarre; c.ag = c.ag == null ? agT : c.ag + (agT - c.ag) * Math.min(1, dt * (derrapa ? 9 : 1.5));
-    const queda = Math.exp(-c.ag * dt), pierde = Math.abs(vl) * (1 - queda); vl *= queda; v -= Math.sign(v) * pierde * .12;
+    const agT = derrapa ? M.agarre * M.suelta : M.agarre; c.ag = c.ag == null ? agT : c.ag + (agT - c.ag) * Math.min(1, dt * (derrapa ? 9 : 1.5));
+    const queda = Math.exp(-c.ag * dt), pierde = Math.abs(vl) * (1 - queda); vl *= queda; v += Math.sign(v) * pierde * (derrapa ? .35 : .5); // parte del deslizamiento se convierte en avance
     // mover y chocar
     const s = Math.sin(c.r), co = Math.cos(c.r); let wx = s * v + co * vl, wz = co * v - s * vl, golpe = 0;
     const atrapado = choca(c, c.x, c.z, r0) !== null;

@@ -205,7 +205,7 @@ export function crearCrimen({ escena, ciudad, coches, J, ir, alDetenido, carrete
         c.cobT = (c.cobT ?? 0) - dt; if (!c.cob || c.cobT <= 0 || Math.hypot(c.cob.x - J.x, c.cob.z - J.z) > 26 || Math.hypot(c.cob.x - J.x, c.cob.z - J.z) < 4) { c.cob = cobertura(c, fuera()); c.cobT = entre(4, 7.5); }
         let tx, tz; if (c.cob) { tx = c.cob.x; tz = c.cob.z; } else { const a = ang0 + (i - (n - 1) / 2) * Math.min(1.1, 6.28 / n), R = Math.min(da, 11); tx = J.x + Math.sin(a) * R; tz = J.z + Math.cos(a) * R; }
         const llega = Math.hypot(tx - c.ax, tz - c.az) < .7; vel = llega ? 0 : andar(c, tx, tz, 5.2, dt);
-        const ve = da < 32 && veo(c.ax, c.az, J.x, J.z); tira = ve && (llega || da < 14);
+        const ve = da < 32 && veo(c.ax, c.az, J.x, J.z); tira = ve && (llega || da < 14); c.ve = ve; c.llega = llega;
         if (ve && !llega && c.cob && Math.random() < dt * .25) c.cobT = 0;
         if (tira) { c.acad = (c.acad ?? entre(.5, 1.2)) - dt; if (c.acad <= 0) { c.acad = entre(1, 1.8) / (P.estrellas >= 4 ? 1.5 : 1) * (llega ? 1 : 1.4); A.tiroA(new THREE.Vector3(c.ax, 1.4, c.az), llega ? .26 : .16, 6); c.agente.dispara = .2; } }
       } else {
