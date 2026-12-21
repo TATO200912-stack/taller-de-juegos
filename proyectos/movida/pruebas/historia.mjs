@@ -7,7 +7,7 @@ const pasos = (n, dt = 1 / 30) => e(`for(let i=0;i<${n};i++)pe.cuadro(${dt},fals
 /** Deja pasar la grúa y salta los diálogos hasta que no quede escena. */
 const escena = async () => { for (let i = 0; i < 80; i++) { const st = await e(`return document.body.classList.contains('cine')?($('#dialogo').classList.contains('ver')?'d':'c'):''`); if (!st) break; if (st === 'd') await e(`document.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true}))`); await pasos(st === 'd' ? 2 : 12); } await pasos(3); };
 const estado = async (n) => console.log(n, '|', await e(`return (H.activa?H.activa.m.id+' paso '+H.activa.k+' ('+H.activa.m.pasos[H.activa.k]?.t+')':'-')+' | '+$('#metaTxt').textContent+' | '+P.dinero.toFixed(0)+'€ vida '+P.vida.toFixed(0)+' ★'+P.estrellas`));
-const espera = async (n, cond) => { const ok = await e(`return ${cond}`); console.log(ok ? '  ok ' : '  MAL', n); if (!ok) mal++; };
+const espera = async (n, cond) => { const ok = await e(`return ${cond}`); console.log(ok ? '  ok ' : '  MAL', n, ok ? '' : '| ' + await e(`return (H.activa?H.activa.m.id+' paso '+H.activa.k:'sin misión')+' | rótulo: '+$('#rotulo').textContent`)); if (!ok) mal++; };
 const hecha = (id) => espera(`misión ${id} superada`, `!!P.historia.hechas['${id}']&&!H.activa`);
 const matar = async () => { await pasos(3); await e(`for(const q of A.ENEM)if(q.vida>0)A.matar(q,false)`); await pasos(5); };
 const ve = async (x, z) => { await e(`if(J.coche){J.coche.x=${x};J.coche.z=${z}}else{J.x=${x};J.z=${z}}`); await pasos(5); };
@@ -17,7 +17,7 @@ try {
   await b.cmd('Page.addScriptToEvaluateOnNewDocument', { source: 'window.prueba=1;localStorage.clear()' }); await b.go('' + (process.env.BASE || 'http://localhost:8160/') + ''); for (let i = 0; i < 200 && !await b.eval('!!window.pe').catch(() => false); i++) await wait(250);
   await e(`P.nombre='Ana';pe.empezar()`); await wait(900); await pasos(5); await estado('inicio');
   await e(`J.x=0;J.z=299.6;J.yaw=Math.PI`); await pasos(3); console.log('sitio', await e(`const s=pe.sitiosCerca();return s&&s.txt()`)); await e(`pe.sitiosCerca().usar()`); await pasos(30); await foto('grua'); await escena(); await estado('tras hablar');
-  await e(`P.hechos.comprar=P.hechos.limpiar=P.hechos.vender=1;pe.ir('calle',-117,0,0)`); await wait(800); await pasos(40); await estado('rastro'); await escena(); await estado('tras rastro'); await hecha('llegada');
+  await e(`P.hechos.comprar=P.hechos.limpiar=P.hechos.vender=1;pe.ir('calle',-117,0,0)`); await wait(800); await pasos(40); await escena(); await hecha('llegada');
   await e(`P.historia.hechas.noche=1;P.dinero=20000`); await pasos(5);
   // armería por dentro
   await e(`pe.ir('calle',14.1,12.5,-Math.PI/2)`); await wait(800); await pasos(3); await e(`pe.sitiosCerca()?.usar()`); await wait(900); await pasos(30);
@@ -32,7 +32,7 @@ try {
   await mision('ruedas'); await coche(60, 1.5); await e(`P.estrellas=0`); await ve(2, -100); await pasos(20); await foto('llamada'); await escena(); await hecha('ruedas');
   await mision('bate'); await e(`pe.ir('calle',-70,19.5,0)`); await wait(800); await pasos(10); await matar(); await escena(); await hecha('bate');
   // A la caza
-  await mision('caza'); await coche(80, 1.5); await estado('caza'); await pasos(90); await foto('caza'); await espera('coche del Cuervo en marcha', `!!H.activa.d.coche&&Math.hypot(H.activa.d.coche.x+45,H.activa.d.coche.z-1.5)>5`);
+  await mision('caza'); await coche(-30, 1.5); await estado('caza'); await pasos(90); await foto('caza'); await estado('persiguiendo'); await espera('coche del Cuervo en marcha', `!!H.activa.d.coche&&Math.hypot(H.activa.d.coche.x+45,H.activa.d.coche.z-1.5)>5`);
   await e(`H.activa.d.coche.dano=999`); await pasos(5); await escena(); await hecha('caza');
   // Vane: carrera hasta la playa
   await mision('vane'); await coche(30, 40); await estado('carrera'); const PT = await e(`return JSON.stringify(H.activa.m.pasos[2].puntos)`);
