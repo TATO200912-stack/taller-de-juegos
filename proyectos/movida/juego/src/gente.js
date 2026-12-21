@@ -345,7 +345,7 @@ export function crearPersona(A0 = aspecto()) {
     pose(tipo, t = 0, k = 1, alt = .5) {
       const L = lerpR;
       switch (tipo) {
-        case 'movil': L(bD.hombro, -.55, -.35, -.62, k); L(bD.codo, -2.45, 0, 0, k); L(bD.mano, -.25, .4, .2, k); cabeza.rotation.z += (-.1 - cabeza.rotation.z) * k; break;
+        case 'movil': L(bD.hombro, -2.0, .44, -.05, k); L(bD.codo, -2.25, 0, 0, k); L(bD.mano, .2, -.3, 0, k); cabeza.rotation.z += (.12 - cabeza.rotation.z) * k; break;
         case 'mirarMovil': L(bD.hombro, -.28, 0, -.05, k); L(bD.codo, -1.45, 0, 0, k); L(bD.mano, -.2, 0, 0, k); L(bI.hombro, -.25, 0, .04, k); L(bI.codo, -1.3, 0, 0, k); cabeza.rotation.x += (.42 - cabeza.rotation.x) * k; break;
         case 'sentado': { cadera.position.y += (alt + .03 - cadera.position.y) * k; for (const p of [pI, pD]) { L(p.mus, -1.5, 0, p.s * .04, k); L(p.rod, 1.45, 0, 0, k); L(p.pie, .05, 0, 0, k); }
           torso.rotation.x += (-.05 - torso.rotation.x) * k; L(bI.hombro, -.42, 0, .12, k); L(bD.hombro, -.42, 0, -.12, k); L(bI.codo, -.75, 0, 0, k); L(bD.codo, -.75, 0, 0, k); break; }
@@ -361,7 +361,7 @@ export function crearPersona(A0 = aspecto()) {
         case 'gesto': { const u = Math.sin(t * 2.3 + fase), w = Math.sin(t * 1.7 + fase * 2); L(bD.hombro, -.5 - Math.max(0, u) * .5, 0, -.15, k); L(bD.codo, -1.1 - u * .3, 0, 0, k); L(bD.mano, -.2, .5 * w, 0, k); if (w > .2) { L(bI.hombro, -.35 - w * .3, 0, .15, k); L(bI.codo, -1.1, 0, 0, k); } break; }
         case 'escuchar': L(bI.hombro, -.3, 0, -.15, k); L(bD.hombro, -.3, 0, .15, k); L(bI.codo, -1.75, 0, 0, k); L(bD.codo, -1.75, 0, 0, k); L(bI.mano, 0, 0, -.5, k); L(bD.mano, 0, 0, .5, k); cabeza.rotation.x += (Math.sin(t * 2.5 + fase) * .08 - cabeza.rotation.x) * k * .6; break;
         case 'brazosCruzados': L(bI.hombro, -.32, -.3, -.18, k); L(bD.hombro, -.32, .3, .18, k); L(bI.codo, -1.85, 0, 0, k); L(bD.codo, -1.85, 0, 0, k); break;
-        case 'beber': { const u = suave(.55, .8, (Math.sin(t * .9 + fase) + 1) / 2); L(bI.hombro, -.45 - u * .35, 0, .12 + u * .15, k); L(bI.codo, -1.4 - u * .9, 0, 0, k); L(bI.mano, 0, 0, 0, k); cabeza.rotation.x += (-.2 * u - cabeza.rotation.x) * k * u; break; }
+        case 'beber': { const u = suave(.55, .8, (Math.sin(t * .9 + fase) + 1) / 2); L(bI.hombro, -.5 - u * 1.2, -u * .5, .1, k); L(bI.codo, -1.5 - u * .65, 0, 0, k); L(bI.mano, 0, 0, 0, k); cabeza.rotation.x += (-.2 * u - cabeza.rotation.x) * k * u; break; }
         case 'correa': L(bD.hombro, -.42, 0, -.12, k); L(bD.codo, -.55, 0, 0, k); break;
         case 'saludar': L(bD.hombro, -2.6, 0, -.35, k); L(bD.codo, -.4, 0, Math.sin(t * 9) * .4, k); break;
         case 'escaparate': { const u = suave(.6, .9, Math.sin(t * .7 + fase)); L(bD.hombro, -.3 - u * 1.05, 0, -.1, k); L(bD.codo, -.4 + u * .2, 0, 0, k); L(bI.hombro, .25, 0, .06, k); L(bI.codo, -.35, 0, 0, k); cabeza.rotation.x += (.08 - cabeza.rotation.x) * k; break; }
