@@ -319,7 +319,7 @@ const GL_SOMV = `
  vDirectionalShadowCoord[0]=directionalShadowMatrix[0]*vec4(wp+nw*.05,1.);
 #endif`;
 const GL_NUB = `float ruS(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(uN0,(i+f+.5)/256.,0.).r; }
-float nube(vec2 p,float d){ vec2 q=p+vec2(7.,3.)*uTn; float n=ruS(q/390.)*.62+ruS(q/150.+40.)*.26+ruS(q/55.+90.)*.12; return mix(1.,.34,smoothstep(.47,.59,n)*smoothstep(45.,170.,d)); }`;
+float nube(vec2 p,float d){ if(d<45.)return 1.; vec2 q=p+vec2(7.,3.)*uTn; float n=ruS(q/390.)*.62+ruS(q/150.+40.)*.26+ruS(q/55.+90.)*.12; return mix(1.,.34,smoothstep(.47,.59,n)*smoothstep(45.,170.,d)); }`;
 const GL_LUZ = `#include <packing>
 #include <lights_pars_begin>
 #include <shadowmap_pars_fragment>
@@ -431,7 +431,8 @@ void main(){ float an=aP.z/256.*PI; vec2 t=vec2(cos(an),sin(an)),n=vec2(-t.y,t.x
 // Cada instancia es una casilla fija del mundo alrededor de la cámara: ni una operación en JavaScript al correr.
 const VS_HIERBA = `${GL_VS0}
 uniform vec2 uC0,uCam2; uniform vec4 uG; uniform int uN; uniform float uT; uniform vec4 uPis[8]; // uG: paso, radio, radio interior, solo lindes
-varying vec4 vC; varying vec4 vU; varying vec3 vW;
+varying vec4 vC; varying vec4 vU; varying vec3 vW; varying float vNu; uniform sampler2D uN0; uniform float uTn;
+${GL_NUB}
 #ifdef BRIZNAS
 attribute vec4 aB;
 #endif
@@ -467,12 +468,12 @@ void main(){
  wp+=vec3(dd.x,0.,dd.y)*position.x*ancho; wp.y=alt(wp.xz)-.015+s*al; wp.xz+=emp*fl*s*s*al;
  vec2 ce2=tipo==0.?vec2(2.,2.):tipo==1.?vec2(3.,2.):tipo==2.?vec2(2.,3.):tipo==3.?vec2(3.,3.):vec2(1.,3.); float ux=h2.z<.5?position.x+.5:.5-position.x; if(tipo>3.5)ux=(h2.y<.5?position.x+.5:.5-position.x)*.5+(h2.z<.5?0.:.5); vU=vec4((ce2+vec2(.015+ux*.97,.985-s*.965))*.25,tipo,s*al);
 #endif
- vC=vec4(tin,D.a); vW=wp; vec3 nw=vec3(0.,1.,0.); vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mvPosition; ${GL_SOMV}
+ vC=vec4(tin,D.a); vW=wp; vNu=nube(p,di); vec3 nw=vec3(0.,1.,0.); vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mvPosition; ${GL_SOMV}
 #include <fog_vertex>
 }`;
 const FS_HIERBA = a2c => `#include <common>
 #include <fog_pars_fragment>
-varying vec4 vC,vU; varying vec3 vW; uniform sampler2D uPl,uPn; ${GL_COL}
+varying vec4 vC,vU; varying vec3 vW; varying float vNu; uniform sampler2D uPl,uPn; ${GL_COL}
 ${GL_LUZ}
 void main(){ vec3 V=normalize(vW-cameraPosition),col; float a=1.,ti=vU.z,s;
 #ifdef BRIZNAS
@@ -481,7 +482,7 @@ void main(){ vec3 V=normalize(vW-cameraPosition),col; float a=1.,ti=vU.z,s;
  vec2 uv=vU.xy; vec4 tx=texture2D(uPl,uv); vec2 g=vec2(dFdx(uv.x),dFdy(uv.x))*2048.,g2=vec2(dFdx(uv.y),dFdy(uv.y))*2048.; float ni=max(0.,.5*log2(max(dot(g,g),dot(g2,g2))+1e-8)); a=texture2D(uPn,uv).b*(1.+.3*ni); float le=smoothstep(12.,45.,distance(vW,cameraPosition)); s=clamp(vU.w/(ti<1.5?.35:.15),0.,1.); col=ti>3.5?tx.rgb*.8:ti>2.5?tx.rgb*vec3(.84,.66,.66):ti>1.5?mix(vec3(dot(tx.rgb,vec3(.4,.5,.1))),tx.rgb,.75)*.92:mix(vec3(dot(tx.rgb,vec3(.4,.5,.1))),tx.rgb,.85)*.74; if(ti>1.5&&ti<2.5){a*=.92; col=mix(col,ORO*.95,le*.55); s=mix(s,.8,le*.6);} else if(ti>2.5&&ti<3.5){col=mix(col,VER*.95,le*.7); s=mix(s,.72,le*.7);}
  ${a2c ? 'a=clamp((a-.42)/max(fwidth(a),.03)+.5,0.,1.); if(a<.05)discard;' : 'if(a<.4)discard; a=1.;'}
 #endif
- col*=vC.rgb; float oc=mix(.42,1.,smoothstep(0.,.75,s)),sh=sombraSol(1.-vC.a*.85)*nube(vW.xz,distance(vW,cameraPosition)),es=smoothstep(.55,1.,s)*(.10+.35*vC.a)*(ti==2.?.5:1.); col=mix(col,vec3(.46,.47,.48),es*.5);
+ col*=vC.rgb; float oc=mix(.42,1.,smoothstep(0.,.75,s)),sh=sombraSol(1.-vC.a*.85)*vNu,es=smoothstep(.55,1.,s)*(.10+.35*vC.a)*(ti==2.?.5:1.); col=mix(col,vec3(.46,.47,.48),es*.5);
  gl_FragColor=vec4(col*(uSolC*luzTallo(V)*(.45+.75*s)*sh+irr(vec3(0.,1.,0.))*oc),a);
  ${GL_FIN}
 }`;
@@ -744,12 +745,12 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
       const P = [], N = [], I = [], w = TC + 1;
       for (let j = 0; j <= TC; j++) for (let i = 0; i <= TC; i++) { const a = ci * TC + i, b = cj * TC + j, k = b * W + a; P.push(a * PASO - L, M.HH[k], b * PASO - L); N.push(NV[k * 3], NV[k * 3 + 1], NV[k * 3 + 2]); if (i < TC && j < TC) { const q = j * w + i; I.push(q, q + w, q + 1, q + 1, q + w, q + w + 1) } }
       const falda = (f, inv) => { const b = P.length / 3; for (let k = 0; k <= TC; k++) { const q = f(k); P.push(P[q * 3], P[q * 3 + 1] - 2, P[q * 3 + 2]); N.push(N[q * 3], N[q * 3 + 1], N[q * 3 + 2]); if (k) { const a = f(k - 1); inv ? I.push(a, b + k - 1, q, q, b + k - 1, b + k) : I.push(a, q, b + k - 1, q, b + k, b + k - 1) } } };
-      if (!ci) falda(k => k * w, 1); if (ci === 4) falda(k => k * w + TC, 0); if (!cj) falda(k => k, 0); if (cj === 4) falda(k => TC * w + k, 1); malla1(geo(P, N, I), matS, 'suelo');
+      if (!ci) falda(k => k * w, 1); if (ci === 4) falda(k => k * w + TC, 0); if (!cj) falda(k => k, 0); if (cj === 4) falda(k => TC * w + k, 1); malla1(geo(P, N, I), matS, 'suelo').renderOrder = 2;
     }
     const X = []; for (let x = -L; x <= L; x += 25) X.push(x); { let x = L, p = 25; while (x < LEJ - 60) { p *= 1.16; x = Math.min(LEJ, x + Math.min(p, 190)); X.push(x); X.unshift(-x) } }
     const n = X.length, P = [], N = [], I = [];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const e = Math.max(5, (Math.max(Math.abs(X[i]), Math.abs(X[j])) - L) * .03); P.push(X[i], M.T0(X[i], X[j]), X[j]); const a = M.T0(X[i] - e, X[j]) - M.T0(X[i] + e, X[j]), b = M.T0(X[i], X[j] - e) - M.T0(X[i], X[j] + e), l = Math.hypot(a, b, 2 * e); N.push(a / l, 2 * e / l, b / l); if (i < n - 1 && j < n - 1 && !(X[i] >= -L && X[i + 1] <= L && X[j] >= -L && X[j + 1] <= L)) { const q = j * n + i; I.push(q, q + n, q + 1, q + 1, q + n, q + n + 1) } }
-    malla1(geo(P, N, I), matS, 'lejos');
+    malla1(geo(P, N, I), matS, 'lejos').renderOrder = 2;
   }
   hito('terreno');
 
@@ -757,7 +758,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   const TS = SURCO * 8, barb = M.hojas.filter(h => h.tipo === 1 && h.idx && h.R < 1200).map(h => { let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const p of h.p) { const u = -p.x * h.sin + p.z * h.cos, v = p.x * h.cos + p.z * h.sin; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v) } return { h, u0: u0 - 16, u1: u1 + 16, v0: v0 - 16, v1: v1 + 16 } });
   const matR = sm(VS_SURCOS, GL_SUELO, { defines: { SURCOS: 1 }, side: THREE.DoubleSide }), NSU = 500, surcos = [[80, 8], [40, 3]].map(([nu, nv], k) => {
     const P = [], I = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { P.push((i / nu - .5) * TS, 0, (j / nv - .5) * TS); if (i < nu && j < nv) { const q = j * (nu + 1) + i; I.push(q, q + 1, q + nu + 1, q + 1, q + nu + 2, q + nu + 1) } }
-    const g = new THREE.InstancedBufferGeometry(), a = new THREE.InstancedBufferAttribute(new Float32Array(NSU * 4), 4); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aP', a); g.instanceCount = 0; return malla1(g, matR, 'surcos' + k, { frustumCulled: false, visible: false });
+    const g = new THREE.InstancedBufferGeometry(), a = new THREE.InstancedBufferAttribute(new Float32Array(NSU * 4), 4); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aP', a); g.instanceCount = 0; return malla1(g, matR, 'surcos' + k, { frustumCulled: false, visible: false, renderOrder: 1 });
   });
   let sx = 1e9, sz = 0; const cs = [0, 0];
   function ponSurcos(cx, cz, px, pz) { // cx,cz: centro del relieve, adelantado; px,pz: cámara
@@ -770,7 +771,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   }
 
   // ---------- hierba, rastrojo, siembra y terrones ----------
-  const HB = [], capaH = (g, vs, fs, nombre, def, o) => { const gi = new THREE.InstancedBufferGeometry(); gi.index = g.index; for (const k in g.attributes) gi.setAttribute(k, g.attributes[k]); const un = { uC0: { value: new THREE.Vector2() }, uG: { value: new THREE.Vector4() }, uN: { value: 1 } }; HB.push({ g: gi, un, mesh: malla1(gi, sm(vs, fs, { side: THREE.DoubleSide, defines: def, ...o }, un), nombre, { frustumCulled: false }) }) };
+  const HB = [], capaH = (g, vs, fs, nombre, def, o) => { const gi = new THREE.InstancedBufferGeometry(); gi.index = g.index; for (const k in g.attributes) gi.setAttribute(k, g.attributes[k]); const un = { uC0: { value: new THREE.Vector2() }, uG: { value: new THREE.Vector4() }, uN: { value: 1 } }; HB.push({ g: gi, un, mesh: malla1(gi, sm(vs, fs, { side: THREE.DoubleSide, defines: def, ...o }, un), nombre, { frustumCulled: false, renderOrder: -1 }) }) };
   {
     const r = rng(91), P = [], B = [], I = []; for (let k = 0; k < 6; k++) { const b = P.length / 3, q = [(k + r()) / 3 - 1, r() * 2 - 1, r(), r()]; for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { P.push(s, i / 2, 0); B.push(...q) } I.push(b, b + 1, b + 2, b + 2, b + 1, b + 3, b + 2, b + 3, b + 4, b + 4, b + 3, b + 5) }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aB', new THREE.Float32BufferAttribute(B, 4)); g.setIndex(I); capaH(g, VS_HIERBA, FS_HIERBA(false), 'briznas', { BRIZNAS: 1 });

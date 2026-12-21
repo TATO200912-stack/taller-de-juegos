@@ -200,3 +200,226 @@ class Motor {
 
   aplica(B) { const i = this.iq || (this.iq = Q4()); for (const n of NOMBRES) { const b = B[n], pa = HUESOS[n][0]; if (pa) b.quaternion.copy(i.copy(this.q[pa]).invert()).multiply(this.q[n]); else { b.quaternion.copy(this.q[n]); b.position.copy(this.p[n]); } } }
 }
+
+// ===================== CAPAS Y MATERIALES =====================
+// alto/bajo: color del cuerpo arriba y abajo · cabo: patas, hocico y puntas · crin · calzado y careta (blancos) · rodado: tordo
+const CAPAS = {
+  castano: { alto: 0x6f3a19, bajo: 0x8f5527, cabo: 0x130d0a, cabos: 1, crin: [0x0e0a08, 0x241812], calzado: 0, careta: 0, rodado: 0, brillo: .50 },
+  tordo: { alto: 0xb4b1ab, bajo: 0xd2cec6, cabo: 0x45434a, cabos: .8, crin: [0x8d8a88, 0xd6d2ca], calzado: 0, careta: 0, rodado: 1, brillo: .60 },
+  negro: { alto: 0x17130f, bajo: 0x231a13, cabo: 0x0b0908, cabos: .9, crin: [0x080706, 0x1b1613], calzado: 0, careta: .25, rodado: 0, brillo: .40 },
+  alazan: { alto: 0x8a4218, bajo: 0xb06a33, cabo: 0x6a3114, cabos: .35, crin: [0x7a3d18, 0xb87a42], calzado: 1, careta: 1, rodado: 0, brillo: .48 },
+};
+const NCAPAS = Object.keys(CAPAS), col = h => new T.Color(h);
+const RUIDO = `float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float rui(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float celu(vec3 x){vec3 i=floor(x),f=fract(x);float d=9.;for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)for(int c=-1;c<=1;c++){vec3 g=vec3(a,b,c),o=vec3(h31(i+g),h31(i+g+7.7),h31(i+g+13.1));d=min(d,length(g+o*.8-f));}return d;}`;
+function matPelo(capa, tx, sem) {
+  const c = CAPAS[capa], m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, ...(tx ? { map: tx.map, normalMap: tx.normal, normalScale: new T.Vector2(1.1, 1.1) } : {}) });
+  const u = { uAlto: { value: col(c.alto) }, uBajo: { value: col(c.bajo) }, uCabo: { value: col(c.cabo) }, uK: { value: new T.Vector4(c.cabos, c.calzado, c.careta, c.rodado) }, uBri: { value: c.brillo }, uSem: { value: sem % 97 } };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vR;varying vec3 vNr;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=position;vNr=normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR;varying vec3 vNr;uniform vec3 uAlto,uBajo,uCabo;uniform vec4 uK;uniform float uBri,uSem;float gBri;${RUIDO}`)
+      .replace('#include <map_fragment>', `float det=1.;${tx ? `{vec3 tm=texture2D(map,vMapUv).rgb;det=clamp(dot(tm,vec3(.3,.59,.11))/.066,.30,1.5);det=mix(1.,det,.85);}` : ''}
+{vec3 p=vR;float ax=abs(p.x),n1=rui(p*7.+uSem),n2=rui(p*31.),pel=rui(vec3(p.x*160.,p.y*42.,p.z*42.));
+ vec3 c=mix(uBajo,uAlto,smoothstep(.75,1.45,p.y+n1*.22-.1));c=mix(c,uBajo,.35*(1.-smoothstep(.0,.30,length(vec2(p.y-1.02,p.z+.35)))));
+ float pata=1.-smoothstep(.50,.78,p.y+n1*.16-.05),hoc=smoothstep(.20,.05,length(p-vec3(0.,1.46,1.45))+n1*.05-.02);
+ if(uK.w>0.){float ce=celu(p*vec3(9.,11.,11.)+uSem),tr=smoothstep(.75,1.1,p.y)*(1.-smoothstep(.75,1.15,p.z));c=mix(c,uCabo,.55*tr*smoothstep(.30,.72,ce+n1*.25-.08));c=mix(c,uCabo,.30*(1.-smoothstep(.55,1.15,p.y)));}
+ float ps=max(pata*uK.x,hoc*mix(uK.x,1.,.5)*.92);c=mix(c,uCabo,ps*(.90+.1*n2));c=mix(c,uCabo,.5*uK.x*smoothstep(1.86,1.98,p.y));
+ float cal=uK.y*(1.-smoothstep(.0,.03,p.y-.30-.05*n1+(p.z>0.?.14:0.)-(p.x>0.?.05:0.))),car=0.;{float y=clamp((p.y-1.5)/.36,0.,1.);car=uK.z*smoothstep(.012,-.004,ax-mix(.030,.045,y)*(.75+.5*n1)*step(1.42,p.y))*smoothstep(1.90,1.84,p.y)*smoothstep(.94,1.0,p.z)*smoothstep(-.1,.35,vNr.z+vNr.y*.3);if(uK.z<.9)car*=smoothstep(1.74,1.77,p.y);}
+ c=mix(c,vec3(.80,.77,.72),max(cal,car));
+ float cas=1.-smoothstep(.088,.098,p.y+(p.z>.0?p.z-.53:p.z+.66)*.16);vec3 cc=mix(vec3(.055,.047,.04),vec3(.20,.16,.115),cal)*(0.75+.5*rui(vec3(p.x*8.,p.y*130.,p.z*8.)));c=mix(c,cc,cas);
+ c*=det*(.90+.20*pel)*(.94+.12*n1);gBri=mix(uBri+.10*pel,.55,cas)+.2*max(cal,car);diffuseColor.rgb*=c;}`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gBri,.2,1.);');
+  };
+  m.customProgramCacheKey = () => 'pelo' + (tx ? 1 : 0); return m;
+}
+let _txPelo = null;
+function texMechon() { // mechones finos sobre fondo transparente
+  if (_txPelo) return _txPelo; const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d'); x.clearRect(0, 0, 256, 512); let k = 5; const r = () => azar(k += 1.37);
+  for (let i = 0; i < 420; i++) { const a = 14 + r() * 228, b = a + (r() - .5) * 70, l = 300 + r() * 210, g = 120 + r() * 135 | 0; x.strokeStyle = `rgba(${g},${g},${g},.95)`; x.lineWidth = 1.2 + r() * 2.4; x.beginPath(); x.moveTo(a, -4); x.bezierCurveTo(a + (r() - .5) * 24, l * .35, b + (r() - .5) * 34, l * .7, lim(b, 8, 248), l); x.stroke(); }
+  _txPelo = new T.CanvasTexture(c); _txPelo.colorSpace = T.SRGBColorSpace; _txPelo.anisotropy = 4; return _txPelo;
+}
+function matCrin(uCrin) {
+  const m = new T.MeshStandardMaterial({ map: texMechon(), vertexColors: true, side: T.DoubleSide, alphaTest: .42, roughness: .55 });
+  m.onBeforeCompile = s => { s.uniforms.uCrin = uCrin; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float suelto;uniform vec3 uCrin;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\ntransformed+=uCrin*suelto*suelto*(1.+.35*sin(position.z*37.+position.y*11.));'); };
+  m.customProgramCacheKey = () => 'crin'; return m;
+}
+// crin, flequillo y cola: tiras de mechones con peso de los huesos del cuello, la cabeza y la cola
+function geoPelo(capa, sem) {
+  const P = [], N = [], U = [], C = [], S = [], I = [], SI = [], SW = [], ca = col(capa.crin[0]), cb = col(capa.crin[1]), t = new T.Color(); let k = sem * 13 + 3; const r = () => azar(k += .731);
+  const tira = (pts, an, lat, nor, pes, tono) => {
+    const b = P.length / 3, n = pts.length; t.copy(ca).lerp(cb, tono); const u0 = r() < .5 ? 0 : 1;
+    pts.forEach((p, i) => { const s = i / (n - 1), w = an * (1 - .35 * s * s) / 2; for (const e of [-1, 1]) { P.push(p[0] + lat[0] * w * e, p[1] + lat[1] * w * e, p[2] + lat[2] * w * e); N.push(...nor(p, e)); U.push(e < 0 ? u0 : 1 - u0, 1 - s); const q = .8 + .35 * s; C.push(t.r * q, t.g * q, t.b * q); S.push(s); const [a, bb, w1] = pes(p, s); SI.push(a, bb, 0, 0); SW.push(1 - w1, w1, 0, 0); } if (i < n - 1) { const o = b + i * 2; I.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); } });
+  };
+  const cre = [[.468, .07], [.53, .185], [.605, .29], [.677, .395], [.735, .495], [.772, .595], [.795, .68], [.805, .735]], en = (f, j) => { const x = f * (cre.length - 1), i = Math.min(cre.length - 2, x | 0); return mez(cre[i][j], cre[i + 1][j], x - i); };
+  const ce = ['torax', 'cue1', 'cue2', 'cue3', 'cabeza'], zc = [.12, .27, .42, .55, .68], pc = z => { let i = 0; while (i < 3 && z > zc[i + 1]) i++; return [IDX[ce[i]], IDX[ce[i + 1]], suave(zc[i], zc[i + 1], z)]; };
+  for (let i = 0; i < 92; i++) {
+    const f = lim((i % 46 + r() * .9) / 46, 0, 1), y = en(f, 0), z = en(f, 1), lado = i < 46 ? -1 : r() < .72 ? -1 : 1, la = (.20 + .10 * Math.sin(f * 2.6) + r() * .05) * (lado > 0 ? .6 : 1), pts = [], hw = mez(.105, .072, f), cae = .10 + r() * .1, w = pc(z);
+    for (let j = 0; j < 7; j++) { const s = j / 6, d = s * la, x = lado * (hw * (1 - Math.exp(-d / .055)) + .010 + .02 * s * r()); pts.push(m3(x, y + .012 + .016 * Math.sin(Math.min(1, s * 5) * Math.PI / 2) - d * .96, z + cae * d + .012 * s)); }
+    tira(pts, .062 + r() * .03, [0, .25, .97], () => [lado * .8, .55, .1], () => w, r());
+  }
+  for (let i = 0; i < 9; i++) { const x0 = (i / 8 - .5) * .07, la = .17 + r() * .09, pts = []; for (let j = 0; j < 6; j++) { const s = j / 5; pts.push(m3(x0 * (1 + s * .6), .812 - la * s * .86 + .015 * Math.sin(s * 3.1), .755 + la * s * .56 + .018 + .012 * Math.sin(s * 3.1))); } tira(pts, .05, [1, 0, 0], () => [0, .4, .9], () => [IDX.cabeza, 0, 0], r()); }
+  const eje = [[.375, -.93], [.33, -.985], [.25, -1.02], [.11, -1.045], [-.05, -1.055], [-.21, -1.06], [-.40, -1.065], [-.56, -1.07]], cq = ['pelvis', 'col1', 'col2', 'col3', 'col4', 'col5'], yq = [.40, .30, .17, .03, -.12, -.28];
+  for (let i = 0; i < 46; i++) {
+    const a = r() * TAU, rad = Math.sqrt(r()), corta = i < 14 ? .55 : 1, n = 9, pts = [], fin = mez(5.4, 7, r()) * corta;
+    for (let j = 0; j < n; j++) { const s = j / (n - 1), x = s * fin, q = Math.min(6, x | 0), y = mez(eje[q][0], eje[q + 1][0], x - q), z = mez(eje[q][1], eje[q + 1][1], x - q), ab = rad * (.014 + .062 * Math.sin(Math.min(1, s * 1.35) * Math.PI * .72)); pts.push(m3(Math.cos(a) * ab, y + .012 * (1 - s), z + Math.sin(a) * ab * .8)); }
+    const la = [-Math.sin(a), 0, Math.cos(a)]; tira(pts, .055 + r() * .03, Math.abs(la[0]) < .3 ? [.5, 0, .86] : la, () => [Math.cos(a) * .9, .25, Math.sin(a) * .9 - .2], p => { const y = p[1] / E - .8807; let q = 0; while (q < 4 && y < yq[q + 1]) q++; return [IDX[cq[q]], IDX[cq[q + 1]], suave(yq[q], yq[q + 1], y)]; }, r() * .9);
+  }
+  const g = new T.BufferGeometry(), f = (n, a, s) => g.setAttribute(n, new T.Float32BufferAttribute(a, s)); f('position', P, 3); f('normal', N, 3); f('uv', U, 2); f('color', C, 3); f('suelto', S, 1); f('skinWeight', SW, 4); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); g.setIndex(I); return g;
+}
+
+// ===================== CABALLO =====================
+const b64 = (s, C) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < u.length; i++) u[i] = b.charCodeAt(i); return new C(u.buffer); };
+let _resp = null; const MODO = { silla: 'silla', manta: 'manta', estribos: 'estribos' };
+function piezasRespaldo() {
+  if (_resp) return _resp; _resp = {};
+  for (const n in MALLA) { const p = b64(MALLA[n][0], Int16Array), P = new Float32Array(p.length); for (let i = 0; i < P.length; i++) P[i] = p[i] / 10000; const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(new T.BufferAttribute(b64(MALLA[n][1], Uint16Array), 1)); g.computeVertexNormals(); _resp[n] = ponPiel(g, MODO[n]); }
+  return _resp;
+}
+const CUERO = 0x4a2a18, NR = 12;
+
+function hazCaballo(piezas, tex, { capa = 'castano', semilla = 1, montura = true, manta = 0x7a2a1e } = {}) {
+  if (!CAPAS[capa]) capa = NCAPAS[Math.abs(Math.floor(semilla)) % 4];
+  const c = CAPAS[capa], objeto = new T.Group(), M = new Motor(semilla), B = {}, lista = []; objeto.name = 'caballo';
+  for (const n of NOMBRES) { const b = new T.Bone(); b.name = n; b.position.copy(M.loc[n]); B[n] = b; lista.push(b); const p = HUESOS[n][0]; (p ? B[p] : objeto).add(b); }
+  objeto.updateMatrixWorld(true);
+  const esq = new T.Skeleton(lista, NOMBRES.map(n => new T.Matrix4().makeTranslation(-M.J[n].x, -M.J[n].y, -M.J[n].z))), mats = [], geos = [], uCrin = { value: M.crin };
+  const pon = (g, m) => { const s = new T.SkinnedMesh(g, m); s.bind(esq, new T.Matrix4()); s.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.1); s.boundingBox = new T.Box3(new T.Vector3(-1, 0, -2), new T.Vector3(1, 2.6, 2)); s.castShadow = s.receiveShadow = true; mats.push(m); objeto.add(s); return s; };
+  const std = (color, rough, t) => new T.MeshStandardMaterial({ color: t ? 0xffffff : color, roughness: t ? 1 : rough, side: T.DoubleSide, ...(t ? { map: t.map, normalMap: t.normal, roughnessMap: t.orm, metalnessMap: t.orm, metalness: 1 } : {}) });
+  pon(piezas.cuerpo, matPelo(capa, tex?.cuerpo, semilla)); const gp = geoPelo(c, semilla); geos.push(gp); pon(gp, matCrin(uCrin)); const arreo = [];
+  if (montura) arreo.push(pon(piezas.silla, std(CUERO, .55, tex?.silla)), pon(piezas.manta, tex?.manta ? tex.manta(manta) : std(manta, .95)), pon(piezas.arnes, std(CUERO, .6, tex?.arnes)), pon(piezas.estribos, std(0x3a2618, .5, tex?.arnes)));
+  // riendas: dos correas del bocado a la mano, con su comba
+  const gr = new T.BufferGeometry(), pr = new Float32Array(2 * (NR + 1) * 9), ir = []; for (let l = 0; l < 2; l++) for (let i = 0; i < NR; i++) for (let j = 0; j < 3; j++) { const o = (l * (NR + 1) + i) * 3, a = o + j, b = o + (j + 1) % 3; ir.push(a, b, a + 3, b, b + 3, a + 3); }
+  gr.setAttribute('position', new T.BufferAttribute(pr, 3)); gr.setAttribute('normal', new T.BufferAttribute(new Float32Array(pr.length), 3)); gr.setIndex(ir); geos.push(gr);
+  const riendas = new T.Mesh(gr, std(0x3a2013, .6)); mats.push(riendas.material); riendas.frustumCulled = false; riendas.castShadow = true; riendas.visible = montura; objeto.add(riendas);
+  const boc = [1, -1].map(s => V3().set(...m3(.066 * s, .41, .885)).sub(M.J.cabeza)), asiento = new T.Object3D(), cabeza = new T.Object3D(), ojos = new T.Object3D();
+  asiento.name = 'asiento'; asiento.position.set(...m3(0, .458, -.20)).sub(M.J.cuerpo); B.cuerpo.add(asiento); cabeza.position.set(...m3(0, .62, .80)).sub(M.J.cabeza); B.cabeza.add(cabeza); ojos.position.set(0, INFO.ojos.y, INFO.ojos.z); objeto.add(ojos);
+  const A1 = V3(), B1 = V3(), P1 = V3(), dir = V3(), lt = V3(), up = V3(), mi = new T.Matrix4(), balanceo = { x: 0, y: 0, z: 0, cabeceo: 0, alabeo: 0 };
+  function tiendeRiendas() {
+    mi.copy(objeto.matrixWorld).invert(); const n = gr.attributes.normal, po = gr.attributes.position;
+    for (let l = 0; l < 2; l++) {
+      const sg = l ? -1 : 1; A1.copy(boc[l]).applyMatrix4(B.cabeza.matrixWorld).applyMatrix4(mi); if (api.jinete?.manoMundo?.(l, B1)) B1.applyMatrix4(mi); else B1.set(.05 * sg, .06, .36).applyMatrix4(asiento.matrixWorld).applyMatrix4(mi);
+      const d = A1.distanceTo(B1), cm = lim((1.12 - d) * .55 + .05, .015, .30);
+      for (let i = 0; i <= NR; i++) {
+        const s = i / NR; P1.lerpVectors(A1, B1, s); P1.y -= cm * 4 * s * (1 - s); P1.x += sg * .055 * Math.sin(Math.PI * s) * (1 - s * .3); dir.subVectors(B1, A1); dir.y -= cm * 4 * (1 - 2 * s); dir.normalize(); lt.set(1, 0, 0).addScaledVector(dir, -dir.x).normalize(); up.crossVectors(dir, lt);
+        for (let j = 0; j < 3; j++) { const a = j / 3 * TAU + Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), o = (l * (NR + 1) + i) * 3 + j; po.setXYZ(o, P1.x + lt.x * ca * .003 + up.x * sa * .009, P1.y + lt.y * ca * .003 + up.y * sa * .009, P1.z + lt.z * ca * .003 + up.z * sa * .009); n.setXYZ(o, lt.x * ca + up.x * sa, lt.y * ca + up.y * sa, lt.z * ca + up.z * sa); }
+      }
+    }
+    po.needsUpdate = n.needsUpdate = true;
+  }
+  const api = { objeto, asiento, cabeza, ojos, balanceo, motor: M, huesos: B, capa, jinete: null, INFO, tiendeRiendas,
+    animar(est = {}, dt = 1 / 60) {
+      M.monta = !!api.jinete; M.actualizar(objeto, est, dt); M.aplica(B); objeto.updateMatrixWorld(true); if (riendas.visible && !api.jinete) tiendeRiendas(); // con jinete las tiende él, cuando ya ha puesto las manos
+      // balanceo suave para la primera persona: un tercio del movimiento real del dorso y sin tirones (cero con movimiento reducido)
+      const b = balanceo, k = 1 - Math.exp(-dt * 9), kk = LENTO ? 0 : 1; b.y += (kk * lim(M.dy * .34, -.03, .03) - b.y) * k; b.x += (kk * lim(-M.rol * .25, -.08, .08) - b.x) * k; b.cabeceo += (kk * lim(M.bob * .006, -.008, .008) - b.cabeceo) * k; b.alabeo += (kk * lim(M.rol * .18, -.05, .05) - b.alabeo) * k; b.z += (kk * lim(M.w[2] * M.amp * .10, 0, .10) - b.z) * k;
+      ojos.position.set(b.x, INFO.ojos.y + b.y, INFO.ojos.z + b.z); return api;
+    },
+    punto(n, v) { return n === 'boca' ? v.copy(boc[0]).setX(0).applyMatrix4(B.cabeza.matrixWorld) : (n === 'asiento' ? asiento : cabeza).getWorldPosition(v); },
+    montura(b) { arreo.forEach(o => { o.visible = b; }); riendas.visible = b && montura; },
+    liberar() { objeto.removeFromParent(); mats.forEach(m => m.dispose()); geos.forEach(g => g.dispose()); esq.dispose(); } };
+  asiento.userData.caballo = api; api.animar({ vel: 0, accion: 'quieto' }, 0); return api;
+}
+
+// ===================== JINETE =====================
+// Marco del asiento: origen en el centro de la silla. La postura de reposo ya es sentada, así la ropa casi no se deforma.
+const JH = { pel: [null, 0, .10, -.02], tor: ['pel', 0, .25, -.03], pec: ['tor', 0, .42, -.025], cue: ['pec', 0, .60, -.02], cab: ['cue', 0, .69, .005] };
+for (const [L, s] of [['I', 1], ['D', -1]]) Object.assign(JH, { ['hom' + L]: ['pec', .185 * s, .545, -.02], ['cod' + L]: ['hom' + L, .245 * s, .275, -.07], ['man' + L]: ['cod' + L, .07 * s, .20, .125], ['cad' + L]: ['pel', .095 * s, .085, -.01], ['rod' + L]: ['cad' + L, .285 * s, -.215, .235], ['tob' + L]: ['rod' + L, .315 * s, -.655, .015], ['pie' + L]: ['tob' + L, .33 * s, -.725, .13] });
+const JN = Object.keys(JH), JI = Object.fromEntries(JN.map((n, i) => [n, i]));
+function tubo(o, an, seg, color) { // an: [punto, radioX, radioZ, [hueso, hueso2, mezcla], color?]
+  const b = o.P.length / 3, D = V3(), X = V3(), Y = V3(), c = col(color);
+  an.forEach((r, i) => {
+    const a = an[Math.max(0, i - 1)][0], d = an[Math.min(an.length - 1, i + 1)][0]; D.set(d[0] - a[0], d[1] - a[1], d[2] - a[2]).normalize(); X.set(1, 0, 0).addScaledVector(D, -D.x).normalize(); if (Math.abs(D.x) > .93) X.set(0, 0, 1); Y.crossVectors(D, X); const kc = r[4] ? col(r[4]) : c;
+    for (let j = 0; j < seg; j++) { const t = j / seg * TAU, x = Math.cos(t) * r[1], y = Math.sin(t) * r[2]; o.P.push(r[0][0] + X.x * x + Y.x * y, r[0][1] + X.y * x + Y.y * y, r[0][2] + X.z * x + Y.z * y); o.C.push(kc.r, kc.g, kc.b); o.SI.push(JI[r[3][0]], JI[r[3][1] || r[3][0]], 0, 0); o.SW.push(1 - (r[3][2] || 0), r[3][2] || 0, 0, 0); }
+    if (i) for (let j = 0; j < seg; j++) { const k = (j + 1) % seg, p = b + (i - 1) * seg, q = b + i * seg; o.I.push(p + j, p + k, q + j, p + k, q + k, q + j); }
+  });
+  for (const [i, inv] of [[0, 1], [an.length - 1, 0]]) { const p = b + i * seg; for (let j = 1; j < seg - 1; j++) inv ? o.I.push(p, p + j + 1, p + j) : o.I.push(p, p + j, p + j + 1); }
+}
+const nuevo = () => ({ P: [], C: [], SI: [], SW: [], I: [] });
+const cierra = o => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(o.P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(o.C, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(o.SI, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(o.SW, 4)); g.setIndex(o.I); g.computeVertexNormals(); return g; };
+const L3 = (a, b, t, o = [0, 0, 0]) => [mez(a.x, b.x, t) + o[0], mez(a.y, b.y, t) + o[1], mez(a.z, b.z, t) + o[2]];
+
+function cuerpoJinete(J, cha) {
+  const piel = 0xb98362, pelo = 0x2a1c12, panta = 0x4b4336, bota = 0x3a2213, zah = 0x6b4526, cam = 0xd8d2c2, t = nuevo(), br = nuevo(), pi = nuevo(), ca = nuevo();
+  // chaqueta: cadera, cintura, pecho, hombros y cuello
+  tubo(t, [[[0, .045, -.02], .165, .125, ['pel']], [[0, .10, -.025], .172, .13, ['pel']], [[0, .19, -.03], .158, .115, ['pel', 'tor', .5]], [[0, .27, -.03], .155, .11, ['tor']], [[0, .36, -.025], .172, .118, ['tor', 'pec', .5]], [[0, .45, -.02], .186, .122, ['pec']], [[0, .52, -.022], .182, .11, ['pec']], [[0, .565, -.022], .145, .088, ['pec']], [[0, .595, -.018], .078, .07, ['pec', 'cue', .3]], [[0, .625, -.014], .064, .062, ['cue'], cam], [[0, .632, -.012], .055, .055, ['cue'], cam]], 18, cha);
+  tubo(t, [[[0, .59, -.014], .052, .054, ['cue']], [[0, .68, .0], .050, .054, ['cue', 'cab', .5]], [[0, .72, .01], .048, .05, ['cab']]], 12, piel);
+  // cabeza: mentón, pómulos, sien y nuca
+  tubo(ca, [[.655, .030, .028, .072], [.668, .046, .052, .052], [.690, .058, .072, .034], [.720, .066, .086, .020], [.750, .071, .093, .013], [.785, .074, .097, .006], [.820, .075, .099, 0], [.850, .072, .095, -.002], [.880, .060, .080, -.004], [.898, .035, .05, -.006]].map(([y, a, b, z]) => [[0, y, z], a, b, ['cab'], y > .83 ? pelo : piel]), 18, piel);
+  { const q = ca.P, n = q.length / 3, c = col(pelo); for (let i = 0; i < n; i++) { const x = q[i * 3], y = q[i * 3 + 1], z = q[i * 3 + 2]; if (z > .06) { q[i * 3 + 2] += Math.exp(-((x / .012) ** 2) - (((y - .765) / .022) ** 2)) * .012; if (Math.abs(y - .785) < .02) q[i * 3 + 2] -= Math.exp(-(((Math.abs(x) - .032) / .014) ** 2)) * .010; } if (z < -.02 && y > .72) { ca.C[i * 3] = c.r; ca.C[i * 3 + 1] = c.g; ca.C[i * 3 + 2] = c.b; } } }
+  tubo(ca, [[[0, .795, .098], .008, .006, ['cab']], [[0, .775, .110], .011, .010, ['cab']], [[0, .757, .114], .015, .012, ['cab']], [[0, .746, .102], .010, .008, ['cab']]], 8, piel);
+  for (const s of [1, -1]) { tubo(ca, [[[.071 * s, .745, -.005], .006, .010, ['cab']], [[.079 * s, .772, -.010], .008, .018, ['cab']], [[.078 * s, .797, -.013], .006, .014, ['cab']]], 7, piel); tubo(ca, [[[.031 * s, .780, .089], .012, .004, ['cab']], [[.031 * s, .787, .090], .013, .005, ['cab']]], 8, 0x1a120c); tubo(ca, [[[.018 * s, .802, .094], .008, .004, ['cab']], [[.034 * s, .806, .092], .008, .005, ['cab']], [[.05 * s, .800, .081], .005, .004, ['cab']]], 6, pelo); }
+  tubo(ca, [[[0, .724, .098], .026, .004, ['cab']], [[0, .730, .100], .024, .005, ['cab']]], 8, 0x8e5644);
+  // gorra de paño con visera
+  tubo(ca, [[[0, .822, .0], .080, .104, ['cab']], [[0, .848, -.002], .090, .115, ['cab']], [[0, .880, -.004], .088, .113, ['cab']], [[0, .905, -.008], .062, .083, ['cab']], [[0, .913, -.010], .02, .03, ['cab']]], 18, 0x4a4438);
+  { const b = ca.P.length / 3, c = col(0x3a352b); for (let i = 0; i <= 8; i++) { const a = (i / 8 - .5) * 2.1, x = Math.sin(a), z = Math.cos(a); for (const [r, y] of [[.098, .838], [.158, .812], [.098, .830]]) { ca.P.push(x * .076 * (r > .1 ? 1.1 : 1), y - (r > .1 ? .012 * x * x : 0), z * r); ca.C.push(c.r, c.g, c.b); ca.SI.push(JI.cab, 0, 0, 0); ca.SW.push(1, 0, 0, 0); } if (i < 8) { const o = b + i * 3; ca.I.push(o, o + 1, o + 3, o + 1, o + 4, o + 3, o + 1, o + 2, o + 4, o + 2, o + 5, o + 4); } } }
+  for (const L of ['I', 'D']) {
+    const s = L === 'I' ? 1 : -1, h = J['hom' + L], c = J['cod' + L], m = J['man' + L], q = J['cad' + L], r = J['rod' + L], b = J['tob' + L], H = 'hom' + L, K = 'cod' + L, W = 'man' + L, Q = 'cad' + L, R = 'rod' + L, F = 'tob' + L, Z = 'pie' + L;
+    tubo(br, [[L3(h, c, -.16, [-.045 * s, .012, 0]), .05, .062, ['pec', H, .3]], [L3(h, c, .02), .064, .068, ['pec', H, .7]], [L3(h, c, .3), .056, .058, [H]], [L3(h, c, .72), .049, .05, [H]], [L3(h, c, .94, [.004 * s, 0, -.006]), .048, .049, [H, K, .35]], [L3(c, m, .07, [.002 * s, -.004, 0]), .046, .047, [H, K, .7]], [L3(c, m, .35), .043, .043, [K]], [L3(c, m, .78), .036, .036, [K]], [L3(c, m, .92), .037, .037, [K]]], 12, cha);
+    tubo(br, [[L3(c, m, .88), .027, .024, [K]], [L3(c, m, 1.02), .026, .022, [K, W, .6]], [[m.x - .004 * s, m.y + .004, m.z + .035], .020, .038, [W]], [[m.x - .010 * s, m.y - .004, m.z + .075], .021, .042, [W]], [[m.x - .016 * s, m.y - .030, m.z + .092], .020, .034, [W]], [[m.x - .022 * s, m.y - .046, m.z + .070], .017, .028, [W]]], 10, piel);
+    tubo(br, [[[m.x - .004 * s, m.y + .022, m.z + .03], .010, .011, [W]], [[m.x - .014 * s, m.y + .034, m.z + .062], .010, .011, [W]], [[m.x - .022 * s, m.y + .030, m.z + .088], .008, .008, [W]]], 7, piel);
+    tubo(pi, [[L3(q, r, -.14, [-.02 * s, .03, -.03]), .080, .105, ['pel']], [L3(q, r, .06, [0, .0, -.01]), .092, .098, ['pel', Q, .6]], [L3(q, r, .35), .086, .084, [Q]], [L3(q, r, .7), .073, .070, [Q]], [L3(q, r, .92, [0, .006, .008]), .066, .063, [Q, R, .3]], [L3(r, b, .05, [0, .002, .010]), .063, .062, [Q, R, .65]], [L3(r, b, .22, [0, 0, -.012]), .060, .064, [R]]], 14, panta);
+    tubo(pi, [[L3(r, b, .16, [0, 0, -.006]), .066, .070, [R]], [L3(r, b, .19, [0, 0, -.010]), .067, .071, [R]], [L3(r, b, .38, [0, 0, -.016]), .062, .067, [R]], [L3(r, b, .7, [0, 0, -.006]), .048, .052, [R]], [L3(r, b, .92), .043, .050, [R, F, .3]], [[b.x, b.y - .02, b.z - .004], .042, .056, [F]], [[b.x, b.y - .055, b.z - .004], .040, .058, [F]]], 12, bota); // caña de la bota
+    tubo(pi, [[[b.x, b.y - .035, b.z - .062], .030, .036, [F]], [[b.x, b.y - .032, b.z - .02], .039, .046, [F]], [[b.x + .004 * s, b.y - .040, b.z + .05], .040, .040, [F]], [[b.x + .010 * s, b.y - .055, b.z + .115], .043, .028, [F, Z, .5]], [[b.x + .014 * s, b.y - .062, b.z + .165], .034, .020, [Z]], [[b.x + .015 * s, b.y - .064, b.z + .19], .016, .012, [Z]]], 12, bota);
+    tubo(pi, [[[b.x, b.y - .098, b.z - .065], .034, .012, [F]], [[b.x, b.y - .086, b.z - .01], .036, .014, [F]], [[b.x + .012 * s, b.y - .083, b.z + .12], .042, .007, [F, Z, .5]], [[b.x + .015 * s, b.y - .078, b.z + .19], .018, .005, [Z]]], 8, 0x17100a);
+    // zahones de cuero abiertos por detrás
+    const base = pi.P.length / 3, cc = col(zah), f = [q, r, b], nu = 7, na = 8;
+    for (let i = 0; i <= nu; i++) {
+      const u = i / nu, e = u < .52 ? 0 : 1, tt = e ? (u - .52) / .48 * .78 : u / .52, rr = e ? mez(.078, .072, tt) : mez(.098, .078, tt);
+      for (let j = 0; j <= na; j++) { const w = (j / na - .5) * 3.5 + (e ? .5 : .25), ab = e ? 1 + .22 * tt : 1, hx = Math.sin(w) * s, hz = Math.cos(w), k2 = j === 0 || j === na ? .75 : 1; pi.P.push(...L3(f[e], f[e + 1], tt, e ? [hx * rr * ab, 0, hz * rr * ab] : [hx * rr, hz * rr * .8 + .004, hz * rr * .62])); pi.C.push(cc.r * k2, cc.g * k2, cc.b * k2); const wq = e ? suave(-.1, .22, tt) * .5 + .5 : suave(.78, 1.05, tt) * .5; pi.SI.push(JI[Q], JI[R], 0, 0); pi.SW.push(1 - wq, wq, 0, 0); if (i < nu && j < na) { const o = base + i * (na + 1) + j; s > 0 ? pi.I.push(o, o + na + 1, o + 1, o + 1, o + na + 1, o + na + 2) : pi.I.push(o, o + 1, o + na + 1, o + 1, o + na + 2, o + na + 1); } }
+    }
+  }
+  return [t, br, pi, ca];
+}
+
+function hazJinete({ color = 0x3f5a3a, semilla = 1 } = {}) {
+  const objeto = new T.Group(); objeto.name = 'jinete'; const J = {}, loc = {}, B = {}, li = []; for (const n of JN) J[n] = new T.Vector3(...JH[n].slice(1));
+  for (const n of JN) { const b = new T.Bone(), p = JH[n][0]; loc[n] = p ? J[n].clone().sub(J[p]) : J[n].clone(); b.position.copy(loc[n]); B[n] = b; li.push(b); (p ? B[p] : objeto).add(b); }
+  const esq = new T.Skeleton(li, JN.map(n => new T.Matrix4().makeTranslation(-J[n].x, -J[n].y, -J[n].z))), mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: T.DoubleSide });
+  const ms = cuerpoJinete(J, color).map(o => { const s = new T.SkinnedMesh(cierra(o), mat); s.bind(esq, new T.Matrix4()); s.boundingSphere = new T.Sphere(V3(), 1.8); s.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1.2, 1)); s.castShadow = s.receiveShadow = true; objeto.add(s); return s; });
+  const q = {}, p = {}; for (const n of JN) { q[n] = Q4(); p[n] = J[n].clone(); }
+  const eu = new T.Euler(), tm = Q4(), X = (o, x, y = 0, z = 0) => o.setFromEuler(eu.set(x, y, z, 'YXZ')), sig = (n, x, y, z) => { const pa = JH[n][0]; q[n].copy(q[pa]).multiply(X(tm, x, y, z)); p[n].copy(loc[n]).applyQuaternion(q[pa]).add(p[pa]); };
+  const st = { t: semilla * 3, inc: 0, alt: 0, ade: 0, mon: 1, cab: null, acc: '', ta: 0 }, a = V3(), b = V3(), c = V3(), d = V3(), e = V3(), f = V3(), qa = Q4(), mm = new T.Matrix4(), metas = [V3(), V3()], pies = [V3(), V3()];
+  // dos huesos: del origen a la meta M con el codo o la rodilla hacia el polo
+  const dos = (n0, n1, n2, M, polo) => {
+    const S = p[n0], l1 = loc[n1].length(), l2 = loc[n2].length(); a.subVectors(M, S); let D = a.length(); const mx = (l1 + l2) * .995; if (D > mx) { M.copy(S).addScaledVector(a, mx / D); a.subVectors(M, S); D = mx; } a.divideScalar(D || 1); b.copy(polo).addScaledVector(a, -polo.dot(a)).normalize();
+    const co = lim((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1), si = Math.sqrt(1 - co * co); p[n1].copy(S).addScaledVector(a, l1 * co).addScaledVector(b, l1 * si); p[n2].copy(M); for (const [x, y] of [[n0, n1], [n1, n2]]) { c.copy(loc[y]).normalize(); d.subVectors(p[y], p[x]).normalize(); q[x].setFromUnitVectors(c, d); }
+  };
+  const api = { objeto, huesos: B, primeraPersona(v = true) { ms[3].visible = ms[0].visible = !v; },
+    manoMundo(l, v) { const m = B[l ? 'manD' : 'manI']; return st.mon < .6 ? null : v.set(0, -.012, .062).applyMatrix4(m.matrixWorld); },
+    animar(est = {}, dt = 1 / 60) {
+      dt = lim(dt, 0, .1); st.t += dt; const ex = r => 1 - Math.exp(-dt * r), as = objeto.parent, cb = as?.userData?.caballo || null; if (cb !== st.cab) { if (st.cab && st.cab.jinete === api) st.cab.jinete = null; st.cab = cb; if (cb) cb.jinete = api; }
+      const M = cb?.motor, v = M ? M.v : est.vel || 0, ga = M ? M.w[2] * M.amp : v > 5 ? 1 : 0, tr = M ? M.w[1] * M.amp : v > 2.3 && v < 5 ? 1 : 0, pa = M ? M.w[0] * M.amp : 0, fi = M ? M.fase : 0, si = M ? M.sienta : 0, ai = M ? M.aire : 0, bo = M ? M.bob : 0, su = M ? M.sube || 0 : 0, gi = M ? M.giro : 0, ro = M ? M.rol : 0;
+      // montar y desmontar: gesto de 1,6 s por el lado izquierdo, pasando la pierna derecha por la grupa
+      const acc = est.accion || 'quieto'; if (acc !== st.acc) { st.acc = acc; st.ta = 0; } st.ta += dt; if (acc === 'montar') st.mon = lim(st.ta / 1.6, 0, 1); else if (acc === 'desmontar') st.mon = 1 - lim(st.ta / 1.5, 0, 1); else st.mon += (1 - st.mon) * ex(8);
+      const mo = suave(0, 1, st.mon), fuera = 1 - mo, arco = Math.sin(Math.PI * st.mon) * (st.mon > .001 && st.mon < .999 ? 1 : 0);
+      const k = suave(7, 14, v), inc = .02 + tr * .14 + ga * mez(.22, .62, k) - si * .42 + ai * (.38 * su + .14) + (M ? M.pend * .55 : 0), alt = tr * .085 * Math.max(0, onda(fi, .25)) + ga * mez(.02, .10, k) + ai * .07 - ga * bo * .022, ade = ga * mez(.02, .10, k) + tr * .03 - si * .06;
+      st.inc += (inc - st.inc) * ex(7); st.alt += (alt - st.alt) * ex(20); st.ade += (ade - st.ade) * ex(7); const resp = Math.sin(st.t * 1.6) * .006;
+      X(q.pel, st.inc * .45 + pa * .03 * onda(fi, .1, 2), 0, pa * .035 * onda(fi, .3) - ro * .25); p.pel.copy(J.pel); p.pel.x += fuera * .50; p.pel.y += st.alt - fuera * .52 + arco * .34; p.pel.z += st.ade; q.pel.premultiply(X(tm, .5 * arco, fuera * -1.3, 0));
+      sig('tor', st.inc * .35 - pa * .02 * onda(fi, .2, 2) + resp, 0, 0); sig('pec', st.inc * .22 + resp, gi * .10, 0); sig('cue', -st.inc * .38, (est.mira || 0) * .4 + gi * .12, 0); sig('cab', -st.inc * .46 + tr * .02 * onda(fi, .1, 2), (est.mira || 0) * .5 + gi * .12, ro * .4);
+      if (cb) { cb.objeto.updateMatrixWorld(true); mm.copy(as.matrixWorld).invert(); }
+      for (let l = 0; l < 2; l++) {
+        const L = l ? 'D' : 'I', s = l ? -1 : 1, H = 'hom' + L, Q = 'cad' + L; p[H].copy(loc[H]).applyQuaternion(q.pec).add(p.pec); p[Q].copy(loc[Q]).applyQuaternion(q.pel).add(p.pel);
+        const h = metas[l].copy(J['man' + L]); h.y += .015 + ga * .015 + si * .05; h.z += .03 + ga * mez(.06, .16, k) - si * .10 + (M ? ga * .03 * onda(fi, .56) + pa * .012 * onda(fi, .2, 2) : 0); if (fuera > .01) h.lerp(e.set(l ? .10 : .02, .10, l ? -.18 : .28), Math.min(1, fuera * 2.2));
+        dos(H, 'cod' + L, 'man' + L, h, e.set(.62 * s, -.75, -.55)); q['man' + L].copy(q['cod' + L]);
+        const t2 = pies[l].copy(J['tob' + L]); t2.z += si * .10; if (cb) { f.set(...m3(.268 * s, -.198, -.18)).sub(cb.motor.J['est' + L]).applyMatrix4(cb.huesos['est' + L].matrixWorld).applyMatrix4(mm); t2.set(f.x + .012 * s, f.y + .108, f.z - .085); }
+        if (l && mo < 1) { t2.x = mez(.62, t2.x, suave(.45, 1, st.mon)); t2.y = mez(-1.35, t2.y, suave(.1, .55, st.mon)) + Math.sin(Math.PI * lim((st.mon - .25) / .75, 0, 1)) * .95; t2.z = mez(-.1, t2.z, mo) - arco * .45; }
+        dos(Q, 'rod' + L, 'tob' + L, t2, e.set(.50 * s, .12, .86)); X(q['tob' + L], -.12 + (tr * .05 + ga * .04) * onda(fi, .4), .20 * s, 0); q['pie' + L].copy(q['tob' + L]);
+      }
+      for (const n of JN) { const pd = JH[n][0]; if (pd) B[n].quaternion.copy(qa.copy(q[pd]).invert()).multiply(q[n]); else { B[n].quaternion.copy(q[n]); B[n].position.copy(p[n]); } }
+      objeto.updateMatrixWorld(true); if (cb) cb.tiendeRiendas(); return api;
+    },
+    punto(n, v) { return n === 'cabeza' ? v.set(0, .09, .09).applyMatrix4(B.cab.matrixWorld) : B.manI.getWorldPosition(v); },
+    liberar() { if (st.cab?.jinete === api) st.cab.jinete = null; objeto.removeFromParent(); ms.forEach(m => m.geometry.dispose()); mat.dispose(); esq.dispose(); } };
+  return api;
+}
+
+// ===================== PÚBLICO =====================
+const YS = (.8807 + .458) * E;
+export const INFO = {
+  alzada: 1.57, largo: 2.3, radio: .55, asiento: { x: 0, y: YS, z: .05 * E }, ojos: { x: 0, y: YS + .80, z: .10 },
+  vel: { paso: 1.7, trote: 3.6, galope: 8, carrera: 14.5 }, acel: 3.2, frenada: 5.5, giroMax: v => lim(6.5 / Math.max(v, 1.2), .35, 2.2), salto: { vy: 3.4, velMin: 3.5 }, montar: 1.6, desmontar: 1.5, capas: NCAPAS, reducido: LENTO,
+};
+const fabrica = (piezas, tex, respaldo) => ({ crear: (o = {}) => hazCaballo(piezas, tex, o), crearJinete: (o = {}) => hazJinete(o), INFO, respaldo });
+export function caballoRespaldo(THREE) { T = THREE; return fabrica(piezasRespaldo(), null, true); }
+//--CARGA--
+export async function cargarCaballo(THREE, { GLTFLoader } = {}, onProgreso = () => { }) { return caballoRespaldo(THREE); }
