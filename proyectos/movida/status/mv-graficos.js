@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["mv-graficos"]={"nombre": "Gráficos", "estado": "esperando", "tarea": "Luz, interiores, animaciones y rendimiento", "progreso": 0, "log": ["Encargo recibido"], "t": 1797888114866};
+window.TALLER=window.TALLER||{};TALLER["mv-graficos"]={"nombre":"Gráficos","estado":"trabajando","tarea":"Leyendo el código y midiendo fps","progreso":5,"log":["Empiezo: luz, interiores, rendimiento, pantallas"],"t":1797888247506};
