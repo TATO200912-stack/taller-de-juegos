@@ -146,7 +146,7 @@ export function crearCrimen({ escena, ciudad, coches, J, ir, alDetenido, carrete
 
   /** Patrulla al volante: persigue por las calles, embiste (PIT) o se adelanta al cruce y corta el paso. */
   function conducir(c, dt, t, enCoche) {
-    c.pitT = Math.max(0, (c.pitT || 0) - dt); c.max = 25 + P.estrellas;
+    c.pitT = Math.max(0, (c.pitT || 0) - dt); c.max = 26 + P.estrellas;
     const d = Math.hypot(c.x - J.x, c.z - J.z);
     if (c.bloquea > 0) { // atravesado en el cruce
       c.bloquea -= dt; const k = c.cruce, quiere = c.rBloqueo; let dif = ((quiere - c.r + Math.PI * 3) % (Math.PI * 2)) - Math.PI; c.r += dif * Math.min(1, dt * 4); coches.mover(c, dt, 0, 0, true); sirena(c, t);
@@ -239,13 +239,18 @@ export function crearCrimen({ escena, ciudad, coches, J, ir, alDetenido, carrete
     // patrullas que sobran (los controles no cuentan)
     let normales = polis.filter((c) => !c.control); while (normales.length > quiere) { quitaPoli(normales.pop()); }
     if (!enCalle_ || !P.estrellas) for (const c of polis.filter((c) => c.control)) quitaPoli(c);
-    const sitioPoli = () => { for (let i = 0; i < 12; i++) { const p = carretera(J.x, J.z, 30, 48); if (p && coches.libre(p.x, p.z, 2.5)) return p; } return null; };
+    // sitio para que aparezca una patrulla: en una calle a 30-55 m, sin que lo veas si se puede y, si vas en coche, por delante
+    const sitioPoli = () => { const car = enCoche && Math.abs(enCoche.v) > 6 ? enCoche : null; let resp = null;
+      for (let i = 0; i < 60; i++) { const p = carretera(J.x, J.z, 30, 55); if (!p || !coches.libre(p.x, p.z, 2.5)) continue;
+        if (car && (p.x - car.x) * Math.sin(car.r) + (p.z - car.z) * Math.cos(car.r) < 12) continue;
+        if (!veo(J.x, J.z, p.x, p.z)) return p; if (!resp && Math.hypot(p.x - J.x, p.z - J.z) > 40) resp = p; }
+      return resp; };
     normales = polis.filter((c) => !c.control);
     if (normales.length < quiere) { const p = sitioPoli(); if (p) { const c = coches.nuevo(p.x, p.z, Math.atan2(J.x - p.x, J.z - p.z), 0xffffff, true); c.fase = Math.random(); polis.push(c); } }
     // roles: la mitad persigue y embiste, la otra mitad se adelanta a los cruces
     polis.filter((c) => !c.control).forEach((c, i) => { c.rol = i % 2 ? 'corta' : 'caza'; });
     // las que se quedan muy lejos o atascadas reaparecen cerca
-    for (const c of polis) { if (c.control || c.fuera) continue; const d = Math.hypot(c.x - J.x, c.z - J.z); c.lejos = (d > 26 && Math.abs(c.v) < 3 && !(c.bloquea > 0)) || d > 75 ? (c.lejos || 0) + dt : 0; if (c.lejos > 3.5) { const p = sitioPoli(); if (p && !veo(J.x, J.z, p.x, p.z)) { c.x = p.x; c.z = p.z; c.r = Math.atan2(J.x - p.x, J.z - p.z); c.v = 0; } c.lejos = 0; } }
+    for (const c of polis) { if (c.control || c.fuera) continue; const d = Math.hypot(c.x - J.x, c.z - J.z); c.lejos = (d > 26 && Math.abs(c.v) < 3 && !(c.bloquea > 0)) || d > 75 ? (c.lejos || 0) + dt : 0; if (c.lejos > 3.5) { const p = sitioPoli(); if (p) { c.x = p.x; c.z = p.z; c.r = Math.atan2(J.x - p.x, J.z - p.z); c.v = 0; } c.lejos = 0; } }
     let visto = false, junto = false;
     const pie = fuera(), n = pie.length; let sx = 0, sz = 0; for (const c of pie) { sx += c.ax - J.x; sz += c.az - J.z; } const ang0 = Math.atan2(sx, sz);
     pie.sort((a, b) => { const fa = ((Math.atan2(a.ax - J.x, a.az - J.z) - ang0 + Math.PI * 3) % (Math.PI * 2)), fb = ((Math.atan2(b.ax - J.x, b.az - J.z) - ang0 + Math.PI * 3) % (Math.PI * 2)); return fa - fb; });

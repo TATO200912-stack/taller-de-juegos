@@ -19,7 +19,7 @@ try {
   await e(`C.olvidar();P.vida=100;J.tercera=false;J.pitch=0;pe.ir('calle',-20,40,0)`); await wait(900); await e(`C.subir(1,'prueba')`);
   let det = false; for (let i = 0; i < 40 && !det; i++) { await pasos(15); det = await e(`return P.zona!=='calle'`); } console.log('A 1★ quieto: detenido', det);
   await e(`C.olvidar();P.vida=100;pe.ir('calle',-20,40,0)`); await wait(900); await e(`C.subir(1,'prueba')`); let max = 1;
-  for (let i = 0; i < 60; i++) { await e(`const c=C.polis.find(c=>c.fuera);for(let k=0;k<15;k++){if(c&&Math.hypot(c.ax-J.x,c.az-J.z)<7)J.x-=6.8/30;pe.cuadro(1/30,false)}`); max = Math.max(max, await e(`return P.estrellas`)); if (max >= 2) break; } console.log('B 1★ huyendo: estrellas', max, 'zona', await e(`return P.zona`));
+  for (let i = 0; i < 60; i++) { await e(`const c=C.polis.find(c=>c.fuera);for(let k=0;k<15;k++){if(c&&Math.hypot(c.ax-J.x,c.az-J.z)<7)J.x+=Math.sign(J.x-c.ax||1)*6.8/30;pe.cuadro(1/30,false)}`); max = Math.max(max, await e(`return P.estrellas`)); if (max >= 2) break; } console.log('B 1★ huyendo: estrellas', max, 'zona', await e(`return P.zona`));
   await e(`C.olvidar();P.vida=5000;pe.ir('calle',8,20,0)`); await wait(900); await e(`C.subir(3,'prueba')`); for (let i = 0; i < 14; i++) await pasos(30);
   const F = await fuera(); const angs = F.map((f) => f.a).sort((a, b) => a - b); let hueco = 0; for (let i = 0; i < angs.length; i++) hueco = Math.max(hueco, ((angs[(i + 1) % angs.length] - angs[i]) + Math.PI * 4) % (Math.PI * 2) || Math.PI * 2);
   console.log('C 3★ a pie:', F.length, 'agentes; distancias', F.map((f) => f.d.toFixed(1)).join(' '), '; con cobertura', F.filter((f) => f.cob).length, 'en ella', F.filter((f) => f.en).length, '; mayor hueco angular', (hueco * 180 / Math.PI).toFixed(0), 'grados; vida perdida', await e(`return (5000-P.vida).toFixed(0)`));
@@ -28,9 +28,9 @@ try {
   // persecución en coche por la avenida z=40 con piloto automático
   await e(`C.olvidar();P.vida=5000;pe.ir('calle',-150,44,0)`); await wait(900);
   await e(`const c=pe.coches.nuevo(-150,40,Math.PI/2,0xc0392b,false,1);c.max=27;J.x=-150;J.z=41.5;dispatchEvent(new KeyboardEvent('keydown',{code:'KeyF'}))`); await pasos(2);
-  console.log('D en coche', await e(`return !!J.coche`)); await e(`C.subir(3,'prueba');P.tengo.ganzua=1`);
-  const piloto = `const c=J.coche;if(!c)return;const fin=c.x>95||c.x<-150;if(fin){c.x=c.x>0?-148:93;c.z=40;c.r=c.x<0?Math.PI/2:-Math.PI/2;c.v=10}const dir=Math.sin(c.r)>0?1:-1,quiere=Math.atan2(dir*10,(40+dir*1.5)-c.z+0.0001*0)+0;let want=Math.atan2(dir*12,(40-dir*0)-c.z);let d=want-c.r;d=((d+Math.PI*3)%(Math.PI*2))-Math.PI;const k=(s,on)=>dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code:s}));k('KeyW',1);k('KeyA',d>.05);k('KeyD',d<-.05);`;
-  let shot = 0; for (let i = 0; i < 70; i++) { await e(`for(let k=0;k<10;k++){(()=>{${piloto}})();pe.cuadro(1/30,false)}`); if (i === 30 || i === 55) await foto('persecucion' + shot++); }
+  console.log('D en coche', await e(`return !!J.coche`)); await e(`C.subir(2,'prueba');P.tengo.ganzua=1`);
+  const piloto = `const c=J.coche;if(!c)return;const fin=c.x>95||c.x<-150;if(fin){c.x=c.x>0?-148:93;c.z=40;c.r=c.x<0?Math.PI/2:-Math.PI/2;c.v=10}const dir=Math.sin(c.r)>0?1:-1;let want=Math.atan2(dir*12,40-c.z);let d=want-c.r;d=((d+Math.PI*3)%(Math.PI*2))-Math.PI;const k=(s,on)=>dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code:s}));k('KeyW',1);k('KeyA',d>.05);k('KeyD',d<-.05);`;
+  let shot = 0; for (let i = 0; i < 90; i++) { if (i === 45) { console.log('D 2★ en coche:', await e(`return JSON.stringify(C.cuenta)`)); await e(`C.subir(1,'prueba')`); } await e(`for(let k=0;k<10;k++){(()=>{${piloto}})();if(J.coche)J.coche.dano=0;pe.cuadro(1/30,false)}`); if (i === 30 || i === 70) await foto('persecucion' + shot++); }
   await e(`for(const s of ['KeyW','KeyA','KeyD'])dispatchEvent(new KeyboardEvent('keyup',{code:s}))`);
   console.log('D 3★ en coche:', await e(`return JSON.stringify(C.cuenta)+' estrellas '+P.estrellas+' zona '+P.zona+' polis '+C.polis.length+' controles '+C.polis.filter(c=>c.control).length`));
   const res = await e(`return C.resumenRed()`); console.log('E resumenRed', JSON.stringify(res), res.length, 'caracteres');
