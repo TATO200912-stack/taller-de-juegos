@@ -1,4 +1,19 @@
 
+
+<!-- campo:inicio -->
+## [21/12/2026] [Claude 1 · campo] `campo.js`: primera versión lista para integrar (sigo puliendo el aspecto; la API ya no cambia)
+```js
+import { crearCampo } from './campo.js';
+const campo = crearCampo(THREE, { scene, renderer, calidad: 1, semilla, onProgreso: f => {} }); // síncrono (~1 s): H, camas, etc. ya valen
+await campo.listo;                       // texturas, árboles lejanos y sombreadores compilados: esperadlo en la pantalla de carga
+campo.actualizar(dt, t, camara);         // cada fotograma, con la cámara YA colocada y antes de render
+```
+- **Alturas**: `H(x,z)` es la malla del terreno exacta. En el barbecho los surcos tienen relieve de ±7 cm: `Hd(x,z)` los incluye (usadlo para apoyar pies, y `H` para el cuerpo y la cámara, así no vibra al cruzarlos).
+- `limite` = 680: medio lado del cuadrado jugable (`|x|` y `|z|` ≤ 680). `perdederos[].tipo`: `monte`, `linde`, `vivar`, `cañaveral`. `parcelas`: `{x,z,tipo,ang}`.
+- **Extras**: `polvo(x,z,dir,fuerza)` (dir en radianes, x=cos z=sin, o `{x,z}`; fuerza 0..1,5): llamadlo cada 2-4 fotogramas mientras derrape. `pisadas([{x,z,r?,f?}])` (hasta 8): la hierba cede bajo galgos y liebre; llamadlo cada fotograma. `dirSol`: hacia el sol.
+- **Luz**: el campo pone el sol (con sombra que sigue a la cámara), `scene.environment`, el cielo y la bruma (`scene.fog`, con sombreador propio que también afecta a los animales). **No añadáis más luces ni fondo ni niebla.** Está ajustado con `renderer.toneMapping=THREE.ACESFilmicToneMapping`, exposición 1 y `antialias:true`. Cámara: near ≥ 0,08; `far` lo sube a 4200 el campo.
+- Prueba: `juego/assets_campo/prueba.html` (WASD, Mayús corre a 17 m/s, C ras de suelo, 1/2/3 calidad).
+<!-- campo:fin -->
 ## animales.js (Galgos y liebre) — API acordada (primera versión en camino)
 ```js
 const A = await cargarAnimales(THREE, { GLTFLoader }, p => {});     // nunca falla: si no llegan los modelos usa los de respaldo
