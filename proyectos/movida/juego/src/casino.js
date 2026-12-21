@@ -466,8 +466,8 @@ export function crearPoker({ red = () => window.pe?.red, cartera = { pagar, cobr
       if (!a) return ''; const p = POS[(i - base + N) % N], esYo = i === miI;
       const cartas = esYo ? '' : Array.isArray(a.c) ? a.c.map((c) => cartaH(c, 'p' + nv(c))).join('') : a.c ? cartaH(-1, 'p' + nv(-1)) + cartaH(-1, 'p' + nv(-1)) : '';
       let extra = '';
-      if (a.ap > 0) { const q = hacia(p, .44); extra += `<div class="pkAp" style="left:${q[0]}%;top:${q[1]}%">${fichasH(a.ap)}<span>${euros(a.ap)}</span></div>`; }
-      if (i === e.boton) { const q = hacia(p, .28); extra += `<div class="pkD" style="left:${q[0] + 6}%;top:${q[1]}%">D</div>`; }
+      if (a.ap > 0) { const q = hacia(p, p[1] < 30 ? .64 : .44); extra += `<div class="pkAp" style="left:${q[0]}%;top:${q[1]}%">${fichasH(a.ap)}<span>${euros(a.ap)}</span></div>`; }
+      if (i === e.boton) { const q = hacia(p, p[1] < 30 ? .5 : .28); extra += `<div class="pkD" style="left:${q[0] + 6}%;top:${q[1]}%">D</div>`; }
       const u = a.all && e.fase !== 'fin' ? 'Con todo' : a.u || (esYo ? '' : a.bot ? 'Cliente del casino' : 'Amigo');
       return `${extra}<div class="pkS ${i === e.turno ? 'turno' : ''} ${a.fu && a.en ? 'fuera' : ''} ${e.fase === 'fin' && gana.has(a.id) ? 'gana' : ''} ${esYo ? 'yo' : ''} ${p[1] < 30 ? 'arriba' : ''}" style="left:${p[0]}%;top:${p[1]}%">
         <div class="pkCs">${cartas}</div><div class="caja">${retrato(esYo ? 'Tú' : a.n)}<div class="tx"><b>${esYo ? 'Tú' : a.n}</b><span>${euros(a.f)}</span></div></div>

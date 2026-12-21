@@ -104,10 +104,11 @@ export function crearRetos({ red = () => window.pe?.red, cartera = { pagar, cobr
     if (P.energia < 12) return avisa('Estás reventado: bebe algo antes de bailar', 'mal');
     if (minuto() < S.enfria) return avisa(`El DJ: «Dame un respiro, otra batalla dentro de ${Math.ceil(S.enfria - minuto())} minutos»`, 'mal');
     const id = 'r' + (rnd() * 1e9 | 0).toString(36);
+    if (!amigos()) entrada = Math.min(entrada, 50);
     if (entrada > 0 && !pagaYo(id, entrada, 'Entrada del reto')) return;
     S.org = true; S.npcT = 1.5; S.bailado = null; S.votado = null;
     S.r = { id, org: miId(), orgN: nombre(), modo, entrada, semilla: rnd() * 1e9 | 0, N: NOTAS_RETO, fase: 'abierto', t: amigos() ? 20 : 8, bail: [{ id: miId(), n: nombre(), p: null, votos: 0 }], apu: [], res: null };
-    S.enfria = minuto() + 25; sonido('meta');
+    S.enfria = minuto() + (amigos() ? 25 : 60); sonido('meta');
     if (amigos()) red()?.hito?.(`monta una batalla de baile en NOVA (${MODOS[modo].n.toLowerCase()}): habla con el DJ para bailar o apostar`);
     difundir();
   }
@@ -117,10 +118,10 @@ export function crearRetos({ red = () => window.pe?.red, cartera = { pagar, cobr
     while (r.bail.length < quiero && libres.length) { const k = Math.max(0, Math.min(libres.length - 1, base + (rnd() * 3 | 0) - 1)); const b = libres.splice(k, 1)[0]; r.bail.push({ id: 'npc-' + b.n, n: b.n, bot: true, hab: b.hab, p: null, votos: 0 }); }
   }
   function npcApuesta() {
-    const r = S.r; if (r.apu.filter((a) => a.id.startsWith('npc')).length >= 8) return;
+    const r = S.r; if (r.apu.filter((a) => a.id.startsWith('npc')).length >= 6) return;
     // el público apuesta algo más por quien parece mejor (habilidad o fama)
     const fav = r.bail.map((b) => (b.bot ? b.hab : .45 + Math.min(.4, P.fama / 2000))), por = rnd() < .6 ? fav.indexOf(Math.max(...fav)) : Math.floor(rnd() * r.bail.length);
-    r.apu.push({ id: 'npc-' + r.apu.length, n: azar(PUBLICO), por, v: [10, 15, 20, 25, 40, 50][rnd() * 6 | 0] });
+    r.apu.push({ id: 'npc-' + r.apu.length, n: azar(PUBLICO), por, v: [5, 10, 15, 20, 25][rnd() * 5 | 0] }); // poco dinero: el reto no debe dar más que la reventa
   }
   function resolver() {
     const r = S.r, max = puntosMax(r.N), votos = r.bail.reduce((s, b) => s + b.votos, 0) || 1;
@@ -210,7 +211,7 @@ export function crearRetos({ red = () => window.pe?.red, cartera = { pagar, cobr
       const amg = amigos() ? [...red().otros.values()].map((a) => a.obj?.n).filter(Boolean) : [];
       raiz.innerHTML = `<h2>Batalla de baile</h2><p class="sub">El DJ pincha la misma canción para todos, bailáis a la vez y el público vota. Quien gana se lleva las entradas; quien apuesta bien, el bote de las apuestas.</p>
         <div class="rtSec">Tipo de reto</div><div class="rtModos">${Object.entries(MODOS).map(([k, m]) => `<button class="${S.modo === k ? 'on' : ''}" data-modo="${k}"><b>${m.n}</b><small>${m.d}</small></button>`).join('')}</div>
-        <div class="rtSec">Entrada para cada bailarín</div><div class="rtFichas">${ENTRADAS.map((v) => `<button class="${S.entrada === v ? 'on' : ''}" data-en="${v}">${v ? euros(v) : 'Gratis'}</button>`).join('')}</div>
+        <div class="rtSec">Entrada para cada bailarín</div><div class="rtFichas">${ENTRADAS.filter((v) => amigos() || v <= 50).map((v) => `<button class="${S.entrada === v ? 'on' : ''}" data-en="${v}">${v ? euros(v) : 'Gratis'}</button>`).join('')}</div>
         <p class="rtNota">${amg.length ? `Tus amigos (${amg.join(', ')}) tendrán 20 segundos para apuntarse o apostar. Si falta gente, salen los mejores bailarines de la pista.` : 'Te retan los mejores bailarines de la pista y el público apuesta. Con amigos en la ciudad, bailáis y apostáis entre vosotros.'}</p>
         <div class="bts"><button data-a="montar">Montar la batalla${S.entrada ? ' · ' + euros(S.entrada) : ''}</button></div>`;
       raiz.querySelectorAll('[data-modo]').forEach((b) => { b.onclick = () => { S.modo = b.dataset.modo; pinta(); }; });
