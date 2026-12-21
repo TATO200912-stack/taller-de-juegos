@@ -9,7 +9,7 @@ const TAU = Math.PI * 2, G = 9.81;
 const lim = (x, a, b) => x < a ? a : x > b ? b : x, mezcla = (a, b, t) => a + (b - a) * t, frac = x => x - Math.floor(x);
 const suave = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const dAng = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
-const campana = (s, c = .5) => { const x = s < c ? s / c * .5 : .5 + (s - c) / (1 - c) * .5; return Math.sin(Math.PI * x) ** 1.5; };
+const campana = (s, c = .5) => { s = lim(s, 0, 1); const x = s < c ? s / c * .5 : .5 + (s - c) / (1 - c) * .5; return Math.max(0, Math.sin(Math.PI * x)) ** 1.5; };
 const azar = x => frac(Math.sin(x * 127.1 + 311.7) * 43758.5453);
 
 // ---- andaduras: toques = fase en que pisa cada pata [DI, DD, TI, TD] (delantera izda/dcha, trasera izda/dcha)
