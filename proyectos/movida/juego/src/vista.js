@@ -17,10 +17,11 @@ function brazo(desde, hasta, manga, piel) {
   return junta(manga1, puno, muneca).applyMatrix4(m);
 }
 /** Mano que agarra: palma, cuatro dedos doblados y pulgar. giro = hacia dónde apunta la mano. */
-function mano(piel, x, y, z, rx = 0, ry = 0, rz = 0, cerrada = true) {
-  const P = [caja(.075, .085, .03, piel, 0, 0, 0)];
-  for (let i = 0; i < 4; i++) { const fx = -.027 + i * .018; P.push(cap(.0085, cerrada ? .03 : .045, piel, fx, -.055, cerrada ? .022 : 0).rotateX(cerrada ? -1.1 : 0).translate(0, cerrada ? .02 : 0, 0)); }
-  P.push(Z(cap(.01, .035, piel, 0, 0, 0), .9).translate(.045, -.01, .02));
+function mano(piel, x, y, z, rx = 0, ry = 0, rz = 0) {
+  // palma, nudillos doblados (los dedos cerrados forman un bloque redondeado delante) y pulgar por encima
+  const P = [caja(.062, .07, .03, piel, 0, 0, 0), esf(.034, piel, 0, -.005, .003, 1, 1.05, .55, 10)];
+  for (let i = 0; i < 4; i++) { const fx = -.022 + i * .0147; P.push(esf(.0095, piel, fx, -.04, .016, 1, 1.3, 1.15, 8), esf(.0085, piel, fx, -.035, .034, 1, 1, 1.2, 8)); }
+  P.push(cap(.0095, .03, piel, 0, 0, 0).rotateZ(.5).rotateX(-.4).translate(-.03, .0, .026));
   const g = junta(P); g.rotateX(rx); g.rotateY(ry); g.rotateZ(rz); return g.translate(x, y, z);
 }
 
@@ -32,14 +33,14 @@ const MODELOS = {
       caja(.028, .028, .15, o, 0, .005, -.04), X(caja(.03, .105, .046, 0x2a2622, 0, -.05, .02), -.25), caja(.032, .09, .04, 0x1e1d1b, 0, -.055, .025).rotateX(-.25),
       caja(.006, .03, .045, o, 0, -.02, -.03), caja(.006, .008, .05, o, 0, -.036, -.04), tubo(.007, .02, 0x15161a, 0, .035, -.148, 10),
       caja(.006, .01, .006, 0xd8d8d0, 0, .063, -.135), caja(.022, .01, .008, 0x15161a, 0, .062, .035), caja(.004, .004, .004, 0xd8d8d0, -.006, .065, .036), caja(.004, .004, .004, 0xd8d8d0, .006, .065, .036)),
-      der: [.012, -.05, .03, -.25, 1.57, 0], izq: [-.02, -.06, .015, -.25, 1.2, .5], dosManos: true, boca: [0, .035, -.16], pos: [.1, -.115, -.3] };
+      der: [0, -.05, .03, -.25, 1.57, 0], izq: [-.02, -.06, .015, -.25, 1.2, .5], dosManos: true, boca: [0, .035, -.16], pos: [.1, -.115, -.3] };
   },
   subfusil: () => {
     const c = 0x3a3d44, o = 0x23252a;
     return { g: junta(caja(.045, .06, .26, c, 0, .02, -.04), tubo(.012, .12, 0x1c1d21, 0, .03, -.23), tubo(.016, .07, o, 0, .03, -.2),
       X(caja(.03, .16, .035, 0x1c1d21, 0, -.1, -.08), .1), X(caja(.032, .09, .04, 0x2a2622, 0, -.06, .06), -.3), caja(.006, .03, .04, o, 0, -.02, .01),
       caja(.02, .02, .14, o, 0, .02, .14), caja(.012, .06, .02, o, 0, -.005, .21), caja(.008, .018, .008, o, 0, .06, -.14), caja(.02, .016, .01, o, 0, .058, .05)),
-      der: [.012, -.06, .07, -.3, 1.57, 0], izq: [-.01, -.07, -.08, -.1, 1.3, .6], dosManos: true, boca: [0, .03, -.29], pos: [.14, -.15, -.36] };
+      der: [0, -.06, .07, -.3, 1.57, 0], izq: [-.01, -.07, -.08, -.1, 1.3, .6], dosManos: true, boca: [0, .03, -.29], pos: [.14, -.15, -.36] };
   },
   escopeta: () => {
     const m = 0x7a4e2a, m2 = 0x5c3a20, c = 0x34373d;
@@ -47,7 +48,7 @@ const MODELOS = {
       caja(.05, .045, .17, m, 0, .008, -.27), ...[0, 1, 2, 3, 4, 5].map((i) => caja(.052, .004, .004, m2, 0, .008, -.33 + i * .022)),
       X(caja(.034, .1, .045, m, 0, -.04, .1), -.35), caja(.04, .07, .26, m, 0, -.03, .24).rotateX(-.08), caja(.042, .075, .02, 0x1a1a1a, 0, -.04, .375),
       caja(.006, .028, .04, 0x23252a, 0, -.015, .04), esf(.006, 0xd8c070, 0, .052, -.72, 1, 1, 1, 8)),
-      der: [.012, -.06, .1, -.35, 1.57, 0], izq: [-.01, -.04, -.27, -.15, 1.3, .8], dosManos: true, boca: [0, .035, -.74], pos: [.14, -.15, -.32] };
+      der: [0, -.06, .1, -.35, 1.57, 0], izq: [-.01, -.04, -.27, -.15, 1.3, .8], dosManos: true, boca: [0, .035, -.74], pos: [.14, -.15, -.32] };
   },
   rifle: () => {
     const c = 0x3d4239, o = 0x262a24, n = 0x1c1d1f;
@@ -55,7 +56,7 @@ const MODELOS = {
       caja(.01, .05, .01, n, 0, .07, -.33), caja(.03, .012, .03, n, 0, .095, -.33), tubo(.011, .14, 0x2a2c31, 0, .088, -.02), tubo(.014, .025, 0x2a2c31, 0, .088, -.09), tubo(.013, .02, 0x2a2c31, 0, .088, .055), caja(.012, .022, .08, n, 0, .07, -.02),
       X(caja(.032, .15, .05, n, 0, -.09, -.08), .25), X(caja(.032, .1, .04, o, 0, -.06, .09), -.35), caja(.006, .03, .04, n, 0, -.025, .04),
       caja(.04, .08, .22, o, 0, -.005, .25), caja(.042, .09, .02, n, 0, -.01, .36), tubo(.014, .05, n, 0, .035, -.59)),
-      der: [.012, -.07, .1, -.35, 1.57, 0], izq: [-.01, -.03, -.24, -.15, 1.3, .8], dosManos: true, boca: [0, .035, -.62], pos: [.14, -.16, -.34] };
+      der: [0, -.07, .1, -.35, 1.57, 0], izq: [-.01, -.03, -.24, -.15, 1.3, .8], dosManos: true, boca: [0, .035, -.62], pos: [.14, -.16, -.34] };
   },
   bate: () => ({ g: junta(X(cil(.018, .036, .72, 0xc89a5a, 0, .36, 0, 14), 0), cil(.02, .02, .12, 0x1a1a1a, 0, .02, 0, 10), cil(.026, .026, .015, 0x1a1a1a, 0, -.045, 0, 10)).rotateX(-.9),
     der: [0, 0, 0, -.9, 0, 0], dosManos: false, pos: [.2, -.25, -.42] }),
