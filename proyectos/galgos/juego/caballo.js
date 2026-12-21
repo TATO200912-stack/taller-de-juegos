@@ -217,10 +217,10 @@ class Motor {
 // ===================== CAPAS Y MATERIALES =====================
 // alto/bajo: color del cuerpo arriba y abajo · cabo: patas, hocico y puntas · crin · calzado y careta (blancos) · rodado: tordo
 const CAPAS = {
-  castano: { alto: 0x6f3a19, bajo: 0x8f5527, cabo: 0x130d0a, cabos: 1, crin: [0x120d0a, 0x2c1e16], calzado: 0, careta: 0, rodado: 0, brillo: .50, lustre: 1.15 },
+  castano: { alto: 0x66361c, bajo: 0x82502c, cabo: 0x130d0a, cabos: 1, crin: [0x120d0a, 0x2c1e16], calzado: 0, careta: 0, rodado: 0, brillo: .50, lustre: 1.15 },
   tordo: { alto: 0xb4b1ab, bajo: 0xd2cec6, cabo: 0x45434a, cabos: .8, crin: [0x8f9094, 0xe2dfd8], calzado: 0, careta: 0, rodado: 1, brillo: .60, lustre: .7 },
   negro: { alto: 0x17130f, bajo: 0x231a13, cabo: 0x0b0908, cabos: .9, crin: [0x0c0a09, 0x1f1916], calzado: 0, careta: .25, rodado: 0, brillo: .40, lustre: 1.1 },
-  alazan: { alto: 0x8a4218, bajo: 0xb06a33, cabo: 0x6a3114, cabos: .35, crin: [0x7a3d18, 0xa86a36], calzado: 1, careta: 1, rodado: 0, brillo: .48, lustre: 1.25 },
+  alazan: { alto: 0x74391c, bajo: 0x945a34, cabo: 0x582a14, cabos: .35, crin: [0x7a3d18, 0xa86a36], calzado: 1, careta: 1, rodado: 0, brillo: .48, lustre: 1.25 },
 };
 // el sol del campo es unas cuatro veces más fuerte que una luz de estudio: con estos factores el pelo y el cuero quedan como en una foto
 const SOLP = .46, SOLC = .55;
@@ -273,6 +273,7 @@ function matCrin(u) {
  tt=(bindMatrixInverse*vec4(mat3(skinMatrix)*(mat3(bindMatrix)*tang),0.)).xyz;
 #endif
  vTa=normalMatrix*tt;}`);
+    s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n#if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0\n vDirectionalShadowCoord[0].z-=.0012; // que los mechones no se manchen de sombra unos a otros\n#endif');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTa;varying float vSu;float cobC;')
       .replace('#include <alphatest_fragment>', `{vec2 du=fwidth(vMapUv)*1024.;float mi=max(0.,log2(max(max(du.x,du.y),1.)));float a=diffuseColor.a*(1.+mi*.28);cobC=clamp((a-.38)/max(fwidth(a),.12)+.5,0.,1.);if(cobC<.06)discard;diffuseColor.a=1.;}`)
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
