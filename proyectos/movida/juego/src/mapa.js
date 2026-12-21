@@ -3,7 +3,16 @@
 import * as THREE from 'three';
 import { pinta, caja, cil, esf, junta, malla, MAT, MAT_BRILLO, neon, textura, letrero, azar, entre } from './base.js';
 import { muro, CRUCES, fachada, T_ASF, T_ACERA } from './ciudad.js';
-import { crearPersona } from './gente.js';
+import { crearPersona, aspecto } from './gente.js';
+import { modeloCoche } from './coches.js';
+import { P, aviso, pagar, cobrar, entreHoras } from './estado.js';
+import { abrir, cerrar, tienda, UI } from './ui.js';
+import { fama } from './noche.js';
+import { sonido } from './audio.js';
+import { nuevoObjeto, nombre, icono, valorReal, valorTope, porId, estadoTxt } from './objetos.js';
+import { retrato } from './iconos.js';
+import { mercado } from './mercado.js';
+import { euros } from './base.js';
 
 export const AVENIDAS = [-40, 40];
 export const LIMITE = { x0: -100, x1: 100, z0: -84, z1: 84 };
@@ -79,7 +88,7 @@ export function crearMapa(escena, G0) {
   for (const x of [-140, -110, -80, -20, 30, 90]) for (const z of [-92.5, 92.5]) farola(x, z, 0, z > 0 ? -1 : 1);
 
   /* ---------- La Colonia (oeste): bloques de pisos y una cancha ---------- */
-  acera(-156, -104, 44, 84); rellena(-156, -104, 47.5, 84, 4, 6); acera(-156, -104, -84, -44); rellena(-156, -104, -84, -66, 4, 6); rellena(-156, -147, -33, 33, 3, 5); acera(-156, -146, -36, 36);
+  acera(-156, -104, 44, 84); rellena(-136, -104, 47.5, 84, 4, 6); rellena(-156, -136, 64, 84, 4, 6); acera(-156, -104, -84, -44); rellena(-156, -104, -84, -66, 4, 6); rellena(-156, -147, -33, 33, 3, 5); acera(-156, -146, -36, 36);
   { const cx = -130, cz = -55; plano(-150, -110, -63, -47, new THREE.MeshStandardMaterial({ color: 0x2a6a4a, roughness: .8 }), .16);
     B.push(caja(32, .02, .15, 0xf2f2f2, cx, .17, cz - 6), caja(32, .02, .15, 0xf2f2f2, cx, .17, cz + 6), caja(.15, .02, 12, 0xf2f2f2, cx, .17, cz), caja(.15, .02, 12, 0xf2f2f2, cx - 16, .17, cz), caja(.15, .02, 12, 0xf2f2f2, cx + 16, .17, cz));
     for (const s of [-1, 1]) { B.push(cil(.08, .08, 3.2, 0x8a8a90, cx + s * 15, 1.6, cz), caja(.1, 1, 1.6, 0xf2f2f2, cx + s * 14.6, 3.1, cz), cil(.25, .25, .05, 0xff6a1a, cx + s * 14.2, 2.8, cz, 12)); muro(cx + s * 15 - .1, cx + s * 15 + .1, cz - .1, cz + .1); }
@@ -119,27 +128,24 @@ export function crearMapa(escena, G0) {
   { const sl = letrero('PUERTO', '#3ad8ff', { alto: 1.1 }); sl.position.set(35, 7.5, -95.8); G.add(sl); }
   for (let x = -170; x < 112; x += 8) B.push(cil(.25, .3, .6, 0x2a2a2e, x, .3, -126.4, 8));
   B.push(caja(70, 7, 14, 0x8a1a1a, 45, 1, -136), caja(16, 9, 12, 0xf2f2f2, 70, 9, -136), caja(4, 5, 4, 0x1a1a1e, 70, 16, -136)); for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) B.push(caja(6, 2.5, 2.6, azar([0xc0392b, 0x2a5aa8, 0xe8b23a]), 22 + i * 9, 5.8 + k * 2.6, -136));
-  muro(-176, 112, -128, -126.8); muro(-178, -176, -127, 160); muro(152, 154, 92, 160);
+  muro(-176, 112, -128, -126.8); muro(-178, -176, -127, 166); muro(152, 154, 92, 166); muro(-176, 152, 161.4, 162.2);
   LUGARES.puerto = { x: 35, z: -94 };
 
   /* ---------- la playa (este): paseo, arena, chiringuito y muelle ---------- */
   acera(110, 116, -88, 92); plano(116, 152, -127, 150, new THREE.MeshStandardMaterial({ map: tex('#e8d4a0', '#c8b080', 5000, [8, 40]), roughness: 1 }), .02);
   const palmera = (x, z) => { B.push(cil(.15, .25, 6, 0x8a6a3a, x, 3, z, 8)); for (let i = 0; i < 6; i++) B.push(caja(2.8, .08, .6, 0x2f7a2f, 0, 0, 0).rotateZ(-.4).translate(1.3, 0, 0).rotateY(i / 6 * Math.PI * 2).translate(x, 6, z)); muro(x - .3, x + .3, z - .3, z + .3); };
   for (let z = -84; z < 90; z += 12) { palmera(113, z); farola(116.5, z + 6, 1, 0); }
-  for (let i = 0; i < 18; i++) { const x = entre(122, 146), z = entre(-80, 140); if (Math.abs(z - 20) < 12 && x < 136) continue; const c = azar([0xe83a2a, 0x2a8ae8, 0xf2c12e, 0x3ac86a, 0xffffff]); B.push(cil(.04, .04, 2.4, 0xdddddd, x, 1.2, z, 6), pinta(new THREE.ConeGeometry(1.3, .5, 10).translate(x, 2.45, z), c), caja(.7, .12, 1.8, 0xf2f2f2, x + 1.1, .25, z)); }
-  { const cx = 128, cz = 20; B.push(caja(10, 3.2, 7, 0xc89a5a, cx, 1.6, cz), caja(11, .3, 8, 0x8a5a2a, cx, 3.35, cz), caja(9, 1.1, .6, 0x6a4a2a, cx, .55, cz - 3.8), ...[[-5, -4], [5, -4], [-5, 4], [5, 4]].map(([a, b]) => cil(.15, .15, 3.3, 0x6a4a2a, cx + a, 1.65, cz + b, 8)));
-    for (const [a, b] of [[-3, -7], [0, -8], [3, -7], [-2, -10], [2, -10]]) B.push(cil(.5, .5, .06, 0xf2f2f2, cx + a, .9, cz + b, 12), cil(.05, .05, .9, 0x2a2a2e, cx + a, .45, cz + b, 6));
-    muro(cx - 5, cx + 5, cz - 3.5, cz + 3.5); const l = letrero('CHIRINGUITO EL FARO', '#ff8ad8', { alto: .6 }); l.position.set(cx, 4, cz - 4.1); G.add(l);
-    const luzC = new THREE.PointLight(0xff8ad8, 10, 16, 1.5); luzC.position.set(cx, 3, cz - 6); G.add(luzC); LUGARES.chiringuito = { x: cx, z: cz - 5 }; }
+  for (let i = 0; i < 18; i++) { const x = entre(122, 146), z = entre(-80, 140); if ((Math.abs(z - 20) < 13 && x < 138) || Math.abs(z - 50) < 12) continue; const c = azar([0xe83a2a, 0x2a8ae8, 0xf2c12e, 0x3ac86a, 0xffffff]); B.push(cil(.04, .04, 2.4, 0xdddddd, x, 1.2, z, 6), pinta(new THREE.ConeGeometry(1.3, .5, 10).translate(x, 2.45, z), c), caja(.7, .12, 1.8, 0xf2f2f2, x + 1.1, .25, z)); }
   B.push(caja(40, .4, 4, 0x8a6a4a, 170, .9, -30), ...Array.from({ length: 10 }, (_, i) => cil(.15, .15, 3, 0x5a4a3a, 152 + i * 4, -.5, -32, 6)), ...Array.from({ length: 10 }, (_, i) => cil(.15, .15, 3, 0x5a4a3a, 152 + i * 4, -.5, -28, 6)), caja(3, 6, 3, 0xf2f2f2, 188, 3, -30), caja(3.2, 1, 3.2, 0xc0392b, 188, 6.4, -30));
   muro(152, 154, -127, 92); muro(152, 192, -32.4, -32); muro(152, 192, -28, -27.6);
   LUGARES.playa = { x: 130, z: 0 };
   /* ---------- el mar y las montañas del fondo ---------- */
   const marT = tex('#1a5a8a', '#3a8ac8', 4000, [30, 30]); const mar = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: marT, color: 0x6aa8d8, roughness: .15, metalness: .35 })); mar.position.set(852, -.4, 0); G.add(mar);
   const mar2 = new THREE.Mesh(new THREE.PlaneGeometry(1200, 800).rotateX(-Math.PI / 2), mar.material); mar2.position.set(-448, -.4, -527); G.add(mar2); anim.push((t) => { marT.offset.set(t * .004, t * .002); });
-  for (let i = 0; i < 26; i++) { const x = -260 + i * 22 + entre(-8, 8), z = entre(190, 260), h = entre(30, 80); B.push(pinta(new THREE.ConeGeometry(entre(40, 70), h, 7).translate(x, h / 2 - 2, z), azar([0x3a5a3a, 0x4a6a3a, 0x2f4f32]))); }
+  for (let i = 0; i < 26; i++) { const x = -260 + i * 22 + entre(-8, 8), z = entre(250, 300), h = entre(60, 110); B.push(pinta(new THREE.ConeGeometry(entre(45, 75), h, 7).translate(x, h / 2 - 30, z), azar([0x3a5a3a, 0x4a6a3a, 0x2f4f32]))); }
   for (let i = 0; i < 12; i++) { const z = -100 + i * 25, h = entre(30, 70); B.push(pinta(new THREE.ConeGeometry(entre(40, 60), h, 7).translate(-250 + entre(-20, 20), h / 2 - 2, z), azar([0x3a5a3a, 0x4a6a3a]))); }
-  plano(-400, -176, -127, 300, cesped, 0); plano(-176, 152, 160, 400, cesped, 0); plano(-176, -164, -92, 92, cesped, .008);
+  plano(-400, -176, -127, 300, cesped, 0); plano(-176, 152, 160, 164, cesped, 0); plano(-176, -164, -92, 92, cesped, .008);
+  const lug = crearLugares(G, escena, { arbol, farola, plano, tex, cesped, agua, B, MATS_LUZ });
   G.add(malla(junta(...B), MAT));
   G.add(malla(junta(TECHOS), MAT));
   G.add(malla(junta(FAR), MAT_BRILLO)); G.add(malla(junta(ARB), MAT)); G.add(malla(junta(MARCAS), MAT, false)); const bm = new THREE.Mesh(junta(BOMB), bombilla); G.add(bm);
@@ -193,6 +199,6 @@ export function crearMapa(escena, G0) {
     LUGARES.gasolinera = { x: cx, z: cz - 8.6 };
   }
 
-  return { G, aparcados, ACERA,
-    actualizar(t, noche) { for (const m of MATS_LUZ) m.emissiveIntensity = noche * .85; matPozo.opacity = noche * .4; bombilla.color.setRGB(3 * noche + .6, 2.4 * noche + .5, 1.4 * noche + .4); for (const a of anim) a(t); } };
+  return { G, aparcados, ACERA, sitios: lug.sitios, lugares: lug,
+    actualizar(t, noche) { for (const m of MATS_LUZ) m.emissiveIntensity = noche * .85; matPozo.opacity = noche * .4; bombilla.color.setRGB(3 * noche + .6, 2.4 * noche + .5, 1.4 * noche + .4); for (const a of anim) a(t); lug.actualizar(t, noche); } };
 }

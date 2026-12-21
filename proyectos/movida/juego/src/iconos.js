@@ -18,6 +18,22 @@ const SVG = {
   llave: P('M14 4a5 5 0 1 0 2 9l5 5-2 2-2-2-2 2-2-2 2-2-1-1A5 5 0 0 0 14 4z'), coche: P('M3 13l2-5h14l2 5v5H3z M6 18v2 M18 18v2 M7 14h0 M17 14h0'), pin: P('M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z M12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'),
   caja: P('M3 8l9-5 9 5v8l-9 5-9-5z M3 8l9 5 9-5 M12 13v8'), chaleco: P('M8 3l4 3 4-3 4 4-2 3v11H6V10L4 7z'), botiquin: P('M4 7h16v13H4z M9 7V4h6v3 M12 10v7 M8.5 13.5h7'),
   planta: P('M12 21v-9 M12 12c-4 0-7-3-7-7 4 0 7 3 7 7z M12 14c3 0 6-2 6-6-3 0-6 2-6 6z'), nave: P('M3 21V9l5 3V9l5 3V9l5 3V4h3v17z'), gorra: P('M4 14a8 8 0 0 1 16 0z M4 14h18'),
+  // móvil: apps nuevas y controles (añadidos por mv-movil)
+  camara: P('M3 8h4l2-3h6l2 3h4v12H3z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M18 10.5h0'),
+  galeria: P('M3 4h18v16H3z M3 16l5-5 4 4 3-3 6 6 M16 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z'),
+  apuestas: P('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M5.6 18.4l2.1-2.1 M16.3 7.7l2.1-2.1'),
+  enviar: P('M3 11l18-8-8 18-2-8z M11 13l10-10'), papelera: P('M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14 M10 11v6 M14 11v6'),
+  diana: P('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M12 12h0'), alerta: P('M12 3l10 18H2z M12 10v5 M12 18h0'),
+  ruta: P('M5 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M19 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M7 19h7a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h7'),
+  flecha: P('M12 2l7 19-7-4-7 4z'), girarIzq: P('M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 6 6v5'), girarDer: P('M15 14l5-5-5-5 M20 9H10a6 6 0 0 0-6 6v5'), recto: P('M12 21V4 M6 10l6-6 6 6'),
+  filtro: P('M12 21a5 5 0 1 0 0-10 5 5 0 0 0 0 10z M8 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z M16 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z'),
+  encuadre: P('M3 8V3h5 M16 3h5v5 M21 16v5h-5 M8 21H3v-5'), rayo: P('M13 2L4 14h7l-1 8 9-12h-7z'), candado: P('M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4'),
+  check: P('M4 12l5 5L20 6'), reloj: P('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2'), persona: P('M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 4-7 8-7s8 3 8 7'),
+  racha: P('M12 22c4 0 7-3 7-7 0-5-5-7-4-12-3 1-6 4-6 8-1-1-2-2-2-4-2 2-2 4-2 6 0 5 3 9 7 9z'), bandera: P('M5 21V4 M5 4h13l-3 4 3 4H5'),
+  moneda: P('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M15 9a3 3 0 0 0-3-2c-2 0-3 1-3 2.5s1 2.5 3 2.5 3 1 3 2.5-1 2.5-3 2.5a3 3 0 0 1-3-2 M12 5v2 M12 17v2'),
+  senal: P('M4 20v-3 M9 20v-6 M14 20v-9 M19 20V5'), wifi: P('M2 9a15 15 0 0 1 20 0 M5 13a10 10 0 0 1 14 0 M8.5 16.5a5 5 0 0 1 7 0 M12 20h0'),
+  mas: P('M12 5v14 M5 12h14'), menos: P('M5 12h14'), centrar: P('M12 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z'),
+  atras: P('M15 5l-7 7 7 7'), cerrar: P('M6 6l12 12 M18 6L6 18'), estrella: P('M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4 6.5 20.3l1-6.2L3 9.7l6.2-.9z'),
 };
 const COLORES = ['#ff4a8a', '#3a8aff', '#2fbf71', '#ff8a3a', '#c04aff', '#ffd23a', '#3ac8d8', '#e84a3a'];
 const color = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORES[h % COLORES.length]; };

@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["mv-movil"]={"nombre":"Móvil","estado":"trabajando","tarea":"Leyendo el juego y el contrato","progreso":5,"log":["Encargo recibido","Leo contrato, movil.js e iconos.js"],"t":1797889828603};
+window.TALLER=window.TALLER||{};TALLER["mv-movil"]={"nombre":"Móvil","estado":"trabajando","tarea":"Diseño: mensajes, mapa con rutas, cámara y apuestas","progreso":15,"log":["Encargo recibido","Leído contrato, movil.js, historia y red","Plan: 4 apps nuevas sin tocar otros archivos","Añado iconos nuevos a iconos.js"],"t":1797890185770};
