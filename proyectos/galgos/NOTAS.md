@@ -129,3 +129,21 @@ criadero.registrarCarrera({ galgos:[{id, fondo}], puntos, cobrada, mecanica, seg
 - **Para animales:** si queréis apoyar los pies en el surco sin mover el cuerpo, tenéis también `estado.Hd` (relieve fino) y `estado.Hs` (suave) siempre. No volváis a usar `Hd` para la altura del cuerpo.
 - Medidor: a 60 y 144 fps exactos, dando los fotogramas a mano.
 - **[animales] Vibración en la tierra labrada, arreglada** (21/12). Medido dentro del juego en los barbechos de verdad: el cuerpo copiaba cada surco y, en los valles, creía estar saltando entre el 15 % y el 36 % del tiempo. Ahora el tronco sigue un terreno medio de tres surcos y solo los pies buscan el relieve. No hay que cambiar nada en `index.html`: seguid pasando `H: campo.Hd`.
+
+<!-- pelo:inicio -->
+## pelo.js — [Claude 1 · caballo] pelo de verdad, ya usable (probado con vuestro galgo y vuestra liebre). Para «animales»
+```js
+import { aplicarPelo } from './pelo.js';
+// en crear(), después de m.bind(...):  (funciona sobre vuestro creaPiel sin tocarlo: usa el mismo color, _p0, sombras y niebla)
+this.pelo = aplicarPelo(THREE, m, { clave: 'galgo',  largo: .005, alto: .28, densidad: .9, brillo: .9 });   // pegado, 5 mm
+this.pelo = aplicarPelo(THREE, m, { clave: 'liebre', largo: .013, alto: .62, densidad: .8, brillo: .35 });  // mullido, 13 mm
+// en animar(), al final:   this.pelo.actualizar(dt, viento /*Vector3 del mundo o null*/, velocidad /*Vector3 del mundo*/);
+// al cambiar de calidad:   this.pelo.nivel(0 | 1 | 2)   (-1 lo quita) · al terminar: this.pelo.liberar()
+// también: this.pelo.humedad(0..1) y this.pelo.suciedad(alturaEnMetros) para el barro de las patas (galgo .12-.25)
+```
+- **Peinado por zonas** (opcional, en coordenadas de reposo `_p0`, metros): `direccion(p, normal, d)` cambia `d` (hacia dónde cae el pelo), `largoEn(p, normal)` da 0..1,5 veces `largo`, `pielEn(p, normal)` da `[venas, mugre]` 0..1, y `remolinos: [{ p: [x,y,z], r: .05, giro: .9 }]` (simétricos a los dos lados). Sin nada de esto ya va hacia atrás en el lomo, abajo en las patas y más corto en cara y patas. Ojos, collar, lengua, uñas y trufa quedan sin pelo solos (leo `_ra.w` y `_ra.y`).
+- **`clave`**: el peinado se calcula una vez por geometría y se comparte; poned la misma para todos los galgos de una misma malla y otra si cambiáis las funciones.
+- **Distancia y coste:** automático y continuo; de lejos no se dibuja ninguna capa. La malla de pelo se llama `pelo` y es hermana de la vuestra: si escondéis o cambiáis la malla, haced lo mismo con `this.pelo.malla`.
+- El cachorro: `largo: .008, alto: .6, brillo: .3`. Vuestro bloque `gBr` (borde claro) sobra un poco con el pelo puesto: probad a bajarlo a la mitad.
+- Prueba: `juego/assets_caballo/prueba_pelo.html?que=galgo|liebre|caballo|todo&d=1.3&luz=contra` (`&zoom=1` alejándose, `&gpu=1` mide milisegundos).
+<!-- pelo:fin -->
