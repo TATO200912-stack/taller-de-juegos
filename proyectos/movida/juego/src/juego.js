@@ -27,6 +27,7 @@ import { crearMinimapa } from './minimapa.js';
 import { CRUCES } from './ciudad.js';
 import { crearArmas, postura, arma as armaDe, modeloArma } from './armas.js';
 import { vistaArma, puno } from './vista.js';
+import { crearCabina } from './cabina.js';
 import { crearTiendas, TIENDAS } from './tiendas.js';
 import { crearHistoria } from './historia.js';
 
@@ -89,13 +90,14 @@ for (const k of ZONAS) R[k].G.visible = P.zona === k; ciudad.G.visible = P.zona 
 /** Un punto de carretera a una distancia entre a y b de (x, z). */
 function carretera(x, z, a, b) { const c = CALLES[Math.random() * CALLES.length | 0], px = c.x0 + Math.random() * (c.x1 - c.x0), pz = c.z0 + Math.random() * (c.z1 - c.z0), d = Math.hypot(px - x, pz - z); return d >= a && d <= b ? { x: px, z: pz } : null; }
 const crimen = crearCrimen({ escena, ciudad, coches, J, ir, carretera, alDetenido: () => { historia?.fallar('Te han detenido'); armas?.quitarEnemigos(); if (J.coche) bajar(); ir('piso', 0, 299.5, 0, () => { pasaTiempo(360); }); } });
-function subir(c) { if (!c) return; if (!crimen.polis.includes(c) && !c.propio) crimen.robarCoche(c); else if (crimen.polis.includes(c)) { crimen.polis.splice(crimen.polis.indexOf(c), 1); crimen.subir(2, 'Has robado un coche de policía'); } J.coche = c; c.ocupado = true; sonido('puerta'); }
+function subir(c) { if (!c) return; J.camCoche = J.tercera ? 'fuera' : 'dentro'; if (!crimen.polis.includes(c) && !c.propio) crimen.robarCoche(c); else if (crimen.polis.includes(c)) { crimen.polis.splice(crimen.polis.indexOf(c), 1); crimen.subir(2, 'Has robado un coche de policía'); } J.coche = c; c.ocupado = true; sonido('puerta'); }
 function bajar() { const c = J.coche; if (!c) return; const rx = Math.cos(c.r), rz = -Math.sin(c.r); let x = c.x + rx * 1.8, z = c.z + rz * 1.8; if (!coches.libre(x, z, .35)) { x = c.x - rx * 1.8; z = c.z - rz * 1.8; } J.x = x; J.z = z; c.ocupado = false; c.v = 0; J.coche = null; }
 const negocio = crearNegocio({ escena, coches, J, LUGARES });
 armas = crearArmas({ escena, cam, J, yo: () => yo, ciudad, coches, crimen, alHerido: () => ko() });
 let historia = null;
 /* ---------- primera persona: tus manos y el arma delante de la cámara ---------- */
 escena.add(cam); const VM = new THREE.Group(); cam.add(VM); let vmId = null, vmArma = null, vmMano = null, vmIzq = null, vmPos = null;
+const cabina = crearCabina();
 const matVM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .1 });
 function rehacerVM() { VM.clear(); vmId = P.arma + JSON.stringify(P.aspecto?.piel) + (P.aspecto?.ropa); const piel = P.aspecto?.piel ?? 0xe0ac86, manga = P.aspecto?.ropa ?? 0x333333;
   const luz = new THREE.PointLight(0xfff2e0, .35, 1.2, 2); luz.position.set(.1, .25, .1); VM.add(luz);
@@ -240,7 +242,7 @@ addEventListener('keydown', (e) => {
   if (UI.abierto || cambiando) return;
   if (e.code === 'KeyE') { const s = sitiosCerca(); if (s) { teclas.KeyW = teclas.KeyA = teclas.KeyS = teclas.KeyD = false; s.usar(); } }
   if (e.code === 'KeyF' && P.zona === 'calle') { if (J.coche) bajar(); else { const c = coches.cerca(J.x, J.z); if (c) subir(c); } }
-  if (e.code === 'KeyV') { if (J.coche) J.camCoche = J.camCoche === 'capo' ? 'fuera' : 'capo'; else { J.tercera = !J.tercera; document.body.classList.toggle('tercera', J.tercera); } }
+  if (e.code === 'KeyV') { if (J.coche) J.camCoche = { dentro: 'fuera', fuera: 'capo', capo: 'dentro' }[J.camCoche] || 'dentro'; else { J.tercera = !J.tercera; document.body.classList.toggle('tercera', J.tercera); } }
   const emo = { KeyZ: '¡Ey!', KeyX: 'Jajaja', KeyC: '¡Vamos!' }[e.code]; if (emo) red?.emoji(emo);
 });
 addEventListener('keyup', (e) => { teclas[e.code] = false; });
@@ -280,7 +282,10 @@ function cuadro(dt, pintar = true) {
   const deFuego = !armaDe(P.arma).cuerpo && !J.coche;
   if (deFuego && jugando && J.tercera) J.cuerpo = angTo(J.cuerpo ?? J.yaw + Math.PI, J.yaw + Math.PI, dt * 20); else if (mm && jugando) { const s = Math.sin(J.yaw), c = Math.cos(J.yaw), wx = -(mx * c + mz * s), wz = -(-mx * s + mz * c); J.cuerpo = angTo(J.cuerpo ?? J.yaw + Math.PI, Math.atan2(-wx, -wz), dt * 12); } else if (!J.tercera || J.baile > .3) J.cuerpo = angTo(J.cuerpo ?? J.yaw + Math.PI, J.yaw + Math.PI, dt * 8);
   yo.g.position.set(J.x, J.y, J.z); if (jugando) yo.g.rotation.y = J.cuerpo ?? J.yaw + Math.PI; yo.animar(J.f, J.v, J.baile, t); if (jugando && !J.coche && (deFuego || armas.golpe > 0)) postura(yo, P.arma, armas.golpe, J.pitch); yo.g.visible = (J.tercera || !jugando) && !J.coche;
-  if (jugando && J.coche && J.camCoche === 'capo') { const c = J.coche, o = new THREE.Vector3(0, c.asiento.y + .15, c.asiento.z + 1.25).applyMatrix4(c.k.matrixWorld); J.orbT = (J.orbT || 0) + dt; if (J.orbT > 1.4) J.orb = (J.orb || 0) * (1 - Math.min(1, dt * 3)); cam.position.copy(o); cam.rotation.set(-.08 + c.k.rotation.x, c.r + Math.PI + (J.orb || 0), -c.k.rotation.z * .6); camC.x = o.x; camC.y = o.y; camC.z = o.z; }
+  cabina.actualizar(J.coche, jugando && J.coche && J.camCoche === 'dentro' && !historia.camara?.());
+  if (jugando && J.coche && J.camCoche === 'dentro' && cabina.activa) { const c = J.coche; c.k.updateMatrixWorld(true); const o = c.asiento.clone().add(new THREE.Vector3(0, .02, -.02)).applyMatrix4(c.k.matrixWorld); J.orbT = (J.orbT || 0) + dt; if (J.orbT > 1.4) J.orb = (J.orb || 0) * (1 - Math.min(1, dt * 3));
+    cam.position.copy(o); cam.rotation.set(-.07 + c.k.rotation.x * .6, c.r + Math.PI + (J.orb || 0), -c.k.rotation.z * .5); camC.x = o.x; camC.y = o.y; camC.z = o.z; }
+  else if (jugando && J.coche && J.camCoche === 'capo') { const c = J.coche, o = new THREE.Vector3(0, c.asiento.y + .15, c.asiento.z + 1.25).applyMatrix4(c.k.matrixWorld); J.orbT = (J.orbT || 0) + dt; if (J.orbT > 1.4) J.orb = (J.orb || 0) * (1 - Math.min(1, dt * 3)); cam.position.copy(o); cam.rotation.set(-.08 + c.k.rotation.x, c.r + Math.PI + (J.orb || 0), -c.k.rotation.z * .6); camC.x = o.x; camC.y = o.y; camC.z = o.z; }
   else if (jugando && J.coche) { const c = J.coche; J.orbT = (J.orbT || 0) + dt; if (J.orbT > 1.4) J.orb = (J.orb || 0) * (1 - Math.min(1, dt * 3)); const a = c.r + (J.orb || 0), fx = Math.sin(a), fz = Math.cos(a), d = 7 + Math.min(4, Math.abs(c.v) * .15), k = Math.min(1, dt * 6);
     let dd = d; for (let q = 1.5; q < d; q += .3) { const px = c.x - fx * q, pz = c.z - fz * q; if (MUROS.some(([x0, x1, z0, z1]) => px > x0 - .3 && px < x1 + .3 && pz > z0 - .3 && pz < z1 + .3)) { dd = Math.max(2.5, q - .3); break; } }
     const tx = c.x - fx * dd, tz = c.z - fz * dd, ty = 2.2 + dd * .12; camC.x += (tx - camC.x) * k; camC.z += (tz - camC.z) * k; camC.y += (ty - camC.y) * k; cam.position.set(camC.x, camC.y, camC.z); cam.lookAt(c.x + Math.sin(c.r) * 4, 1.2, c.z + Math.cos(c.r) * 4); }
