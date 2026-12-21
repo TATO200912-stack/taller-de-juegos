@@ -589,7 +589,7 @@ export function crearGentio(G, o = {}) {
     creadosEste = 0;
     for (const q of TODOS) {
       // quién está fuera según la hora
-      const act = q.zona === 'cola' ? discoteca : q.zona === 'arena' || q.zona === 'mar' || q.zona === 'orilla' || q.zona === 'chiringuito' ? playaDia || (q.zona === 'chiringuito' && h < 2) : q.zona === 'rastro' ? h > 8 && h < 21 : n < .5 || (q.to % 10) < (q.zona === 'av' ? 4 : 2);
+      const act = q.zona === 'cola' ? discoteca : q.zona === 'chiringuito' ? h > 10 || h < 2 : q.zona === 'arena' || q.zona === 'mar' || q.zona === 'orilla' ? playaDia : q.zona === 'rastro' ? h > 8 && h < 21 : n < .5 || (q.to % 10) < (q.zona === 'av' ? 4 : 2);
       if (act !== q.activo) { q.activo = act; if (!act) { soltar(q); if (q.per) q.per.g.visible = false; if (q.dog) { q.dog.g.visible = false; q.dog.linea.visible = false; } q.x0 = q.x; q.x = 9999; } else { q.x = q.x0 ?? q.x; } }
       if (!q.activo) continue;
       const dCam = Math.hypot(q.x - J.x, q.z - J.z); q.dCam = dCam;

@@ -126,7 +126,7 @@ body.tac #tecl{display:none}
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 23:27</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 23:35</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -560,7 +560,7 @@ function pasoJuego(dt){
     if(q&&G.bus<2&&G.tm>[34,54,72][min(G.pis,2)]+max(0,G.pis-2)*14){G.pis++;const e=[10,6,3][min(G.pis-1,2)];emite({t:'pista',k:min(G.pis,3),x:round(q.x+rr(-e,e)),z:round(q.z+rr(-e,e))})}
     // nadie se queda sin carrera: al final salta una por delante
     if(q&&T&&G.tm>(G.bus<2?104:200)){const o=T.ia?humanos()[0]||T:T,a=o.ry+rr(-.3,.3),x=o.x+sin(a)*17,z=o.z+cos(a)*17;if(hypot(q.x-o.x,q.z-o.z)>22){q.x=q.px=x;q.z=q.pz=z}G.L=q;salta(o)}}
-  else if(G.ph==='sala'){if(humanos().every(p=>p.listo)){for(const p of humanos())p.listo=false;siguiente()}}
+  else if(G.ph==='sala'){const yo=G.P[me.id];if(yo&&yo.listo){for(const p of humanos())p.listo=false;siguiente()}}
   else if(G.ph==='salta'){G.ts+=dt;G.cr+=dt;const p=G.P[G.turno];pasoLiebre(G.L,G.C,dt);if(!p){terminar({t:'larga'});return}G.ven=hypot(G.L.x-p.x,G.L.z-p.z);
     if(p.ia){if(G.iv==null)G.iv=p.ia===9?rr(38,46):p.ia===1?rr(16,80):p.ia===2?rr(27,60):rr(35,50);if(G.ven>G.iv&&G.ts>.4)sueltaDe(p,atan2(G.L.x-p.x,G.L.z-p.z))}
     if(G.ph==='salta'&&(G.ven>112||G.C.fin||G.ts>14))terminar({t:'larga'})}
