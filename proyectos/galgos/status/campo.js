@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["campo"]={"nombre":"Campo","estado":"trabajando","tarea":"Leyendo el contrato","progreso":1,"log":["Proyecto nuevo"],"t":1797813204819};

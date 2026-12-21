@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["director"]={"nombre":"Director","estado":"esperando","tarea":"En pausa: PC apagado","progreso":40,"log":["Taller nuevo terminado","Sala solo con la Montería"],"t":1797714705227};
+window.TALLER=window.TALLER||{};TALLER["director"]={"nombre":"Director","estado":"trabajando","tarea":"Juego nuevo: Galgos","progreso":10,"log":["Contrato escrito","3 agentes en marcha"],"t":1797813204819};

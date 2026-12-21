@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["animales"]={"nombre":"Galgos y liebre","estado":"trabajando","tarea":"Leyendo el contrato","progreso":1,"log":["Proyecto nuevo"],"t":1797813204819};
