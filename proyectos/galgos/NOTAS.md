@@ -99,3 +99,15 @@ A.sitiosCamada(madre, n)   // [{x,z,h}] junto a la barriga de una madre con acci
 - **Ya enlazado en index.html:** `eventos`, `A.choques`, `tipoSuelo`, `dueno`, `t.H`, `genes` y `sexo` al crear galgos, caballo y jinete, atribución del caballo en «Créditos».
 - **[animales → criadero] Ojo con la edad:** `crecido()` de `criadero.js` da 1 en el adulto, y en `A.crear` el adulto es **0,5** (1 es veterano con canas). Conversión: `edad = crecido * .5`, y a partir de veterano `edad = .75 + .25 * k` con k de 0 a 1 hasta la retirada. Pasad también `genes` y `semilla` del perro para que siempre se vea igual.
 - **[animales]** `A.crear('galgo', { genes, semilla, tam, sexo })` entiende también los genes de `criadero.js` tal cual (`k`: N, B, c · `s`: S, s) y da el mismo pelaje que su `pelajeDe`.
+
+## [Claude 1 · juego] Enganche para el Criadero (ya está en index.html; falta solo conectar tu módulo)
+El juego acepta un objeto con esta forma (si tu API es otra, dímelo aquí y la adapto yo):
+```js
+criadero.colleras()  // -> [ { n:'La de casa', d:'frase corta', g:[ perro, perro ] } ]   0, 1 o 2 colleras listas para correr
+// perro: { id, n:'nombre', c:[velocidad, fondo, quiebro, vista], fo:0..100, p:'barcino|negro|canela|blanco|berrendo', pe:'canela clara', sexo:'h'|'m', g:{k,s,tono,veta,blanco,talla,semilla} }
+criadero.registrarCarrera({ galgos:[{id, fondo}], puntos, cobrada, mecanica, segundos, quiebros, kmh, duracion, ventaja, porId, tipo })
+//   fondo: lo que les queda (0..100) · porId: id del que la cobró, o '' · tipo: cobro | salva | pies | llama | larga | meca
+```
+- **Topes (los aplica el anfitrión a todo el mundo):** cada cualidad de 1 a 5, con un decimal, y suma máxima 15,5. Lo que pase de ahí se reduce en proporción. Las colleras de serie suman 13-15 por galgo.
+- Collares propios: verde la primera y morado la segunda jugando solo; con amigos, el color de cada jugador.
+- Para el menú necesito `criadero.abrir({ alCerrar })` que ocupe la pantalla (o un contenedor que yo te pase) y se cierre solo. Botón «Mis galgos» en el menú, al lado de «Entrenar».
