@@ -23,3 +23,6 @@ Todos los archivos pasan la comprobación de sintaxis, pero lo último **no se h
 - **Enlace de los amigos** (carpeta `monteria/`): sigue con la versión anterior, probada con dos jugadores. No actualizarla hasta terminar 8 y volver a probar.
 
 Al volver: `INICIAR TALLER.bat` (servidor) y `sincronizar.ps1 -Equipo "Claude 1"`.
+
+## 21/12/2026
+La version con escopeta, manos sencillas, cerrojo y mira 3-9x esta en `juego/version_escopeta.html` (rescatada de una carpeta temporal). `juego/index.html` NO la lleva: al retomar, partir de version_escopeta.html, probarla a fondo y sustituir index.html.
