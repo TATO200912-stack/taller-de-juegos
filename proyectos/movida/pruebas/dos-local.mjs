@@ -2,6 +2,7 @@
 // y al acabar cuenta para ambos.   node pruebas/dos-local.mjs   (BASE=http://localhost:8787/ por defecto)
 import { openBrowser, wait } from './navegador.mjs';
 const BASE = process.env.BASE || 'http://localhost:8787/', sala = process.env.SALA || 'PRUEBA';
+const pasos = (b, n = 10, dt = 1 / 30) => b.eval(`for(let i=0;i<${n};i++)pe.cuadro(${dt},false)`);
 let fallos = 0; const ok = (c, txt) => { console.log((c ? 'OK   ' : 'FALLO') + ' ' + txt); if (!c) fallos++; };
 const A = await openBrowser({ width: 960, height: 540 }), B = await openBrowser({ width: 960, height: 540 });
 try {
@@ -16,13 +17,14 @@ try {
   for (let i = 0; i < 40; i++) { ve = [await A.eval('[...document.querySelectorAll(".amigo:not(.yo) b")].map(x=>x.textContent).join(",")'), await B.eval('[...document.querySelectorAll(".amigo:not(.yo) b")].map(x=>x.textContent).join(",")')]; if (ve[0].includes('Leo') && ve[1].includes('Ana')) break; await wait(250); }
   const nombres = (b) => b.eval('[...pe.red.otros.values()].map(a=>a.obj.n).join(",")');
   ok((await nombres(A)).includes('Leo'), 'Ana tiene a Leo en su ciudad'); ok((await nombres(B)).includes('Ana'), 'Leo tiene a Ana en su ciudad');
-  ok(await A.eval('[...pe.red.otros.values()].every(a=>a.pj.g.parent&&Math.hypot(a.x+37,a.z+3)<2)'), 'Ana dibuja a Leo donde está');
+  await pasos(B, 3); await wait(400); await pasos(A, 30); const pl = await B.eval('[pe.J.x,pe.J.z]');
+  ok(await A.eval(`[...pe.red.otros.values()].every(a=>a.pj.g.parent&&Math.hypot(a.x-(${pl[0]}),a.z-(${pl[1]}))<2)`), 'Ana dibuja a Leo donde está');
   console.log('  etiquetas en pantalla:', ve.join(' | '));
   ok(await A.eval('pe.red?.n') === 1 && await B.eval('pe.red?.n') === 1, 'cada uno tiene un amigo en la sala');
   // la misión empieza para los dos
   const mid = await A.eval('pe.historia.siguiente().id');
   await A.eval('pe.historia.empezar(pe.historia.siguiente())');
-  let mb = null; for (let i = 0; i < 20 && !mb; i++) { await wait(250); mb = await B.eval('pe.historia.activa?.m.id||null'); }
+  let mb = null; for (let i = 0; i < 20 && !mb; i++) { await wait(250); await pasos(B, 2); mb = await B.eval('pe.historia.activa?.m.id||null'); }
   ok(mb === mid, `Leo también empieza la misión (${mid} / ${mb})`);
   // pasos: A avanza a mano (saltando escenas) y B debe seguirle
   const pasos = await A.eval('pe.historia.activa.m.pasos.length');
@@ -42,11 +44,11 @@ try {
       if(s.t==='mantener')M.d.t=s.seg;
       if(s.t==='cond')s.ok=()=>true;
     })()`).catch((e) => console.log('aviso', e.message.slice(0, 120)));
-    await wait(300);
+    await pasos(A, 20); await wait(200); await pasos(B, 20);
     const b = await estado(B);
     if (vuelta % 10 === 0) console.log(`  A paso ${a.k} · B paso ${b.k}`);
   }
-  const fa = await estado(A); await wait(1500); const fb = await estado(B);
+  const fa = await estado(A); for (let i = 0; i < 10; i++) { await wait(200); await pasos(B, 20); } const fb = await estado(B);
   ok(fa.hecha && !fa.m, 'Ana completa la misión');
   ok(fb.hecha && !fb.m, 'a Leo también le cuenta como hecha');
   await A.shot(process.env.CAPTURA || 'D:/dev/taller-de-juegos/proyectos/movida/.tmp/dos-local-A.png');
