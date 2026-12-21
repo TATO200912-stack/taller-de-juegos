@@ -294,8 +294,8 @@ function ponerNiebla(THREE, y0) {
  uniform float fogNear,fogFar;
 #endif
 ${GL_NIE}
- float nieblaF(vec3 v){ float d=length(v),y=cameraPosition.y-${F(y0)},q=v.y/3.6; float baja=exp(-max(y,-4.)/3.6)*(abs(q)>.001?(1.-exp(-clamp(q,-30.,30.)))/q:1.);
-  return 1.-exp(-d*.00052-max(d-14.,0.)*.0060*min(baja,3.)-max(d-900.,0.)*.0004); }
+ float nieblaF(vec3 v){ float d=length(v),y=cameraPosition.y-${F(y0)},q=v.y/4.6; float baja=exp(-max(y,-4.)/4.6)*(abs(q)>.001?(1.-exp(-clamp(q,-30.,30.)))/q:1.);
+  return 1.-exp(-d*.00066-max(d-14.,0.)*.0085*min(baja,3.)-max(d-900.,0.)*.0004); }
 #endif`;
   C.fog_fragment = `#ifdef USE_FOG
  {vec3 cn=nieblaC(normalize(vNie));
@@ -457,7 +457,7 @@ void main(){ vec3 V=normalize(vW-cameraPosition),col; float a=1.,ti=vU.z,s;
 #ifdef BRIZNAS
  s=vU.y; col=ti<1.5?mix(vec3(.20,.135,.06),HIE*1.45,s):ti<2.5?mix(vec3(.25,.175,.09),vec3(.56,.43,.24),s):mix(vec3(.05,.072,.022),vec3(.115,.172,.05),s); if(ti==2.)col*=1.+.35*smoothstep(.93,.97,s); col*=1.-.22*abs(vU.x)*vU.x;
 #else
- vec2 uv=vU.xy; vec4 tx=texture2D(uPl,uv); vec2 g=vec2(dFdx(uv.x),dFdy(uv.x))*2048.,g2=vec2(dFdx(uv.y),dFdy(uv.y))*2048.; float ni=max(0.,.5*log2(max(dot(g,g),dot(g2,g2))+1e-8)); a=texture2D(uPn,uv).b*(1.+.3*ni); s=clamp(vU.w/(ti<1.5?.35:.15),0.,1.); col=ti>2.5?tx.rgb*vec3(1.2,1.05,1.):ti>1.5?mix(vec3(dot(tx.rgb,vec3(.4,.5,.1))),tx.rgb,.75)*.92:mix(vec3(dot(tx.rgb,vec3(.4,.5,.1))),tx.rgb,.8); if(ti>1.5&&ti<2.5)a*=.92;
+ vec2 uv=vU.xy; vec4 tx=texture2D(uPl,uv); vec2 g=vec2(dFdx(uv.x),dFdy(uv.x))*2048.,g2=vec2(dFdx(uv.y),dFdy(uv.y))*2048.; float ni=max(0.,.5*log2(max(dot(g,g),dot(g2,g2))+1e-8)); a=texture2D(uPn,uv).b*(1.+.3*ni); float le=smoothstep(12.,45.,distance(vW,cameraPosition)); s=clamp(vU.w/(ti<1.5?.35:.15),0.,1.); col=ti>2.5?tx.rgb*vec3(1.2,1.05,1.):ti>1.5?mix(vec3(dot(tx.rgb,vec3(.4,.5,.1))),tx.rgb,.75)*.92:mix(vec3(dot(tx.rgb,vec3(.4,.5,.1))),tx.rgb,.8); if(ti>1.5&&ti<2.5){a*=.92; col=mix(col,ORO*.95,le*.55); s=mix(s,.8,le*.6);} else if(ti>2.5){col=mix(col,VER*1.15,le*.6); s=mix(s,.8,le*.6);}
  ${a2c ? 'a=clamp((a-.42)/max(fwidth(a),.03)+.5,0.,1.); if(a<.05)discard;' : 'if(a<.4)discard; a=1.;'}
 #endif
  col*=vC.rgb; float oc=mix(.42,1.,smoothstep(0.,.75,s)),sh=sombraSol(1.-vC.a*.85),es=smoothstep(.55,1.,s)*(.10+.5*vC.a)*(ti==2.?.5:1.); col=mix(col,vec3(.52,.58,.66),es*.55);
@@ -471,14 +471,14 @@ void main(){ ivec2 ce=ivec2(gl_InstanceID%uN,gl_InstanceID/uN); vec2 cel=uC0+vec
  float k=1.-smoothstep(.7,1.,distance(p,uCam2)/uG.y+h2.x*.25); gl_Position=vec4(2.,2.,2.,1.); if(k<=.02)return; vec4 D=mapaD(p),I=mapaI(p); float d=D.r*12.75,c=(D.g*255.-127.)/10.,s; bool ba=I.r==1.&&d>1.6;
  if(ba)s=.012+.036*h.z*h.z*h.z; else if(abs(c)<2.6){ if(h2.w>.3||abs(abs(c)-.8)<.3)return; s=.012+.022*h.z*h.z; } else if(I.r==2.){ if(h2.w>.35)return; s=.008+.016*h.z*h.z; } else return;
  float an=I.g/256.*PI; vec2 n=vec2(-sin(an),cos(an)); float y=alt(p)+(ba?lomo(dot(p,n)):0.),g=h.w*DPI; vec3 b=position*(.72+.56*fract(sin(dot(position,vec3(12.9,78.2,37.7))+h.w*40.)*437.5)); b*=vec3(1.,.72,.8+.4*h2.y); vec2 cs=vec2(cos(g),sin(g)); b.xz=vec2(b.x*cs.x-b.z*cs.y,b.x*cs.y+b.z*cs.x); vec3 m=normalize(mix(normal,position,.75)); m.xz=vec2(m.x*cs.x-m.z*cs.y,m.x*cs.y+m.z*cs.x);
- vec3 wp=vec3(p.x,y+s*.25*k,p.y)+b*s*k,nw=normalize(m); vW=wp; vN=nw; vC=(ba||I.r==2.?TIE*1.1:vec3(.36,.32,.26))*(.7+.6*h2.z); vS=D.a; vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mvPosition; ${GL_SOMV}
+ vec3 wp=vec3(p.x,y+s*.25*k,p.y)+b*s*k,nw=normalize(m); vW=wp; vN=nw; vC=(ba||I.r==2.?TIE*vec3(1.2,1.05,.9):vec3(.36,.32,.26))*(.7+.6*h2.z); vS=D.a; vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mvPosition; ${GL_SOMV}
 #include <fog_vertex>
 }`;
 const FS_TERRON = `#include <common>
 #include <fog_pars_fragment>
 varying vec3 vW,vN,vC; varying float vS; ${GL_COL}
 ${GL_LUZ}
-uniform highp sampler2DArray uCo,uNo; void main(){ vec3 N=normalize(vN),c=vC*(.45+3.4*texture(uCo,vec3(vW.xz*2.3+vW.y,0.)).g); N=normalize(N+(texture(uNo,vec3(vW.xz*2.3+vW.y,0.)).xzy-.5)*vec3(1.6,0.,-1.6)); float e=smoothstep(.55,1.,N.y)*.3; c=mix(c,vec3(.5,.56,.64),e*.5);
+uniform highp sampler2DArray uCo,uNo; void main(){ vec3 N=normalize(vN),c=vC*(.45+3.4*texture(uCo,vec3(vW.xz*2.3+vW.y,0.)).g); N=normalize(N+(texture(uNo,vec3(vW.xz*2.3+vW.y,0.)).xzy-.5)*vec3(1.6,0.,-1.6)); float e=smoothstep(.55,1.,N.y)*.12; c=mix(c,vec3(.5,.56,.64),e*.5);
  gl_FragColor=vec4(c*(uSolC*max(dot(N,SOL)*.85+.15,0.)*sombraSol(1.-vS*.85)+irr(N)*(.55+.45*N.y)),1.); ${GL_FIN} }`;
 // edificios, majanos, pacas y postes: capa de textura y tinte por vértice
 const VS_COSA = `${GL_VS0}
@@ -531,7 +531,7 @@ function conTraslucidez(THREE, color) {
   const s = THREE.ShaderChunk.lights_fragment_begin, i = s.lastIndexOf('RE_Direct( directLight'); if (i < 0) return s; const f = s.indexOf(';', i) + 1;
   return s.slice(0, f) + `
  {float esp=pow(saturate(dot(-geometryViewDir,directLight.direction)),4.),det=saturate(.55-.6*dot(geometryNormal,directLight.direction)); vec3 luz=mix(directLight.color,directionalLight.color,.2*aoV*aoV);
-  reflectedLight.directDiffuse+=luz*RECIPROCAL_PI*diffuseColor.rgb*${color}*(.5*det+1.5*esp)*aoV*esHoja;}` + s.slice(f);
+  reflectedLight.directDiffuse+=luz*RECIPROCAL_PI*diffuseColor.rgb*${color}*(.4*det+.85*esp)*aoV*esHoja;}` + s.slice(f);
 }
 
 // ================= obra: edificios, majanos, pacas, postes, pueblo y molinos =================
