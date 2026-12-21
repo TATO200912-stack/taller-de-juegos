@@ -232,7 +232,7 @@ export function crearCoches(escena, aparcados) {
     else if (acel > 0) v += acel * M.acc * Math.max(.12, 1 - (Math.max(0, v) / max) ** 2) * dt;
     else if (acel < 0) v += acel * M.acc * .55 * dt;
     // sin gas, el coche sigue rodando (inercia) y se para poco a poco
-    v -= v * dt * (acel ? .06 : .16); if (!acel) v -= Math.sign(v) * Math.min(Math.abs(v), dt * .7);
+    v -= v * dt * (acel ? .06 : .1); if (!acel) v -= Math.sign(v) * Math.min(Math.abs(v), dt * .5);
     const derrapa = freno && Math.abs(v) > 4;
     if (freno) v -= Math.sign(v) * Math.min(Math.abs(v), dt * (derrapa ? (c.moto ? 9 : 3.5) : 14));
     if (v > max) v += (max - v) * Math.min(1, dt * 2); v = Math.max(-9, v);
@@ -243,7 +243,7 @@ export function crearCoches(escena, aparcados) {
     // la velocidad no gira con el coche: lo que no agarran las ruedas es deslizamiento lateral
     const cs = Math.cos(dth), sn = Math.sin(dth); [v, vl] = [v * cs + vl * sn, -v * sn + vl * cs];
     const agT = derrapa ? M.agarre * M.suelta : M.agarre; c.ag = c.ag == null ? agT : c.ag + (agT - c.ag) * Math.min(1, dt * (derrapa ? 9 : 1.5));
-    const queda = Math.exp(-c.ag * dt), pierde = Math.abs(vl) * (1 - queda); vl *= queda; v += Math.sign(v) * pierde * (derrapa ? .35 : .5); // parte del deslizamiento se convierte en avance
+    const queda = Math.exp(-c.ag * dt), vl0 = vl; vl *= queda; v = (v < 0 ? -1 : 1) * Math.sqrt(v * v + (vl0 * vl0 - vl * vl) * (derrapa ? .3 : .55)); // parte del deslizamiento se convierte en avance (sin ganar velocidad)
     // mover y chocar
     const s = Math.sin(c.r), co = Math.cos(c.r); let wx = s * v + co * vl, wz = co * v - s * vl, golpe = 0;
     const atrapado = choca(c, c.x, c.z, r0) !== null;
