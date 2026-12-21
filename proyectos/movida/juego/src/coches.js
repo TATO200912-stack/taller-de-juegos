@@ -137,7 +137,7 @@ export function crearCoches(escena, aparcados) {
   const geoHumo = new THREE.PlaneGeometry(1, 1), alfa = new THREE.InstancedBufferAttribute(new Float32Array(NH), 1); geoHumo.setAttribute('alfa', alfa);
   const humo = new THREE.InstancedMesh(geoHumo, matHumo, NH);
   const fuego = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: llama, toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), NF);
-  const marcas = new THREE.InstancedMesh(new THREE.PlaneGeometry(.24, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0c0c0e, transparent: true, opacity: .42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), NM);
+  const marcas = new THREE.InstancedMesh(new THREE.PlaneGeometry(.26, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x050506, transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), NM);
   for (const [o, n] of [[humo, NH], [fuego, NF], [marcas, NM]]) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; for (let i = 0; i < n; i++) { o.setMatrixAt(i, cero); if (o !== marcas) o.setColorAt(i, col.setRGB(1, 1, 1)); } escena.add(o); }
   marcas.renderOrder = 1; fuego.renderOrder = 3; humo.renderOrder = 2;
   const PH = Array.from({ length: NH }, () => ({ t: 0, vida: 0 })), PF = Array.from({ length: NF }, () => ({ t: 0, vida: 0 })); let ih = 0, iff = 0, im = 0;
