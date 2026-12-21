@@ -232,7 +232,10 @@ export function crearHistoria(H) {
   function quitaActores() { for (const a of actores) escena.remove(a.p.g); actores = []; }
   /** Elige un plano de cine para quien habla. */
   function planoPara(q, n) { const yo = new THREE.Vector3(jx(), (J.coche ? 1.1 : J.y + 1.58), jz()); const a = actores.find((x) => x.q === q) || actores[0];
-    if (!a) { const yaw = J.yaw; plano = { pos: yo.clone().add(new THREE.Vector3(-Math.sin(yaw) * 1.6 + Math.cos(yaw) * .5, .1, -Math.cos(yaw) * 1.6)), mira: yo.clone(), deriva: new THREE.Vector3(Math.cos(yaw) * .08, 0, -Math.sin(yaw) * .08), corte: n === 0, t: 0 }; return; }
+    if (!a) { const yaw = J.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), lx = Math.cos(yaw), lz = -Math.sin(yaw);
+      // sin nadie delante (llamadas): plano de frente a ti; en coche, desde fuera, de tres cuartos y algo más alto
+      const [dd, dl, dy] = J.coche ? [5.2, 2.4, 1.3] : [1.6, .5, .1];
+      plano = { pos: yo.clone().add(new THREE.Vector3(fx * dd + lx * dl, dy, fz * dd + lz * dl)), mira: yo.clone().setY(yo.y + (J.coche ? .2 : 0)), deriva: new THREE.Vector3(lx * .08, 0, lz * .08), corte: n === 0, t: 0 }; return; }
     const ap = new THREE.Vector3(a.x, (a.p.g.position.y) + 1.55, a.z), dir = ap.clone().sub(yo).setY(0).normalize(), lado = new THREE.Vector3(-dir.z, 0, dir.x);
     if (n % 3 === 2) { const mid = yo.clone().add(ap).multiplyScalar(.5); plano = { pos: mid.clone().addScaledVector(lado, 3.4).setY(1.9), mira: mid.setY(1.3), deriva: dir.clone().multiplyScalar(.12), corte: true }; }
     else if (q === 'Tú') plano = { pos: ap.clone().addScaledVector(dir, 1.4).addScaledVector(lado, -1.05).setY(ap.y + .3), mira: yo.clone(), deriva: lado.clone().multiplyScalar(-.06), corte: true };
@@ -243,7 +246,7 @@ export function crearHistoria(H) {
   function hablar(l, fin, esTel = false) { cola = l.slice(); alAcabar = fin; tel = esTel; document.body.classList.add('cine'); if (tel) { quitaActores(); sonido('mensaje'); } else ponActores(l); nLinea = 0; otra(); }
   function otra() { const x = cola.shift(); if (!x) { dlg.classList.remove('ver'); if (!cine) document.body.classList.remove('cine'); quitaActores(); plano = null; const f = alAcabar; alAcabar = null; f?.(); return; }
     const [q, txt] = x; planoPara(tel ? 'Tú' : q, nLinea++); hablaQ = q; const nom = q === 'Tú' ? P.nombre || 'Tú' : q;
-    dlg.innerHTML = `<span class="cara">${retrato(nom, LOOK[q] ? '#' + LOOK[q].ropa.toString(16).padStart(6, '0') : '#ff4a8a')}</span><div><b>${nom}${tel && q !== 'Tú' ? ' <small>· al teléfono</small>' : ''}</b><p>${txt}</p></div><small>E / clic para seguir</small>`;
+    dlg.innerHTML = `<span class="cara">${retrato(nom, LOOK[q] ? '#' + LOOK[q].ropa.toString(16).padStart(6, '0') : '#ff4a8a')}</span><div><b>${nom}${tel && q !== 'Tú' ? ' <span style="opacity:.6;font-weight:500">· al teléfono</span>' : ''}</b><p>${txt}</p></div><small>E / clic para seguir</small>`;
     dlg.classList.add('ver'); lineaT = 1.4 + txt.length * .045; sonido('tic'); }
   const saltar = () => { if (dlg.classList.contains('ver') && lineaT < 1.4 + 99) otra(); };
   addEventListener('keydown', (e) => { if ((e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') && dlg.classList.contains('ver')) { e.stopImmediatePropagation(); saltar(); } }, true);
