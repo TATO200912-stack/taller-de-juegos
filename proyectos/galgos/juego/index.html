@@ -117,7 +117,7 @@ body.tac #tecl{display:none}
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 11:44</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 11:50</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -600,7 +600,7 @@ function pintaMundo(dt){
     // trailla
     const t=trailla(id,COLS_PERRO(j));if(su&&t.pu){t.pu=false;try{t.soltar()}catch(e){}g.tSu=.7;if(mio)manoAcc=.8}else if(!su&&!t.pu){t.pu=true;try{t.enganchar()}catch(e){}SND.golpeTrailla()}
     if(ji&&ji.manoMundo&&ji.manoMundo(1,v1)){}else if(ojo&&manos){try{manos.punto('mano',v1)}catch(e){v1.set(0,-9,0)}}else punto(g,'mano',v1,1);
-    punto(perros[0],'collar',v2,.68);punto(perros[1],'collar',v3,.68);t.objeto.visible=!(repi&&su)&&!t.oculta;try{t.actualizar(v1,v2,v3,dt)}catch(e){if(!t.mal){t.mal=1;console.warn('trailla',e)}}
+    punto(perros[0],'collar',v2,.68);punto(perros[1],'collar',v3,.68);t.objeto.visible=!(repi&&su)&&!t.oculta&&!(ojo&&su&&manoAcc<=0);try{t.actualizar(v1,v2,v3,dt)}catch(e){if(!t.mal){t.mal=1;console.warn('trailla',e)}}
     if(mio)me.ten=t.tension||0}
   {const l=[];for(const[k,e]of ENT)if(e.cu===cuadro){const p=k[0];if(e.objeto.visible!==false||p==='c')l.push(p==='c'?[e.x,e.z,e.h,.42,1.05]:p==='d'?[e.x,e.z,e.h,.24,.55]:p==='l'?[e.x,e.z,e.h,.13,.26]:[e.x,e.z,e.h,.3,.3]);if((p==='d'||p==='c'||p==='l')&&dt>0)rastroDe(e,k,e.x,e.z,e.h,e.vv||0,dt,e.aa)}CON(l)}
   limpiaEnt();POL.paso(dt);VAH.paso(dt);
