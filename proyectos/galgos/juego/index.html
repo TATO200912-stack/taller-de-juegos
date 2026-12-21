@@ -83,7 +83,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,t
 #col{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:min(860px,96vw);background:var(--cal);color:var(--tin);text-shadow:none;border-bottom:12px solid var(--anil);box-shadow:0 12px 34px rgba(30,20,5,.4);pointer-events:auto;padding:14px 20px 12px}
 #col>p{margin:0 0 8px}#cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .co{text-align:left;padding:8px 12px 10px;border:2px solid #cfc6b0;border-radius:3px;font-size:15px;line-height:1.3;background:#fbf9f2}.co[aria-pressed=true]{border-color:var(--alm);box-shadow:inset 0 0 0 1px var(--alm)}
-.co strong{font-size:18px;display:block}.co .g{display:flex;gap:10px;align-items:center;margin-top:7px}.co .g img{width:86px;height:64px;border-radius:2px;flex:none}.co .dg{flex:1;min-width:0}.co .g b{display:flex;justify-content:space-between}.co .ba{display:block;background:#d8cfba;margin:2px 0 0;height:5px}.co .ba i{background:var(--anil)}.co .ba i.mal{background:var(--alm)}
+.co strong{font-size:18px;display:block}.co .g{display:flex;gap:10px;align-items:center;margin-top:7px}.co .g img{width:86px;height:64px;border-radius:2px;flex:none}.co .dg{flex:1;min-width:0}.co .g b{gap:6px}.co .g b span{font-weight:500}#col.mas{width:min(1220px,97vw)}.mas .co{padding:8px 9px}.mas .co .g img{width:62px;height:46px}.mas .co small{font-size:13px}.co .g b{display:flex;justify-content:space-between}.co .ba{display:block;background:#d8cfba;margin:2px 0 0;height:5px}.co .ba i{background:var(--anil)}.co .ba i.mal{background:var(--alm)}
 .co small{color:var(--gris);font-size:14px;display:block}
 #colp{display:flex;gap:10px;margin-top:10px;align-items:center;flex-wrap:wrap}#colp button{min-height:42px;font-size:16px;padding:7px 14px}#colp span{margin-left:auto;color:var(--gris)}
 #tab{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--cal);color:var(--tin);text-shadow:none;padding:14px 24px;min-width:min(480px,90vw);border-bottom:12px solid var(--anil)}
@@ -117,7 +117,7 @@ body.tac #tecl{display:none}
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 11:50</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 11:55</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -194,7 +194,7 @@ const COLLERAS=[
 // colleras propias (del Criadero): vienen de fuera, así que se acotan nombre, cualidades y pelaje
 const TOPE={min:1,max:5,suma:15.5};
 function validaCollera(q){if(!q||!Array.isArray(q.g)||q.g.length!==2)return null;const nm=(v,a,b,d)=>Number.isFinite(+v)?cl(+v,a,b):d,tx=(t,n)=>String(t||'').replace(/[^\p{L}\p{N} .,'-]/gu,'').trim().slice(0,n);
-  const g=q.g.map((b,i)=>{let c=[0,1,2,3].map(k=>nm(b&&b.c&&b.c[k],TOPE.min,TOPE.max,2));const s=c.reduce((a,v)=>a+v,0);if(s>TOPE.suma)c=c.map(v=>max(1,v*TOPE.suma/s));c=c.map(v=>round(v*10)/10);const e=b&&b.g||{},al=(l,a,d)=>[0,1].map(k=>a.includes(l&&l[k])?l[k]:d);
+  const g=q.g.map((b,i)=>{let c=[0,1,2,3].map(k=>nm(b&&b.c&&b.c[k],TOPE.min,TOPE.max,2));const s=c.reduce((a,v)=>a+v,0);if(s>TOPE.suma)c=c.map(v=>max(1,v*TOPE.suma/s));c=c.map(v=>Math.floor(v*10+1e-6)/10);const e=b&&b.g||{},al=(l,a,d)=>[0,1].map(k=>a.includes(l&&l[k])?l[k]:d);
     return{id:tx(b&&b.id,24),n:tx(b&&b.n,14)||'Galgo '+(i+1),p:['barcino','negro','canela','blanco','berrendo'].includes(b&&b.p)?b.p:'canela',pe:tx(b&&b.pe,40),sexo:b&&b.sexo==='h'?'h':'m',g:{k:al(e.k,['N','b','y'],'y'),s:al(e.s,['S','p'],'S'),tono:nm(e.tono,0,1,.5),veta:nm(e.veta,0,1,.5),blanco:nm(e.blanco,0,1,.2),talla:nm(e.talla,0,1,.5),semilla:nm(e.semilla,1,99999,i+1)|0},c,fo:nm(b&&b.fo,0,100,100)}});
   return{n:tx(q.n,18)||'La tuya',d:tx(q.d,90)||'Criada en tu casa.',mia:1,g}}
 const cols=j=>j&&j.ext&&j.ext.length?(j.cs||(j.cs=COLLERAS.concat(j.ext))):COLLERAS;
@@ -717,7 +717,7 @@ function hud(dt){
   // elegir collera
   ver('col',ph==='forma'&&!!yo);if(ph==='forma'&&yo){const lej=min(999,...W.act.map(p=>hypot(p.x-me.x,p.z-me.z))),k=JSON.stringify([yo.sel,yo.fo,yo.agua,yo.listo,V.tu,monta(),Math.ceil(V.tl)]);if(k!==colDib){colDib=k;const li=Object.values(J.d).filter(p=>!p.ia);
       pon('colt',(ent?'Elige la collera que va a entrenar.':mio?'Te toca. Elige collera: el perdedero más cercano queda a '+round(lej)+' m y pisas '+W.suelo(me.x,me.z)+'.':'Esta liebre es de '+nomDe(V.tu)+'. Aprovecha para que descansen los tuyos.')+' Empieza en '+Math.ceil(V.tl)+' s.');
-      html('cols',cols(yo).map((c,i)=>`<button class="co" data-i="${i}" aria-pressed="${yo.sel===i}"><strong>${i+1}. ${esc(c.n)}</strong><small>${esc(c.d)}</small>${c.g.map((b,q)=>`<span class="g">${RET[b.id||b.n]?`<img alt="${esc(b.pe||b.p)}" src="${RET[b.id||b.n]}">`:''}<span class="dg"><b>${esc(b.n)}<span>${yo.fo[i][q]<30?'agotado':yo.fo[i][q]<60?'cansado':'fresco'}</span></b><span class="ba"><i class="${yo.fo[i][q]<30?'mal':''}" style="width:${yo.fo[i][q]}%"></i></span><small>vel. ${b.c[0]}, fondo ${b.c[1]}</small><small>quiebro ${b.c[2]}, vista ${b.c[3]}</small></span></span>`).join('')}</button>`).join(''));
+      $('col').classList.toggle('mas',cols(yo).length>3);html('cols',cols(yo).map((c,i)=>`<button class="co" data-i="${i}" aria-pressed="${yo.sel===i}"><strong>${i+1}. ${esc(c.n)}</strong><small>${esc(c.d)}</small>${c.g.map((b,q)=>`<span class="g">${RET[b.id||b.n]?`<img alt="${esc(b.pe||b.p)}" src="${RET[b.id||b.n]}">`:''}<span class="dg"><b>${esc(b.n)}<span>${yo.fo[i][q]<30?'agotado':yo.fo[i][q]<60?'cansado':'fresco'}</span></b><span class="ba"><i class="${yo.fo[i][q]<30?'mal':''}" style="width:${yo.fo[i][q]}%"></i></span><small>vel. ${b.c[0]}, fondo ${b.c[1]}</small><small>quiebro ${b.c[2]}, vista ${b.c[3]}</small></span></span>`).join('')}</button>`).join(''));
       pon('bAgua',ent?'Dar agua (Q)':`Dar agua (Q), quedan ${yo.agua}`);$('bAgua').disabled=!yo.agua;pon('bListo',yo.listo?'Esperando a los demás':'Listo (F)');pon('bCab',monta()?'Desmontar (G)':'Montar (G)');pon('cola',li.length>1?`${li.filter(p=>p.listo).length} de ${li.length} listos`:'')}}
   const K=(k,t)=>`<div>${t} <kbd>${k}</kbd></div>`,g=me.cam==='galgos',cbt=V.ph==='mano'||V.ph==='carrera'?K('G',monta()||me.ca.st==='frena'?'Desmontar':hypot(me.ca.x-me.x,me.ca.z-me.z)<3?'Montar':'Llamar al caballo'):'';
   {const c=me.ca,m=c.tr>.5&&!repi&&V.ph!=='forma';ver('jin',m);if(m)html('jin',`<div>${c.st==='frena'?'Frenando':c.v<.3?'Parado':c.v<2.8?'Paso':c.v<6.5?'Trote':c.v<12?'Galope':'A rienda suelta'}</div><div class="ba"><i style="width:${round(c.ag)}%"></i></div>`)}
