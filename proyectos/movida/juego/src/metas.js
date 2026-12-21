@@ -29,30 +29,34 @@ const SUPER = { zona: 'super', x: 396.5, z: 297.6 }; // caja del 24 horas
 /* ---------- la cadena de objetivos ---------- */
 // Curva pensada para los primeros 20 minutos (1 s = 1 min de juego; NOVA abre a los 14 min): algo nuevo cada 1-3 minutos
 // el primer día, la primera noche en NOVA, y luego metas cada vez más largas hasta Leyenda.
-function meta(o) { const base = o.txt, prog = o.prog; return Object.defineProperty(o, 'txt', { enumerable: true, get: () => (prog && !P.metas?.[o.id] ? base + prog() : base) }); }
+// salta: metas posteriores que, si ya están hechas (partida guardada de antes), dan esta por cumplida sin premio.
+function meta(o) { const base = o.txt, prog = o.prog, premio = o.premio || 0, cond = o.hecho, salta = o.salta || [];
+  if (salta.length) o.hecho = () => (cond ? cond() : false) || pasado(...salta);
+  Object.defineProperty(o, 'premio', { enumerable: true, get: () => (salta.length && pasado(...salta) && !(cond && cond()) ? 0 : premio) });
+  return Object.defineProperty(o, 'txt', { enumerable: true, get: () => (prog && !P.metas?.[o.id] ? base + prog() : base) }); }
 export const METAS = [
   meta({ id: 'comprar', txt: 'Compra algo barato en el rastro', ayuda: 'Ofrece menos de lo que piden: el vendedor suele rebajar.', ev: 'comprar', lugar: 'rastro', premio: 0 }),
   meta({ id: 'limpiar', txt: 'Llévalo a tu piso (Nº 12) y límpialo en la mesa de trabajo', ayuda: 'Limpio vale casi el doble.', ev: 'limpiar', lugar: 'taller', premio: 20 }),
   meta({ id: 'anunciar', txt: 'Abre el móvil (Tab) y anúncialo en Chollazo', ev: 'anunciar', lugar: null, premio: 0 }),
   meta({ id: 'vender', txt: 'Espera ofertas en Mensajes y véndelo', ayuda: 'Si te piden datos o pagar por adelantado, es una estafa.', ev: 'vender', lugar: null, premio: 30 }),
-  meta({ id: 'tres', txt: 'Vende 3 objetos', prog: () => falta(st().ventas, 3), ayuda: 'Mira «se vende por» en la ficha antes de comprar.', hecho: () => st().ventas >= 3 || pasado('dinero500', 'ropa', 'disco'), lugar: 'rastro', premio: 40 }),
-  meta({ id: 'herramientas', txt: 'Compra la caja de herramientas en el 24 horas', ayuda: 'Lo roto se vende regalado en el rastro: reparado vale más del triple.', hecho: () => !!P.tengo?.herramientas || pasado('ropa', 'disco'), lugar: null, sitio: SUPER, premio: 0 }),
-  meta({ id: 'reparar', txt: 'Compra algo roto y repáralo en tu mesa de trabajo', ev: 'reparar', hecho: () => st().reparados > 0 || pasado('ropa', 'disco'), lugar: 'rastro', premio: 60 }),
+  meta({ id: 'tres', txt: 'Vende 3 objetos', prog: () => falta(st().ventas, 3), ayuda: 'Mira «se vende por» en la ficha antes de comprar.', hecho: () => st().ventas >= 3, salta: ['dinero500', 'ropa', 'disco'], lugar: 'rastro', premio: 40 }),
+  meta({ id: 'herramientas', txt: 'Compra la caja de herramientas en el 24 horas', ayuda: 'Lo roto se vende regalado en el rastro: reparado vale más del triple.', hecho: () => !!P.tengo?.herramientas, salta: ['ropa', 'disco'], lugar: null, sitio: SUPER, premio: 0 }),
+  meta({ id: 'reparar', txt: 'Compra algo roto y repáralo en tu mesa de trabajo', ev: 'reparar', hecho: () => st().reparados > 0, salta: ['ropa', 'disco'], lugar: 'rastro', premio: 60 }),
   meta({ id: 'dinero500', txt: 'Junta 500 € comprando barato y vendiendo caro', prog: () => falta(P.dinero, 500, euros), hecho: () => P.dinero >= 500, lugar: 'rastro', premio: 0 }),
   meta({ id: 'ropa', txt: 'Cómprate ropa en la Boutique para que te dejen entrar en NOVA', ev: 'ropa', hecho: () => P.estilo >= 3, lugar: 'boutique', premio: 0 }),
   meta({ id: 'disco', txt: 'Entra en NOVA esta noche (abre a las 23:00)', ayuda: 'La entrada cuesta 20 €. Hasta entonces, sigue revendiendo.', ev: 'disco', lugar: 'disco', premio: 0 }),
   meta({ id: 'bailar', txt: 'Sal a la pista y baila', ev: 'bailar', lugar: 'pista', premio: 50 }),
-  meta({ id: 'lupa', txt: 'Compra la lupa de joyero en el 24 horas', ayuda: 'Con ella ves en el rastro si algo de marca es falso. Sin ella, fíjate en las pistas de la ficha.', hecho: () => !!P.tengo?.lupa || pasado('popular', 'casino'), lugar: null, sitio: SUPER, premio: 0 }),
+  meta({ id: 'lupa', txt: 'Compra la lupa de joyero en el 24 horas', ayuda: 'Con ella ves en el rastro si algo de marca es falso. Sin ella, fíjate en las pistas de la ficha.', hecho: () => !!P.tengo?.lupa, salta: ['popular', 'casino'], lugar: null, sitio: SUPER, premio: 0 }),
   meta({ id: 'casino', txt: 'Prueba suerte en el Gran Casino', ayuda: 'Juega poco: la banca casi siempre gana.', ev: 'casino', lugar: 'casino', premio: 0 }),
-  meta({ id: 'conocido', txt: 'Hazte Conocido en la noche (40 de fama)', prog: () => falta(P.fama, 40), ayuda: 'Bailar bien y pagar rondas en la barra da fama.', hecho: () => P.fama >= 40 || pasado('popular'), lugar: 'disco', premio: 80 }),
-  meta({ id: 'pieza', txt: 'Vende algo por 300 € o más', ayuda: 'Busca variantes buenas (Buscado o De colección) y arréglalas.', hecho: () => st().mejorVenta >= 300 || pasado('dinero5k'), lugar: 'rastro', premio: 100 }),
+  meta({ id: 'conocido', txt: 'Hazte Conocido en la noche (40 de fama)', prog: () => falta(P.fama, 40), ayuda: 'Bailar bien y pagar rondas en la barra da fama.', hecho: () => P.fama >= 40, salta: ['popular'], lugar: 'disco', premio: 80 }),
+  meta({ id: 'pieza', txt: 'Vende algo por 300 € o más', ayuda: 'Busca variantes buenas (Buscado o De colección) y arréglalas.', hecho: () => st().mejorVenta >= 300, salta: ['dinero5k'], lugar: 'rastro', premio: 100 }),
   meta({ id: 'popular', txt: 'Hazte Popular (150 de fama)', prog: () => falta(P.fama, 150), hecho: () => P.fama >= 150, lugar: 'disco', premio: 200 }),
-  meta({ id: 'surtido', txt: 'Vende cosas de 4 categorías distintas', prog: () => falta(nCats(), 4), ayuda: 'Electrónica, ropa, coleccionismo, muebles, bicis, instrumentos y relojes.', hecho: () => nCats() >= 4 || pasado('vip'), lugar: 'rastro', premio: 150 }),
+  meta({ id: 'surtido', txt: 'Vende cosas de 4 categorías distintas', prog: () => falta(nCats(), 4), ayuda: 'Electrónica, ropa, coleccionismo, muebles, bicis, instrumentos y relojes.', hecho: () => nCats() >= 4, salta: ['vip'], lugar: 'rastro', premio: 150 }),
   meta({ id: 'dinero5k', txt: 'Junta 5.000 €', prog: () => falta(P.dinero, 5000, euros), ayuda: 'La mochila grande del 24 horas te deja llevar 10 cosas.', hecho: () => P.dinero >= 5000, lugar: 'rastro', premio: 0 }),
   meta({ id: 'vip', txt: 'Entra en la zona VIP de NOVA (estilo 12 y Popular)', ev: 'vip', lugar: 'vip', premio: 500 }),
   meta({ id: 'estrella', txt: 'Sé la Estrella de la noche (400 de fama)', prog: () => falta(P.fama, 400), hecho: () => P.fama >= 400, lugar: 'disco', premio: 1000 }),
-  meta({ id: 'dinero20k', txt: 'Junta 20.000 €', prog: () => falta(P.dinero, 20000, euros), hecho: () => P.dinero >= 20000 || pasado('dinero50k'), lugar: 'rastro', premio: 0 }),
-  meta({ id: 'rey', txt: 'Hazte Rey de la noche (900 de fama)', prog: () => falta(P.fama, 900), hecho: () => P.fama >= 900 || pasado('leyenda'), lugar: 'disco', premio: 3000 }),
+  meta({ id: 'dinero20k', txt: 'Junta 20.000 €', prog: () => falta(P.dinero, 20000, euros), hecho: () => P.dinero >= 20000, salta: ['dinero50k'], lugar: 'rastro', premio: 0 }),
+  meta({ id: 'rey', txt: 'Hazte Rey de la noche (900 de fama)', prog: () => falta(P.fama, 900), hecho: () => P.fama >= 900, salta: ['leyenda'], lugar: 'disco', premio: 3000 }),
   meta({ id: 'dinero50k', txt: 'Junta 50.000 €', prog: () => falta(P.dinero, 50000, euros), hecho: () => P.dinero >= 50000, lugar: 'rastro', premio: 0 }),
   meta({ id: 'leyenda', txt: 'Conviértete en Leyenda de la noche (2.000 de fama)', prog: () => falta(P.fama, 2000), hecho: () => P.fama >= 2000, lugar: 'disco', premio: 10000 }),
 ];
