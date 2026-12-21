@@ -15,11 +15,11 @@ const azar = x => frac(Math.sin(x * 127.1 + 311.7) * 43758.5453);
 // ---- andaduras: toques = fase en que pisa cada pata [DI, DD, TI, TD] (delantera izda/dcha, trasera izda/dcha)
 const MARCHA = {
   galgo: {
-    umbral: [1.75, 4.3], recorrido: [.60, .74],
+    umbral: [1.75, 4.3], recorrido: [.62, .80],
     paso: v => ({ f: .72 + .56 * v, ap: [.62, .62], toques: [.25, .75, 0, .5], alza: [.060, .055], dy: -.004, bote: .007, fb: .12, cab: .012, fc: .1, flex: .02, ff: 0, desv: [0, 0], pliega: [.50, .32], cuello: .16, cola: .05, ancho: .82, ondula: .045 }),
     trote: v => ({ f: 1.18 + .34 * v, ap: [.43, .43], toques: [.5, 0, 0, .5], alza: [.115, .090], dy: -.012, bote: .016, fb: .46, cab: .008, fc: .2, flex: .035, ff: .1, desv: [.02, .02], pliega: [.95, .55], cuello: .22, cola: .30, ancho: .66, ondula: .03 }),
     // Galope rotatorio de doble suspensión: TD -> TI -> (suspensión extendida) -> DI -> DD -> (suspensión recogida)
-    galope: v => { const k = suave(4, 13, v); return { f: 1.95 + .088 * v, ap: [.27, .29], toques: [.41, .53, .10, 0], alza: [mezcla(.13, .20, k), mezcla(.12, .20, k)], dy: mezcla(-.030, -.066, k), bote: mezcla(.022, .034, k), fb: .345, cab: mezcla(.055, .095, k), fc: .64, flex: mezcla(.42, 1, k), ff: .885, desv: [mezcla(.03, .05, k), mezcla(.05, .10, k)], pliega: [mezcla(1.15, 1.45, k), mezcla(.75, 1.0, k)], cuello: mezcla(.36, .62, k), cola: .50, ancho: .50, ondula: 0 }; },
+    galope: v => { const k = suave(4, 13, v); return { f: 1.95 + .088 * v, ap: [.27, .29], toques: [.41, .53, .10, 0], alza: [mezcla(.13, .20, k), mezcla(.12, .20, k)], dy: mezcla(-.030, -.066, k), bote: mezcla(.022, .034, k), fb: .345, cab: mezcla(.055, .095, k), fc: .64, flex: mezcla(.42, 1, k), ff: .885, desv: [mezcla(.03, .05, k), mezcla(.02, .03, k)], pliega: [mezcla(1.15, 1.45, k), mezcla(.75, 1.0, k)], cuello: mezcla(.36, .62, k), cola: .50, ancho: .50, ondula: 0 }; },
   },
   liebre: {
     umbral: [.01, .02], recorrido: [.24, .37],
@@ -177,7 +177,7 @@ class Marcha {
         if (c.apoyo) this.levanta(c); if (c.fi0 === undefined || fi < c.fi0) { c.fi0 = Math.min(fi, .92); c.s0.copy(c.pos); c.tau0 = c.tau; }
         const s = lim((fi - c.fi0) / (1 - c.fi0), 0, 1);
         // dónde pisará: medio apoyo por delante del punto natural y siguiendo la curva
-        const Ta = D * Tc, md = v * Ta * .5, ga = lim(this.giro * Ta * .5, -.5, .5), sg = Math.sin(ga), cg = Math.cos(ga); this.vuela(c, s, _n.x * cg + (_n.z + md) * sg, _n.z * cg + md - _n.x * sg, P.alza[k], v * (1 - D) * Tc, P.pliega[k], k45);
+        const Ta = D * Tc, md = v * Ta * .5, ga = lim(this.giro * Ta * .5, -.5, .5), sg = Math.sin(ga), cg = Math.cos(ga); this.vuela(c, c.del ? s : mezcla(s, s ** 1.45, this.w[2]), _n.x * cg + (_n.z + md) * sg, _n.z * cg + md - _n.x * sg, P.alza[k], v * (1 - D) * Tc, P.pliega[k], k45);
       } else { // parado: cada pata se recoloca con un pasito si está lejos de su sitio
         if (c.apoyo) {
           this.aMarco(c.ancla, c.pos); c.tau += (0 - c.tau) * (1 - Math.exp(-dt * 12)); c.pl += (0 - c.pl) * k45; c.fa = 0; const e = Math.hypot(c.pos.x - _n.x, c.pos.z - _n.z), manotea = acc === 'tirar' && c.del && Math.sin(this.t * 2.1 + c.i * 2.4 + this.sem) > .965;
@@ -261,12 +261,12 @@ float fb(vec3 p){return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;}`;
 const PELO_GALGO = `
 vec3 barcino(vec3 p,float s){
   vec3 q=vec3(abs(p.x)*.6,p.y,p.z);float n=fb(p*8.+s*13.);
-  float pata=smoothstep(.40,.30,p.y),cue=smoothstep(.66,.74,p.y)*smoothstep(.15,.25,p.z);
-  float c=mix(p.z*1.02+p.y*.16,p.y*1.5+p.z*.5,pata);c=mix(c,p.y*.75+p.z*.62,cue);
-  float r=sin((c+.030*(n-.5)*2.4+.010*vn(p*38.+s))*TAU_/.037+s*5.),m=vn(vec3(q.z*13.,q.y*6.,q.x*8.)+s*9.);
-  float f=smoothstep(-.05,.55,r+(m-.5)*1.6-.05);
-  vec3 b=mix(vec3(.37,.185,.066),vec3(.50,.285,.125),vn(p*7.+s));b=mix(b,vec3(.55,.36,.19),smoothstep(.42,.20,p.y)*.35);
-  return mix(b,vec3(.030,.016,.010),f*.93);
+  float pata=smoothstep(.40,.30,p.y),cue=smoothstep(.66,.74,p.y)*smoothstep(.15,.25,p.z),cab=smoothstep(.36,.42,p.z)*step(.7,p.y);
+  float c=mix(p.z*1.02+p.y*.22,p.y*1.15+p.z*.35,pata);c=mix(c,p.y*.75+p.z*.62,cue);
+  float r=sin((c+.085*(n-.5)+.016*vn(p*31.+s))*TAU_/.031+s*5.+3.*vn(p*5.+s)),m=vn(vec3(q.z*17.,q.y*9.,q.x*9.)+s*9.),z=vn(p*6.5+s*31.);
+  float f=smoothstep(.05,.95,r+(m-.5)*2.6+(z-.5)*1.3)*(1.-.75*cab)*(1.-.35*pata);
+  vec3 b=mix(vec3(.23,.115,.045),vec3(.36,.200,.088),vn(p*7.+s));b=mix(b,vec3(.10,.050,.022),smoothstep(.60,.70,p.y)*.45*(1.-cab));b=mix(b,vec3(.42,.27,.14),smoothstep(.42,.20,p.y)*.35);
+  return mix(b,vec3(.034,.019,.011),f*.80);
 }
 vec3 pelo(vec3 p,vec4 rb,int t,float s,out float bl){
   bl=0.;vec3 c;float n=fb(p*6.+s*3.),pie=smoothstep(.10,.05,p.y+.03*(n-.5)*2.);
