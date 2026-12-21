@@ -403,10 +403,10 @@ export function crearGentio(G, o = {}) {
 
   /* muebles propios: terraza del 24 horas, toallas de la playa */
   const MUE = [], TER = [], TOALLAS = [];
-  for (const [x, z] of [[-13.2, 6.55], [-10.4, 6.55]]) { if (!libre(x, z, .9)) continue;
+  for (const [x, z] of [[27.4, 6.6], [30.4, 6.6]]) { if (!libre(x, z, .9)) continue;
     MUE.push(cil(.36, .36, .03, 0xe8e4dc, x, .88, z, 16), cil(.03, .03, .72, 0x3a3a40, x, .52, z, 6), cil(.2, .22, .03, 0x3a3a40, x, .165, z, 10), cil(.025, .025, 2.2, 0xd8d0c0, x, 1.25, z, 6), new THREE.ConeGeometry(1.15, .38, 12).translate(x, 2.45, z));
     pintaCono(MUE[MUE.length - 1], 0x2f7a5a);
-    for (const s of [1, -1]) { const cx = x + s * .62; MUE.push(caja(.4, .04, .4, 0x8a5a3a, cx, .6, z), caja(.4, .4, .04, 0x8a5a3a, cx + s * .2 - s * .02, .82, z).rotateY(Math.PI / 2).translate(0, 0, 0), ...[[-.17, -.17], [.17, -.17], [-.17, .17], [.17, .17]].map(([a, b]) => cil(.015, .015, .45, 0x2a2a2e, cx + a, .375, z + b, 5)));
+    for (const s of [1, -1]) { const cx = x + s * .62; MUE.push(caja(.4, .04, .4, 0x8a5a3a, cx, .6, z), caja(.04, .42, .4, 0x8a5a3a, cx + s * .19, .82, z), ...[[-.17, -.17], [.17, -.17], [-.17, .17], [.17, .17]].map(([a, b]) => cil(.015, .015, .45, 0x2a2a2e, cx + a, .375, z + b, 5)));
       TER.push({ x: cx, z, mira: s > 0 ? -Math.PI / 2 : Math.PI / 2, alt: .62, ocupado: null }); }
     MUROS.push([x - 1, x + 1, z - .42, z + .42]); }
   const ARENA = { x0: 121, x1: 149, z0: -78, z1: 138 };
@@ -444,19 +444,19 @@ export function crearGentio(G, o = {}) {
   for (let i = 0; i < Math.round(10 * N); i++) { const q = nuevo('rastro', 'ciudad'); q.x = rnd(-130, -106); q.z = rnd(-16, 16); }
   for (let i = 0; i < Math.round(10 * N); i++) { const q = nuevo('parque', i % 4 === 0 ? 'mayor' : i % 5 === 1 ? 'deporte' : 'ciudad'); q.x = -18.5 + rnd(-1, 1); q.z = rnd(47, 80); q.y = .21; if (i % 3 === 2 && q.tipo === 'ciudad') q.perro = true; }
   for (let i = 0; i < Math.round(10 * N); i++) { const q = nuevo('paseo', i % 4 === 0 ? 'deporte' : 'playa'); q.x = i % 2 ? 111.3 : 114.7; q.dir = i % 2 ? 1 : -1; q.z = rnd(-80, 85); if (i % 5 === 3) q.perro = true; }
-  for (const [i, t] of TOALLAS.entries()) { const q = nuevo('arena', 'playa', { est: 'toalla', tt: rnd(40, 120), toalla: t, modo: i % 3 === 0 ? 'sentadoSuelo' : 'tumbado' }); t.ocupado = q; q.x = t.x; q.z = t.z; q.y = .03; }
-  for (let i = 0; i < Math.round(7 * N); i++) { const q = nuevo('mar', 'playa', { est: 'nadar' }); q.x = rnd(155, 172); q.z = rnd(-15, 100); q.y = -.62; q.vel = rnd(.5, .8); }
+  for (const [i, t] of TOALLAS.entries()) { const q = nuevo('arena', 'playa', { est: 'toalla', tt: rnd(40, 120), toalla: t, modo: i % 3 === 0 ? 'sentadoSuelo' : 'tumbado' }); t.ocupado = q; const k = q.modo === 'tumbado' ? .85 : -.2; q.x = t.x + Math.sin(t.r) * k; q.z = t.z + Math.cos(t.r) * k; q.y = .03; }
+  for (let i = 0; i < Math.round(7 * N); i++) { const q = nuevo('mar', 'playa', { est: 'nadar' }); q.x = rnd(155, 172); q.z = rnd(-15, 100); q.y = -.47; q.vel = rnd(.5, .8); }
   for (let i = 0; i < Math.round(5 * N); i++) { const q = nuevo('orilla', i % 2 ? 'playa' : 'nino'); q.x = rnd(148.5, 151); q.z = rnd(-60, 120); q.y = .03; q.dir = Math.random() < .5 ? 1 : -1; }
   const BARRA = [[-3, -7], [0, -8], [3, -7], [-2, -10], [2, -10]].map(([a, b]) => ({ x: 128 + a, z: 20 + b }));
   for (let i = 0; i < Math.round(7 * N); i++) { const m = BARRA[i % BARRA.length], a = (i / BARRA.length | 0) * 2.4 + i, q = nuevo('chiringuito', i % 3 ? 'playa' : 'ciudad', { est: 'barra', mesa: m, tt: rnd(30, 90) }); q.x = m.x + Math.sin(a) * .85; q.z = m.z + Math.cos(a) * .85; q.y = .03; }
   // cola de la discoteca, de noche
-  for (let i = 0; i < Math.round(6 * N); i++) { const q = nuevo('cola', 'fiesta', { est: 'cola', i }); q.x = -18.5 + i * .85; q.z = 5.55; }
+  for (let i = 0; i < Math.round(6 * N); i++) { const q = nuevo('cola', 'fiesta', { est: 'cola', i }); q.x = -18.9 + i * .8; q.z = 6.75; }
 
   const crear = (q) => { q.per = crearPersona(q.A); if (!adaptador) q.p = q.per; G.add(q.per.g); if (q.perro && !q.dog) { const d = crearPerro(); d.x = q.x + .8; d.z = q.z; d.f = 0; d.r = 0; G.add(d.g);
     d.linea = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0x1a1a1e })); d.linea.frustumCulled = false; G.add(d.linea); q.dog = d; perros.push(q); } };
 
   /* reacciones */
-  let ultUso = 0, llamadaT = 0, paniT = 0; const pe = () => window.pe;
+  let ultUso = null, llamadaT = 0, paniT = 0; const pe = () => window.pe;
   function panico(x, z, R = 40) { paniT = 2; let dichos = 0;
     for (const q of TODOS) { if (!q.activo || q.caido > 0 || q.zona === 'mar') continue; const d = Math.hypot(q.x - x, q.z - z); if (d > R) continue; soltar(q);
       q.peligro = { x, z }; q.nervios = 30; if (d < 16 && Math.random() < .45) { q.est = 'agachar'; q.tt = rnd(1.6, 3.5); } else { q.est = 'huir'; q.tt = rnd(6, 11); q.vh = rnd(4.4, 5.6) * (q.A.edad === 'mayor' ? .55 : 1); }
@@ -475,7 +475,7 @@ export function crearGentio(G, o = {}) {
   const huirDe = (q, dt) => { const p = q.peligro; let dx = q.x - p.x, dz = q.z - p.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
     if (q.zona === 'av') { const tx = Math.max(-95, Math.min(95, q.x + Math.sign(dx || 1) * 20)); ir(q, tx, q.s * rnd(5.4, 5.9), q.vh, dt); if (Math.abs(q.x) > 94) { q.est = 'agachar'; q.tt = 3; } }
     else { for (const a of [0, .6, -.6, 1.2, -1.2, 2]) { const c = Math.cos(a), s = Math.sin(a), ux = dx * c - dz * s, uz = dx * s + dz * c; if (libre(q.x + ux * 1.2, q.z + uz * 1.2)) { ir(q, q.x + ux * 3, q.z + uz * 3, q.vh, dt); break; } } } };
-  const nodosParque = [[-18.5, 47], [-18.5, 57.4], [-23.4, 62], [-13.6, 62], [-18.5, 66.6], [-18.5, 81], [-37, 62], [0, 62]], aristas = [[0, 1], [1, 2], [1, 3], [2, 4], [3, 4], [4, 5], [2, 6], [3, 7]];
+  const nodosParque = [[-19.8, 47], [-19.8, 57.7], [-22.6, 57.8], [-14.4, 57.8], [-22.6, 61.1], [-14.4, 61.1], [-22.6, 66.3], [-14.4, 66.3], [-19.8, 66.4], [-19.8, 81], [-37, 61.1], [0, 61.1]], aristas = [[0, 1], [1, 2], [1, 3], [2, 4], [3, 5], [4, 6], [5, 7], [6, 8], [7, 8], [8, 9], [4, 10], [5, 11]];
   const vecinos = (i) => aristas.filter((a) => a.includes(i)).map((a) => (a[0] === i ? a[1] : a[0]));
 
   function sigActividad(q) {
@@ -502,7 +502,8 @@ export function crearGentio(G, o = {}) {
     }
     if (q.gritoT > 0) q.gritoT -= dt;
     // atropellado o herido (lo marcan armas.js e ilegal.js con «caido»)
-    if (q.caido > 0 && q.est !== 'caido') { soltar(q); q.est = 'caido'; q.tc = 0; q.caidoMax = q.caido; }
+    if (q.caido > 0 && q.est !== 'caido') { soltar(q); q.est = 'caido'; q.tc = 0; q.xc = q.x; q.zc = q.z; }
+    if (q.est === 'caido' || q.est === 'levantar') { q.x = q.xc; q.z = q.zc; }
     switch (q.est) {
       case 'caido': { q.tc += dt; if (!adaptador) q.caido -= dt; const k = Math.min(1, q.tc * 4); per.g.rotation.x = -Math.PI / 2 * k; q.yOff = .12 * k; pose = 'tumbado'; animV = 0;
         if (q.caido <= 0) { q.caido = 0; q.est = 'levantar'; q.tt = 1; if (Math.random() < .5) decir(q, FRASES.caido, .7); } break; }
@@ -538,7 +539,7 @@ export function crearGentio(G, o = {}) {
           if (Math.abs(q.x) > 95) { q.dir = -Math.sign(q.x); q.x = Math.sign(q.x) * 94.9; }
           ir(q, q.x + q.dir * 2.5, zc, vel, dt); if ((q.atasco || 0) > 2) { q.atasco = 0; q.dir *= -1; }
         } else if (q.zona === 'parque') { if (q.nodo == null) { q.nodo = 0; q.obj = 1; } const n = nodosParque[q.obj]; if (ir(q, n[0] + (q.to % 1 - .5), n[1] + ((q.to * 7) % 1 - .5), vel, dt)) { const vs = vecinos(q.obj).filter((v) => v !== q.nodo); q.nodo = q.obj; q.obj = vs.length ? azar(vs) : q.nodo; } }
-        else if (q.zona === 'rastro') { if (!q.obj || (q.atasco || 0) > 2) { q.atasco = 0; const P = PUESTOS.length && Math.random() < .7 ? azar(PUESTOS) : null; const s = P ? azar(P.sitios) : null; q.obj = s ? [s.x + rnd(-.3, .3), s.z + (s.z > P.z ? .9 : -.9) * 0 + (P.z > 0 ? -1.3 : 1.3)] : [rnd(-130, -106), rnd(-16, 16)]; q.puesto = P; }
+        else if (q.zona === 'rastro') { if (!q.obj || (q.atasco || 0) > 2) { q.atasco = 0; const P = PUESTOS.length && Math.random() < .7 ? azar(PUESTOS) : null; const s = P ? azar(P.sitios) : null; q.obj = s ? [s.x + rnd(-.3, .3), s.z + (P.z > 0 ? -1.3 : 1.3)] : [rnd(-130, -106), rnd(-16, 16)]; q.puesto = P; }
           if (ir(q, q.obj[0], q.obj[1], vel, dt)) { if (q.puesto) { q.r = q.puesto.z > 0 ? 0 : Math.PI; q.est = 'curiosear'; q.tt = rnd(5, 14); } q.obj = null; } }
         else if (q.zona === 'paseo' || q.zona === 'orilla') { if (q.z > 120 || q.z < -80) q.dir = -Math.sign(q.z); if (q.zona === 'paseo' && q.z > 86) q.dir = -1; ir(q, q.x, q.z + q.dir * 2.5, q.zona === 'orilla' ? vel * .8 : vel, dt); }
         animV = q.vv < 2 ? q.vv * .42 : .8 + (q.vv - 2) * .15; q.fa += dt * (q.vv < 2 ? q.vv * 4.4 : 9 + (q.vv - 2) * .8);
@@ -548,7 +549,7 @@ export function crearGentio(G, o = {}) {
     if (q.nervios > 0) q.nervios -= dt;
     // altura del suelo
     if (q.zona === 'av') q.y = Math.abs(q.z) > 4 && Math.abs(q.z) < 7.6 && !enCruce(q.x, 4) ? .15 : 0;
-    else if (q.zona === 'paseo' || q.zona === 'rastro' || q.zona === 'cola') q.y = .15; else if (q.zona === 'parque') q.y = .21; else if (q.zona === 'mar') q.y = -.62; else q.y = .03;
+    else if (q.zona === 'paseo' || q.zona === 'rastro' || q.zona === 'cola') q.y = .15; else if (q.zona === 'parque') q.y = .21; else if (q.zona === 'mar') q.y = -.47; else q.y = .03;
     if (q.est === 'huir' || q.est === 'esquivar') { animV = Math.max(animV, Math.min(1, q.vv < 2 ? q.vv * .42 : .8 + (q.vv - 2) * .15)); q.fa += dt * (q.vv < 2 ? q.vv * 4.4 : 9 + (q.vv - 2) * .8); }
     if (pose !== q.pose) { q.poseAnt = q.pose; q.pkAnt = q.pk; q.pose = pose; q.pk = 0; }
     q.pk = Math.min(1, q.pk + dt * 4); q.pkAnt = Math.max(0, q.pkAnt - dt * 4); q.animV = animV; q.alt = alt;
@@ -567,7 +568,7 @@ export function crearGentio(G, o = {}) {
     const P = pe()?.P, J = pe()?.J || { x: 0, z: 0 }, jugando = pe()?.jugando; cuadroN++;
     if (P && P.zona !== 'calle' && jugando) return; // dentro de un local no hace falta mover a nadie
     // disparos del jugador (armas de fuego), con el coche no
-    const A = pe()?.armas; if (A && A.ultUso && A.ultUso !== ultUso) { if (ultUso && !['punos', 'bate', 'navaja'].includes(P?.arma) && !J.coche) panico(J.x, J.z, 45); ultUso = A.ultUso; }
+    const A = pe()?.armas; if (A) { if (ultUso === null) ultUso = A.ultUso; else if (A.ultUso !== ultUso) { if (!['punos', 'bate', 'navaja'].includes(P?.arma) && !J.coche) panico(J.x, J.z, 45); ultUso = A.ultUso; } }
     if (P?.estrellas >= 2 && paniT <= 0 && pe()?.crimen?.polis?.some((c) => c.fuera && !c.agMuerto)) panico(J.x, J.z, 28);
     if (paniT > 0) paniT -= dt; if (llamadaT > 0) llamadaT -= dt;
     // coches que van deprisa (los de la gente y el tuyo)
