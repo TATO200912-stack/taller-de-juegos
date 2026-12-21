@@ -340,6 +340,9 @@ const GL_VS0 = '#include <common>\n#include <shadowmap_pars_vertex>\n#include <f
 const GL_SUELO = `#include <common>
 ${'#include <fog_pars_fragment>'}
 varying vec3 vW,vN; ${GL_COL}
+#ifdef SURCOS
+varying float vIx;
+#endif
 ${GL_LUZ}
 ${GL_MAPA}
 uniform highp sampler2DArray uCo,uNo; uniform sampler2D tF; uniform vec4 uZona; uniform float uListo;
