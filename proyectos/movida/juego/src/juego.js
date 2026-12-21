@@ -98,7 +98,7 @@ let historia = null;
 escena.add(cam); const VM = new THREE.Group(); cam.add(VM); let vmId = null, vmArma = null, vmMano = null, vmIzq = null, vmPos = null;
 const matVM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .1 });
 function rehacerVM() { VM.clear(); vmId = P.arma + JSON.stringify(P.aspecto?.piel) + (P.aspecto?.ropa); const piel = P.aspecto?.piel ?? 0xe0ac86, manga = P.aspecto?.ropa ?? 0x333333;
-  const luz = new THREE.PointLight(0xfff2e0, 1.4, 1.6, 2); luz.position.set(.1, .25, .1); VM.add(luz);
+  const luz = new THREE.PointLight(0xfff2e0, .35, 1.2, 2); luz.position.set(.1, .25, .1); VM.add(luz);
   vmArma = vmMano = vmIzq = null; vmPos = null;
   if (P.arma === 'punos' || !vistaArma(P.arma)) { vmMano = puno(piel, manga, 1); vmIzq = puno(piel, manga, -1); VM.add(vmMano, vmIzq); }
   else { const v = vistaArma(P.arma, piel, manga); vmArma = v.g; vmPos = v.pos; VM.add(vmArma); } }
@@ -106,8 +106,8 @@ function animarVM(dt) {
   const ver = jugando && !J.tercera && !J.coche && P.zona !== undefined && !historia.camara?.(); VM.visible = ver; if (!ver) return; if (vmId !== P.arma + JSON.stringify(P.aspecto?.piel) + (P.aspecto?.ropa)) rehacerVM();
   const a = armaDe(P.arma), g = armas.golpe, bob = Math.sin(J.f) * .012 * J.v, bob2 = Math.abs(Math.cos(J.f)) * .01 * J.v, rec = armas.recarga > 0 ? Math.sin(Math.min(1, armas.recarga / 1.2) * Math.PI) : 0, k = g > 0 ? Math.sin((1 - g) * Math.PI) : 0;
   if (vmMano) { const alt = (armas.golpes || 0) % 2; // puños: se alterna la mano que golpea
-    vmMano.position.set(.2 + bob, -.2 - bob2, -.36 - (alt ? 0 : k * .26)); vmMano.rotation.set(alt ? 0 : k * .25, 0, 0);
-    vmIzq.position.set(-.2 + bob, -.21 - bob2, -.38 - (alt ? k * .26 : 0)); vmIzq.rotation.set(alt ? k * .25 : 0, 0, 0); return; }
+    vmMano.position.set(.17 + bob, -.17 - bob2, -.36 - (alt ? 0 : k * .26)); vmMano.rotation.set(alt ? 0 : k * .25, 0, 0);
+    vmIzq.position.set(-.17 + bob, -.18 - bob2, -.38 - (alt ? k * .26 : 0)); vmIzq.rotation.set(alt ? k * .25 : 0, 0, 0); return; }
   if (!vmArma) return; const [px, py, pz] = vmPos;
   if (a.cuerpo) { vmArma.position.set(px + bob - k * .12, py - bob2 + k * .05, pz - k * .12); vmArma.rotation.set(k * 1.2, k * .5, -k * .4); return; }
   vmArma.position.set(px + bob, py - bob2 - rec * .16, pz + g * .045); vmArma.rotation.set(g * .1 - rec * .7, 0, rec * .45); }
