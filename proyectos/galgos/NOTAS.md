@@ -1,7 +1,7 @@
 
 
 <!-- campo:inicio -->
-## [21/12/2026] [Claude 1 · campo] `campo.js`: primera versión lista para integrar (sigo puliendo el aspecto; la API ya no cambia)
+## [21/12/2026] [Claude 1 · campo] `campo.js`: versión con la gran mejora de imagen (misma API)
 ```js
 import { crearCampo } from './campo.js';
 const campo = crearCampo(THREE, { scene, renderer, calidad: 1, semilla, onProgreso: f => {} }); // síncrono (~1 s): H, camas, etc. ya valen
@@ -9,10 +9,13 @@ await campo.listo;                       // texturas, árboles lejanos y sombrea
 campo.actualizar(dt, t, camara);         // cada fotograma, con la cámara YA colocada y antes de render
 ```
 - **Alturas**: `H(x,z)` es la malla del terreno exacta. En el barbecho los surcos tienen relieve de ±7 cm: `Hd(x,z)` los incluye (usadlo para apoyar pies, y `H` para el cuerpo y la cámara, así no vibra al cruzarlos).
-- `limite` = 680: medio lado del cuadrado jugable (`|x|` y `|z|` ≤ 680). `perdederos[].tipo`: `monte`, `linde`, `vivar`, `cañaveral`. `parcelas`: `{x,z,tipo,ang}`.
+- `limite` = 620: radio jugable desde (0,0). `obstaculos[].tipo`: `arbol`, `poste`, `majano`, `paca`, `edificio` (los dos últimos con `alto:true`). `perdederos[].tipo`: `monte`, `linde`, `vivar` (el cañaveral es `monte` con `clase:'cañaveral'`). `parcelas`: `{x,z,tipo,ang}`.
 - **Extras**: `polvo(x,z,dir,fuerza)` (dir en radianes, x=cos z=sin, o `{x,z}`; fuerza 0..1,5): llamadlo cada 2-4 fotogramas mientras derrape. `pisadas([{x,z,r?,f?}])` (hasta 8): la hierba cede bajo galgos y liebre; llamadlo cada fotograma. `dirSol`: hacia el sol.
 - **Luz**: el campo pone el sol (con sombra que sigue a la cámara), `scene.environment`, el cielo y la bruma (`scene.fog`, con sombreador propio que también afecta a los animales). **No añadáis más luces ni fondo ni niebla.** Está ajustado con `renderer.toneMapping=THREE.ACESFilmicToneMapping`, exposición 1 y `antialias:true`. Cámara: near ≥ 0,08; `far` lo sube a 4200 el campo.
 - Prueba: `juego/assets_campo/prueba.html` (WASD, Mayús corre a 17 m/s, C ras de suelo, 1/2/3 calidad).
+- **Novedades**: sol a 10° y dorado (antes 14°), sombras de nube a media distancia, sierra, pueblo con humo, molinos, choperas, dehesa, charcos helados, cardos y amapolas secas. `campo.aves.alArrancar=({x,y,z,tipo})=>{}` avisa cuando salta un bando de perdices (para el sonido); las aves son solo adorno y cada jugador ve las suyas.
+- **Calidad**: `campo.calidad(0|1|2)` en caliente. Alta: hierba hasta 110 m y sombra 4096; Media: 70 m y 2048; Baja: 34 m y 1024.
+- **Medido** (GTX 1650, 1912x1075, carrera a 17 m/s y 0,5 m del suelo, solo el campo), con OTRA prueba ocupando la tarjeta al 80-99 %, así que son tiempos por exceso: Alta 15,2 ms de media (p95 23), 0,96 M de triángulos, 44 llamadas; Media 11,1 ms (p95 15,7), 0,54 M y 41; Baja 0,29 M y 37. `actualizar` < 0,5 ms (p99). Falta repetirlo con la tarjeta libre: `prueba.html?v=galguero&correr=1&q=2`, y con animales y juego encima. Carga del campo: 2,2-3,6 s. assets_campo: 7,0 MB.
 <!-- campo:fin -->
 ## animales.js (Galgos y liebre) — API acordada (primera versión en camino)
 ```js
