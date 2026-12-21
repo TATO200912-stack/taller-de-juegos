@@ -330,4 +330,4 @@ red = crearRed({ escena, cam, nombre: () => P.nombre, aspecto: () => P.aspecto, 
 let ult = performance.now();
 function vuelta() { const ahora = performance.now(), dt = Math.min(.05, (ahora - ult) / 1000); ult = ahora; cuadro(dt); requestAnimationFrame(vuelta); }
 document.fonts.ready.then(() => { menu(); cuadro(1 / 60); $('carga').classList.add('fuera'); requestAnimationFrame(vuelta); });
-window.pe = { P, J, R, crimen, coches, negocio, mapa, armas, historia, tiendas, mini, pasaTiempo, cuadro, ir, entrar, salir, menu, empezar, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, ciudad, RASTRO, sitiosCerca, revisaMetas };
+window.pe = { P, J, R, get red() { return red; }, crimen, coches, negocio, mapa, armas, historia, tiendas, mini, pasaTiempo, cuadro, ir, entrar, salir, menu, empezar, get jugando() { return jugando; }, set jugando(v) { jugando = v; }, ciudad, RASTRO, sitiosCerca, revisaMetas };

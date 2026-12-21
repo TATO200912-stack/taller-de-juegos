@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["mv-coches"]={"nombre": "Coches", "estado": "esperando", "tarea": "Conducción, cámara, daños y radio", "progreso": 0, "log": ["Encargo recibido"], "t": 1797888114866};
+window.TALLER=window.TALLER||{};TALLER["mv-coches"]={"nombre":"Coches","estado":"trabajando","tarea":"Conducción con derrape, daños visibles y modelos nuevos","progreso":10,"log":["Leído el contrato y el código de coches y negocio"],"t":1797888360588};

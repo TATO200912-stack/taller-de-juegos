@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["mv-historia"]={"nombre": "Historia", "estado": "esperando", "tarea": "Misiones en grupo: coches y enemigos iguales para todos", "progreso": 0, "log": ["Encargo recibido"], "t": 1797888114866};
+window.TALLER=window.TALLER||{};TALLER["mv-historia"]={"nombre":"Historia","estado":"trabajando","tarea":"Sincronizar coches y huidas de misión entre amigos","progreso":10,"log":["Encargo leído: coche y huida sincronizados, salida de cinemáticas igual, historia más emocionante"],"t":1797888364986};
