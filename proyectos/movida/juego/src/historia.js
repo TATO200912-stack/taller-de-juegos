@@ -326,13 +326,15 @@ export function crearHistoria(H) {
     return false; }
 
   /* ---------- cada cuadro ---------- */
+  // La cámara de cine siempre va con corte: juego.js pone cada cuadro la cámara normal y solo lerpa desde ella, así que sin corte
+  // el plano se quedaría casi en la cabeza del jugador. Los movimientos (grúa, órbita, deriva) ya son suaves por sí solos.
   function actualizar(dt, t) {
     cineCam = null;
     if (cine) { cine.t += dt; const k = Math.min(1, cine.t / cine.dur), e = k * k * (3 - 2 * k), yaw = J.coche ? J.coche.r + Math.PI : J.yaw, bx = Math.sin(yaw), bz = Math.cos(yaw), yo = new THREE.Vector3(jx(), J.y + 1.2, jz());
-      if (cine.tipo === 'grua') cineCam = { pos: yo.clone().add(new THREE.Vector3(bx * (12 - 9 * e) + Math.cos(yaw) * 4 * (1 - e), 16 - 13.5 * e, bz * (12 - 9 * e) - Math.sin(yaw) * 4 * (1 - e))), mira: yo.clone().setY(1.2 + .3 * e), corte: cine.t < dt * 1.5 };
-      else { const a = yaw + e * Math.PI * 1.2; cineCam = { pos: yo.clone().add(new THREE.Vector3(Math.sin(a) * 4.5, 1.2 + e * 1.5, Math.cos(a) * 4.5)), mira: yo.clone(), corte: cine.t < dt * 1.5 }; }
+      if (cine.tipo === 'grua') cineCam = { pos: yo.clone().add(new THREE.Vector3(bx * (12 - 9 * e) + Math.cos(yaw) * 4 * (1 - e), 16 - 13.5 * e, bz * (12 - 9 * e) - Math.sin(yaw) * 4 * (1 - e))), mira: yo.clone().setY(1.2 + .3 * e), corte: true };
+      else { const a = yaw + e * Math.PI * 1.2; cineCam = { pos: yo.clone().add(new THREE.Vector3(Math.sin(a) * 4.5, 1.2 + e * 1.5, Math.cos(a) * 4.5)), mira: yo.clone(), corte: true }; }
       if (cine.t >= cine.dur) { const f = cine.fin; cine = null; if (!dlg.classList.contains('ver')) document.body.classList.remove('cine'); f?.(); } }
-    else if (plano && dlg.classList.contains('ver')) { plano.t += dt; cineCam = { pos: plano.pos.clone().addScaledVector(plano.deriva, plano.t), mira: plano.mira, corte: plano.corte }; plano.corte = false; }
+    else if (plano && dlg.classList.contains('ver')) { plano.t += dt; cineCam = { pos: plano.pos.clone().addScaledVector(plano.deriva, plano.t), mira: plano.mira, corte: true }; }
     for (const a of actores) { a.p.animar(0, 0, 0, t); if (a.q === hablaQ) { a.p.bD.hombro.rotation.x = -.5 + Math.sin(t * 5) * .25; a.p.bD.codo.rotation.x = -.9; a.p.cabeza.rotation.x = Math.sin(t * 7) * .05; } }
     if (dlg.classList.contains('ver')) { lineaT -= dt; if (lineaT <= 0) otra(); }
     marca.rotation.y += dt; arco.rotation.y += dt * .5; bolsa.rotation.y += dt * 2;
