@@ -5,11 +5,11 @@ const BASE = new URL('./assets/', import.meta.url).href;
 // Medidas en metros. Animales: patas en y=0, centrados, MIRAN A +Z. Armas: cañón/hoja hacia -Z, Y arriba, origen en la empuñadura.
 // vel = velocidad (m/s) a la que cada animación no patina: accion.timeScale = velocidadReal / vel.
 export const INFO = {
-  venado:  { archivo: 'venado.glb',  alto: 1.72, cruz: 1.01, largo: 1.48, frente: '+Z', vel: { Walk: .76, Trot: 2.07, Gallop: 8.15 }, realista: true },
-  cierva:  { archivo: 'cierva.glb',  alto: 1.12, cruz: .93,  largo: 1.36, frente: '+Z', vel: { Walk: .73, Trot: 1.95, Gallop: 7.78 }, realista: true },
-  jabali:  { archivo: 'jabali.glb',  alto: .99,  cruz: .90,  largo: 1.87, frente: '+Z', vel: { Walk: .48, Trot: 1.63, Gallop: 5.38 }, realista: true },
-  perro1:  { archivo: 'perro1.glb',  alto: .92,  cruz: .70,  largo: 1.20, frente: '+Z', vel: { Walk: .78, Trot: 2.50, Gallop: 8.03 }, raza: 'alano', collar: 'Collar', realista: true },
-  perro2:  { archivo: 'perro2.glb',  alto: .82,  cruz: .58,  largo: 1.00, frente: '+Z', vel: { Walk: .65, Trot: 2.07, Gallop: 6.66 }, raza: 'podenco', collar: 'Collar', realista: true },
+  venado:  { archivo: 'venado.glb',  alto: 1.72, cruz: 1.01, largo: 1.48, frente: '+Z', vel: { Walk: 0.99, Trot: 2.76, Gallop: 8.59 }, realista: true },
+  cierva:  { archivo: 'cierva.glb',  alto: 1.12, cruz: .93,  largo: 1.36, frente: '+Z', vel: { Walk: 0.92, Trot: 2.56, Gallop: 8.16 }, realista: true },
+  jabali:  { archivo: 'jabali.glb',  alto: .99,  cruz: .90,  largo: 1.87, frente: '+Z', vel: { Walk: 0.68, Trot: 2.23, Gallop: 5.42 }, realista: true },
+  perro1:  { archivo: 'perro1.glb',  alto: .92,  cruz: .70,  largo: 1.20, frente: '+Z', vel: { Walk: 0.72, Trot: 2.29, Gallop: 7.96 }, raza: 'alano', collar: 'Collar', realista: true },
+  perro2:  { archivo: 'perro2.glb',  alto: .82,  cruz: .58,  largo: 1.00, frente: '+Z', vel: { Walk: 0.67, Trot: 2.07, Gallop: 7.38 }, raza: 'podenco', collar: 'Collar', realista: true },
   rifle:   { archivo: 'rifle.glb',   largo: 1.23, frente: '-Z', agarre: [0, 0, 0], boca: [0, .03, -.93], culata: [0, -.06, .30], realista: true },
   cuchillo:{ archivo: 'cuchillo.glb',largo: .30,  frente: '-Z', agarre: [0, 0, 0], punta: [0, 0, -.24], realista: true },
   encina:  { archivo: 'encina.glb',  alto: 6.7, ancho: 9.5, tronco: .8, realista: true },
