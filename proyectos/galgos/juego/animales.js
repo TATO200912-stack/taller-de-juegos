@@ -38,7 +38,7 @@ const AGARRE = { rastrojo: 1, barbecho: .84, siembra: .92, camino: 1.04, linde: 
 // articulaciones en vuelo o al rodar: [escápula, hombro o cadera, codo o babilla, muñeca o corvejón, dedos]. Ángulos interiores en radianes, siempre dentro de lo anatómico
 const ARTIC = { manoSube: [.10, .55, 1.15, 1.75, .5], manoBaja: [-.30, -.62, 2.35, 2.9, -.1], pieSube: [0, .55, 2.35, 2.55, .75], pieBaja: [0, -.75, 1.15, 1.55, .2], manoFloja: [0, .18, 1.55, 2.2, .4], pieFlojo: [0, -.30, 1.50, 1.75, .35] };
 // patas que descansan en el suelo: postura por articulaciones [escápula, hombro o cadera, codo o babilla, muñeca o corvejón, dedos]; m manos, p pies
-const ECHA = { m: [0, 0, .80, 2.86, 1.22], p: [0, -.82, .80, 1.0, .12] }, SUELO = { sentado: { p: [0, -.18, .80, .86, .08] }, tumbado: ECHA, mamar: ECHA, jugar: { m: [0, -.38, .84, 2.86, 1.15] }, dormir: { m: [0, .62, .80, 1.05, .5], p: [0, -1.02, .80, .82, .3] }, madre: { m: [0, -.05, 1.75, 2.5, .35], p: [0, -.42, 1.75, 2.15, .3] } };
+const ECHA = { m: [0, 0, .80, 2.86, 1.22], p: [0, -.82, .80, 1.0, .12] }, SUELO = { sentado: { p: [0, -.18, .80, .86, .08] }, tumbado: ECHA, mamar: ECHA, jugar: { m: [0, -.38, .84, 2.86, 1.15] }, dormir: { m: [0, .62, .80, 1.05, .5], p: [0, -.62, .80, .82, .3] }, madre: { m: [0, -.05, 1.75, 2.5, .35], p: [0, -.42, 1.75, 2.15, .3] } };
 const NEUTRO = { dy: 0, cab: 0, flex: 0, mz: 0, pz: 0, mx: 0, px: 0, am: 0, at: 0, cu: 0, ca: 0, boca: 0, lengua: 0, cola: 0, colaL: 0, ore: 0, resp: .25, ovi: 0, ojo: 0, lad: 0 };
 const POSTURA = {
   galgo: {
@@ -377,16 +377,23 @@ vec3 canela(vec3 p,float n){ // de arena clara a rojo oscuro, con lomo tostado y
   vec3 a=uTono<.5?mix(vec3(.47,.31,.165),vec3(.38,.195,.080),uTono*2.):mix(vec3(.38,.195,.080),vec3(.215,.080,.030),uTono*2.-1.);
   float lomo=smoothstep(.52,.69,p.y)*(1.-smoothstep(.34,.42,p.z));a*=.80+.26*vn(p*5.+uSem)+.22*n;a=mix(a,a*vec3(.62,.56,.52),lomo*(.30+.45*fract(uSem*9.1)));return mix(a,a*1.18+vec3(.035,.024,.013),smoothstep(.44,.18,p.y)*.55);
 }
+// mechones oscuros alargados: c cruza la franja, a corre a lo largo
+float franja(float c,float a,float x,float s,float dn){c+=.0030*(gHe-.5)+.007*(vn(vec3(c*22.,a*15.,x+s*3.))-.5);a+=.008*(gHe-.5);
+  float f1=ve(vec3(c*118.,a*17.+s*7.,x),118.),f2=ve(vec3(c*230.+9.,a*30.,x*2.+s*3.),230.),z=vn(vec3(c*15.+s*9.,a*11.,x+4.)),d=dn+(z-.5)*.62;
+  return clamp(smoothstep(.54,.80,f1+d+(gHe-.5)*.26)*.80+smoothstep(.58,.84,f2+d*.95+(gHe-.5)*.30)*.60,0.,1.);}
 vec3 barcino(vec3 p,float s,vec4 rb){
   // franjas verticales finas y rotas que bajan con las costillas; mechones sueltos, nunca líneas continuas
-  float n=fb(p*7.+s*13.),pata=smoothstep(.40,.27,p.y),cue=smoothstep(.66,.73,p.y)*smoothstep(.17,.26,p.z),cab=smoothstep(.35,.41,p.z)*step(.72,p.y),mus=smoothstep(-.10,-.20,p.z)*(1.-pata);
-  float c=mix(p.z+.20*(p.y-.6),p.z*.80+.62*(p.y-.5),mus);c=mix(c,p.y*.80+p.z*.60,cue);c=mix(c,p.y+.25*p.z,pata);float a=mix(p.y,p.z,max(cue*.7,pata)),x=p.x*5.;
-  c+=.013*(n-.5)+.0035*(gHe-.5);a+=.006*(gHe-.5);
-  float f1=ve(vec3(c*88.,a*13.+s*7.,x),88.),f2=ve(vec3(c*165.+9.,a*24.,x*2.+s*3.),165.),f3=vn(vec3(c*30.+s*5.,a*7.,x));
-  float z=vn(p*vec3(6.,5.,5.)+s*31.),dens=mix(-.10,.17,uVeta)+(z-.5)*.40+.05*smoothstep(.45,.62,p.y)-.22*pata*(1.-.6*uVeta)-.26*cab-.30*rb.b;
-  float f=smoothstep(.52,.80,f1+dens+(gHe-.5)*.22)*.85+smoothstep(.56,.84,f2+dens*.9+(gHe-.5)*.25)*.55;f+=smoothstep(.55,.85,f3+dens*1.1)*.35*uVeta;f=clamp(f,0.,1.);
-  vec3 b=canela(p,n);b=mix(b,b*.55,smoothstep(.62,.70,p.y)*.35*(1.-cab));return mix(b,mix(vec3(.052,.029,.017),vec3(.020,.014,.011),uVeta),f*mix(.62,.88,uVeta));
+  float n=fb(p*7.+s*13.),pata=smoothstep(.41,.33,p.y),cue=smoothstep(.655,.70,p.y)*smoothstep(.18,.24,p.z),cab=smoothstep(.35,.41,p.z)*step(.72,p.y),mus=smoothstep(-.125,-.175,p.z)*(1.-pata),x=p.x*4.;
+  float dn=mix(-.10,.15,uVeta)+.07*smoothstep(.45,.62,p.y)-.30*rb.b,tr=(1.-mus)*(1.-cue)*(1.-pata),f=0.;
+  if(tr>.01)f+=tr*franja(p.z+.24*(p.y-.6),p.y,x,s,dn);if(mus>.01)f+=mus*franja(p.z*.86+.46*(p.y-.5),p.y*.9-p.z*.4,x,s+.3,dn+.01);if(cue>.01)f+=cue*(1.-pata)*franja(p.y*.62+p.z*.78,p.y*.78-p.z*.62,x,s+.6,dn-.06-.22*cab);if(pata>.01)f+=pata*franja(p.y+.3*p.z,p.z*1.4+p.x,x,s+.9,dn-.20*(1.-.5*uVeta))*.7;
+  vec3 b=canela(p,n);b=mix(b,b*.55,smoothstep(.62,.70,p.y)*.35*(1.-cab));return mix(b,mix(vec3(.060,.034,.020),vec3(.022,.015,.012),uVeta),f*mix(.66,.90,uVeta));
 }
+// surcos entre músculos (z,y en reposo): espaldilla, tríceps, pecho, arco de las costillas, lomo, muslo, pierna y cuello
+float sg(vec2 q,vec4 s,float w){vec2 a=q-s.xy,b=s.zw-s.xy;float h=clamp(dot(a,b)/dot(b,b),0.,1.);float d=length(a-b*h)/w;return exp(-d*d)*smoothstep(0.,.18,h)*smoothstep(1.,.82,h);}
+float surcos(vec3 p,vec3 n){vec2 q=p.zy;float l=smoothstep(.25,.6,abs(n.x))*smoothstep(.015,.035,abs(p.x));if(l<.01)return 0.;
+  float g=sg(q,vec4(.200,.632,.284,.500),.011)+sg(q,vec4(.090,.600,.074,.490),.012)+sg(q,vec4(.074,.505,.122,.392),.011)+.9*sg(q,vec4(.205,.520,.150,.398),.010)+.7*sg(q,vec4(.272,.452,.170,.385),.012)+.6*sg(q,vec4(.045,.470,-.110,.578),.017)+.5*sg(q,vec4(.030,.655,-.190,.664),.012)
+   +sg(q,vec4(-.240,.612,-.186,.418),.011)+.9*sg(q,vec4(-.318,.605,-.252,.408),.011)+.8*sg(q,vec4(-.205,.650,-.160,.500),.013)+.8*sg(q,vec4(-.222,.372,-.300,.235),.007)+.7*sg(q,vec4(.163,.335,.177,.195),.006)+.8*sg(q,vec4(.275,.590,.386,.795),.011);
+  return min(g,1.2)*l;}
 vec3 pelo(vec3 p,vec4 rb,int t,float s,out float bl){
   bl=0.;vec3 c;float n=fb(p*6.+s*3.),q=fract(s*7.13);gPx=max(length(dFdx(p)),length(dFdy(p)));
   gHe=ve(vec3(p.x*640.,p.y*460.+p.z*150.,p.z*105.-p.y*70.),640.)*.6+ve(vec3(p.x*300.,p.y*210.+p.z*70.+5.,p.z*52.-p.y*34.),300.)*.4;
@@ -404,12 +411,12 @@ vec3 pelo(vec3 p,vec4 rb,int t,float s,out float bl){
   w=clamp(w,0.,1.);bl=w;vec3 bn=mix(vec3(.64,.585,.515),vec3(.76,.725,.675),n);bn=mix(bn,vec3(.62,.44,.37),smoothstep(.45,1.,rb.b)*.30);c=mix(c,bn,w);
   if(uBlanco>.4){float pk=smoothstep(.70,.80,ve(p*62.+s*3.,62.))*w*step(.5,fract(s*17.1));c=mix(c,vec3(.34,.27,.22),pk*.28*(1.-smoothstep(.25,.4,p.y)*.6));}
   // volumen: las crestas de músculo aclaran y los surcos entre ellos oscurecen; el pelo corto varía de tono a mechones
-  c*=mix(.70,1.20,smoothstep(.18,.82,rb.g));c*=1.+(ve(vec3(p.x*110.,p.y*80.+p.z*26.,p.z*24.-p.y*15.)+s,110.)-.5)*.26*(1.-.35*w);c*=1.+ho*mix(.46,.26,w);
+  c*=mix(.62,1.24,smoothstep(.15,.85,rb.g));c*=1.+(ve(vec3(p.x*110.,p.y*80.+p.z*26.,p.z*24.-p.y*15.)+s,110.)-.5)*.26*(1.-.35*w);c*=1.+ho*mix(.46,.26,w);
   // cachorro: pelusa mate · veterano: canas en hocico, cejas y barbilla
   c=mix(c,c*vec3(.84,.82,.84)+vec3(.006),uCria*.5*(1.-w));float cj=smoothstep(.03,.0,abs(p.y-.862))*step(.42,p.z)*step(.018,abs(p.x))*.35;float ca=clamp(max(rb.r*1.25,cj*step(.5,cr))*uCana*1.5-(ve(p*330.,330.)*.55),0.,1.);c=mix(c,vec3(.52,.49,.45),ca*.85*step(.7,p.y));c=mix(c,c*1.15+vec3(.025),uCana*.35);
   return c;
 }`;
-const PELO_LIEBRE = `
+const PELO_LIEBRE = `float gHe;
 vec3 pelo(vec3 p,vec4 rb,int t,float s,out float bl){
   bl=0.;float n=fb(p*22.+s*3.),g=vn(p*vec3(900.,900.,330.)+s*11.),g2=vn(p*vec3(430.,430.,170.)+s),g3=vn(p*vec3(90.,90.,45.)+s);
   float dor=smoothstep(.10,.25,p.y);vec3 c=mix(vec3(.33,.195,.088),vec3(.235,.150,.078),n);
@@ -439,7 +446,7 @@ if(zo<.12){
   cc=pelo(p,vB,uTipo,uSem,bl);${liebre ? 'gOre=smoothstep(.283,.297,p.y);' : 'gOre=smoothstep(.045,.052,abs(p.x))*step(.80,p.y)*step(.30,p.z)*step(p.z,.45);'}
   // hebras: el pelo va hacia atrás y hacia abajo
   vec3 e=vec3(p.x*620.,p.y*430.+p.z*170.,p.z*120.-p.y*90.);float he=vn(e)*.65+vn(e*2.3+5.)*.35;float pk_=1.-.75*uPelo;${liebre ? 'cc*=1.+(he-.5)*.42*det*pk_;' : ''}gAlt=(he-.5)*pk_*${liebre ? '.0011' : '.00042'}*det;
-  ${liebre ? '' : `float cos_=smoothstep(-.10,-.02,p.z)*smoothstep(.15,.08,p.z)*smoothstep(.36,.44,p.y)*smoothstep(.65,.58,p.y)*(1.-uCria)*(1.-.4*uCana);gAlt+=.0006*cos_*sin((p.z+p.y*.42)*TAU_/.030);cc*=1.+.03*cos_*sin((p.z+p.y*.42)*TAU_/.030);`}
+  ${liebre ? '' : `float su_=surcos(p,vNR)*(1.-uCria)*(.75+.35*min(vMus,1.5));cc*=1.-.20*su_;gAlt-=.0026*su_;float cos_=smoothstep(-.10,-.02,p.z)*smoothstep(.15,.08,p.z)*smoothstep(.36,.44,p.y)*smoothstep(.65,.58,p.y)*(1.-uCria)*(1.-.4*uCana);gAlt+=.0006*cos_*sin((p.z+p.y*.42)*TAU_/.030);cc*=1.+.03*cos_*sin((p.z+p.y*.42)*TAU_/.030);`}
   float ne=vA.g,ro=vA.b;cc=mix(cc,mix(vec3(.30,.125,.095),vec3(.42,.20,.16),bl),ro*.75);cc=mix(cc,vec3(.0085,.0075,.0075),ne);gRug=mix(.70,.34,smoothstep(.6,1.,ne));if(ne>.8)gAlt+=(vn(p*900.)-.5)*.0004*det;
   if(ro>.75&&vB.a<.01&&p.z>.45){cc=vec3(.20,.045,.040);gRug=.25;}
   gBr=(1.-.5*uPelo)*(1.-ne)*${liebre ? '.55' : '.32'};cc*=mix(.42,1.,pow(vA.r,1.+vMus*.8));
@@ -454,6 +461,7 @@ diffuseColor.rgb=cc;`)
 #if NUM_DIR_LIGHTS>0
 {vec3 L_=directLight.direction,V_=normalize(vViewPosition);
  if(gOre>.01){float at=saturate(dot(-L_,normal)*.9+.15)*(.35+.65*pow(saturate(dot(-L_,V_)),2.));reflectedLight.directDiffuse+=directLight.color*gOre*at*vec3(.036,.0095,.005)*(.35+diffuseColor.rgb*1.6);} // oreja fina: la luz la atraviesa
+ ${liebre ? '' : 'if(vA.a<.12&&vA.g<.5){vec3 H_=normalize(L_+V_);float sa=pow(saturate(dot(normal,H_)),20.);reflectedLight.directSpecular+=directLight.color*saturate(dot(normal,L_))*sa*.034*(.45+1.1*gHe);}'}
  if(vA.a>.12&&vA.a<.37){reflectedLight.indirectSpecular*=1.5;reflectedLight.directSpecular+=directLight.color*pow(saturate(dot(reflect(-V_,normal),L_)),220.)*1.6;vec3 R_=reflect(-V_,normal);float ci=smoothstep(.0,.55,(inverseTransformDirection(R_,viewMatrix)).y);reflectedLight.indirectSpecular+=vec3(.05,.065,.085)*ci*(.25+.75*pow(1.-saturate(dot(normal,V_)),2.));}
 }
 #endif
