@@ -289,3 +289,5 @@ body.fuera #armaHud,body.fuera #velocimetro,body.fuera #meta{display:none!import
 #menu button.grande{background:linear-gradient(90deg,var(--rosa),#c04aff);box-shadow:0 10px 30px rgba(255,58,168,.4),inset 0 1px 0 rgba(255,255,255,.3);letter-spacing:1px;transition:transform .12s,box-shadow .12s}
 #menu button.grande:hover{transform:translateY(-2px);box-shadow:0 14px 38px rgba(255,58,168,.55),inset 0 1px 0 rgba(255,255,255,.3)}
 @keyframes entraMenu{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+
+#armaHud .lista{display:flex!important;flex-direction:row!important;flex-wrap:nowrap;gap:5px;grid-template-columns:none}#armaHud .lista i{width:34px;height:26px;position:relative;color:#fff}#armaHud .lista i small{position:absolute;right:2px;bottom:0;font-size:9px;opacity:.7}#armaHud .lista i.on{color:#000}

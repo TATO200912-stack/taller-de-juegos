@@ -46,9 +46,9 @@ export function postura(p, id, golpe = 0, pitch = 0) {
 export function crearArmas({ escena, cam, J, yo, ciudad, coches, crimen, alHerido }) {
   P.armas = P.armas || { punos: 0 }; P.arma = P.armas[P.arma] !== undefined ? P.arma : 'punos'; P.cargador = P.cargador || {}; P.vida = P.vida ?? 100; P.chaleco = P.chaleco || 0;
   const ENEM = [], DINERO = [], FX = [];
-  let ultUso = 0, cad = 0, golpe = 0, recarga = 0, disparando = false, ruidoT = 0;
+  let golpes = 0, ultUso = 0, cad = 0, golpe = 0, recarga = 0, disparando = false, ruidoT = 0;
   const hud = $('armaHud');
-  const pintaHud = () => { const a = arma(P.arma); const c = P.cargador[P.arma] ?? 0, resto = P.armas[P.arma] || 0; hud.innerHTML = `<span class="ic">${svg(a.id, 28)}</span><b>${a.n}</b>${a.cuerpo ? '' : `<em>${recarga > 0 ? 'recargando…' : `${c} <small>/ ${resto}</small>`}</em>`}<div class="lista">${ARMAS.filter((q) => P.armas[q.id] !== undefined).map((q) => `<i class="${q.id === P.arma ? 'on' : ''}">${ARMAS.indexOf(q) + 1}</i>`).join('')}</div>`; document.body.classList.toggle('armado', !a.cuerpo); };
+  const pintaHud = () => { const a = arma(P.arma); const c = P.cargador[P.arma] ?? 0, resto = P.armas[P.arma] || 0; hud.innerHTML = `<span class="ic">${svg(a.id, 28)}</span><b>${a.n}</b>${a.cuerpo ? '' : `<em>${recarga > 0 ? 'recargando…' : `${c} <small>/ ${resto}</small>`}</em>`}<div class="lista">${ARMAS.filter((q) => P.armas[q.id] !== undefined).map((q) => `<i class="${q.id === P.arma ? 'on' : ''}">${svg(q.id, 15)}<small>${ARMAS.indexOf(q) + 1}</small></i>`).join('')}</div>`; document.body.classList.toggle('armado', !a.cuerpo); };
   const cambiar = (id) => { if (P.armas[id] === undefined || J.coche) return; P.arma = id; recarga = 0; empunar(yo(), id); sonido('tic'); pintaHud(); };
   const siguiente = (d) => { const L = ARMAS.filter((q) => P.armas[q.id] !== undefined); const k = L.findIndex((q) => q.id === P.arma); cambiar(L[(k + d + L.length) % L.length].id); };
   const recargar = () => { const a = arma(P.arma); if (a.cuerpo || recarga > 0) return; const c = P.cargador[a.id] ?? 0, quiere = a.cargador - c; if (quiere <= 0 || !P.armas[a.id]) return; recarga = 1.2; sonido('tic'); };
@@ -85,7 +85,7 @@ export function crearArmas({ escena, cam, J, yo, ciudad, coches, crimen, alHerid
   function usar() {
     if (cad > 0 || recarga > 0 || J.coche || P.zona === 'piso') return; const a = arma(P.arma);
     ultUso = performance.now();
-    if (a.cuerpo) { cad = a.cad; golpe = 1; sonido('golpe');
+    if (a.cuerpo) { cad = a.cad; golpe = 1; golpes++; sonido('golpe');
       const fx = -Math.sin(J.yaw), fz = -Math.cos(J.yaw); for (const b of blancos()) { if (b.tipo === 'coche') continue; const dx = b.x - J.x, dz = b.z - J.z, d = Math.hypot(dx, dz); if (d < a.alcance && (dx * fx + dz * fz) / (d || 1) > .5) { herir(b, a.dano, new THREE.Vector3(fx, 0, fz)); if (b.tipo === 'peat') crimen.subir(1, 'Pelea en la calle'); break; } }
       return; }
     const c = P.cargador[a.id] ?? 0; if (c <= 0) { if (P.armas[a.id] > 0) recargar(); else { aviso('Sin munición. Cómprala en la armería.', 1.8, 'mal'); cad = .4; } return; }
@@ -159,7 +159,7 @@ export function crearArmas({ escena, cam, J, yo, ciudad, coches, crimen, alHerid
   empunar(yo(), P.arma); pintaHud();
 
   return { ENEM, enemigo, quitarEnemigos, matar, danar, cambiar, usar, quemar, soltarDinero,
-    get golpe() { return golpe; }, get ultUso() { return ultUso; }, tiroA, get ruleta() { return !!ruleta; }, elegir(id) { if (ruleta && P.armas[id] !== undefined) { ruleta.sel = id; marcar(); } }, abrirRuleta, cerrarRuleta, get recarga() { return recarga; },
+    get golpe() { return golpe; }, get golpes() { return golpes; }, get ultUso() { return ultUso; }, tiroA, get ruleta() { return !!ruleta; }, elegir(id) { if (ruleta && P.armas[id] !== undefined) { ruleta.sel = id; marcar(); } }, abrirRuleta, cerrarRuleta, get recarga() { return recarga; },
     rehacer() { empunar(yo(), P.arma); pintaHud(); },
     dar(id, balas = 0) { if (P.armas[id] === undefined) P.armas[id] = 0; P.armas[id] += balas; if (arma(id).cargador && !P.cargador[id]) { const c = Math.min(arma(id).cargador, P.armas[id]); P.cargador[id] = c; P.armas[id] -= c; } cambiar(id); },
     actualizar(dt, t, jugando) {
