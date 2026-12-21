@@ -157,7 +157,7 @@ export function crearCoches(escena, aparcados) {
     const J = window.pe?.J;
     for (const c of L) {
       // empujón de otro coche: se desliza y gira un poco
-      if (c.ex || c.ez) { const nx = c.x + c.ex * dt, nz = c.z + c.ez * dt; if (choca(c, nx, nz, c.r + (c.giroE || 0) * dt) === null) { c.x = nx; c.z = nz; c.r += (c.giroE || 0) * dt; colocar(c); } else { c.ex *= -.2; c.ez *= -.2; } const k = Math.exp(-dt * 3.2); c.ex *= k; c.ez *= k; c.giroE = (c.giroE || 0) * k; if (Math.hypot(c.ex, c.ez) < .15) { c.ex = c.ez = 0; c.giroE = 0; } }
+      if (c.ex || c.ez) { const nx = c.x + c.ex * dt, nz = c.z + c.ez * dt; const h = choca(c, nx, nz, c.r + (c.giroE || 0) * dt); if (h === null || h === c.empujon) { c.x = nx; c.z = nz; c.r += (c.giroE || 0) * dt; colocar(c); } else { c.ex *= -.2; c.ez *= -.2; } const k = Math.exp(-dt * 3.2); c.ex *= k; c.ez *= k; c.giroE = (c.giroE || 0) * k; if (Math.hypot(c.ex, c.ez) < .15) { c.ex = c.ez = 0; c.giroE = 0; } }
       const d = c.dano || 0;
       if (c.quemado) {
         // al explotar: bola de fuego, y luego arde un rato y echa humo negro
@@ -264,7 +264,7 @@ export function crearCoches(escena, aparcados) {
       if (cierre > 0) {
         const mc = M.peso, mo = Mo.peso * (o.ocupado && o !== c ? 1.3 : 1), parte = mo / (mc + mo);
         wx -= ux * cierre * (parte * 1.25); wz -= uz * cierre * (parte * 1.25);
-        o.ex = (o.ex || 0) + ux * cierre * (1 - parte) * 1.1; o.ez = (o.ez || 0) + uz * cierre * (1 - parte) * 1.1; o.giroE = (o.giroE || 0) + ((ux * oc - uz * os) > 0 ? 1 : -1) * cierre * .08 * (1 - parte);
+        o.empujon = c; o.ex = (o.ex || 0) + ux * cierre * (1 - parte) * 1.1; o.ez = (o.ez || 0) + uz * cierre * (1 - parte) * 1.1; o.giroE = (o.giroE || 0) + ((ux * oc - uz * os) > 0 ? 1 : -1) * cierre * .08 * (1 - parte);
         golpe = cierre; const mio = !!c.ocupado && !c.poli && !c.objetivo; golpear(c, cierre * (.5 + parte * .5), ux, uz); golpear(o, cierre * (1.2 - parte * .5), -ux, -uz, mio);
       }
       v = s * wx + co * wz; vl = co * wx - s * wz;
