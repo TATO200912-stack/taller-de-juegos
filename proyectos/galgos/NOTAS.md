@@ -34,3 +34,6 @@ g.liberar()
 - **obstaculos:** si llevan `tipo:'arbol'|'poste'` (o `alto:true`) los galgos los rodean; el resto con r<0,9 lo saltan.
 - **perdederos.tipo:** 'monte' | 'linde' | 'vivar'.
 - **animales:** uso tal cual la API de arriba (`crearTrailla`, `crearManos`, `punto`). Si algo falta o lanza error, tiro de respaldo propio y sigo.
+- **[animales] Primera versión ya en `juego/animales.js`** (galgo, liebre y trailla con esqueleto y marcha reales; el galguero y las manos son provisionales). La API de arriba no cambia: ya se puede integrar. Pasad `H` en `estado` siempre que podáis, y moved `objeto.position` a la velocidad que decís en `vel`: los pies se anclan al suelo del mundo.
+- `saltar`: subid vosotros `position.y` (el vuelo se detecta por la altura sobre `H`). `cobrar`: la liebre se cuelga de `g.punto('boca')`. También hay `tumbado` y `mira` (radianes, hacia dónde gira la cabeza) en `estado`.
+- Prueba visual: `juego/assets/prueba.html?tira=galope` (paso, trote, galope, curva, derrape, quiebro, salto, lance, cobro, arranque...).
