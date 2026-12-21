@@ -576,15 +576,15 @@ function obra(THREE, r) {
 function levantar(THREE, M, cosas) {
   const { H, T0 } = M, r = rng(313), O = obra(THREE, r), G = obra(THREE, r);
   for (const m of cosas.majanos) {
-    const n = Math.round(26 + m.r * m.r * 5);
+    const n = Math.round(34 + m.r * m.r * 6);
     const y0 = H(m.x, m.z), alt = d => m.h * .8 * lim((.95 - d) / .7, 0, 1); O.cono(m.x, m.z, m.r * .95, y0 - .25, m.r * .25, y0 + m.h * .8, 12, 6, [.3, .27, .24], 1.5); O.cono(m.x, m.z, m.r * .26, y0 + m.h * .79, .02, y0 + m.h * .86, 12, 6, [.3, .27, .24], 1.5); // relleno: las piedras se apoyan en él
     for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()), x = m.x + Math.cos(a) * d * m.r, z = m.z + Math.sin(a) * d * m.r, s = (.17 + r() * r() * .4) * (1.1 - d * .25); O.piedra(x, H(x, z) + alt(d) + s * .05, z, s, null, s > .28) }
     for (let i = 0; i < 9; i++) { const a = r() * 6.28, d = m.r * (1.05 + r() * .5), x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d; O.piedra(x, H(x, z) + .03, z, .09 + r() * .13, null, 0) }
     if (m.vivar) for (let i = 0; i < 5; i++) { // bocas: montón de tierra sacada, con el agujero mirando hacia fuera
-      const a = i * 1.257 + r() * .5, ca = Math.cos(a), sa = Math.sin(a), d = m.r * 1.08, x = m.x + ca * d, z = m.z + sa * d, y = H(x, z), f = O.marco(x, y, z, a), ti = [.95, .92, .86], R = .15 + r() * .05;
-      O.cono(x, z, .82, y - .12, .3, y + .48, 14, 0, ti, 1.2); O.cono(x, z, .305, y + .475, .02, y + .56, 14, 0, ti, 1.2);
-      const h = k => { const t = k / 14 * 6.2832, c = Math.cos(t) * R, w = Math.sin(t) * R * 1.15 * (1 + .1 * Math.sin(t * 3 + i)); return f(.585 - .655 * c, .2 + .755 * c, w) }; for (let k = 0; k < 14; k++) O.cara([f(.585, .2, 0), h(k), h(k + 1)], -1, [.006, .004, .003], 1);
-      const p = (t, q) => { const e = .95 + Math.cos(t) * .7 * q; return f(e, H(x + ca * e - sa * Math.sin(t) * .5 * q, z + sa * e + ca * Math.sin(t) * .5 * q) - y + (q < .1 ? .1 : -.02), Math.sin(t) * .5 * q) }; for (let k = 0; k < 10; k++) O.cara([p(0, 0), p((k + 1) * .6283, 1), p(k * .6283, 1)], 0, [1.05, 1, .92], 1.3);
+      const a = i * 1.257 + r() * .5, ca = Math.cos(a), sa = Math.sin(a), d = m.r * 1.08, x = m.x + ca * d, z = m.z + sa * d, y = H(x, z), f = O.marco(x, y, z, a), ti = [.62, .66, .70], R = .12 + r() * .03;
+      O.cono(x, z, .56, y - .1, .22, y + .33, 14, 0, ti, 1.2); O.cono(x, z, .225, y + .327, .02, y + .39, 14, 0, ti, 1.2);
+      const h = k => { const t = k / 14 * 6.2832, c = Math.cos(t) * R, w = Math.sin(t) * R * 1.15 * (1 + .1 * Math.sin(t * 3 + i)); return f(.405 - .62 * c, .13 + .78 * c, w) }; for (let k = 0; k < 14; k++) O.cara([f(.405, .13, 0), h(k), h(k + 1)], -1, [.006, .004, .003], 1);
+      const p = (t, q) => { const e = .75 + Math.cos(t) * .5 * q; return f(e, H(x + ca * e - sa * Math.sin(t) * .5 * q, z + sa * e + ca * Math.sin(t) * .5 * q) - y + (q < .1 ? .1 : -.02), Math.sin(t) * .5 * q) }; for (let k = 0; k < 10; k++) O.cara([p(0, 0), p((k + 1) * .6283, 1), p(k * .6283, 1)], 0, [.72, .74, .76], 1.3);
     }
   }
   for (const p of cosas.pacas) { // rollo de 1,2 m tumbado
