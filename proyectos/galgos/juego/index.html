@@ -126,7 +126,7 @@ body.tac #tecl{display:none}
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 23:47</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 23:52</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -610,7 +610,10 @@ function mundoVisto(now){let v=null;
 }
 const ENT=new Map();let cuadro=0;const v1=new THREE.Vector3(),v2=new THREE.Vector3(),v3=new THREE.Vector3();
 let CAB=null;
-function crea(tipo,o){if(tipo==='caballo'){if(CAB)try{return CAB.crear({capa:o.capa||'castano',semilla:o.semilla||1,montura:true})}catch(e){console.warn('caballo.js',e);CAB=null}return caballoPropio(o.capa)}try{if(A&&!(tipo==='galguero'&&A.realista&&!A.realista.galguero))return A.crear(tipo,o)}catch(e){console.warn('animales.js crear',e)}RESP.animales=true;return AR.crear(tipo,o)}
+// los animales recogen más luz del cielo: a contraluz no se quedan en negro
+function luzCielo(e,k){try{e&&e.objeto&&e.objeto.traverse(m=>{const q=m.material;if(q&&!Array.isArray(q)&&q.isMeshStandardMaterial&&!q.__cielo){q.__cielo=1;q.envMapIntensity=(q.envMapIntensity||1)*k}})}catch(x){}return e}
+function crea(tipo,o){return luzCielo(crea0(tipo,o),tipo==='caballo'?1.5:1.7)}
+function crea0(tipo,o){if(tipo==='caballo'){if(CAB)try{return CAB.crear({capa:o.capa||'castano',semilla:o.semilla||1,montura:true})}catch(e){console.warn('caballo.js',e);CAB=null}return caballoPropio(o.capa)}try{if(A&&!(tipo==='galguero'&&A.realista&&!A.realista.galguero))return A.crear(tipo,o)}catch(e){console.warn('animales.js crear',e)}RESP.animales=true;return AR.crear(tipo,o)}
 function ent(k,tipo,o){let e=ENT.get(k);if(!e){e=crea(tipo,o);e.x=0;e.z=0;e.h=0;e.nu=true;scene.add(e.objeto);ENT.set(k,e)}e.cu=cuadro;e.objeto.visible=true;if(e.nu&&e.calidad&&e.asiento)try{e.calidad(calN)}catch(x){}return e}
 // jugando solo el collar es de la collera; con amigos, del color de cada uno
 const COLS_PERRO=(j,k)=>j&&j.juez?(k===0?'#c8371f':'#f1ede2'):Object.keys(J.d).length>1?COLS[j.c]:COLLAR[j.sel]||COLLAR[0];
