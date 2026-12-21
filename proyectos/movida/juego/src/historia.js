@@ -22,8 +22,8 @@ const CUERVO = { ropa: 0x1a1a1e }, GUARDIA = { ropa: 0x2a2a3a, arriba: 'traje' }
 const ALREDEDOR = (x, z, n, r, def) => Array.from({ length: n }, (_, i) => ({ x: x + Math.cos(i / n * 6.28) * r * entre(.7, 1.1), z: z + Math.sin(i / n * 6.28) * r * entre(.7, 1.1), ...(typeof def === 'function' ? def(i) : def) }));
 // rutas por el centro de las calles (avenidas z = ±40, calle mayor z = 0, cruces x = -45, 8, 70, circunvalación z = ±88 y x = 106)
 const VUELTA = [[-45, 1.5], [-45, 38.5], [70, 38.5], [70, -38.5], [8, -38.5], [8, 1.5], [-80, 1.5], [-80, -1.5], [-45, -1.5]];
-// Don Ernesto sale de Villa Salgado por la verja y da vueltas por la circunvalación norte y el centro (el bucle empieza en el punto 2)
-const HUIDA_ERNESTO = [[-8, 97.5], [-18.5, 96.5], [-18.5, 88.5], [70, 88.5], [70, -38.5], [-45, -38.5], [-45, 88.5]];
+// Don Ernesto sale de Villa Salgado por la verja y da vueltas por la circunvalación norte y el centro (el bucle empieza en el punto 1)
+const HUIDA_ERNESTO = [[-18.5, 96.5], [-18.5, 88.5], [70, 88.5], [70, -38.5], [-45, -38.5], [-45, 88.5]];
 // en el puerto, entre los contenedores y la nave de aduanas
 const PUERTO = { x: 2, z: -104 };
 
@@ -202,7 +202,7 @@ export const MISIONES = [
       { t: 'pelea', x: -18.5, z: 100, enem: [[-25, 98], [-12, 98], [-29, 104], [-8, 104], [-18.5, 107.5]].map(([x, z], i) => ({ x, z, arma: i % 2 ? 'rifle' : 'escopeta', vida: 80, ...GUARDIA })), txt: 'Acaba con los guardias de la mansión' },
       { t: 'llamada', l: [['Inspectora Robles', '¡Su coche blanco está saliendo por la verja! ¡No le dejes escapar!']] },
       { t: 'cond', ok: (H) => H.J.coche, txt: 'Súbete a un coche: ¡que no se escape!' },
-      { t: 'perseguir', ruta: HUIDA_ERNESTO, bucle: 2, color: 0xf2f2f2, tipo: 3, vida: 320, vel: 23, nombre: 'Don Ernesto', txt: 'Destroza el coche de Don Ernesto' },
+      { t: 'perseguir', ruta: HUIDA_ERNESTO, color: 0xf2f2f2, tipo: 3, vida: 320, vel: 23, nombre: 'Don Ernesto', txt: 'Destroza el coche de Don Ernesto' },
       { t: 'hablar', l: [['Don Ernesto', 'Tú... no sabes con quién... te has metido.'], ['Inspectora Robles', 'Se acabó, Ernesto. Las manos donde las vea.'], ['Inspectora Robles', 'Tu amigo El Turco ya está cantando en comisaría. Y tú... desaparece de mi vista antes de que me arrepienta.'], ['Rafa', 'La ciudad es nuestra, primo. ¿Y ahora qué?'], ['Tú', 'Ahora... a salir de fiesta.']] }] },
 ];
 

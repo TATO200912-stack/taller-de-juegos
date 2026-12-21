@@ -17,7 +17,7 @@ try {
   await b.cmd('Page.addScriptToEvaluateOnNewDocument', { source: 'window.prueba=1;localStorage.clear()' }); await b.go('' + (process.env.BASE || 'http://localhost:8160/') + ''); for (let i = 0; i < 200 && !await b.eval('!!window.pe').catch(() => false); i++) await wait(250);
   await e(`P.nombre='Ana';pe.empezar()`); await wait(900); await pasos(5); await estado('inicio');
   await e(`J.x=0;J.z=299.6;J.yaw=Math.PI`); await pasos(3); console.log('sitio', await e(`const s=pe.sitiosCerca();return s&&s.txt()`)); await e(`pe.sitiosCerca().usar()`); await pasos(30); await foto('grua'); await escena(); await estado('tras hablar');
-  await e(`P.hechos.comprar=P.hechos.limpiar=P.hechos.vender=1;pe.ir('calle',-117,0,0)`); await wait(800); await pasos(40); await escena(); await hecha('llegada');
+  await e(`P.hechos.comprar=P.hechos.limpiar=P.hechos.vender=1;pe.ir('calle',-117,0,0)`); await wait(800); for (let i = 0; i < 20 && await e(`return H.activa?.m.pasos[H.activa.k]?.t!=='hablar'`); i++) { await wait(200); await pasos(10); } await escena(); await hecha('llegada');
   await e(`P.historia.hechas.noche=1;P.dinero=20000`); await pasos(5);
   // armería por dentro
   await e(`pe.ir('calle',14.1,12.5,-Math.PI/2)`); await wait(800); await pasos(3); await e(`pe.sitiosCerca()?.usar()`); await wait(900); await pasos(30);
@@ -49,13 +49,13 @@ try {
   // Los planos: emboscada en el chiringuito y contrarreloj a la nave
   await mision('planos'); await e(`P.hora=22.5*60`); await pasos(3); await ve(128, 12); await escena(); await pasos(30); await foto('planos-emboscada'); await matar(); await ve(124, 6); await estado('planos'); await ve(25, -50); await escena(); await hecha('planos');
   // El gran golpe
-  await mision('golpe'); await e(`pe.entrar('casino')`); await wait(800); await pasos(5); await e(`J.x=207;J.z=290.5`); await pasos(400); await estado('caja'); await pasos(30); await foto('guardias'); await espera('cuenta atrás en la pelea', `/ s$/.test($('#metaTxt').textContent)`);
+  await mision('golpe'); await e(`pe.entrar('casino')`); await wait(800); await pasos(5); await e(`J.x=207;J.z=290.5`); await pasos(400); await estado('caja'); await pasos(30); await foto('guardias'); await espera('cuenta atrás en la pelea', `/\\d+ s/.test($('#metaTxt').textContent)`);
   await matar(); await e(`pe.salir('casino')`); await wait(900); await pasos(5); await estado('fuera'); await e(`P.estrellas=0`); await pasos(3); await ve(25, -50); await escena(); await hecha('golpe');
   // Traición: el Turco nos vende, emboscada en su callejón y huida al puerto
   await mision('traicion'); await pasos(20); await foto('traicion'); await matar(); await estado('huye el Turco'); await pasos(40); await foto('turco-huye'); await e(`const d=H.activa.d;J.x=d.x+.5;J.z=d.z`); await pasos(3); await escena(); await hecha('traicion');
   // Final: Villa Salgado, los guardias y la persecución
-  await mision('final'); await estado('final'); await ve(-18.5, 91); await escena(); await pasos(30); await foto('mansion'); await matar(); await coche(-18.5, 89); await estado('persecucion'); await pasos(60); await foto('ernesto');
-  await espera('Ernesto sale de la verja', `H.activa.d.coche&&H.activa.d.coche.z<95`); await e(`H.activa.d.coche.dano=999`); await pasos(5); await escena(); await hecha('final');
+  await mision('final'); await estado('final'); await ve(-18.5, 91); await escena(); await pasos(30); await foto('mansion'); await matar(); await coche(-34, 89); await estado('persecucion'); await pasos(60); await foto('ernesto');
+  await espera('Ernesto sale de la verja', `H.activa.d.coche&&H.activa.d.coche.z<93`); await e(`H.activa.d.coche.dano=999`); await pasos(5); await escena(); await hecha('final');
   console.log('misiones', await e(`return Object.keys(P.historia.hechas).length+' de '+H.MISIONES.length`), '| fallos de la prueba:', mal);
 } catch (x) { console.log('FALLO', x.message); }
 for (const l of b.logs.filter((l) => l.type === 'exception' || l.type === 'error').slice(0, 10)) console.log(l.type, l.text.slice(0, 500));
