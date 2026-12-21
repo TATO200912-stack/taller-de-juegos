@@ -21,35 +21,42 @@ try {
   ok(await A.eval(`[...pe.red.otros.values()].every(a=>a.pj.g.parent&&Math.hypot(a.x-(${pl[0]}),a.z-(${pl[1]}))<2)`), 'Ana dibuja a Leo donde está');
   console.log('  etiquetas en pantalla:', ve.join(' | '));
   ok(await A.eval('pe.red?.n') === 1 && await B.eval('pe.red?.n') === 1, 'cada uno tiene un amigo en la sala');
-  // la misión empieza para los dos
-  const mid = await A.eval('pe.historia.siguiente().id');
-  await A.eval('pe.historia.empezar(pe.historia.siguiente())');
-  let mb = null; for (let i = 0; i < 20 && !mb; i++) { await wait(250); await pasos(B, 2); mb = await B.eval('pe.historia.activa?.m.id||null'); }
-  ok(mb === mid, `Leo también empieza la misión (${mid} / ${mb})`);
-  // pasos: A avanza a mano (saltando escenas) y B debe seguirle
-  const estado = (b) => b.eval('({k:pe.historia.activa?.k??null,m:pe.historia.activa?.m.id||null,hecha:!!pe.P.historia.hechas[' + JSON.stringify(mid) + ']})');
-  // A cumple cada paso (salta diálogos, se coloca, acaba peleas...) y B debe seguirle
-  for (let vuelta = 0; vuelta < 120; vuelta++) {
-    const a = await estado(A); if (!a.m) break;
-    await A.eval(`(()=>{const h=pe.historia,M=h.activa;if(!M)return;const s=M.m.pasos[M.k];document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}));dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}));
-      if(!s)return; if(s.x!==undefined&&!['perseguir','seguir','atrapar','carrera','pelea'].includes(s.t))pe.ir(s.zona||'calle',s.x,s.z,0);
-      if(s.t==='hora'){pe.P.hora=s.a*60+30}
-      if(s.t==='pelea'&&M.d.enem)for(const e of M.d.enem)if(e.vida>0)pe.armas.matar(e,true);
-      if(s.t==='perseguir'&&M.d.coche)M.d.coche.dano=1e4;
-      if(s.t==='atrapar'&&M.d.p)pe.ir('calle',M.d.x,M.d.z,0);
-      if(s.t==='estrellas')pe.P.estrellas=0;
-      if(s.t==='seguir'&&M.d.coche){M.d.i=s.ruta.length}
-      if(s.t==='carrera'){M.d.i=s.puntos.length-1;const [x,z]=s.puntos[M.d.i];pe.ir('calle',x,z,0)}
-      if(s.t==='mantener')M.d.t=s.seg;
-      if(s.t==='cond')s.ok=()=>true;
-    })()`).catch((e) => console.log('aviso', e.message.slice(0, 120)));
-    await pasos(A, 20); await wait(200); await pasos(B, 20);
-    const b = await estado(B);
-    if (vuelta % 10 === 0) console.log(`  A paso ${a.k} · B paso ${b.k}`);
+  // misiones seguidas (MISIONES=3 por defecto): A las juega, B debe ir siempre al mismo paso y acabar a la vez
+  const salta = `document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}))`;
+  for (let nm = 0; nm < (+process.env.MISIONES || 3); nm++) {
+    const mid = await A.eval('pe.historia.siguiente()?.id||null'); if (!mid) break;
+    await A.eval('pe.historia.empezar(pe.historia.siguiente())');
+    let mb = null; for (let i = 0; i < 20 && !mb; i++) { await wait(250); await pasos(B, 2); mb = await B.eval('pe.historia.activa?.m.id||null'); }
+    ok(mb === mid, `Leo también empieza «${mid}» (${mb})`);
+    const estado = (b) => b.eval('({k:pe.historia.activa?.k??null,m:pe.historia.activa?.m.id||null,t:pe.historia.activa?.m.pasos[pe.historia.activa.k]?.t||null,hecha:!!pe.P.historia.hechas[' + JSON.stringify(mid) + ']})');
+    let desfase = 0, peor = 0, vistos = [];
+    for (let vuelta = 0; vuelta < 120; vuelta++) {
+      const a = await estado(A); if (!a.m) break;
+      await A.eval(`(()=>{const h=pe.historia,M=h.activa;if(!M)return;const s=M.m.pasos[M.k];${salta};
+        if(!s)return; if(s.x!==undefined&&!['perseguir','seguir','atrapar','carrera','pelea'].includes(s.t))pe.ir(s.zona||'calle',s.x,s.z,0);
+        if(s.t==='hora'){pe.P.hora=s.a*60+30}
+        if(s.t==='pelea'&&M.d.enem)for(const e of M.d.enem)if(e.vida>0)pe.armas.matar(e,true);
+        if(s.t==='pelea'&&!M.d.enem)pe.ir(s.zona||'calle',s.x,s.z,0);
+        if(s.t==='perseguir'&&M.d.coche)M.d.coche.dano=1e4;
+        if(s.t==='atrapar'&&M.d.p)pe.ir('calle',M.d.x,M.d.z,0);
+        if(s.t==='estrellas')pe.P.estrellas=0;
+        if(s.t==='seguir'&&M.d.coche){M.d.i=s.ruta.length}
+        if(s.t==='carrera'){M.d.i=s.puntos.length-1;const [x,z]=s.puntos[M.d.i];pe.ir('calle',x,z,0)}
+        if(s.t==='mantener')M.d.t=s.seg;
+        if(s.t==='cond')s.ok=()=>true;
+      })()`).catch((e) => console.log('aviso', e.message.slice(0, 120)));
+      await pasos(A, 20); await wait(250); await B.eval(salta); await pasos(B, 20);
+      const a2 = await estado(A), b = await estado(B);
+      if (a2.m && a2.k !== b.k) { desfase++; peor = Math.max(peor, desfase); } else desfase = 0;
+      if (a2.k !== vistos.at(-1)?.[0] || b.k !== vistos.at(-1)?.[1]) vistos.push([a2.k, b.k]);
+    }
+    const fa = await estado(A); for (let i = 0; i < 10; i++) { await wait(200); await B.eval(salta); await pasos(B, 20); } const fb = await estado(B);
+    console.log(`  «${mid}» pasos (Ana,Leo): ` + vistos.map((v) => v.join(',')).join(' '));
+    ok(peor <= 3, `los pasos van juntos (desfase máximo ${peor} vueltas)`);
+    ok(fa.hecha && !fa.m, `Ana completa «${mid}»`);
+    ok(fb.hecha && !fb.m, `a Leo también le cuenta «${mid}»`);
+    for (let i = 0; i < 6; i++) { await pasos(A, 30); await pasos(B, 30); }
   }
-  const fa = await estado(A); for (let i = 0; i < 10; i++) { await wait(200); await pasos(B, 20); } const fb = await estado(B);
-  ok(fa.hecha && !fa.m, 'Ana completa la misión');
-  ok(fb.hecha && !fb.m, 'a Leo también le cuenta como hecha');
   await A.shot(process.env.CAPTURA || 'D:/dev/taller-de-juegos/proyectos/movida/.tmp/dos-local-A.png');
   for (const [b, n] of [[A, 'Ana'], [B, 'Leo']]) for (const l of b.logs.filter((l) => l.type === 'exception' || l.type === 'error').slice(0, 5)) { console.log(n, l.type, l.text.slice(0, 300)); fallos++; }
 } finally { A.close(); B.close(); }

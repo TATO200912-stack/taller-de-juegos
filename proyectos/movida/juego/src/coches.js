@@ -229,7 +229,7 @@ export function crearCoches(escena, aparcados) {
     // dirección: menos giro a tope de velocidad; con el freno de mano la trasera se suelta
     c.giro += (gira - c.giro) * Math.min(1, dt * (c.moto ? 7 : 6));
     const fv = Math.max(-1, Math.min(1, v / 4)) * (1 - .42 * Math.min(1, Math.abs(v) / max)), r0 = c.r;
-    const dth = c.giro * M.giro * fv * (derrapa ? 1.7 : 1) * dt; c.r += dth;
+    const dth = c.giro * M.giro * fv * (derrapa ? 1.35 : 1) * dt; c.r += dth;
     // la velocidad no gira con el coche: lo que no agarran las ruedas es deslizamiento lateral
     const cs = Math.cos(dth), sn = Math.sin(dth); [v, vl] = [v * cs + vl * sn, -v * sn + vl * cs];
     const agT = derrapa ? M.agarre * .1 : M.agarre; c.ag = c.ag == null ? agT : c.ag + (agT - c.ag) * Math.min(1, dt * (derrapa ? 9 : 1.5));

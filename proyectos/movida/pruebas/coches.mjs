@@ -8,13 +8,14 @@ const suelta = async (...L) => { for (const c of L) await tecla(c, 'keyup'); };
 const pasos = (n, dt = 1 / 30) => e(`for(let i=0;i<${n};i++)pe.cuadro(${dt},false)`);
 const estado = (t) => e(`const c=J.coche;return c?'${t}: x '+c.x.toFixed(1)+' z '+c.z.toFixed(1)+' r '+c.r.toFixed(2)+' v '+c.v.toFixed(1)+' lat '+(c.vl||0).toFixed(1)+' daño '+Math.round(c.dano||0):'${t}: a pie'`).then(console.log);
 /** Pone un coche nuevo de ese tipo en (x,z) mirando a r y se sube. */
-const subirA = async (tipo, x, z, r, color = 0xc0392b) => { await e(`if(J.coche){J.coche.ocupado=false;J.coche=null}for(const o of [...C.L])if(Math.hypot(o.x-(${x}),o.z-(${z}))<7)C.quitar(o);const c=C.nuevo(${x},${z},${r},${color},false,${tipo});c.max=C.MANEJO[${tipo}].max;J.x=c.x+1;J.z=c.z;J.camCoche='fuera'`); await pasos(2); await tecla('KeyF'); await pasos(10); };
+const subirA = async (tipo, x, z, r, color = 0xc0392b) => { await e(`if(J.coche){J.coche.ocupado=false;J.coche=null}for(const o of [...C.L])if(Math.hypot(o.x-(${x}),o.z-(${z}))<7)C.quitar(o);const c=C.nuevo(${x},${z},${r},${color},false,${tipo});c.max=C.MANEJO[${tipo}].max;c.propio=true;P.estrellas=0;P.tengo.ganzua=1;J.x=c.x+1;J.z=c.z;J.camCoche='fuera'`); await pasos(2); await tecla('KeyF'); await pasos(10); };
 try {
   await b.cmd('Page.addScriptToEvaluateOnNewDocument', { source: 'window.prueba=1;localStorage.clear()' }); await b.go(process.env.BASE || 'http://localhost:8160/'); for (let i = 0; i < 200 && !await b.eval('!!window.pe').catch(() => false); i++) await wait(250);
   await e(`P.nombre='Ana';P.dinero=100000;P.hora=13*60;pe.empezar();pe.ir('calle',20,10,0)`); await wait(900); await pasos(10);
   // los siete modelos en fila
   await e(`for(const o of [...C.L])if(Math.abs(o.z)<9&&o.x>-12&&o.x<44)C.quitar(o);[0,5,4,2,1,6,3].forEach((t,i)=>{const c=C.nuevo(-8+i*6,-1.5,Math.PI*.82,[0xc0392b,0xeeeeee,0xe8b23a,0x2f6a4a,0x2a5aa8,0xff6a1a,0x1a1a1e][i],false,t)});J.x=10;J.z=9;J.yaw=-.08;J.pitch=-.18;J.tercera=false`); await pasos(4); await foto('modelos');
-  await e(`J.x=-2;J.z=4.5;J.yaw=.5;J.pitch=-.3`); await pasos(3); await foto('modelos-cerca');
+  await e(`for(const o of [...C.L])if(Math.abs(o.z)<9&&o.x>-12&&o.x<44)C.quitar(o);[4,5,6].forEach((t,i)=>{const c=C.nuevo(-4+i*6.5,-1.5,-.6,[0xe8b23a,0xeeeeee,0xff6a1a][i],false,t)});J.x=2.5;J.z=7;J.yaw=0;J.pitch=-.22`); await pasos(4); await foto('nuevos');
+  await e(`for(const o of [...C.L])if(Math.abs(o.z)<9&&o.x>-12&&o.x<44)C.quitar(o)`);
   // conducir el Centella y derrapar con el freno de mano
   await subirA(6, -40, -1.5, Math.PI / 2); await estado('subido'); await foto('centella-parado');
   await tecla('KeyW'); await pasos(70); await estado('acelerando'); await foto('centella-rapido', 100);
@@ -25,7 +26,7 @@ try {
   // la cámara del capó
   await tecla('KeyV'); await tecla('KeyW'); await pasos(30); await foto('capo'); await tecla('KeyV'); await suelta('KeyW');
   // contra la pared: abolladuras y humo
-  await subirA(0, 20, -1.5, Math.PI / 2, 0x2a5aa8); const pared = await e(`const c=J.coche;for(let d=2;d<80;d+=.5){if(!C.libre(c.x+d,c.z,1))return d}return -1`); console.log('pared delante a', pared);
+  await subirA(0, 20, -1.5, Math.PI / 2, 0x2a5aa8); const pared = await e(`const L=[[-20,-1.5],[8,-20],[8,20],[-45,-20],[70,-20],[-60,-1.5],[60,1.5]],R=[0,Math.PI/2,Math.PI,-Math.PI/2];J.coche.x=500;for(const [x,z] of L)for(const r of R){for(let d=3;d<60;d+=.5){if(!C.libre(x+Math.sin(r)*d,z+Math.cos(r)*d,1)){if(d>16&&d<45){const c=J.coche;c.x=x;c.z=z;c.r=r;c.v=0;return [x,z,r.toFixed(2),d]}break}}}return 'nada'`); console.log('pared', pared);
   for (let i = 0; i < 4; i++) { await tecla('KeyW'); await pasos(80); await suelta('KeyW'); await estado('choque ' + i); await tecla('KeyS'); await pasos(30); await suelta('KeyS'); }
   await e(`J.coche.dano=Math.max(J.coche.dano,90)`); await foto('abollado-humo', 900);
   await e(`J.camCoche='fuera';const c=J.coche;J.orb=2.4;J.orbT=0`); await pasos(2); await foto('abollado-de-lado', 300);
