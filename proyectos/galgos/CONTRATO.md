@@ -5,13 +5,13 @@ Juego 3D multijugador en el navegador, original: caza de liebre a la carrera con
 ## Cómo se juega
 1. **La mano:** 1-6 galgueros a pie, cada uno con su collera (2 galgos con collar de su color), avanzan en línea por el rastrojo. La liebre está encamada y casi no se ve; salta al acercarse a pocos metros.
 2. **La suelta:** solo corre UNA collera por liebre, por turno (la que toca se indica). Hay que darle ventaja: soltar demasiado pronto penaliza y demasiado tarde la pierde. Tecla F.
-3. **La carrera:** al soltar, el jugador pasa a dirigir a uno de sus galgos en tercera persona (cambia al otro con Q; el segundo solo obedece órdenes del jugador). W corre, A/D trazan, Mayús esprinta gastando fuelle, Espacio salta o se lanza. La liebre quiebra en seco: quien va pasado de velocidad derrapa y pierde metros. Los demás jugadores miran la carrera con cámara de seguimiento.
+3. **La carrera:** los dos galgos corren SOLOS, con su propia inteligencia: uno aprieta y otro corta, anticipan el quiebro, derrapan y se cansan. El jugador es el galguero: sigue a pie, mira con prismáticos o con la cámara de seguimiento (C), anima (E) y llama (R). No controla a los galgos.
 4. **Final:** la liebre es cobrada o se salva en un perdedero (monte, linde, vivar). Puntos: velocidad, primera en alcanzarla, quiebros provocados, tiempo de carrera y cobro; una buena carrera puntúa aunque la liebre se salve. Penaliza soltar fuera de turno o sin ventaja.
 5. **Fatiga y cuidado:** los galgos se cansan, hay que darles agua y descanso entre carreras y no correrlos agotados (penaliza y rinden menos). Los perros no mueren. Sin sangre ni ensañamiento: el cobro es breve y sobrio.
 6. **Modos:** Cuadrilla (en línea o solo; rival de la IA opcional y solo jugando solo) y Entrenamiento (liebre mecánica, contrarreloj). Partida de 6 liebres y tabla final.
 
-## Regla del usuario: los galgos nunca van solos
-Atraillados junto a su galguero hasta la suelta; en la carrera, los dos dirigidos por el jugador (uno directamente y otro por órdenes). Si el jugador no hace nada, aflojan y se paran. Sin galgos de la máquina en partidas con amigos. Acciones extra en animales.js: atraillado, tirar, volver; y crearTrailla().
+## Regla del usuario: los galgos corren solos
+El jugador es siempre el galguero y no dirige a los perros. Antes de la suelta van atraillados a su lado; al soltarlos persiguen por su cuenta y después vuelven solos. Sin galgos de la máquina en partidas con amigos. Acciones extra en animales.js: atraillado, tirar, volver; crearTrailla() y manos del galguero en primera persona.
 
 ## Archivos y dueños (nadie toca los de otro)
 | Agente | Archivos | Entrega |
