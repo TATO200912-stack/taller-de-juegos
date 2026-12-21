@@ -312,14 +312,14 @@ ${GL_NIE}
  cn=linearToOutputTexel(vec4(cn,1.)).rgb; gl_FragColor.rgb=mix(gl_FragColor.rgb,cn,nieblaF(vNie));}
 #endif`;
 }
-const GL_NIE = `vec3 nieblaC(vec3 d){ float k=.5+.5*dot(normalize(d.xz+1e-5),vec2(${F(SOL.x / Math.hypot(SOL.x, SOL.z))},${F(SOL.z / Math.hypot(SOL.x, SOL.z))})); float k2=k*k; return vec3(.47,.56,.71)+vec3(.34,.20,.05)*k2+vec3(1.05,.66,.24)*k2*k2*k2; }`;
+const GL_NIE = `vec3 nieblaC(vec3 d){ float k=.5+.5*dot(normalize(d.xz+1e-5),vec2(${F(SOL.x / Math.hypot(SOL.x, SOL.z))},${F(SOL.z / Math.hypot(SOL.x, SOL.z))})); float k2=k*k; return vec3(.44,.54,.70)+vec3(.36,.19,.0)*k2+vec3(.95,.50,.08)*k2*k2*k2; }`;
 // sol, luz del cielo (armónicos) y sombra; para los materiales propios
 const GL_SOMV = `
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS>0
  vDirectionalShadowCoord[0]=directionalShadowMatrix[0]*vec4(wp+nw*.05,1.);
 #endif`;
 const GL_NUB = `float ruS(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(uN0,(i+f+.5)/256.,0.).r; }
-float nube(vec2 p,float d){ vec2 q=p+vec2(7.,3.)*uTn; float n=ruS(q/390.)*.62+ruS(q/150.+40.)*.26+ruS(q/55.+90.)*.12; return mix(1.,.34,smoothstep(.50,.63,n)*smoothstep(45.,190.,d)); }`;
+float nube(vec2 p,float d){ vec2 q=p+vec2(7.,3.)*uTn; float n=ruS(q/390.)*.62+ruS(q/150.+40.)*.26+ruS(q/55.+90.)*.12; return mix(1.,.34,smoothstep(.47,.59,n)*smoothstep(45.,170.,d)); }`;
 const GL_LUZ = `#include <packing>
 #include <lights_pars_begin>
 #include <shadowmap_pars_fragment>
@@ -384,23 +384,23 @@ void main(){
   float u=dot(P,n),v=dot(P,t),fu=length(vec2(dot(gx,n),dot(gy,n)));
   if(T==0.){ // rastrojo: hileras segadas, paja suelta y pasadas de la cosechadora
    col=capa(1.,P,1.55,gx,gy,mz*(1.-lej)+lej*.7,nt).rgb*(.86+.3*ti); float kr=1.-smoothstep(.2,.6,fu/HIL),b=.5-.5*cos(u/HIL*DPI),p=abs(fract(u/5.4+n2*.04)-.5),cor=smoothstep(.13,.05,p),kp=1.-smoothstep(.15,.5,fu/5.4),rod=smoothstep(.03,.012,abs(p-.3))*kp;
-   col*=mix(.9,mix(.62,1.12,b),kr); fv=mix(.25+.35*b*kr,.95,rel); col=mix(col,ORO*(.72+.36*ti)*(.8+.4*n3)*mix(1.,.72+.5*b,kr),rel*(.5+.45*(1.-abs(V.y)))); col=mix(col,vec3(.62,.47,.26),cor*kp*.32); col*=1.-rod*(.26+.22*step(.5,fract(v*2.7+abs(p-.3)*24.))*(1.-smoothstep(5.,22.,dis))); ao=mix(1.,.72+.28*(1.-b),kr*(1.-lej)); esc=.35;
+   col*=mix(.9,mix(.62,1.12,b),kr); fv=mix(.25+.35*b*kr,.95,rel); col=mix(col,ORO*(.72+.36*ti)*(.8+.4*n3)*mix(1.,.72+.5*b,kr),rel*(.5+.45*(1.-abs(V.y)))); col=mix(col,vec3(.62,.47,.26),cor*kp*.32); col*=1.-rod*(.26+.22*step(.5,fract(v*2.7+abs(p-.3)*24.))*(1.-smoothstep(5.,22.,dis))); ao=mix(1.,.72+.28*(1.-b),kr*(1.-lej)); { vec2 sh2=normalize(SOL.xz); float us2=dot(P,vec2(-sh2.y,sh2.x)),vs2=dot(P,sh2),q=ruS(vec2(us2*26.,vs2*2.1)); propia=mix(1.,.45+.75*smoothstep(.35,.62,q),(1.-smoothstep(4.,22.,dis))); } esc=.35;
   }else if(T==1.){ // barbecho alzado: surcos hondos
    col=capa(0.,P,1.35,gx,gy,mz*.7+lej*.25,nt).rgb*(.8+.34*ti)*vec3(.84,.93,1.04); float kr=1.-smoothstep(.22,.7,fu/SURCO),h=lomo(u),hp=0.,su=dot(SOL.xz,n);
 #ifndef SURCOS
    N=normalize(N+vec3(n.x,0.,n.y)*sin(u/SURCO*DPI)*ASUR*DPI/SURCO*kr);
 #endif
-   for(int i=1;i<5;i++){float q=float(i)*.13; hp=max(hp,lomo(u+su*q)-h-q*SOL.y);} propia=mix(.72,1.-.94*smoothstep(0.,.03,hp),kr); ao=mix(.86,.62+.38*smoothstep(-ASUR,ASUR,h),kr); col*=mix(.92,.74+.4*smoothstep(-ASUR,ASUR*.7,h),kr);
+   for(int i=1;i<5;i++){float q=float(i)*.13; hp=max(hp,lomo(u+su*q)-h-q*SOL.y);} propia=mix(.72,1.-.88*smoothstep(0.,.035,hp),kr); ao=mix(1.,.86+.3*smoothstep(-ASUR,ASUR,h),kr); col*=mix(.92,.74+.4*smoothstep(-ASUR,ASUR*.7,h),kr);
    float pa=abs(fract(u/6.4)-.5); col*=1.-.16*smoothstep(.05,.0,pa)*(1.-smoothstep(.2,.6,fu/6.4)); esc=.25*smoothstep(-.02,ASUR,h);
   }else if(T==2.){ // cereal recién nacido
    vec3 so=capa(0.,P,1.7,gx,gy,mz*.7+lej*.25,nt).rgb*vec3(.74,.82,.90); nt.xy*=.7; float kr=1.-smoothstep(.2,.6,fu/HSI),b=.5-.5*cos(u/HSI*DPI),man=.62+.76*smoothstep(.2,.8,n1*.5+n2*.5),p=abs(abs(fract(u/14.)-.5)-.066),rod=smoothstep(.016,.007,p)*(1.-smoothstep(.12,.4,fu/14.)); b=pow(b,2.5);
-   vec3 ve=VER*(.8+.5*ti)*(.75+.5*n3); float cob=mix(.40+.34*(1.-abs(V.y)),b*mix(.34,.7,smoothstep(8.,30.,dis))*(.4+.8*r3.g),kr)*man; cob=mix(cob*.8,cob*1.15,rel)*(1.-rod*.85); so*=1.-rod*(.2+.3*step(.5,fract(v*2.7+p*32.))*(1.-smoothstep(5.,22.,dis))); hielo=rod*smoothstep(.60,.72,r3.r*.7+n2*.3); col=mix(so*mix(1.,.82,b*kr),ve,clamp(cob,0.,.92)); fv=clamp(cob,0.,1.)*.85; esc=.55;
+   vec3 ve=VER*(.8+.5*ti)*(.75+.5*n3); float cob=mix(.40+.34*(1.-abs(V.y)),b*mix(.34,.7,smoothstep(8.,30.,dis))*(.4+.8*r3.g),kr)*man; cob=mix(cob*.8,cob*1.15,rel)*(1.-rod*.85); so*=1.-rod*(.2+.3*step(.5,fract(v*2.7+p*32.))*(1.-smoothstep(5.,22.,dis))); hielo=rod*smoothstep(.70,.78,ruS(P/3.1)*.75+n2*.25); col=mix(so*mix(1.,.82,b*kr),ve,clamp(cob,0.,.92)); fv=clamp(cob,0.,1.)*.85; esc=.55;
   }else{ col=capa(3.,P,1.9,gx,gy,mz,nt).rgb; fv=.4; esc=.4; }
   col*=tonoP(T,ti);
   float wl=max(1.-smoothstep(.75,1.75,d+(n3-.5)*1.3),smoothstep(.35,.65,D.b+(n3-.5)*.5)); 
   if(wl>.003){ vec3 n4; vec3 q=capa(3.,P,1.9,gx,gy,mz,n4).rgb*mix(vec3(1.),vec3(.8,.92,.62),n2*.7); q=mix(q,HIE*(.7+.5*n3),lej*.7); col=mix(col,q,wl); nt=mix(nt,n4,wl); fv=mix(fv,.35+.5*lej,wl); ao=mix(ao,.85,wl); propia=mix(propia,1.,wl); esc=mix(esc,.5,wl); }
   float ac=abs(c),wc=1.-smoothstep(1.75,2.35,ac+(n3-.5)*.7);
-  if(wc>.003){ vec3 n4; vec3 q=capa(2.,P,2.1,gx,gy,mz,n4).rgb*(.86+.22*n2); float rr=exp(-pow((ac-.8)/.24,2.)),ce=1.-smoothstep(.12,.42,ac+(n3-.5)*.5); q*=1.-.24*rr; q=mix(q,HIE*vec3(.62,.72,.5)*(.8+.5*n3),ce*.65); n4.xy*=1.-.6*rr; col=mix(col,q,wc); nt=mix(nt,n4,wc); fv=mix(fv,ce*.3,wc); ao=mix(ao,1.-.12*rr,wc); propia=mix(propia,1.,wc); esc=mix(esc,.12+.3*ce,wc); hielo=max(hielo,wc*smoothstep(.25,.6,rr)*smoothstep(.58,.68,r3.r*.55+n2*.45)); }
+  if(wc>.003){ vec3 n4; vec3 q=capa(2.,P,2.1,gx,gy,mz,n4).rgb*(.86+.22*n2); float rr=exp(-pow((ac-.8)/.24,2.)),ce=1.-smoothstep(.12,.42,ac+(n3-.5)*.5); q*=1.-.24*rr; q=mix(q,HIE*vec3(.62,.72,.5)*(.8+.5*n3),ce*.65); n4.xy*=1.-.6*rr; col=mix(col,q,wc); nt=mix(nt,n4,wc); fv=mix(fv,ce*.3,wc); ao=mix(ao,1.-.12*rr,wc); propia=mix(propia,1.,wc); esc=mix(esc,.12+.3*ce,wc); hielo=max(hielo,wc*smoothstep(.25,.6,rr)*smoothstep(.62,.72,ruS(P/2.7+30.)*.7+n2*.3)); }
  }else{ vec4 q=texture2D(tF,(P+${F(LEJ)})/${F(2 * LEJ)}); col=q.rgb*(.86+.28*n2); fv=q.a*.95; float md=smoothstep(.10,.3,1.-N.y); col=mix(col,vec3(.25,.20,.13)*(.8+.4*n2),md); }
  col*=.86+.28*n1; ao*=mix(.62+.48*nt.z,1.,lej);
  // escarcha: aguanta donde no ha dado el sol y en los hondos
@@ -445,7 +445,7 @@ void main(){
 #endif
  float alto,ancho=1.,tipo; vec3 tin; vec2 t=vec2(cos(h.w*DPI),sin(h.w*DPI)); float fl=1.,cor=abs(c)<2.3?.3:1.;
  if(uG.w>.5&&!li)return; if((li||sec)&&uG.w<.5)k=uG.z>0.?k0*smoothstep(.6,1.7,di):k0; if(k<=.02)return;
- if(sec){ vec4 I=mapaI(p); if(!li&&(I.r==2.||d<1.6))return; tipo=4.; alto=h2.z<.5?.42+.5*h2.w:.3+.22*h2.w; ancho=alto*(h2.z<.5?.62:.75); tin=vec3(.78,.72,.66)*(.8+.4*h2.y); fl=.35; }
+ if(sec){ vec4 I=mapaI(p); if(!li&&(I.r!=0.||d<1.6))return; k*=1.-smoothstep(4.,10.,cameraPosition.y-alt(uCam2)); if(k<=.02)return; tipo=4.; alto=h2.z<.5?.42+.5*h2.w:.3+.22*h2.w; ancho=alto*(h2.z<.5?.62:.75); tin=vec3(.78,.72,.66)*(.8+.4*h2.y); fl=.35; }
  else if(li){ alto=(D.b>.5?.34:.42)+h2.z*h2.z*.6; alto*=cor; tipo=h2.w<.55?0.:1.; if(tipo>.5)alto*=.75; ancho=.8+h.z*.5; tin=mix(vec3(1.),vec3(.72,.92,.55),step(.78,h2.y)*.8)*(.8+.4*h2.w); if(uG.w<.5&&uG.z>0.&&h.z>.75)return; if(uG.z<=0.)alto=min(alto,.55)*.8; }
  else{ if(uG.w>.5||abs(c)<2.4)return; vec4 I=mapaI(p); float T=I.r,ti=I.b/255.; t=vec2(cos(I.g/256.*PI),sin(I.g/256.*PI)); vec2 n=vec2(-t.y,t.x); float u=dot(p,n),pa=T==0.?HIL:HSI;
   if(T==1.||T==3.){ if(T==1.?h.z>.035:h.z>.7)return; alto=.12+.22*h2.z; tipo=1.; tin=vec3(.75,.85,.6); }
@@ -492,7 +492,7 @@ void main(){ ivec2 ce=ivec2(gl_InstanceID%uN,gl_InstanceID/uN); vec2 cel=uC0+vec
  float k=1.-smoothstep(.7,1.,distance(p,uCam2)/uG.y+h2.x*.25); gl_Position=vec4(2.,2.,2.,1.); if(k<=.02)return; vec4 D=mapaD(p),I=mapaI(p); float d=D.r*12.75,c=(D.g*255.-127.)/10.,s; bool ba=I.r==1.&&d>1.6;
  if(ba)s=.012+.036*h.z*h.z*h.z; else if(abs(c)<2.6){ if(h2.w>.3||abs(abs(c)-.8)<.3)return; s=.012+.022*h.z*h.z; } else if(I.r==2.){ if(h2.w>.35)return; s=.008+.016*h.z*h.z; } else { if(h2.w>.14)return; s=.012+.055*h.z*h.z*h.z; }
  float an=I.g/256.*PI; vec2 n=vec2(-sin(an),cos(an)); float y=alt(p)+(ba?lomo(dot(p,n)):0.),g=h.w*DPI; vec3 b=position*(.72+.56*fract(sin(dot(position,vec3(12.9,78.2,37.7))+h.w*40.)*437.5)); b*=vec3(1.,.72,.8+.4*h2.y); vec2 cs=vec2(cos(g),sin(g)); b.xz=vec2(b.x*cs.x-b.z*cs.y,b.x*cs.y+b.z*cs.x); vec3 m=normalize(mix(normal,position,.75)); m.xz=vec2(m.x*cs.x-m.z*cs.y,m.x*cs.y+m.z*cs.x);
- vec3 wp=vec3(p.x,y+s*.25*k,p.y)+b*s*k,nw=normalize(m); vW=wp; vN=nw; vC=(ba||I.r==2.?TIE*vec3(1.2,1.05,.9):vec3(.36,.32,.26))*(.7+.6*h2.z); vS=D.a; vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mvPosition; ${GL_SOMV}
+ vec3 wp=vec3(p.x,y+s*.25*k,p.y)+b*s*k,nw=normalize(m); vW=wp; vN=nw; vC=(ba||I.r==2.?TIE*vec3(1.2,1.05,.9):vec3(.27,.225,.165))*(.7+.6*h2.z); vS=D.a; vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mvPosition; ${GL_SOMV}
 #include <fog_vertex>
 }`;
 const FS_TERRON = `#include <common>
@@ -520,13 +520,30 @@ varying vec3 vD; uniform sampler2D tC,uN0; uniform float uListo; ${GL_NIE}
 float rs(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(uN0,(i+f+.5)/256.,0.).r; }
 float cres(vec2 a,float s){ return rs(a*s+40.)*.5+rs(a*s*2.7+9.)*.27+rs(a*s*7.1+70.)*.14+rs(a*s*19.+20.)*.06+rs(a*s*47.)*.03; }
 void main(){ vec3 d=normalize(vD); float e=asin(clamp(d.y,0.,1.))*57.29578; vec3 q=textureLod(tC,vec2(atan(d.z,d.x)/6.2831853+.5,sqrt(e/90.)),0.).rgb; q=pow(q,vec3(2.2)); vec3 c=q/max(1.-q,.02); c=mix(vec3(.12,.24,.46),c,uListo); vec3 nb=nieblaC(d);
- c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,.76)*1.06; c=mix(c,nb,.55*exp(-max(d.y,0.)*5.)+.45*exp(-max(d.y,0.)*24.)); if(d.y<0.)c=nb; { vec2 a=normalize(d.xz+1e-5); float tr=1.-.6*pow(max(dot(a,normalize(SOL.xz)),0.),3.),h1=.012+.092*smoothstep(.34,.80,cres(a,2.2)),h2=.006+.056*smoothstep(.3,.8,cres(a+5.,3.4)),w=fwidth(d.y)*1.2+1e-5;
+ c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,.88); float as=.5+.5*dot(normalize(d.xz+1e-5),normalize(SOL.xz)); c*=mix(vec3(1.),vec3(1.14,.98,.78),as*as*exp(-max(d.y,0.)*2.2)); c=mix(c,nb,.55*exp(-max(d.y,0.)*5.)+.45*exp(-max(d.y,0.)*24.)); if(d.y<0.)c=nb; { vec2 a=normalize(d.xz+1e-5); float tr=1.-.6*pow(max(dot(a,normalize(SOL.xz)),0.),3.),h1=.012+.092*smoothstep(.34,.80,cres(a,2.2)),h2=.006+.056*smoothstep(.3,.8,cres(a+5.,3.4)),w=fwidth(d.y)*1.2+1e-5;
   float nieve=smoothstep(.048,.066,d.y+(rs(a*90.)-.5)*.018)*(.55+.45*step(.45,rs(a*60.+d.y*300.))); vec3 le=mix(mix(nb,vec3(.27,.36,.55),.52*tr),vec3(.92,.88,.90),nieve*.5*tr); c=mix(c,mix(nb,le,smoothstep(0.,.024,d.y)),smoothstep(-w,w,h1-d.y)); c=mix(c,mix(nb,mix(nb,vec3(.20,.29,.43),.6*tr),smoothstep(-.004,.02,d.y)),smoothstep(-w,w,h2-d.y)*step(0.,d.y)); }
  float s=dot(d,${V3([SOL.x, SOL.y, SOL.z])}); c+=vec3(1.,.9,.7)*(smoothstep(.99985,.99995,s)*18.+pow(max(s,0.),900.)*1.2);
  gl_FragColor=vec4(c+(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5)/160.*c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;
+// aves: cuerpo y alas que baten; el color y las proporciones van por ave
+const VS_AVE = `${GL_VS0}
+attribute float ala; attribute vec4 b0,b1,b2; varying vec3 vCo; void main(){ gl_Position=vec4(2.,2.,2.,1.); if(b1.z<=0.)return; vec3 p=position; float s=abs(ala),g=b1.y*sin(b1.x-s*.7)*s+b2.w*s; p.x*=mix(1.,b2.x,step(.001,s)); if(s>.001){p.z*=b2.y; float w=abs(p.x); p.x=sign(p.x)*w*cos(g); p.y+=w*sin(g);} p.x+=0.; float c=cos(b0.w),n=sin(b0.w); float la=b2.z; p=vec3(p.x*cos(la)-p.y*sin(la),p.x*sin(la)+p.y*cos(la),p.z); vec3 wp=b0.xyz+vec3(p.x*c+p.z*n,p.y,-p.x*n+p.z*c)*b1.z,nw=vec3(0.,1.,0.); float k=b1.w; vCo=k<.5?vec3(.10,.055,.03):k<1.5?vec3(.20,.20,.21):k<2.5?vec3(.24,.17,.10):vec3(.23,.16,.115); if(k<.5&&s>.55&&s<.8)vCo*=2.2; if(s>.9)vCo*=.45;
+ vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`;
+const FS_AVE = `#include <common>
+#include <fog_pars_fragment>
+varying vec3 vCo; void main(){ gl_FragColor=vec4(vCo*1.5,1.); ${GL_FIN} }`;
+// humo de chimenea: columna que se inclina y se deshace
+const VS_HUMO = `${GL_VS0}
+attribute vec4 b0; varying vec3 vH; void main(){ vec3 V=cameraPosition-b0.xyz; vec3 la=normalize(vec3(-V.z,0.,V.x)); float s=position.y; vec3 wp=b0.xyz+la*(position.x*(1.6+15.*s))+vec3(24.*s*s+8.*s,38.*s*(1.-.35*s),10.*s*s); vH=vec3(position.x+.5,s,b0.w); vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`;
+const FS_HUMO = `#include <common>
+#include <fog_pars_fragment>
+varying vec3 vH; uniform sampler2D uN0; uniform float uTn; float r2(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(uN0,(i+f+.5)/256.,0.).r; } void main(){ float s=vH.y,x=vH.x*2.-1.,n=r2(vec2(x*1.6*(1.+s)+vH.z*9.,s*9.-uTn*.55))*.6+r2(vec2(x*4.+vH.z*31.,s*22.-uTn*.9))*.4; float a=smoothstep(1.,.25,abs(x)+(n-.5)*.9)*smoothstep(0.,.05,s)*pow(1.-s,1.3)*(.35+.6*n)*.75; gl_FragColor=vec4(vec3(.66,.66,.70),a); ${GL_FIN} }`;
 const VS_POLVO = `${GL_VS0}
 attribute vec4 p0,p1,p2; uniform float uT; varying vec4 vC; varying vec2 vQ; varying float vK; void main(){ float e=uT-p0.w,du=p1.w<.5?1.5:.95,s=e/du; gl_Position=vec4(2.,2.,2.,1.); if(e<0.||s>=1.)return; vec3 wp=p0.xyz,nw=vec3(0.,1.,0.); float ta=p2.w; vec2 q=position.xy-vec2(0.,.5);
  if(p1.w<.5){ wp+=p1.xyz*(1.-exp(-e*3.2))/3.2+vec3(.35,.12,.2)*e; ta*=.5+2.6*sqrt(s); vC=vec4(p2.rgb,smoothstep(0.,.07,s)*(1.-s)*(1.-s)*.42); }
@@ -705,13 +722,13 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   const U = {
     tD: { value: dat(DA, MP, MP) }, tI: { value: dat(ID, MP, MP, { n: 1 }) }, uR: { value: tR }, uN0: { value: tR }, tH: { value: dat(M.HH, NT + 1, NT + 1, { n: 1, f: THREE.RedFormat, t: THREE.FloatType }) }, tF: { value: tF },
     uCo: { value: capas(liso(l => [...COL0[l].map(s8), 255]), 4, 8, 1) }, uNo: { value: capas(liso(() => [128, 128, 150, 255]), 4, 8) }, uPl: { value: gris }, uPn: { value: dat(new Uint8Array([128, 128, 255, 255]), 1, 1) }, uBk: { value: null }, tC: { value: gris }, uListo: { value: 0 },
-    uSH: { value: vec([[.45, .54, .66], [.10, .15, .24], [.07, .05, .02], [.10, .07, .03], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]) }, uSolC: { value: new THREE.Vector3(4.1, 2.83, 1.58) }, uZona: { value: new THREE.Vector4(1e6, 0, 30, 0) }, uT: RELOJ, uTn: RELOJ, uRad: { value: 50 }, uCam: { value: new THREE.Vector3() }, uCam2: { value: new THREE.Vector2() }, uZoom: { value: 1 }, uPis: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1e6, 0, 0, .7)) },
+    uSH: { value: vec([[.45, .54, .66], [.10, .15, .24], [.07, .05, .02], [.10, .07, .03], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]) }, uSolC: { value: new THREE.Vector3(4.1, 3.075, 2.01) }, uZona: { value: new THREE.Vector4(1e6, 0, 30, 0) }, uT: RELOJ, uTn: RELOJ, uRad: { value: 50 }, uCam: { value: new THREE.Vector3() }, uCam2: { value: new THREE.Vector2() }, uZoom: { value: 1 }, uPis: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1e6, 0, 0, .7)) },
   };
   const UL = { arbol: { value: new THREE.Vector4() }, mata: { value: new THREE.Vector4() } };
 
   // ---------- luz, bruma y cielo ----------
   ponerNiebla(THREE, M.hondo); const nieblaAntes = scene.fog; scene.fog = new THREE.FogExp2(0xaab6c2, 1);
-  const sol = new THREE.DirectionalLight(new THREE.Color().setRGB(1, .69, .385), 4.1 * Math.PI); sol.name = 'sol'; sol.castShadow = true; sol.shadow.bias = -.0006; sol.shadow.normalBias = .05; sol.shadow.radius = 1.6;
+  const sol = new THREE.DirectionalLight(new THREE.Color().setRGB(1, .75, .49), 4.1 * Math.PI); sol.name = 'sol'; sol.castShadow = true; sol.shadow.bias = -.0006; sol.shadow.normalBias = .05; sol.shadow.radius = 1.6;
   { const c = sol.shadow.camera; c.left = -56; c.right = 56; c.top = 16; c.bottom = -16; c.near = 10; c.far = 420 }
   grupo.add(sol, sol.target); if (!renderer.shadowMap.enabled) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap }
   const sm = (vs, fs, o = {}, un = {}) => { const m = new THREE.ShaderMaterial({ uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.lights, THREE.UniformsLib.fog]), U, un), vertexShader: vs, fragmentShader: fs, lights: true, fog: true, ...o }); des.push(m); return m };
@@ -869,6 +886,33 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     for (const a of po.A) a.needsUpdate = true; po.t = U.uT.value + 1.7; po.m.visible = true;
   }
 
+  // ---------- fauna: solo adorno, no cuenta para el juego ----------
+  // aves.alArrancar=({x,y,z,tipo})=>{} avisa cuando salta un bando de perdices, por si se quiere sonido
+  const NAV = 2 + 11 + 6 + 40, aves = { alArrancar: null }, avG = new THREE.InstancedBufferGeometry(), AV = []; {
+    const P = [], A = [], tri = (...v) => { for (const [x, y, z, a] of v) { P.push(x, y, z); A.push(a) } }, an = [[0, 0, .5], [.075, .0, .12], [0, .075, .12], [-.075, 0, .12], [0, -.075, .12], [0, 0, -.32]];
+    for (let k = 0; k < 4; k++) { const a = an[1 + k], b = an[1 + (k + 1) % 4]; tri([...an[0], 0], [...a, 0], [...b, 0]); tri([...an[5], 0], [...b, 0], [...a, 0]) } tri([0, 0, -.2, 0], [.1, 0, -.52, 0], [-.1, 0, -.52, 0]);
+    for (const s of [-1, 1]) { tri([0, 0, .16, 0], [s * .5, 0, .16, .5], [0, 0, -.14, 0]); tri([0, 0, -.14, 0], [s * .5, 0, .16, .5], [s * .5, 0, -.12, .5]); tri([s * .5, 0, .16, .5], [s, 0, -.02, 1], [s * .5, 0, -.12, .5]); tri([s * .5, 0, -.12, .5], [s, 0, -.02, 1], [s * .92, 0, -.13, 1]) }
+    avG.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); avG.setAttribute('ala', new THREE.Float32BufferAttribute(A, 1)); for (const n of ['b0', 'b1', 'b2']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(NAV * 4), 4); a.setUsage(THREE.DynamicDrawUsage); avG.setAttribute(n, a) } avG.instanceCount = NAV; malla1(avG, sm(VS_AVE, FS_AVE, { side: THREE.DoubleSide, lights: false }), 'aves', { frustumCulled: false });
+    const r = rng(717); for (let i = 0; i < 2; i++) AV.push({ t: 'milano', cx: (r() - .5) * 500, cz: (r() - .5) * 500, R: 38 + r() * 40, h: 34 + r() * 22, f: r() * 6 }); for (let i = 0; i < 11; i++) AV.push({ t: 'grulla', i }); for (let i = 0; i < 6; i++) AV.push({ t: 'alondra', cx: (r() - .5) * 700, cz: (r() - .5) * 700, h: 7 + r() * 16, f: r() * 60, v: .8 + r() * .5 });
+    const pe = PB.perdederos.filter((_, i) => i % 3 === 0).slice(0, 5); for (const p of pe) { const a = r() * 6.28, b = { x: p.x + Math.cos(a) * (p.r + 14), z: p.z + Math.sin(a) * (p.r + 14), est: 0, t0: 0, a: 0 }; for (let i = 0; i < 8; i++) AV.push({ t: 'perdiz', b, dx: (r() - .5) * 5, dz: (r() - .5) * 5, f: r() * 6, ret: r() * .7, da: (r() - .5) * .5, v: 13 + r() * 3 }) }
+  }
+  function moverAves(dt, t) {
+    const [B0, B1, B2] = ['b0', 'b1', 'b2'].map(n => avG.attributes[n]), px = U.uCam.value.x, pz = U.uCam.value.z;
+    for (let k = 0; k < NAV; k++) {
+      const e = AV[k], o = k * 4; if (!e) { B1.array[o + 2] = 0; continue } let x, y, z, yaw, fase = 0, amp = 0, esc = 1, col = 0, env = 1, cue = 1, lad = 0, die = 0;
+      if (e.t === 'milano') { const a = t * .13 + e.f, R = e.R; x = e.cx + Math.cos(a) * R; z = e.cz + Math.sin(a) * R; y = Hf(lim(x, -690, 690), lim(z, -690, 690)) + e.h + Math.sin(t * .11 + e.f) * 6; yaw = -a; lad = .32; die = .12; amp = Math.max(0, Math.sin(t * .23 + e.f * 3) - .75) * 1.6; fase = t * 9; esc = .75; env = 1.15; cue = 1.25 }
+      else if (e.t === 'grulla') { const i = e.i, l = i % 2 ? 1 : -1, n = (i + 1) >> 1, u = (t * 11 + 500) % 2600 - 1300; x = u - n * 4.2; z = -260 + n * l * 3.6 + u * .12; y = 95 + Math.sin(t * .7 + i) * .8; yaw = Math.PI / 2 - .12; fase = t * 4.6 - n * .5; amp = .42; esc = 1.25; env = .95; cue = .8; col = 1 }
+      else if (e.t === 'alondra') { const q = t * .16 * e.v + e.f; x = e.cx + Math.sin(q * 1.7) * 38 + Math.sin(q * 5) * 7; z = e.cz + Math.cos(q * 1.3) * 38 + Math.cos(q * 4.1) * 7; const q2 = q + .02, x2 = e.cx + Math.sin(q2 * 1.7) * 38 + Math.sin(q2 * 5) * 7, z2 = e.cz + Math.cos(q2 * 1.3) * 38 + Math.cos(q2 * 4.1) * 7; yaw = Math.atan2(x2 - x, z2 - z); y = Hf(lim(x, -690, 690), lim(z, -690, 690)) + e.h * (.7 + .3 * Math.sin(q * 3)); fase = t * 34; amp = .8 * (Math.sin(t * 3.1 * e.v + e.f) > -.2 ? 1 : .1); esc = .17; env = .95; cue = 1.1; col = 2 }
+      else { // perdiz: aplastada en el suelo hasta que alguien se acerca; vuelo raso, planeo y otra vez al suelo
+        const b = e.b; if (!b.est && Math.hypot(b.x - px, b.z - pz) < 17) { b.est = 1; b.t0 = t; b.a = Math.atan2(b.z - pz, b.x - px) + (Math.sin(b.x) * .5); if (Math.hypot(b.x + Math.cos(b.a) * 130, b.z + Math.sin(b.a) * 130) > 640) b.a = Math.atan2(-b.z, -b.x); if (aves.alArrancar) aves.alArrancar({ x: b.x, y: Hf(b.x, b.z), z: b.z, tipo: 'perdiz' }) }
+        const s = b.est ? Math.max(0, t - b.t0 - e.ret) : 0, D = 8.6, q = Math.min(s, D), rec = e.v * (q - q * q * .042), a = b.a + e.da * Math.min(1, q / 4); x = b.x + e.dx + Math.cos(a) * rec; z = b.z + e.dz + Math.sin(a) * rec; const su = Hf(lim(x, -699, 699), lim(z, -699, 699)); esc = .34; col = 3; env = .82; cue = 1.15; yaw = b.est ? Math.PI / 2 - a : e.f;
+        if (s > 0 && s < D) { y = su + .1 + 2.6 * sst(0, 1.3, s) * (1 - sst(5.2, D, s)); fase = t * 62; amp = s < 2.6 ? 1.05 : (s % 1.9 < .6 && s < 7.4 ? .8 : .05); die = s < 2.6 ? .1 : -.12 } else { y = su + .06; env = .12 } if (b.est && t - b.t0 > D + 1.4) { b.x += Math.cos(b.a) * e.v * (D - D * D * .042); b.z += Math.sin(b.a) * e.v * (D - D * D * .042); b.est = 0 } if (b.est && t < b.t0) b.est = 0 }
+      B0.array[o] = x; B0.array[o + 1] = y; B0.array[o + 2] = z; B0.array[o + 3] = yaw; B1.array[o] = fase % 628.3185; B1.array[o + 1] = amp; B1.array[o + 2] = esc; B1.array[o + 3] = col; B2.array[o] = env; B2.array[o + 1] = cue; B2.array[o + 2] = lad; B2.array[o + 3] = die;
+    }
+    B0.needsUpdate = B1.needsUpdate = B2.needsUpdate = true;
+  }
+  { const g = new THREE.InstancedBufferGeometry(), P = [], I = [], n = 10; for (let j = 0; j <= n; j++) for (const x of [-.5, .5]) P.push(x, j / n, 0); for (let j = 0; j < n; j++) { const q = j * 2; I.push(q, q + 1, q + 2, q + 2, q + 1, q + 3) } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const H4 = [[-30, 45], [38, -20], [10, 88]].flatMap(([x, z], i) => [PUEBLO.x + x, M.T0(PUEBLO.x + x, PUEBLO.z + z) + 7, PUEBLO.z + z, i * .37 + .1]); g.setAttribute('b0', new THREE.InstancedBufferAttribute(new Float32Array(H4), 4)); g.instanceCount = 3; malla1(g, sm(VS_HUMO, FS_HUMO, { side: THREE.DoubleSide, transparent: true, depthWrite: false, lights: false }), 'humo', { frustumCulled: false, renderOrder: 7 }) }
+
   // ---------- cada fotograma ----------
   const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), cam2 = new THREE.PerspectiveCamera(), p0 = new THREE.Vector3(1e9, 0, 0), q0 = new THREE.Quaternion(), p1 = new THREE.Vector3(), q1 = new THREE.Quaternion(), e1 = new THREE.Vector3(), sp = new THREE.Sphere(), fw = new THREE.Vector3(), nb = [0, 0], ns = [0, 0]; let z0 = 0, sucio = true, fx = 0, fz = -1;
   function repartir() { // qué árboles van con detalle, con medio detalle o como impostor
@@ -890,7 +934,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     camara.updateWorldMatrix(true, false); camara.matrixWorld.decompose(p1, q1, e1); if (camara.far < 4200) { camara.far = 4200; camara.updateProjectionMatrix() }
     U.uCam.value.copy(p1); U.uCam2.value.set(p1.x, p1.z); const fov = camara.fov || 70, zo = Math.min(1.25, Math.tan(fov * Math.PI / 360) / Math.tan(35 * Math.PI / 180)); U.uZoom.value = zo;
     fw.set(0, 0, -1).applyQuaternion(q1); const lh = Math.hypot(fw.x, fw.z), ah = Math.min(1, lh * 1.4); if (lh > .05) { fx = fw.x / lh; fz = fw.z / lh }
-    for (const h of HB) h.un.uC0.value.set(Math.floor((p1.x + fx * h.ad * ah) / h.s) - (h.N >> 1), Math.floor((p1.z + fz * h.ad * ah) / h.s) - (h.N >> 1));
+    moverAves(dt, t); for (const h of HB) h.un.uC0.value.set(Math.floor((p1.x + fx * h.ad * ah) / h.s) - (h.N >> 1), Math.floor((p1.z + fz * h.ad * ah) / h.s) - (h.N >> 1));
     const sf = Q.surcos * .72 * ah; ponSurcos(p1.x + fx * sf, p1.z + fz * sf, p1.x, p1.z);
     { // sombra: caja baja y ancha (el sol rasante la estira 4 veces en el suelo), sujeta a la rejilla del mapa para que no tiemble
       const a = 30 * ah, cx = p1.x + fx * a, cz = p1.z + fz * a, c = sol.shadow.camera; tg.set(cx, Hf(lim(cx, 1 - L, L - 1), lim(cz, 1 - L, L - 1)) + 1.5, cz);
@@ -929,5 +973,5 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     } catch (e) { console.warn('Campo: compilación', e) } hito('listo'); av(1); return true;
   })();
   function liberar() { vivo = false; scene.remove(grupo); if (env) { if (scene.environment === env.texture) scene.environment = null; env.dispose() } scene.fog = nieblaAntes; for (const e of ESP) for (const m of e.mesh) m.dispose(); if (impo) impo.dispose(); if (sol.shadow.map) sol.shadow.map.dispose(); for (const d of des) d.dispose() }
-  return { H: Hf, Hd, tipoSuelo, obstaculos: PB.obstaculos, perdederos: PB.perdederos, camas: PB.camas, limite: LIMITE, sol, dirSol: new THREE.Vector3(SOL.x, SOL.y, SOL.z), actualizar, calidad: ponCalidad, liberar, listo, polvo, pisadas, grupo, tiempos, cosas: PB.cosas, parcelas: M.hojas.filter(h => h.R < 900).map(h => ({ x: h.cx, z: h.cz, tipo: TIPOS[h.tipo], ang: h.ang })) };
+  return { H: Hf, Hd, tipoSuelo, obstaculos: PB.obstaculos, perdederos: PB.perdederos, camas: PB.camas, limite: LIMITE, sol, dirSol: new THREE.Vector3(SOL.x, SOL.y, SOL.z), actualizar, calidad: ponCalidad, liberar, listo, polvo, pisadas, aves, grupo, tiempos, cosas: PB.cosas, parcelas: M.hojas.filter(h => h.R < 900).map(h => ({ x: h.cx, z: h.cz, tipo: TIPOS[h.tipo], ang: h.ang })) };
 }

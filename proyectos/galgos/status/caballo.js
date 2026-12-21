@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["caballo"]={"nombre":"Caballo","estado":"trabajando","tarea":"Buscando un caballo real con licencia libre","progreso":5,"log":["Encargo con prisa","Repaso 400 caballos CC BY / CC0"],"t":1797816095032};
+window.TALLER=window.TALLER||{};TALLER["caballo"]={"nombre":"Caballo","estado":"trabajando","tarea":"Preparando el caballo de respaldo con esqueleto","progreso":12,"log":["Encargo con prisa","Repaso 400 caballos CC BY / CC0","Elegido un caballo CC BY con silla y bridas"],"t":1797816228027};

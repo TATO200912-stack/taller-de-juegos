@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["director"]={"nombre":"Director","estado":"trabajando","tarea":"Juego nuevo: Galgos","progreso":10,"log":["Contrato escrito","3 agentes en marcha"],"t":1797813204819};
+window.TALLER=window.TALLER||{};TALLER["director"]={"nombre":"Director","estado":"trabajando","tarea":"Galgos: primero, el caballo","progreso":45,"log":["Liebre más fácil, encargada","Galope y físicas, encargados","Caballo: prioridad"],"t":1797816219811};
