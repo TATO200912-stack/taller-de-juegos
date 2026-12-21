@@ -33,8 +33,8 @@ const CANA = { galgo: [0.808, 0.954, 0.179, 0.9, 1.088, 0.164], liebre: [0.79, 0
 const CLAVES = ['f', 'dy', 'bote', 'cab', 'flex', 'cuello', 'cola', 'ondula'], PARES = ['ancho', 'ap', 'alza', 'desv'];
 
 // ---- posturas: se suman a la marcha o al reposo. mz/pz: manos/pies adelante · mx/px: separación · am/at: caña · cu/ca: cuello y cabeza
-// agarre de cada suelo (1 = el pie no se va nunca)
-const AGARRE = { rastrojo: .92, barbecho: .74, siembra: .62, camino: .80, linde: .86 };
+// agarre de cada suelo 
+const AGARRE = { rastrojo: 1, barbecho: .84, siembra: .92, camino: 1.04, linde: .9 }; // los mismos de la simulación (SU en index.html); el galgo aguanta 13,8 m/s² por este factor
 // articulaciones en vuelo o al rodar: [escápula, hombro o cadera, codo o babilla, muñeca o corvejón, dedos]. Ángulos interiores en radianes, siempre dentro de lo anatómico
 const ARTIC = { manoSube: [.10, .55, 1.15, 1.75, .5], manoBaja: [-.30, -.62, 2.35, 2.9, -.1], pieSube: [0, .55, 2.35, 2.55, .75], pieBaja: [0, -.75, 1.15, 1.55, .2], manoFloja: [0, .18, 1.55, 2.2, .4], pieFlojo: [0, -.30, 1.50, 1.75, .35] };
 // patas que descansan en el suelo: postura por articulaciones [escápula, hombro o cadera, codo o babilla, muñeca o corvejón, dedos]; m manos, p pies
@@ -125,6 +125,9 @@ class Marcha {
     if (cinta) { this.extra.x += Math.sin(this.yaw) * ve * dt; this.extra.z += Math.cos(this.yaw) * ve * dt; }
     this.qx = pos.x + this.extra.x; this.qz = pos.z + this.extra.z; this.cy = Math.cos(this.yaw); this.sy = Math.sin(this.yaw);
     const giro = lim(cinta ? (est.giro || 0) : gm, -12, 12); this.giro += (giro - this.giro) * (1 - Math.exp(-dt * 12));
+    // rumbo real del desplazamiento frente al del cuerpo: la diferencia es el derrape que manda la simulación
+    if (!cinta && dt > 0 && vm > 1.5 && !this.ini) { const cr = Math.atan2(dx, dz), an = this.rumbo === undefined ? cr : this.rumbo, w = lim(dAng(cr - an) / h, -9, 9); this.rumbo = cr; this.wR = (this.wR || 0) + (w - (this.wR || 0)) * (1 - Math.exp(-dt * 11)); let sl = dAng(cr - this.yaw); if (Math.abs(sl) > 1.3) sl = 0; this.sl = (this.sl || 0) + (sl - (this.sl || 0)) * (1 - Math.exp(-dt * 18)); }
+    else { this.rumbo = undefined; this.wR = this.giro; this.sl = (this.sl || 0) * Math.exp(-dt * 10); }
     this.H = est.H || null; this.t += dt; this.firme(est, pos, dt); this.tanP = Math.tan(this.pend);
     // --- acción
     let acc = est.accion || 'idle'; const F = this.f; if (acc === 'tumbarse') acc = 'tumbado';
@@ -142,11 +145,11 @@ class Marcha {
     if (F.trop > 0) { F.trop -= dt; const u = 1 - F.trop / .42; morro += .22 * F.ftrop * campana(u, .35); hund = 0; F.hundido += .055 * E * F.ftrop * campana(u, .4); }
     const marcha = v > (galgo ? .12 : .10) && floja < .25 && !(F.dor > .3);
     // agarre: lo que pide la maniobra frente a lo que da el suelo
-    const tS = est.suelo || (est.tipoSuelo ? est.tipoSuelo(this.pos.x, this.pos.z) : 'rastrojo'); this.mu = (AGARRE[tS] || .85) * (galgo ? 1.25 : 1.75); this.patinazo(acc, dt, marcha);
+    const tS = est.suelo || (est.tipoSuelo ? est.tipoSuelo(this.pos.x, this.pos.z) : 'rastrojo'); this.mu = (AGARRE[tS] || .9) * (galgo ? 13.8 / G : 2.2); this.patinazo(acc, dt, marcha);
     if (F.res > .15 && marcha) { F.tev -= dt; if (F.tev <= 0) { F.tev = .11; const c = this.patas.filter(q => q.apoyo).sort((a, b) => (this.fz[b.i] || 0) - (this.fz[a.i] || 0))[0] || this.patas[2]; this.evento('derrape', c.pos.x, c.pos.z, F.res, { suelo: tS }); } if (F.res > 1.05 && v > 10 && this.t > (this.tPie || 0)) { this.tPie = this.t + 1.6; this.tropieza(F.res); } }
     // muelles del cuerpo: peso, golpes laterales, balanceo, grupa que se cruza y piel suelta
     const mu_ = (a, b, k, z, t0, w = h) => { const n = Math.ceil(dt / .009) || 1, e = dt / n; for (let i = 0; i < n; i++) { F[b] += ((t0 - F[a]) * k - F[b] * z) * e; F[a] += F[b] * e; } };
-    if (dt > 0) { mu_('y', 'vy', 900, 26, 0); mu_('x', 'vx', 420, 24, 0); mu_('r', 'vr', 380, 22, 0); mu_('cr', 'vcr', 120, 17, (galgo ? .34 : .30) * Math.min(1, Math.abs(F.sx || 0) / 2.6) * (this.giro > 0 ? 1 : -1) * suave(3, 8, v)); mu_('piel', 'vp', 700, 13, lim(-(F.vy + (this.vyc || 0)) * .010, -.010, .010)); }
+    if (dt > 0) { mu_('y', 'vy', 900, 26, 0); mu_('x', 'vx', 420, 24, 0); mu_('r', 'vr', 380, 22, 0); mu_('cr', 'vcr', 120, 17, (galgo ? .34 : .30) * Math.min(1, Math.abs(F.sx || 0) / 2.6) * (Math.abs(this.sl || 0) > .1 ? 0 : this.giro > 0 ? 1 : -1) * suave(3, 8, v)); mu_('piel', 'vp', 700, 13, lim(-(F.vy + (this.vyc || 0)) * .010, -.010, .010)); }
     if (dt > 0) for (const z of ['D', 'T']) { const a = 'm' + z, b = 'v' + z, m = 'mus' + z; F[b] = (F[b] || 0) - (this[m] || 0) * .34; this[m] = 0; const n = Math.ceil(dt / .006), e = dt / n; for (let i = 0; i < n; i++) { F[b] += (-(F[a] || 0) * 3400 - F[b] * 17) * e; F[a] = (F[a] || 0) + F[b] * e; } F[a] = lim(F[a], -.008, .008); }
     F.y = lim(F.y, -.045 * E, .03 * E); F.x = lim(F.x, -.09 * E, .09 * E); F.r = lim(F.r, -.35, .35); F.piel = lim(F.piel, -.012, .012);
     if (acc === 'sacudirse') F.sac = campana(lim(this.tAcc / 1.25, 0, 1), .4); else F.sac *= Math.exp(-dt * 12);
@@ -177,7 +180,7 @@ class Marcha {
     const obj = this.P[acc], seg = acc === 'sentado' ? mezcla(4.5, 13, this.cria) : acc === 'dormir' ? 3 : acc === 'jugar' ? 10 : acc === 'lanzar' || acc === 'derrapar' || acc === 'quiebro' ? 13 : acc === 'tumbado' ? 3.6 : this.antes === 'encamada' ? 15 : 7, quieta = marcha && !(acc === 'derrapar' || acc === 'quiebro' || acc === 'lanzar');
     for (const c in S) { let o = obj[c] !== undefined ? obj[c] : NEUTRO[c]; if (quieta && (c === 'am' || c === 'at' || c === 'pz' || c === 'mz' || c === 'mx' || c === 'px' || c === 'dy' || c === 'flex' || c === 'cab' || c === 'ovi' || c === 'lad')) o = 0; if (galgo && (c === 'boca' || c === 'lengua')) o = Math.max(o, fat * (c === 'boca' ? .30 : .9) * (v > 5 ? .6 : 1)); if (c === 'resp') o = Math.max(o, fat); if (galgo && c === 'dy' && o < -.2) o *= this.baja_; if (galgo && (c === 'mz' || c === 'pz') && Math.abs(o) > .05) o *= this.zanca; if (c === 'ore') o = lim(o + (an - .5) * 1.1 - this.cria * .55, -1, 1); if (c === 'cola') o += (an - .55) * .55; if (c === 'cu' && !quieta) o += (.5 - an) * .22 + this.viejo * .12 + cansa * .14; if (c === 'ojo') o = Math.max(o, cansa * .45); const ks = 1 - Math.exp(-dt * seg); this.dS[c] = (this.dS[c] || 0) + ((o - S[c]) - (this.dS[c] || 0)) * Math.min(1, ks * 2.2); S[c] += this.dS[c] * ks; }
     // --- cuerpo: giro + = hacia +x, el cuerpo cae hacia dentro de la curva
-    const incl = Math.atan(lim(v * this.giro, -this.mu * G, this.mu * G) / G) * .85; this.incl += (-incl - this.incl) * (1 - Math.exp(-dt * 11));
+    const incl = Math.atan(lim(v * (this.wR || 0), -this.mu * G, this.mu * G) / G) * .85; this.incl += (-incl - this.incl) * (1 - Math.exp(-dt * 11));
     this.curva += (lim(this.giro * .16, -.60, .60) - this.curva) * (1 - Math.exp(-dt * 11));
     this.resp += dt * mezcla(1.6, 17, S.resp * S.resp) * (galgo ? 1 : 1.4); const ra = Math.sin(this.resp), idle = 1 - am;
     const peso = galgo ? Math.sin(this.t * .55 + this.sem) * idle * (acc === 'idle' || acc === 'alerta' || acc === 'jadear' || acc === 'atraillado' ? 1 : .15) : 0;
@@ -216,9 +219,10 @@ class Marcha {
   evento(tipo, x, z, fuerza, extra) { if (this.ev.length < 24) { _t.set(x, 0, z); _t.y = this.suelo(x, z); const w = this.aMundo(_t, new T3.Vector3()); w.x -= this.extra.x; w.z -= this.extra.z; this.ev.push({ tipo, pos: w, fuerza, dir: this.yaw, ...extra }); } }
   // Agarre: la curva y la frenada piden una aceleración; el suelo da como mucho mu·g. Lo que falta son los pies, que patinan hacia fuera (o hacia delante al frenar).
   patinazo(acc, dt, marcha) {
-    const F = this.f, v = this.v, ax = v * this.giro, az = this.acel, a = Math.hypot(ax, az), mx = this.mu * G; let sx = F.sx || 0, sz = F.sz || 0; const s0 = Math.hypot(sx, sz);
+    const F = this.f, v = this.v, ax = v * (this.wR || 0), az = this.acel, a = Math.hypot(ax, az), mx = this.mu * G; let sx = F.sx || 0, sz = F.sz || 0; const s0 = Math.hypot(sx, sz);
     if (marcha && a > mx) { const e = Math.min(a - mx, 42) / a * dt; sx -= ax * e; sz -= az * e; } else if (s0 > 0) { const q = Math.max(0, s0 - mx * .8 * dt) / s0; sx *= q; sz *= q; }
-    if (acc === 'derrapar' && marcha && v > 4 && s0 < .8) { const d = this.giro > .05 ? -1 : this.giro < -.05 ? 1 : 0; sx += d * 9 * dt; if (!d) sz += 9 * dt; }
+    const sl = this.sl || 0; if (Math.abs(sl) > .10 && marcha && v > 3) sx += (v * Math.sin(sl) * .6 - sx) * (1 - Math.exp(-dt * 15));
+    else if (acc === 'derrapar' && marcha && v > 4 && s0 < .8) { const d = this.giro > .05 ? -1 : this.giro < -.05 ? 1 : 0; sx += d * 9 * dt; if (!d) sz += 9 * dt; }
     const l = Math.hypot(sx, sz), tp = Math.min(4.5, v * .45); if (l > tp && l > 0) { sx *= tp / l; sz *= tp / l; } F.sx = marcha ? sx : 0; F.sz = marcha ? sz : 0; F.res = lim(Math.hypot(F.sx, F.sz) / 3, 0, 1.3);
   }
   // Altura del centro de masas: suma de las fuerzas de las patas apoyadas menos el peso. Entre apoyos no hay fuerza y el cuerpo vuela en parábola.
@@ -253,7 +257,7 @@ class Marcha {
         const s = lim((fi - c.fi0) / (1 - c.fi0), 0, 1);
         // dónde pisará: medio apoyo por delante del punto natural y siguiendo la curva
         const Ta = D * Tc, md = v * Ta * .5, ga = lim(this.giro * Ta * .5, -.5, .5), sg = Math.sin(ga), cg = Math.cos(ga);
-        c.modo = 1; c.s = s; c.obj.set(_n.x * cg + (_n.z + md) * sg, P.alza[k] * (1 - suave(.45, 1, s)) * .8, _n.z * cg + md - _n.x * sg); c.fl = P.pl[k]; c.tarda = c.del ? 1 : mezcla(1, 1.42, this.w[2]);
+        c.modo = 1; c.s = s; const xs = Math.sin(this.sl || 0) * md; c.obj.set(_n.x * cg + (_n.z + md) * sg + xs, P.alza[k] * (1 - suave(.45, 1, s)) * .8, _n.z * cg + md - _n.x * sg); c.fl = P.pl[k]; c.tarda = c.del ? 1 : mezcla(1, 1.42, this.w[2]);
       } else { // parado: cada pata se recoloca con un pasito si está lejos de su sitio
         if (c.apoyo) {
           this.aMarco(c.ancla, c.pos); c.tau += (0 - c.tau) * (1 - Math.exp(-dt * 12)); c.pl += (0 - c.pl) * k45; c.fa = 0; const e = Math.hypot(c.pos.x - _n.x, c.pos.z - _n.z), manotea = acc === 'tirar' && c.del && Math.sin(this.t * 2.1 + c.i * 2.4 + this.sem) > .965;
