@@ -535,7 +535,7 @@ attribute float ala; attribute vec4 b0,b1,b2; varying vec3 vCo; void main(){ gl_
 }`;
 const FS_AVE = `#include <common>
 #include <fog_pars_fragment>
-varying vec3 vCo; void main(){ gl_FragColor=vec4(vCo*1.5,1.); ${GL_FIN} }`;
+varying vec3 vCo; void main(){ gl_FragColor=vec4(vCo,1.); ${GL_FIN} }`;
 // humo de chimenea: columna que se inclina y se deshace
 const VS_HUMO = `${GL_VS0}
 attribute vec4 b0; varying vec3 vH; void main(){ vec3 V=cameraPosition-b0.xyz; vec3 la=normalize(vec3(-V.z,0.,V.x)); float s=position.y; vec3 wp=b0.xyz+la*(position.x*(1.6+15.*s))+vec3(24.*s*s+8.*s,38.*s*(1.-.35*s),10.*s*s); vH=vec3(position.x+.5,s,b0.w); vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mvPosition;
