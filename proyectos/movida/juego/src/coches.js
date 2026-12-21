@@ -272,7 +272,8 @@ export function crearCoches(escena, aparcados) {
     c.v = v; c.vl = vl; c.acc = (c.v - v0) / dt; c.rueda += c.v * dt / ((FORMAS[c.tipo] || FORMAS[0]).rr);
     // humo de ruedas y marcas al derrapar o al frenar fuerte
     const patina = Math.abs(vl) > 3.2 || (derrapa && Math.abs(v) > 7) || (acel * v < 0 && Math.abs(v) > 11);
-    if (patina && !c.moto) { const F = FORMAS[c.tipo] || FORMAS[0], atras = -F.L * .31, lado = F.W / 2 - .12, P2 = [1, -1].map((k2) => [c.x + s * atras + co * lado * k2, c.z + co * atras - s * lado * k2]);
+    c.patina = patina && !c.moto;
+    if (c.patina) { const F = FORMAS[c.tipo] || FORMAS[0], atras = -F.L * .31, lado = F.W / 2 - .12, P2 = [1, -1].map((k2) => [c.x + s * atras + co * lado * k2, c.z + co * atras - s * lado * k2]);
       if (c.huellas) for (let i = 0; i < 2; i++) marca(c.huellas[i][0], c.huellas[i][1], P2[i][0], P2[i][1]);
       if (!c.huellas || Math.hypot(P2[0][0] - c.huellas[0][0], P2[0][1] - c.huellas[0][1]) > .35) c.huellas = P2;
       c.eh2 = (c.eh2 || 0) + dt * Math.min(14, Math.abs(vl) * 1.6 + 4); while (c.eh2 > 1) { c.eh2--; const p = P2[Math.random() < .5 ? 0 : 1]; echaHumo(p[0], .3, p[1], .86, .75, 1.1, .5); } }

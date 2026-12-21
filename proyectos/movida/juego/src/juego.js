@@ -276,7 +276,7 @@ function cuadro(dt, pintar = true) {
   crimen.actualizar(dt, t, jugando && !cambiando, J.coche);
   const C = J.coche; red?.actualizar(dt, t, { x: J.x, y: J.y, z: J.z, r: J.yaw + Math.PI, v: J.v, b: J.baile, e: P.estrellas, pc: crimen.resumenRed?.() || '', w: J.coche ? '' : P.arma, c: C ? `${C.x.toFixed(2)},${C.z.toFixed(2)},${C.r.toFixed(3)},${C.color},${C.poli ? 1 : 0},${C.tipo || 0}` : '' }, jugando);
   if (jugando) { P.x = J.x; P.z = J.z; P.mirada = J.yaw; pista(libre ? sitiosCerca() : null); flecha(); mini.pintar(J, P.zona, { polis: crimen.polis, amigos: red ? [...red.otros.values()].map((a) => (a.coche ? { x: a.cx, z: a.cz } : a)) : [], destino: P.zona === 'calle' ? destino() : null }); hudT -= dt; if (hudT <= 0) { hudT = .1; hud(); } }
-  velocimetro(); { const f = 72 + (J.coche ? Math.min(16, Math.abs(J.coche.v) * .5) : 0); if (Math.abs(cam.fov - f) > .05) { cam.fov += (f - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); } }
+  velocimetro(); { const f = 72 + (J.coche ? Math.min(16, Math.abs(J.coche.v) * .5) : 0); const far = P.zona === 'calle' ? 400 : 60; /* en los interiores no se dibuja la ciudad, que queda a más de 60 m */ if (Math.abs(cam.fov - f) > .05 || cam.far !== far) { cam.fov += (f - cam.fov) * Math.min(1, dt * 3); cam.far = far; cam.updateProjectionMatrix(); } }
   const cc = jugando && historia.camara?.(dt, t); if (cc) { yo.g.visible = !J.coche; cam.position.lerp(cc.pos, cc.corte ? 1 : Math.min(1, dt * 3)); cam.lookAt(cc.mira); }
   if (pintar) comp.render();
 }
