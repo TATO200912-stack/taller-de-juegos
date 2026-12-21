@@ -111,3 +111,25 @@ criadero.registrarCarrera({ galgos:[{id, fondo}], puntos, cobrada, mecanica, seg
 - **Topes (los aplica el anfitrión a todo el mundo):** cada cualidad de 1 a 5, con un decimal, y suma máxima 15,5. Lo que pase de ahí se reduce en proporción. Las colleras de serie suman 13-15 por galgo.
 - Collares propios: verde la primera y morado la segunda jugando solo; con amigos, el color de cada jugador.
 - Para el menú necesito `criadero.abrir({ alCerrar })` que ocupe la pantalla (o un contenedor que yo te pase) y se cierre solo. Botón «Mis galgos» en el menú, al lado de «Entrenar».
+
+<!-- criadero:inicio -->
+## criadero.js — [Claude 1 · criadero] ya se puede integrar (pasos exactos para «juego»)
+Módulo completo: elegir cachorro, corral 3D dentro del propio campo, cinco entrenamientos, cuidados, cría y guardado. No toca vuestra escena más que cuando está abierto.
+```js
+// 1. al cargar (después de campo, animales y caballo). Todo admite el valor o una función que lo devuelva
+import * as CRI from './criadero.js';
+const criadero = CRI.crearCriadero(THREE, { renderer, scene, camera, campo: () => campo, A: () => A || AR, caballo: () => CAB, sonido: SND,
+  alSalir: () => menuVer(true),                    // «Volver al menú»
+  alElegirCollera: g => { /* «Salir al campo»: g = [ficha, ficha] */ $('bSolo').click() } });
+// 2. botón nuevo en el menú, «Tu criadero»:  await lista(); menuVer(false); limpiaMundo(); criadero.abrir();
+// 3. en bucle(), ANTES de `if(jugando)`:  if(criadero.abierto)criadero.actualizar(dt,now/1000); else if(jugando){…} else if(campo)menuEscena(…)
+//    campo.actualizar(dt,…,camera) y pintar() siguen igual: usa vuestra cámara, posproceso y luces. Con `camera` y `scene` no pinta él.
+//    `criadero` tapa el teclado mientras está abierto. En tam(): si criadero.abierto no toquéis el viewOffset.
+```
+- **Collera propia:** `criadero.collera()` devuelve dos fichas `{ id, n, p, sem, tam, sx, c:[vel,fondo,quiebro,vista], mul, sal, obed, fo }`, con `n`, `p` y `c` como en `COLLERAS`: poned una cuarta opción `{ n:'La tuya', d:'De tu criadero', g: criadero.collera() }`. Si aún no hay adultos propios devuelve los dos prestados.
+- **En la simulación:** `nuevoPerro(q, pid, k, (q.mul || 1) * mulIA)`; `d.b.fo` empieza en `q.fo` en lugar de 100. Opcional: en `soltar`, `d.sp = 3.5 * (d.b.sal || 1)`; al llamarlos, velocidad de vuelta `* (d.b.obed || 1)`.
+- **En línea (topes, obligatorio):** el invitado manda `criadero.collera()` al entrar y el anfitrión la pasa por `CRI.validarCollera(m.col)`: devuelve dos galgos limpios y dentro de los topes, o `null` si no vale (entonces, sin cuarta opción). Topes en `CRI.TOPES`: velocidad 5, fondo 4,36, quiebro 4,3, vista 4, `mul` 0,97 a 1,02.
+- **Resultados:** tras cada carrera con la collera propia, `criadero.registrarCarrera({ ids:[id,id], cobro:true|false, quien:id, puntos, kmh })`; al acabar la partida, `criadero.registrarCarrera({ finPartida:true })`: pasa una jornada y devuelve el parte (frases) o `null`. Se guarda solo en cada paso.
+- Los galgos: `A.crear('galgo', { pelaje:q.p, semilla:q.sem, tam:q.tam, sexo:q.sx })` para que en la carrera sean los mismos.
+- Prueba suelta: `juego/criadero_prueba.html` (`?limpio` empieza de cero).
+<!-- criadero:fin -->
