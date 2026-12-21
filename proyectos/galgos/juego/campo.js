@@ -394,7 +394,7 @@ void main(){
    float pa=abs(fract(u/6.4)-.5); col*=1.-.16*smoothstep(.05,.0,pa)*(1.-smoothstep(.2,.6,fu/6.4)); esc=.25*smoothstep(-.02,ASUR,h);
   }else if(T==2.){ // cereal recién nacido
    vec3 so=capa(0.,P,1.7,gx,gy,mz*.7+lej*.25,nt).rgb*vec3(.74,.82,.90); nt.xy*=.7; float kr=1.-smoothstep(.2,.6,fu/HSI),b=.5-.5*cos(u/HSI*DPI),man=.62+.76*smoothstep(.2,.8,n1*.5+n2*.5),p=abs(abs(fract(u/14.)-.5)-.066),rod=smoothstep(.016,.007,p)*(1.-smoothstep(.12,.4,fu/14.)); b=pow(b,2.5);
-   vec3 ve=VER*(.8+.5*ti)*(.75+.5*n3); float cob=mix(.40+.34*(1.-abs(V.y)),b*mix(.34,.7,smoothstep(8.,30.,dis))*(.4+.8*r3.g),kr)*man; cob=mix(cob*.8,cob*1.15,rel)*(1.-rod*.85); so*=1.-rod*(.2+.3*step(.5,fract(v*2.7+p*32.))*(1.-smoothstep(5.,22.,dis))); hielo=rod*smoothstep(.70,.78,ruS(P/3.1)*.75+n2*.25); col=mix(so*mix(1.,.82,b*kr),ve,clamp(cob,0.,.92)); fv=clamp(cob,0.,1.)*.85; esc=.55;
+   vec3 ve=VER*(.8+.5*ti)*(.75+.5*n3); float cob=mix(.40+.34*(1.-abs(V.y)),b*mix(.34,.7,smoothstep(8.,30.,dis))*(.4+.8*r3.g),kr)*man; cob=mix(cob*.8,cob*1.15,rel)*(1.-rod*.85); so*=1.-rod*(.2+.3*step(.5,fract(v*2.7+p*32.))*(1.-smoothstep(5.,22.,dis))); hielo=rod*smoothstep(.70,.78,ruS(P/1.7)*.8+n2*.2); col=mix(so*mix(1.,.82,b*kr),ve,clamp(cob,0.,.92)); fv=clamp(cob,0.,1.)*.85; esc=.55;
   }else{ col=capa(3.,P,1.9,gx,gy,mz,nt).rgb; fv=.4; esc=.4; }
   col*=tonoP(T,ti);
   float wl=max(1.-smoothstep(.75,1.75,d+(n3-.5)*1.3),smoothstep(.35,.65,D.b+(n3-.5)*.5)); 
@@ -522,7 +522,7 @@ float cres(vec2 a,float s){ return rs(a*s+40.)*.5+rs(a*s*2.7+9.)*.27+rs(a*s*7.1+
 void main(){ vec3 d=normalize(vD); float e=asin(clamp(d.y,0.,1.))*57.29578; vec3 q=textureLod(tC,vec2(atan(d.z,d.x)/6.2831853+.5,sqrt(e/90.)),0.).rgb; q=pow(q,vec3(2.2)); vec3 c=q/max(1.-q,.02); c=mix(vec3(.12,.24,.46),c,uListo); vec3 nb=nieblaC(d);
  c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,.88); float as=.5+.5*dot(normalize(d.xz+1e-5),normalize(SOL.xz)); c*=mix(vec3(1.),vec3(1.14,.98,.78),as*as*exp(-max(d.y,0.)*2.2)); c=mix(c,nb,.55*exp(-max(d.y,0.)*5.)+.45*exp(-max(d.y,0.)*24.)); if(d.y<0.)c=nb; { vec2 a=normalize(d.xz+1e-5); float tr=1.-.6*pow(max(dot(a,normalize(SOL.xz)),0.),3.),h1=.012+.092*smoothstep(.34,.80,cres(a,2.2)),h2=.006+.056*smoothstep(.3,.8,cres(a+5.,3.4)),w=fwidth(d.y)*1.2+1e-5;
   float nieve=smoothstep(.048,.066,d.y+(rs(a*90.)-.5)*.018)*(.55+.45*step(.45,rs(a*60.+d.y*300.))); vec3 le=mix(mix(nb,vec3(.27,.36,.55),.52*tr),vec3(.92,.88,.90),nieve*.5*tr); c=mix(c,mix(nb,le,smoothstep(0.,.024,d.y)),smoothstep(-w,w,h1-d.y)); c=mix(c,mix(nb,mix(nb,vec3(.20,.29,.43),.6*tr),smoothstep(-.004,.02,d.y)),smoothstep(-w,w,h2-d.y)*step(0.,d.y)); }
- float s=dot(d,${V3([SOL.x, SOL.y, SOL.z])}); c+=vec3(1.,.9,.7)*(smoothstep(.99985,.99995,s)*18.+pow(max(s,0.),900.)*1.2);
+ float s=dot(d,${V3([SOL.x, SOL.y, SOL.z])}); c+=vec3(1.,.50,.14)*(pow(max(s,0.),5.)*.28+pow(max(s,0.),30.)*.5); c+=vec3(1.,.9,.7)*(smoothstep(.99985,.99995,s)*18.+pow(max(s,0.),900.)*1.2);
  gl_FragColor=vec4(c+(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5)/160.*c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
