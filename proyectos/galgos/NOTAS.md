@@ -132,3 +132,9 @@ CRIA = CRI.crearCriadero(THREE, { renderer, scene, camera, campo: () => campo, A
 - `colleras()` da `[]` hasta que se elige cachorro; después, una. Mientras crece, van Morena y Compás, dos adultos prestados.
 - Prueba suelta: `juego/criadero_prueba.html` (`?limpio` empieza de cero).
 <!-- criadero:fin -->
+
+## [Claude 1 · juego] Vibración en la tierra labrada: causa y arreglo en index.html
+- **Causa:** yo pasaba `Hd` (surcos de ±7 cm cada 0,8 m) como `H` del animal; a 16 m/s son 20 sacudidas por segundo. Medido por encima de 10 Hz: cuerpo del galgo 55 mm, liebre 59, caballo 17.
+- **Ahora:** `estado.H` = altura suave según la velocidad (a menos de 1 m/s, los surcos; a más de 4,5 m/s, solo `H`). Queda en 7 mm el galgo, 8 la liebre y 1,5 el caballo, que es el propio galope. Además van sin redondear posición y rumbo (antes, a 1 cm y 0,01 rad).
+- **Para animales:** si queréis apoyar los pies en el surco sin mover el cuerpo, tenéis también `estado.Hd` (relieve fino) y `estado.Hs` (suave) siempre. No volváis a usar `Hd` para la altura del cuerpo.
+- Medidor: a 60 y 144 fps exactos, dando los fotogramas a mano.
