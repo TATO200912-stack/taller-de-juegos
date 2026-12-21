@@ -151,7 +151,7 @@ const marcas = (() => { const G = new THREE.Group(); ciudad.G.add(G); const L = 
   // la fachada: se avanza desde la puerta hacia dentro hasta dar con un edificio (un muro con fondo de verdad, no un mostrador)
   const cara = (x, z, nx, nz) => { for (let q = 0; q < 6; q += .05) { const px = x - nx * q, pz = z - nz * q; const m = MUROS.find(([x0, x1, z0, z1]) => px >= x0 && px <= x1 && pz >= z0 && pz <= z1 && (nx ? x1 - x0 : z1 - z0) > 2.5 && (x1 - x0 < 80 || z1 - z0 < 80)); if (m) return { px: px + nx * .02, pz: pz + nz * .02, n: [nx, nz] }; } return null; };
   for (const [x, z, nombre, col, nx, nz] of PUERTAS_CALLE) { const c = cara(x, z, nx, nz); if (!c) continue; const g = new THREE.Group(); g.position.set(c.px + c.n[0] * .03, 0, c.pz + c.n[1] * .03); g.rotation.y = Math.atan2(c.n[0], c.n[1]); G.add(g);
-    const luz = neon(col, 2.2), cristal = new THREE.MeshStandardMaterial({ color: 0x2a2620, emissive: col, emissiveIntensity: .35, roughness: .2, metalness: .3 });
+    const luz = neon(col, 2.2), cristal = new THREE.MeshStandardMaterial({ color: 0x2a2620, emissive: col, emissiveIntensity: .12, roughness: .2, metalness: .3 });
     const pieza = (w, h, d, m, x2, y2, z2) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x2, y2, z2); g.add(o); return o; };
     pieza(1.5, 2.45, .04, cristal, 0, 1.25, .02); pieza(.07, 2.6, .08, luz, -.8, 1.3, .05); pieza(.07, 2.6, .08, luz, .8, 1.3, .05); pieza(1.67, .07, .08, luz, 0, 2.6, .05);
     pieza(.03, .5, .05, new THREE.MeshStandardMaterial({ color: 0xd8d8d8, metalness: .8, roughness: .25 }), .55, 1.15, .07);
