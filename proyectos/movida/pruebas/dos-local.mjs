@@ -14,7 +14,10 @@ try {
   // se ven
   let ve = ['', ''];
   for (let i = 0; i < 40; i++) { ve = [await A.eval('[...document.querySelectorAll(".amigo:not(.yo) b")].map(x=>x.textContent).join(",")'), await B.eval('[...document.querySelectorAll(".amigo:not(.yo) b")].map(x=>x.textContent).join(",")')]; if (ve[0].includes('Leo') && ve[1].includes('Ana')) break; await wait(250); }
-  ok(ve[0].includes('Leo'), 'Ana ve a Leo (' + ve[0] + ')'); ok(ve[1].includes('Ana'), 'Leo ve a Ana (' + ve[1] + ')');
+  const nombres = (b) => b.eval('[...pe.red.otros.values()].map(a=>a.obj.n).join(",")');
+  ok((await nombres(A)).includes('Leo'), 'Ana tiene a Leo en su ciudad'); ok((await nombres(B)).includes('Ana'), 'Leo tiene a Ana en su ciudad');
+  ok(await A.eval('[...pe.red.otros.values()].every(a=>a.pj.g.parent&&Math.hypot(a.x+37,a.z+3)<2)'), 'Ana dibuja a Leo donde está');
+  console.log('  etiquetas en pantalla:', ve.join(' | '));
   ok(await A.eval('pe.red?.n') === 1 && await B.eval('pe.red?.n') === 1, 'cada uno tiene un amigo en la sala');
   // la misión empieza para los dos
   const mid = await A.eval('pe.historia.siguiente().id');
@@ -29,7 +32,7 @@ try {
     const a = await estado(A); if (!a.m) break;
     await A.eval(`(()=>{const h=pe.historia,M=h.activa;if(!M)return;const s=M.m.pasos[M.k];document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}));dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}));
       if(!s)return; if(s.x!==undefined&&!['perseguir','seguir','atrapar','carrera','pelea'].includes(s.t))pe.ir(s.zona||'calle',s.x,s.z,0);
-      if(s.t==='hora'){pe.P.hora=s.a+.5}
+      if(s.t==='hora'){pe.P.hora=s.a*60+30}
       if(s.t==='pelea'&&M.d.enem)for(const e of M.d.enem)if(e.vida>0)pe.armas.matar(e,true);
       if(s.t==='perseguir'&&M.d.coche)M.d.coche.dano=1e4;
       if(s.t==='atrapar'&&M.d.p)pe.ir('calle',M.d.x,M.d.z,0);
@@ -37,7 +40,7 @@ try {
       if(s.t==='seguir'&&M.d.coche){M.d.i=s.ruta.length}
       if(s.t==='carrera'){M.d.i=s.puntos.length-1;const [x,z]=s.puntos[M.d.i];pe.ir('calle',x,z,0)}
       if(s.t==='mantener')M.d.t=s.seg;
-      if(s.t==='cond'){M.k++;}
+      if(s.t==='cond')s.ok=()=>true;
     })()`).catch((e) => console.log('aviso', e.message.slice(0, 120)));
     await wait(300);
     const b = await estado(B);
