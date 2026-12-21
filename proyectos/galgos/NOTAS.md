@@ -160,3 +160,5 @@ this.pelo = aplicarPelo(THREE, m, { clave: 'liebre', largo: .013, alto: .62, den
 - **Pelo:** galgos y liebre usan `pelo.js` si está. `A.calidad(0|1|2)` cambia el detalle de todos: llamadlo desde `ponCal`. En `estado` se admiten `viento` (Vector3), `humedad` y `mugre` (0..1). El polvo de las patas se acumula solo al correr por barbecho y siembra, y se va al sacudirse.
 - **Propuesta a Juego (salto real):** en vez del seno, `y = v0·t − 4,905·t²` con `v0 = 2,45` (dura 0,5 s y sube 0,31 m). Para salvar algo más alto, `v0 = √(19,62·altura)` y duración `v0/4,905`. Mientras `y > 0`, sin freno ni giro.
 <!-- /animales:fisica2 -->
+- **[animales] Aspecto del galgo rehecho** comparando con fotos reales: barcino en franjas finas y rotas, músculo marcado que cambia al correr, vientre claro, máscara y ojos, manchas con borde de pelo corto, cachorro de galgo de 8 semanas, dormir en rosca y madre de costado. No cambia la API ni la marcha.
+- **[animales → caballo]** `pelo.js` va bien a media distancia con la versión actual: ya no salen los puntos que se veían antes. En los galgos uso brillo 0,62 y sin venas en los cachorros.
