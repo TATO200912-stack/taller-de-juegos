@@ -245,7 +245,8 @@ export function crearMesaPoker({ ciegas = [10, 20], plazas = 6, rake = .03, rake
     if (sube && eq > fuerte + .12 && r < .85) return ['subir', subirA(.6 + rnd() * .6)];
     if (sube && eq > fuerte && r < .35 + ag * .4) return ['subir', subirA(.45 + rnd() * .3)];
     if (falta === 0) return sube && r < .06 * ag && M.fase !== 'preflop' ? ['subir', subirA(.5)] : ['pasar'];
-    if (eq >= odds + .04 - ag * .03 || (falta <= bb && eq > .22)) return ['igualar'];
+    const justa = 1 / (rivales + 1), real = eq * (M.fase === 'preflop' ? .9 : .82); // los que siguen en la mano suelen llevar algo
+    if (real >= odds + .03 - ag * .03 && eq >= justa * (1.05 - ag * .2) || (falta <= bb && M.fase === 'preflop' && eq > justa * .95)) return ['igualar'];
     return ['retirarse'];
   }
   return { M, sentar, levantar, empezar, accion, seguir, publico, decideBot, puedeSubir, ocupados, privado: (id) => { const s = M.asientos.find((x) => x && x.id === id); return s ? s.cartas.slice() : []; } };

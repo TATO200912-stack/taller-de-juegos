@@ -132,12 +132,12 @@ export const pistaHtml = (o) => { const p = pista(o); return p ? `<p class="pist
 let cont = 0;
 /**
  * Un objeto concreto, con variante, estado y (a veces) falso.
- * raro: lo que sube la suerte con los días (mercado.js pasa P.dia * .02). Se satura: como mucho +12 puntos de rareza,
+ * raro: lo que sube la suerte con los días (mercado.js pasa P.dia * .02). Se satura: como mucho +7 puntos de rareza,
  * para que el rastro no se llene de piezas de colección con el tiempo.
  * op.cat: forzar una categoría (retos).
  */
 export function nuevoObjeto(raro = 0, op = {}) {
-  const c = op.id ? porId[op.id] : sorteaTipo(op.cat), extra = .12 * (1 - Math.exp(-Math.max(0, raro) / 1.5));
+  const c = op.id ? porId[op.id] : sorteaTipo(op.cat), extra = .07 * (1 - Math.exp(-Math.max(0, raro) / 2));
   const r = Math.random() + extra, vr = r > .975 ? 2 : r > .74 ? 1 : 0;
   const roto = Math.random() < .28, nuevo = !roto && Math.random() < .03;
   const suc = roto ? entre(.3, 1) : nuevo ? 0 : Math.random() < .75 ? entre(.15, 1) : 0;
