@@ -1,4 +1,4 @@
-// El Gran Casino: tragaperras, ruleta y blackjack. Se juega con euros de verdad; la banca gana un poco a la larga.
+// El Gran Casino: tragaperras, ruleta, blackjack y póker entre amigos. Todo con el dinero de la partida (nada de dinero real); la banca gana un poco a la larga.
 import { euros, azar } from './base.js';
 import { P, aviso, pagar, cobrar } from './estado.js';
 import { abrir, UI } from './ui.js';
