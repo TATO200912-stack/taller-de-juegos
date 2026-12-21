@@ -32,6 +32,6 @@ for s in(1,-1):
 # bigotes
 for s in(1,-1):
     for i in range(6):
-        a=np.array(H(.080-.002*(i%3),-.003-.0028*(i//2),.0125))*np.array([s,1,1]);dr=G.HA*(-.15-.2*(i%3))+G.HV*(.25-.18*(i//2))+np.array([s*.9,0,0]);dr/=np.linalg.norm(dr);C_=np.array([a+dr*.036*q+np.array([0,-.008*q*q,0]) for q in(0,.5,1)]);P,Nn,Tt=tubo(C_,np.array([[.0003,.0003],[.0002,.0002],[.00008,.00008]]),[np.array([0,1.,0])]*3,3,False);w=np.zeros((len(P),len(hu)));w[:,id['cabeza']]=1;piezas.append((P,Nn,Tt,w,np.tile([1.,0,0,0],(len(P),1)),np.tile([0,0,1.,0],(len(P),1))))
+        a=np.array(H(.080-.002*(i%3),-.003-.0028*(i//2),.0125))*np.array([s,1,1]);dr=G.HA*(-.15-.2*(i%3))+G.HV*(.25-.18*(i//2))+np.array([s*.9,0,0]);dr/=np.linalg.norm(dr);C_=np.array([a+dr*.036*q+np.array([0,-.008*q*q,0]) for q in(0,.5,1)]);P,Nn,Tt=tubo(C_,np.array([[.0003,.0003],[.0002,.0002],[.00008,.00008]]),[np.array([0,1.,0])]*3,3,False);w=np.zeros((len(P),len(hu)));w[:,id['cabeza']]=1;piezas.append((P,Nn,Tt,w,np.tile([1.,0,0,.10],(len(P),1)),np.tile([0,0,1.,0],(len(P),1))))
 R=r'C:/RUTA\Desktop\Claude\Juegos\Taller3D\proyectos\galgos\juego\assets';r4=lambda p:[round(float(q),4) for q in p]
 junta(R+r'\liebre.glb',hu,piezas,{'boca':r4(J['boca']),'nariz':r4(J['nariz']),'oreja':r4(J['oreja_fin']),'cola':r4(J['cola_fin'])},'liebre',.0225,.5)

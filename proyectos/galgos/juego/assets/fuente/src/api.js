@@ -16,33 +16,47 @@ function reposoDe(gltf, tipo) {
 }
 function creaHuesos(r) { const b = {}; for (const n of r.orden) { const h = new T3.Bone(); h.name = n; const p = r.J[n], q = r.padre[n] ? r.J[r.padre[n]] : [0, 0, 0]; h.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); b[n] = h; } for (const n of r.orden) if (r.padre[n]) b[r.padre[n]].add(b[n]); return b; }
 
+let PELO = null, PELO_CAL = 1; const VIVOS = new Set();
 class Bicho {
   constructor(r, tipo, op, respaldo) {
     this.tipo = tipo; this.base = r; this.op = op = { ...op }; this.respaldo = respaldo; const sm = op.semilla === undefined ? (op.genes && op.genes.semilla) || 1 : op.semilla, az = mulberry((sm * 7919 + 17) | 0); this.sem = az(); this.objeto = new T3.Group(); this.objeto.name = tipo; this.dentro = new T3.Group(); this.objeto.add(this.dentro);
     this.color = op.color === undefined ? 0xb02818 : op.color; this.animo = .6; const z1 = az(), x = () => lim((az() + az() + az() - 1.5) * 1.35, -1, 1);
     if (tipo === 'galgo') { const nom = typeof op.pelaje === 'number' ? PELAJES[op.pelaje] : op.pelaje; this.genes = normaGenes(op.genes || genesDe(PELAJES.includes(nom) ? nom : PELAJES[Math.floor(z1 * 5)], sm), sm); if (!op.genes || op.genes.semilla === undefined) this.genes.semilla = sm; if (op.tam !== undefined) this.genes.talla = lim(op.tam, 0, 1); this.pelaje = pelajeDe(this.genes); this.hembra = op.sexo === 'h' || op.sexo === 'hembra' || (op.sexo === undefined && az() < .5); this.ind = [x(), x(), x(), x(), x(), x(), x(), x()]; }
-    this.edad = op.edad === undefined ? .5 : lim(op.edad, 0, 1); this.monta_();
+    VIVOS.add(this); this.edad = op.edad === undefined ? .5 : lim(op.edad, 0, 1); this.monta_();
   }
   monta_() { // (re)construye el cuerpo con su edad
     const op = this.op, tipo = this.tipo, respaldo = this.respaldo; let r = this.base; const g = tipo === 'galgo'; if (g) { r = reposoEdad(this.base, this.edad, this.hembra, this.ind); this.k = r.k * (.94 + .12 * this.genes.talla) * (this.hembra ? mezcla(1, .95, suave(.1, .5, this.edad)) : 1); } else this.k = .96 + .08 * this.sem;
-    this.r = r; this.h = creaHuesos(r); this.dentro.add(this.h.cuerpo); this.dentro.scale.setScalar(this.k);
-    if (respaldo) this.malla = mallaRespaldo(g ? { ...this.base, J: r.J, ex: r.ex, dedo: r.dedo } : r, this.h, tipo, { ...op, pelaje: g ? this.pelaje.tipo : 0 }, this.color); else {
+    this.r = r; this.hue = creaHuesos(r); this.dentro.add(this.hue.cuerpo); this.dentro.scale.setScalar(this.k);
+    if (respaldo) this.malla = mallaRespaldo(g ? { ...this.base, J: r.J, ex: r.ex, dedo: r.dedo } : r, this.hue, tipo, { ...op, pelaje: g ? this.pelaje.tipo : 0 }, this.color); else {
       if (!this.mat) { const G_ = this.genes || {}; this.mat = creaPiel(T3, tipo, { tipo: g ? { barcino: 0, negro: 1, canela: 2 }[this.pelaje.base] : 0, sem: g ? frac(G_.semilla * .7548777 + .13) : this.sem, color: this.color, blanco: g ? this.pelaje.blanco : 0, tono: G_.tono, veta: G_.veta }); }
       this.mat.userData.U.uCana.value = suave(.72, 1, this.edad); this.mat.userData.U.uCria.value = suave(.22, 0, this.edad);
-      const m = this.malla = new T3.SkinnedMesh(r.geo, this.mat); m.castShadow = m.receiveShadow = true; m.boundingSphere = new T3.Sphere(new T3.Vector3(0, .35 * r.escala, 0), 1.15 * r.escala); this.dentro.add(m); m.bind(new T3.Skeleton(r.orden.map(n => this.h[n]), r.inv), new T3.Matrix4());
+      const m = this.malla = new T3.SkinnedMesh(r.geo, this.mat); m.castShadow = m.receiveShadow = true; m.boundingSphere = new T3.Sphere(new T3.Vector3(0, .35 * r.escala, 0), 1.15 * r.escala); this.dentro.add(m); m.bind(new T3.Skeleton(r.orden.map(n => this.hue[n]), r.inv), new T3.Matrix4()); this.peina(g);
     }
-    this.marcha = new Marcha(this.h, r, tipo, 1 + this.sem * 9); this.p_ = { position: new T3.Vector3(), quaternion: this.objeto.quaternion }; this.e_ = {}; this.animar({ vel: 0, accion: g ? 'idle' : 'encamada' }, 0);
+    this.marcha = new Marcha(this.hue, r, tipo, 1 + this.sem * 9); this.p_ = { position: new T3.Vector3(), quaternion: this.objeto.quaternion }; this.e_ = {}; this.animar({ vel: 0, accion: g ? 'idle' : 'encamada' }, 0);
+  }
+  // pelo por capas (pelo.js, compartido con el caballo). Si no está, queda el pelaje pintado de siempre
+  peina(g) {
+    if (this.pelo) { try { this.pelo.liberar(); } catch (e) { } this.pelo = null; } if (!PELO || this.op.pelo === false) return; const geo = this.malla.geometry, cr = g ? suave(.22, 0, this.edad) : 0, vj = g ? suave(.75, 1, this.edad) : 0;
+    try {
+      this.pelo = PELO.aplicarPelo(T3, this.malla, g ? { clave: 'galgo', largo: .0055 + .0045 * cr + .0012 * vj, alto: .30 + .32 * cr, densidad: 1.0, brillo: .95 - .55 * cr - .25 * vj, suciedad: 0, barro: 0x6b4c33, calidad: PELO_CAL, patas: .33, cabeza: .42,
+        largoEn: (p, n) => { const x = Math.abs(p.x), hoc = suave(.47, .56, p.z), ore = p.y > .80 && p.z < .45 && p.z > .29 && x > .038 ? 1 : 0, cl = p.z < -.40 ? 1 : 0, pie = suave(.16, .05, p.y); return (ore ? .28 : p.y > .74 && p.z > .36 ? mezcla(.55, .20, hoc) : 1) * (1 - .55 * suave(.40, .22, p.y)) * (1 - .35 * pie) * (1 - .45 * suave(.35, .8, -n.y) * (p.y > .3 ? 1 : 0)) * (cl ? 1.25 : 1); },
+        pielEn: (p, n) => [.30 * suave(.42, .30, p.y) * suave(.05, .14, p.y) + .22 * (p.z < .02 && p.z > -.2 && p.y < .6 ? 1 : 0) * suave(.2, .8, -n.y) + (p.y > .74 && p.z > .43 ? .22 : 0), 0] }
+        : { clave: 'liebre', largo: .012, alto: .46, densidad: .85, brillo: .35, suciedad: 0, barro: 0x6b4c33, calidad: PELO_CAL, patas: .10, cabeza: .155, largoEn: (p, n) => { const ore = p.y > .285 ? 1 : 0, cb = p.z > .16 ? 1 : 0; return ore ? .20 : (cb ? mezcla(.55, .22, suave(.19, .245, p.z)) : 1) * (1 - .5 * suave(.11, .05, p.y)) * (p.z < -.20 ? 1.5 : 1); } });
+      const P = geo.attributes.peine, A = geo.attributes._ra; for (let i = 0; i < P.count; i++) if (A.getW(i) > .05 || A.getY(i) > .45 || A.getZ(i) > .6) P.setW(i, 0); P.needsUpdate = true; this.mat.userData.U.uPelo.value = 1; this.mugre = this.mugre || 0;
+    } catch (e) { console.warn('[animales] pelo', e && e.message); this.pelo = null; this.mat.userData.U.uPelo.value = 0; }
   }
   // cambia la edad del mismo perro (0..1) sin crear otro objeto
-  crecer(edad) { if (this.tipo !== 'galgo') return; this.edad = lim(edad, 0, 1); this.dentro.remove(this.h.cuerpo); if (this.malla.isSkinnedMesh) { this.dentro.remove(this.malla); this.malla.skeleton.dispose(); } else this.h.cuerpo.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.monta_(); }
+  crecer(edad) { if (this.tipo !== 'galgo') return; if (this.pelo) { this.pelo.liberar(); this.pelo = null; } this.edad = lim(edad, 0, 1); this.dentro.remove(this.hue.cuerpo); if (this.malla.isSkinnedMesh) { this.dentro.remove(this.malla); this.malla.skeleton.dispose(); } else this.hue.cuerpo.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.monta_(); }
   // La marcha trabaja en la talla del adulto: se escalan espacio y tiempo (un perro pequeño da los pasos más cortos y más vivos)
   animar(estado, dt) {
     const k = this.k, t = Math.sqrt(k), e = Object.assign(this.e_, estado || {}), m = this.marcha; for (const c in e) if (!estado || !(c in estado)) e[c] = undefined; if (Math.abs(k - 1) > 1e-4) { e.vel = (e.vel || 0) / t; e.giro = (e.giro || 0) * t; if (e.H) { const H = estado.H; e.H = (x, z) => H(x * k, z * k) / k; } if (e.tipoSuelo) { const S = estado.tipoSuelo; e.tipoSuelo = (x, z) => S(x * k, z * k); } if (e.dueno) e.dueno = { x: e.dueno.x / k, z: e.dueno.z / k }; }
     if (e.animo !== undefined) this.animo = e.animo; m.kt = t; m.kr = k; this.p_.position.copy(this.objeto.position).multiplyScalar(1 / k); m.actualizar(this.p_, this.dentro, e, (dt || 0) / t); for (const v of m.ev) v.pos.multiplyScalar(k); if (this.alEvento) for (const v of m.ev) this.alEvento(v, this);
-    if (this.mat) { const U = this.mat.userData.U; U.uPiel.value = m.f.piel; U.uResp.value = Math.sin(m.resp) * (.25 + .75 * m.S.resp); U.uOjo.value = m.parpado || 0; U.uSinCol.value = estado && estado.sinCollar ? 1 : (this.op.collar === false ? 1 : 0); }
+    if (this.pelo) { // aire de la carrera, polvo y barro que se pegan en las patas y se van al sacudirse
+      const y = m.yaw || 0; _w5.set(Math.sin(y) * m.v * t, m.vyc * .3 * k || 0, Math.cos(y) * m.v * t); this.pelo.actualizar(dt || 0, e.viento || null, _w5); const su = e.suelo || (estado && estado.tipoSuelo ? estado.tipoSuelo(this.objeto.position.x, this.objeto.position.z) : ''), g = su === 'siembra' ? 1 : su === 'barbecho' ? .8 : su === 'camino' ? .35 : .15; this.mugre = lim(this.mugre + (dt || 0) * m.v * g * .0016 - (m.acc === 'sacudirse' ? (dt || 0) * .5 * this.mugre : 0), 0, 1); if (e.mugre !== undefined) this.mugre = e.mugre; this.pelo.suciedad(this.mugre * (this.tipo === 'galgo' ? .30 : .10)); if (e.humedad !== undefined) this.pelo.humedad(e.humedad); }
+    if (this.mat) { const U = this.mat.userData.U; U.uPiel.value = m.f.piel; U.uResp.value = Math.sin(m.resp) * (.25 + .75 * m.S.resp) * (1 + .6 * lim(e.fatiga || 0, 0, 1)); U.uFz.value.set(...m.fz); U.uMus.value.set(m.f.mD || 0, m.f.mT || 0); U.uOjo.value = m.parpado || 0; U.uSinCol.value = estado && estado.sinCollar ? 1 : (this.op.collar === false ? 1 : 0); }
   }
   punto(cual, v) {
-    v = v || new T3.Vector3(); const ex = this.r.ex, m = { collar: ['cue2', ex.anilla], boca: ['cabeza', ex.boca], nariz: ['cabeza', ex.nariz], cabeza: ['cabeza', null], cuerpo: ['tor1', null], cola: ['cola1', null] }[cual] || ['cuerpo', null], n = m[0], h = this.h[n]; this.objeto.updateMatrixWorld(true);
+    v = v || new T3.Vector3(); const ex = this.r.ex, m = { collar: ['cue2', ex.anilla], boca: ['cabeza', ex.boca], nariz: ['cabeza', ex.nariz], cabeza: ['cabeza', null], cuerpo: ['tor1', null], cola: ['cola1', null] }[cual] || ['cuerpo', null], n = m[0], h = this.hue[n]; this.objeto.updateMatrixWorld(true);
     const j = this.r.J[n], p = m[1] || j; return v.set(p[0] - j[0], p[1] - j[1], p[2] - j[2]).applyMatrix4(h.matrixWorld);
   }
   // sucesos de este fotograma: [{ tipo, pos, fuerza, dir }]
@@ -50,7 +64,7 @@ class Bicho {
   golpe(dx, dz, fuerza = .6) { this.marcha.golpe(dx, dz, fuerza); }
   tropezar(fuerza = .7) { this.marcha.tropieza(fuerza); }
   collarVisible(si) { this.op.collar = !!si; }
-  liberar() { this.objeto.removeFromParent(); if (this.malla.skeleton) this.malla.skeleton.dispose(); this.objeto.traverse(o => { if (o.isMesh && o.material) o.material.dispose(); if (o.userData.propia) o.geometry.dispose(); }); }
+  liberar() { VIVOS.delete(this); this.objeto.removeFromParent(); if (this.pelo) { this.pelo.liberar(); this.pelo = null; } if (this.malla.skeleton) this.malla.skeleton.dispose(); this.objeto.traverse(o => { if (o.isMesh && o.material) o.material.dispose(); if (o.userData.propia) o.geometry.dispose(); }); }
 }
 
 // ---- respaldo síncrono: el mismo esqueleto y las mismas animaciones con volúmenes sencillos
@@ -106,6 +120,7 @@ function fabrica(R) {
     // choques suaves entre bichos (solo visual, no mueve a nadie): llamar una vez por fotograma con los que corren
     choques(lista) { for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) { const a = lista[i], b = lista[j]; if (a.tipo !== 'galgo' || b.tipo !== 'galgo') continue; const p = a.objeto.position, q = b.objeto.position, dx = p.x - q.x, dz = p.z - q.z; if (Math.abs(dx) > 1 || Math.abs(dz) > 1) continue; const s = a.marcha.sy, c = a.marcha.cy, la = dx * c - dz * s, lo = dx * s + dz * c; if (Math.abs(la) < .24 && Math.abs(lo) < .75) { const f = (1 - Math.abs(la) / .24) * lim(.25 + (a.marcha.v + b.marcha.v) / 40, 0, 1), l = la < 0 ? -1 : 1; if (a.marcha.f.enf <= 0) a.golpe(c * l, -s * l, f); if (b.marcha.f.enf <= 0) b.golpe(-c * l, s * l, f); } } },
     genesDe, cruzaGenes, pelajeDe,
+    calidad(n) { PELO_CAL = lim(n | 0, 0, 2); for (const b of VIVOS) if (b.pelo) b.pelo.nivel(PELO_CAL); }, // 0 baja, 1 media, 2 alta
     // sitios de la camada junto a la barriga de una madre con accion 'madre': [{ x, z, h }] en el mundo, para cachorros con accion 'mamar'
     sitiosCamada(madre, n) { const o = madre.objeto, y = Math.atan2(2 * (o.quaternion.x * o.quaternion.z + o.quaternion.w * o.quaternion.y), 1 - 2 * (o.quaternion.x ** 2 + o.quaternion.y ** 2)), c = Math.cos(y), s = Math.sin(y), L = []; for (let i = 0; i < n; i++) { const z = mezcla(-.24, .12, n < 2 ? .5 : i / (n - 1)) * madre.k, x = -(.50 + .03 * (i % 2)) * madre.k; L.push({ x: o.position.x + x * c + z * s, z: o.position.z - x * s + z * c, h: y + Math.PI / 2 + (i - n / 2) * .07 }); } return L; },
     crearTrailla: op => new Trailla(op), crearManos: op => new Manos(R.galguero || null, op || {}),
@@ -116,6 +131,7 @@ export function animalesRespaldo(THREE) { prepara(THREE); return fabrica({}); }
 // loaders: { GLTFLoader } (la clase) o { gltf } (una instancia). Nunca falla: lo que no llegue usa el respaldo.
 export async function cargarAnimales(THREE, loaders = {}, onProgreso) {
   prepara(THREE); const R = {}, L = loaders.gltf || loaders.gltfLoader || (loaders.GLTFLoader && new loaders.GLTFLoader()), lista = ['galgo', 'liebre', 'galguero']; let n = 0;
+  try { PELO = await import('./pelo.js'); } catch (e) { PELO = null; console.warn('[animales] sin pelo.js:', e && e.message); }
   await Promise.all(lista.map(async t => { try { if (L) { const g = await L.loadAsync(BASE + t + '.glb'); R[t] = t === 'galguero' ? preparaPersona(g) : reposoDe(g, t); } } catch (e) { console.warn('[animales] uso el respaldo de', t, e && e.message); } n++; if (onProgreso) try { onProgreso(n / lista.length); } catch (e) { } }));
   return fabrica(R);
 }

@@ -1,0 +1,19 @@
+(async()=>{const A0=GAL.A,C=GAL.campo(),T=GAL.scene.position.constructor,Q=GAL.camera.quaternion.constructor;
+const mod=await import(new URL('./animales.js?v='+Date.now(),location.href).href);const THREE=await import('three');const A=window.VIBMOD?mod.animalesRespaldo(THREE):A0;
+// parcelas grandes de cada tipo y, dentro, un punto de salida con recorrido entero dentro
+const buscaTramo=(tipo,L)=>{for(const p of C.parcelas){if(p.tipo!==tipo)continue;for(const da of [Math.PI/2,Math.PI/2+.5,.7,0,2.4]){const a=(p.ang||0)+da;for(const [ox,oz] of [[0,0],[20,0],[-20,0],[0,20],[0,-20],[40,20]]){let ok=1;const x0=p.x+ox-Math.sin(a)*L/2,z0=p.z+oz-Math.cos(a)*L/2;for(let s=0;s<=L;s+=2)if(C.tipoSuelo(x0+Math.sin(a)*s,z0+Math.cos(a)*s)!==tipo){ok=0;break}if(ok)return{x:x0,z:z0,a,cru:da}}}}return null};
+const R=[],casos=window.VIBCASOS||[['galgo',15,'galopar',{}],['galgo',9,'galopar',{}],['galgo',3.2,'trotar',{}],['galgo',1.4,'atraillado',{}],['liebre',16,'galopar',{}],['galgo',4,'galopar',{edad:0}]];
+for(const [tipo,vel,acc,op] of casos)for(const fps of [60,90,144,'tir']){const F={};for(const su of ['rastrojo','barbecho','siembra']){const t=buscaTramo(su,Math.min(95,vel*6.2));if(!t){F[su]=null;continue}
+ const b=A.crear(tipo,{semilla:3,...op}),o=b.objeto,h=b.hue,S=[];let sim=0,ac=0,T0=0,h0=t.a,x=t.x,z=t.z,px=x,pz=z,n=0,sem=1;const rnd=()=>(sem=(sem*16807)%2147483647)/2147483647;
+ const dur=Math.min(6,95/vel);const pp=new T(),qq=new Q(),ant={};
+ while(T0<dur){let dt=fps==='tir'?1/60:1/fps;if(fps==='tir'&&n%23===22)dt=1/30*(1+rnd());n++;T0+=dt;ac+=dt;while(ac>=1/60){px=x;pz=z;const v=vel*(1+.02*Math.sin(sim*3)),g=.15*Math.sin(sim*1.3);h0+=0*g/60;x+=Math.sin(h0)*v/60;z+=Math.cos(h0)*v/60;sim+=1/60;ac-=1/60}
+  const k=ac*60,X=px+(x-px)*k,Z=pz+(z-pz)*k;o.position.set(X,C.H(X,Z),Z);o.rotation.y=h0;b.animar({vel:vel,giro:0,accion:acc,H:C.Hd,tipoSuelo:C.tipoSuelo,pendiente:0,fatiga:0},dt);o.updateMatrixWorld(true);if(T0<1)continue;
+  const r={dt,g:C.H(X,Z)};for(const n2 of ['pelvis','tor1','cabeza']){h[n2].matrixWorld.decompose(pp,qq,new T());r[n2]=pp.y-r.g;const e=new T(0,0,1).applyQuaternion(qq);r[n2+'r']=Math.asin(Math.max(-1,Math.min(1,e.y)))*57.3;const l=new T(1,0,0).applyQuaternion(qq);r[n2+'l']=Math.asin(Math.max(-1,Math.min(1,l.y)))*57.3}
+  r.aire=b.marcha.aire0;r.acc=b.marcha.acc;S.push(r)}
+ // parte alta: lo que queda al quitar la media movil de ~1/(2.3 f zancada)
+ const f=(b.marcha.frec||3)/Math.sqrt(b.k||1),w=1/(2.2*f);const alta=c=>{let s=0,m=0;for(let i=0;i<S.length;i++){let a=0,t=0,N=0;for(let j=i;j>=0&&t<w/2;j--){a+=S[j][c];N++;t+=S[j].dt}t=0;for(let j=i+1;j<S.length&&t<w/2;j++){a+=S[j][c];N++;t+=S[j].dt}const d=S[i][c]-a/N;s+=d*d;m++}return Math.sqrt(s/m)};
+ const ace=c=>{let m=[];for(let i=1;i<S.length-1;i++)m.push(Math.abs((S[i+1][c]-S[i][c])/S[i+1].dt-(S[i][c]-S[i-1][c])/S[i].dt)/S[i].dt);m.sort((a,b)=>a-b);return m[m.length*.95|0]};
+ const gir=c=>{let m=[];for(let i=1;i<S.length;i++)m.push(Math.abs(S[i][c]-S[i-1][c]));m.sort((a,b)=>a-b);return m[m.length*.98|0]};
+ F[su]={y:[alta('pelvis')*1000,alta('tor1')*1000,alta('cabeza')*1000],r:[alta('pelvisr'),alta('tor1r'),alta('cabezar')],a:[ace('pelvis'),ace('tor1'),ace('cabeza')],g:[gir('pelvisr'),gir('tor1r'),gir('cabezar')],aire:S.filter(q=>q.aire).length/S.length,ac:[...new Set(S.map(q=>q.acc))].join()};b.liberar()}
+ for(const su of ['barbecho','siembra'])if(F[su]&&F.rastrojo){const p=F[su],q=F.rastrojo,d=(a,b,m)=>a.map((v,i)=>((v+m)/(b[i]+m)).toFixed(2)).join('/');R.push(`${tipo}${op.edad===0?' cria':''} ${acc} ${vel} ${fps} ${su}: temblor y ${d(p.y,q.y,.2)} giro ${d(p.r,q.r,.03)} | acel p95 ${p.a.map(v=>v.toFixed(0)).join('/')} (liso ${q.a.map(v=>v.toFixed(0)).join('/')}) giro/fot ${p.g.map(v=>v.toFixed(1)).join('/')} (${q.g.map(v=>v.toFixed(1)).join('/')}) aire ${p.aire.toFixed(2)} ${p.ac}`)}else R.push(tipo+' '+su+' sin tramo')}
+return R.join('\n')})()
