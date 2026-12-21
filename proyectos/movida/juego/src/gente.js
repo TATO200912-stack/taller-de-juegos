@@ -431,7 +431,7 @@ export function crearGentio(G, o = {}) {
 
   /* la gente */
   const TODOS = [], perros = [];
-  const nuevo = (zona, tipo, extra = {}) => { const q = { zona, tipo, x: 0, z: 0, y: .15, r: 0, f: Math.random() * 9, v: 0, vel: rnd(1.15, 1.5), est: 'andar', tt: rnd(5, 20), dir: Math.random() < .5 ? 1 : -1, s: Math.random() < .5 ? 1 : -1, caido: 0, robado: 0, pose: null, pk: 0, poseAnt: null, pkAnt: 0, to: Math.random() * 50, nervios: 0, gritoT: 0, activo: true, ...extra };
+  const nuevo = (zona, tipo, extra = {}) => { const q = { zona, tipo, x: 0, z: 0, y: .15, r: 0, fa: Math.random() * 9, vv: 0, d: 0, v: 0, f: 0, vel: rnd(1.15, 1.5), est: 'andar', tt: rnd(5, 20), dir: Math.random() < .5 ? 1 : -1, s: Math.random() < .5 ? 1 : -1, caido: 0, robado: 0, pose: null, pk: 0, poseAnt: null, pkAnt: 0, to: Math.random() * 50, nervios: 0, gritoT: 0, activo: true, ...extra };
     q.A = aspectoPeaton(tipo); q.per = null; if (q.A.edad === 'mayor') q.vel *= .7; if (q.A.edad === 'nino') q.vel *= 1.1; if (tipo === 'deporte') q.vel = rnd(2.8, 3.6);
     q.p = adaptador ? { g: new THREE.Object3D(), animar: (f, v, b, t) => tick(t) } : null; TODOS.push(q); PEAT.push(q); return q; };
   const N = o.cuantos ?? 1;
@@ -468,8 +468,8 @@ export function crearGentio(G, o = {}) {
 
   /* movimiento */
   const angTo = (a, b, k) => { let d = b - a; d = ((d + Math.PI * 3) % (Math.PI * 2)) - Math.PI; return a + d * Math.min(1, k); };
-  function ir(q, tx, tz, vel, dt) { const dx = tx - q.x, dz = tz - q.z, d = Math.hypot(dx, dz); if (d < .05) { q.v += (0 - q.v) * Math.min(1, dt * 6); return true; }
-    q.v += (vel - q.v) * Math.min(1, dt * 3); const pasoD = Math.min(d, q.v * dt), nx = q.x + dx / d * pasoD, nz = q.z + dz / d * pasoD;
+  function ir(q, tx, tz, vel, dt) { const dx = tx - q.x, dz = tz - q.z, d = Math.hypot(dx, dz); if (d < .05) { q.vv += (0 - q.vv) * Math.min(1, dt * 6); return true; }
+    q.vv += (vel - q.vv) * Math.min(1, dt * 3); const pasoD = Math.min(d, q.vv * dt), nx = q.x + dx / d * pasoD, nz = q.z + dz / d * pasoD;
     if (libre(nx, nz)) { q.x = nx; q.z = nz; } else if (libre(nx, q.z)) q.x = nx; else if (libre(q.x, nz)) q.z = nz; else { q.atasco = (q.atasco || 0) + dt; }
     q.r = angTo(q.r, Math.atan2(dx, dz), dt * 7); return d < .35; }
   const huirDe = (q, dt) => { const p = q.peligro; let dx = q.x - p.x, dz = q.z - p.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
@@ -507,24 +507,24 @@ export function crearGentio(G, o = {}) {
       case 'caido': { q.tc += dt; if (!adaptador) q.caido -= dt; const k = Math.min(1, q.tc * 4); per.g.rotation.x = -Math.PI / 2 * k; q.yOff = .12 * k; pose = 'tumbado'; animV = 0;
         if (q.caido <= 0) { q.caido = 0; q.est = 'levantar'; q.tt = 1; if (Math.random() < .5) decir(q, FRASES.caido, .7); } break; }
       case 'levantar': { q.tt -= dt; const k = Math.max(0, q.tt); per.g.rotation.x = -Math.PI / 2 * k; q.yOff = .12 * k; if (q.tt <= 0) { per.g.rotation.x = 0; q.yOff = 0; q.est = 'huir'; q.tt = 6; q.vh = 4; q.peligro = { x: J.x, z: J.z }; } break; }
-      case 'esquivar': { q.tt -= dt; const sp = 5.2; const nx = q.x + q.ex * sp * dt, nz = q.z + q.ez * sp * dt; if (libre(nx, nz)) { q.x = nx; q.z = nz; } q.v = 3; animV = .9; pose = 'sobresalto'; q.f += dt * 11;
+      case 'esquivar': { q.tt -= dt; const sp = 5.2; const nx = q.x + q.ex * sp * dt, nz = q.z + q.ez * sp * dt; if (libre(nx, nz)) { q.x = nx; q.z = nz; } q.vv = 3; animV = .9; pose = 'sobresalto'; q.fa += dt * 11;
         if (q.tt <= 0) { q.est = 'gritar'; q.tt = 1.8; decir(q, FRASES.coche, .65); } break; }
-      case 'gritar': { q.tt -= dt; pose = 'gritar'; const c = q.coche; if (c) q.r = angTo(q.r, Math.atan2(c.x - q.x, c.z - q.z), dt * 6); q.v = 0; if (q.tt <= 0) { q.est = 'andar'; q.tt = rnd(6, 15); } break; }
-      case 'agachar': { q.tt -= dt; pose = 'agachado'; q.v = 0; if (q.tt <= 0) { q.est = 'huir'; q.tt = rnd(5, 9); q.vh ??= 4.8; } break; }
+      case 'gritar': { q.tt -= dt; pose = 'gritar'; const c = q.coche; if (c) q.r = angTo(q.r, Math.atan2(c.x - q.x, c.z - q.z), dt * 6); q.vv = 0; if (q.tt <= 0) { q.est = 'andar'; q.tt = rnd(6, 15); } break; }
+      case 'agachar': { q.tt -= dt; pose = 'agachado'; q.vv = 0; if (q.tt <= 0) { q.est = 'huir'; q.tt = rnd(5, 9); q.vh ??= 4.8; } break; }
       case 'huir': { q.tt -= dt; huirDe(q, dt); animV = 1; if (q.tt <= 0) { if (llamadaT <= 0 && Math.random() < .45 && q.A.edad !== 'nino') { llamadaT = 25; q.est = 'llamar'; q.tt = rnd(7, 11); per?.objeto('movil', true); decir(q, FRASES.poli, 1); dispatchEvent(new CustomEvent('testigoLlama', { detail: { x: q.x, z: q.z } })); } else { q.est = 'andar'; q.tt = rnd(5, 12); } } break; }
-      case 'llamar': { q.tt -= dt; pose = 'movil'; per.habla = 1; q.v = 0; if (q.peligro) q.r = angTo(q.r, Math.atan2(q.peligro.x - q.x, q.peligro.z - q.z), dt * 3); if (q.tt <= 0) { per.habla = 0; per.objeto('movil', false); q.est = 'andar'; q.tt = rnd(8, 15); } break; }
+      case 'llamar': { q.tt -= dt; pose = 'movil'; per.habla = 1; q.vv = 0; if (q.peligro) q.r = angTo(q.r, Math.atan2(q.peligro.x - q.x, q.peligro.z - q.z), dt * 3); if (q.tt <= 0) { per.habla = 0; per.objeto('movil', false); q.est = 'andar'; q.tt = rnd(8, 15); } break; }
       case 'charla': { q.tt -= dt; const gg = q.grupo; if (!gg) { q.est = 'andar'; break; } q.r = angTo(q.r, Math.atan2(gg.cx - q.x, gg.cz - q.z), dt * 4); const turno = Math.floor((t + gg.cx) / 3.5) % gg.n === gg.k;
         pose = turno ? 'gesto' : (q.to % 3 < 1 ? 'brazosCruzados' : 'escuchar'); per.habla = turno ? 1 : 0; if (q.tt <= 0) { per.habla = 0; q.grupo = null; q.est = 'andar'; q.tt = rnd(8, 20); } break; }
-      case 'irSitio': { const st = q.sitio; if (!st) { q.est = 'andar'; break; } const ax = st.x - Math.sin(st.mira) * .45, az = st.z - Math.cos(st.mira) * .45; animV = .55; q.f += dt * q.v * 4.4;
+      case 'irSitio': { const st = q.sitio; if (!st) { q.est = 'andar'; break; } const ax = st.x - Math.sin(st.mira) * .45, az = st.z - Math.cos(st.mira) * .45; animV = .55; q.fa += dt * q.vv * 4.4;
         if (ir(q, ax, az, q.vel, dt)) { q.est = 'sentado'; q.tt = q.act === 'terraza' ? rnd(30, 70) : rnd(18, 50); q.pk = 0; if (q.act === 'terraza') per.objeto('vaso', true); } if ((q.atasco || 0) > 3) { q.atasco = 0; soltar(q); q.est = 'andar'; } break; }
       case 'sentado': { const st = q.sitio; q.tt -= dt; if (!st) { q.est = 'andar'; break; } q.x += (st.x - q.x) * Math.min(1, dt * 3); q.z += (st.z - q.z) * Math.min(1, dt * 3); q.r = angTo(q.r, st.mira, dt * 5); pose = 'sentado'; alt = st.alt - q.y;
         if (q.act === 'terraza') { q.pose2 = 'beber'; per.habla = Math.sin(t * .3 + q.to) > .3 ? 1 : 0; } else if (Math.sin(t * .1 + q.to) > .6) { q.pose2 = 'mirarMovil'; per.objeto('movil', true); } else { q.pose2 = null; per.objeto('movil', false); }
         if (q.tt <= 0) { soltar(q); q.pose2 = null; q.est = 'andar'; q.tt = rnd(10, 25); } break; }
-      case 'escaparate': { q.tt -= dt; const tz = q.ez - q.s * .05; if (Math.abs(q.z - tz) > .15) { ir(q, q.x, tz, .9, dt); animV = .4; q.f += dt * q.v * 4.4; } else { q.v = 0; q.r = angTo(q.r, q.s > 0 ? 0 : Math.PI, dt * 4); pose = 'escaparate'; } if (q.tt <= 0) { q.est = 'andar'; q.tt = rnd(10, 25); } break; }
-      case 'mirarMovil': { q.tt -= dt; q.v += (0 - q.v) * Math.min(1, dt * 4); pose = 'mirarMovil'; if (q.tt <= 0) { per.objeto('movil', false); q.est = 'andar'; q.tt = rnd(10, 25); } break; }
-      case 'olfatear': { q.tt -= dt; q.v = 0; pose = 'correa'; if (q.tt <= 0) { q.est = 'andar'; q.tt = rnd(10, 20); } break; }
-      case 'curiosear': { q.tt -= dt; q.v = 0; pose = q.to % 2 < 1 ? 'escaparate' : 'brazosCruzados'; if (q.tt <= 0) { q.est = 'andar'; q.tt = rnd(6, 14); q.obj = null; } break; }
-      case 'toalla': { pose = q.modo; q.v = 0; q.r = q.toalla.r; if (q.modo === 'tumbado') { per.g.rotation.x = -Math.PI / 2; q.yOff = .13; } else { per.g.rotation.x = 0; q.yOff = 0; if (Math.sin(t * .2 + q.to) > .4) { q.pose2 = 'mirarMovil'; per.objeto('movil', true); } else { q.pose2 = null; per.objeto('movil', false); } } break; }
+      case 'escaparate': { q.tt -= dt; const tz = q.ez - q.s * .05; if (Math.abs(q.z - tz) > .15) { ir(q, q.x, tz, .9, dt); animV = .4; q.fa += dt * q.vv * 4.4; } else { q.vv = 0; q.r = angTo(q.r, q.s > 0 ? 0 : Math.PI, dt * 4); pose = 'escaparate'; } if (q.tt <= 0) { q.est = 'andar'; q.tt = rnd(10, 25); } break; }
+      case 'mirarMovil': { q.tt -= dt; q.vv += (0 - q.vv) * Math.min(1, dt * 4); pose = 'mirarMovil'; if (q.tt <= 0) { per.objeto('movil', false); q.est = 'andar'; q.tt = rnd(10, 25); } break; }
+      case 'olfatear': { q.tt -= dt; q.vv = 0; pose = 'correa'; if (q.tt <= 0) { q.est = 'andar'; q.tt = rnd(10, 20); } break; }
+      case 'curiosear': { q.tt -= dt; q.vv = 0; pose = q.to % 2 < 1 ? 'escaparate' : 'brazosCruzados'; if (q.tt <= 0) { q.est = 'andar'; q.tt = rnd(6, 14); q.obj = null; } break; }
+      case 'toalla': { pose = q.modo; q.vv = 0; q.r = q.toalla.r; if (q.modo === 'tumbado') { per.g.rotation.x = -Math.PI / 2; q.yOff = .13; } else { per.g.rotation.x = 0; q.yOff = 0; if (Math.sin(t * .2 + q.to) > .4) { q.pose2 = 'mirarMovil'; per.objeto('movil', true); } else { q.pose2 = null; per.objeto('movil', false); } } break; }
       case 'nadar': { per.g.rotation.x = Math.PI / 2 - .12; pose = 'nadar'; const tz = q.z + q.dir * 3; if (q.z > 105 || q.z < -18) q.dir *= -1; q.z += q.dir * q.vel * dt; q.r = q.dir > 0 ? 0 : Math.PI; q.yOff = 0; break; }
       case 'barra': { q.tt -= dt; const m = q.mesa; q.r = angTo(q.r, Math.atan2(m.x - q.x, m.z - q.z), dt * 3); pose = Math.sin(t * .25 + q.to) > 0 ? 'beber' : 'gesto'; per.objeto('vaso', true); per.habla = Math.sin(t * .4 + q.to * 2) > .2 ? 1 : 0; break; }
       case 'cola': { q.r = -Math.PI / 2; pose = q.i % 3 === 0 ? 'mirarMovil' : q.i % 3 === 1 ? 'gesto' : 'brazosCruzados'; per.habla = q.i % 3 === 1 ? 1 : 0; if (q.i % 3 === 0) per.objeto('movil', true); break; }
@@ -541,7 +541,7 @@ export function crearGentio(G, o = {}) {
         else if (q.zona === 'rastro') { if (!q.obj || (q.atasco || 0) > 2) { q.atasco = 0; const P = PUESTOS.length && Math.random() < .7 ? azar(PUESTOS) : null; const s = P ? azar(P.sitios) : null; q.obj = s ? [s.x + rnd(-.3, .3), s.z + (s.z > P.z ? .9 : -.9) * 0 + (P.z > 0 ? -1.3 : 1.3)] : [rnd(-130, -106), rnd(-16, 16)]; q.puesto = P; }
           if (ir(q, q.obj[0], q.obj[1], vel, dt)) { if (q.puesto) { q.r = q.puesto.z > 0 ? 0 : Math.PI; q.est = 'curiosear'; q.tt = rnd(5, 14); } q.obj = null; } }
         else if (q.zona === 'paseo' || q.zona === 'orilla') { if (q.z > 120 || q.z < -80) q.dir = -Math.sign(q.z); if (q.zona === 'paseo' && q.z > 86) q.dir = -1; ir(q, q.x, q.z + q.dir * 2.5, q.zona === 'orilla' ? vel * .8 : vel, dt); }
-        animV = q.v < 2 ? q.v * .42 : .8 + (q.v - 2) * .15; q.f += dt * (q.v < 2 ? q.v * 4.4 : 9 + (q.v - 2) * .8);
+        animV = q.vv < 2 ? q.vv * .42 : .8 + (q.vv - 2) * .15; q.fa += dt * (q.vv < 2 ? q.vv * 4.4 : 9 + (q.vv - 2) * .8);
         if (q.est === 'andar' && q.dog) pose = 'correa';
       }
     }
@@ -549,7 +549,7 @@ export function crearGentio(G, o = {}) {
     // altura del suelo
     if (q.zona === 'av') q.y = Math.abs(q.z) > 4 && Math.abs(q.z) < 7.6 && !enCruce(q.x, 4) ? .15 : 0;
     else if (q.zona === 'paseo' || q.zona === 'rastro' || q.zona === 'cola') q.y = .15; else if (q.zona === 'parque') q.y = .21; else if (q.zona === 'mar') q.y = -.62; else q.y = .03;
-    if (q.est === 'huir' || q.est === 'esquivar') { animV = Math.max(animV, Math.min(1, q.v < 2 ? q.v * .42 : .8 + (q.v - 2) * .15)); q.f += dt * (q.v < 2 ? q.v * 4.4 : 9 + (q.v - 2) * .8); }
+    if (q.est === 'huir' || q.est === 'esquivar') { animV = Math.max(animV, Math.min(1, q.vv < 2 ? q.vv * .42 : .8 + (q.vv - 2) * .15)); q.fa += dt * (q.vv < 2 ? q.vv * 4.4 : 9 + (q.vv - 2) * .8); }
     if (pose !== q.pose) { q.poseAnt = q.pose; q.pkAnt = q.pk; q.pose = pose; q.pk = 0; }
     q.pk = Math.min(1, q.pk + dt * 4); q.pkAnt = Math.max(0, q.pkAnt - dt * 4); q.animV = animV; q.alt = alt;
   }
@@ -591,7 +591,7 @@ export function crearGentio(G, o = {}) {
       if (q.est !== 'caido' && q.est !== 'levantar' && q.est !== 'toalla' && q.est !== 'nadar' && per.g.rotation.x) { per.g.rotation.x = 0; q.yOff = 0; }
       per.mira = 0; per.miraX = 0; if (dCam < 6 && !J.coche && (q.est === 'andar' || q.est === 'sentado' || q.est === 'charla')) { const a = Math.atan2(J.x - q.x, J.z - q.z), d = ((a - q.r + Math.PI * 3) % (Math.PI * 2)) - Math.PI; if (Math.abs(d) < 1.6) per.mira = d * .7; }
       per.grito = q.est === 'gritar' || q.est === 'sobresalto' ? 1 : 0;
-      per.animar(q.f, q.animV, 0, t + q.to);
+      per.animar(q.fa, q.animV, 0, t + q.to);
       if (q.poseAnt && q.pkAnt > 0) per.pose(q.poseAnt, t + q.to, q.pkAnt, q.alt);
       if (q.pose) per.pose(q.pose, t + q.to, q.pk, q.alt);
       if (q.pose2) per.pose(q.pose2, t + q.to, 1, q.alt);
