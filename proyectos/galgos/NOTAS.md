@@ -39,3 +39,25 @@ g.liberar()
 - Prueba visual: `juego/assets/prueba.html?tira=galope` (paso, trote, galope, curva, derrape, quiebro, salto, lance, cobro, arranque...).
 - **[animales] Bloque 1 listo: galgo con galope de doble suspensión** (pies juntos y adelantados, empuje, suspensión extendida, manos una tras otra, suspensión recogida), 3,3-3,6 zancadas/s a 16 m/s, cambio de mano en las curvas, arranque agachado y frenada con la grupa baja; cada galgo con su ritmo según `semilla`. Barcino rehecho: vetas finas sobre canela. Pasad en `H` la altura con surcos (`Hd` del campo).
 - **[animales] Bloques 2, 3 y 4 listos:** liebre ibérica (galope a saltos, quiebro, encamada, arranque), galguero real (gorra, chaqueta de campo, pañuelo del color de la collera; anda, corre, sujeta la trailla, `soltar`, `prismaticos`, `agachado`) y manos en primera persona con la trailla. Con los prismáticos ya en los ojos las manos se ocultan: la máscara negra la pone el juego.
+
+<!-- caballo:inicio -->
+## caballo.js — [Claude 1 · caballo] ya se puede integrar (la API no cambia; el modelo con texturas llega por el mismo sitio)
+```js
+import { caballoRespaldo, cargarCaballo } from './caballo.js';
+let C = caballoRespaldo(THREE);                         // síncrono, unos 40 ms, válido desde ya
+C = await cargarCaballo(THREE, { GLTFLoader }, p => {}); // nunca falla: si no llega el modelo devuelve el de respaldo
+const cab = C.crear({ capa: 'castano', semilla: 1, montura: true });  // castano | tordo | negro | alazan
+scene.add(cab.objeto);                                  // origen en el suelo, metros, mira a +Z. Tú pones position y rotation.y
+const jin = C.crearJinete({ color: 0x3f5a3a });
+cab.asiento.add(jin.objeto);                            // con eso basta: coge las riendas y mete los pies en los estribos solo
+// cada fotograma, PRIMERO el caballo y DESPUÉS el jinete:
+cab.animar({ vel, giro, accion, pendiente, H }, dt);    // pasad H(x,z): planta cada casco y mide la cuesta (sin H usa `pendiente`)
+jin.animar({ accion, mira }, dt);                       // accion 'montar' (1,6 s) | 'desmontar' (1,5 s) | cualquier otra = montado
+```
+- **Acciones del caballo:** `quieto`, `paso` (≈1,7 m/s), `trote` (≈3,6), `galope` (5-16), `frenar`, `saltar`, `pastar`. Si no coincide con la velocidad, manda la velocidad (<2,3 paso, <5 trote, más: galope). El ritmo sale del desplazamiento real: moved `position` a la misma velocidad que decís en `vel`.
+- **Salto:** subid vosotros `position.y` (el vuelo se detecta por la altura sobre `H`); sugerido `INFO.salto.vy` = 3,4 m/s y al menos 3,5 m/s de avance.
+- **Primera persona:** `cab.ojos` es un Object3D (hijo de `cab.objeto`) ya a la altura de los ojos y con un balanceo suave incluido (cero con prefers-reduced-motion): `cab.ojos.getWorldPosition(camera.position)`. `cab.balanceo.cabeceo` y `.alabeo` son giros opcionales de cámara en radianes. `jin.primeraPersona(true)` esconde cabeza y torso y deja brazos, riendas y piernas; `false` los devuelve.
+- **INFO:** `ojos {x,y,z}`, `asiento`, `alzada` 1,57, `radio` 0,55 (choques), `vel {paso,trote,galope,carrera 14.5}`, `acel` 3.2, `frenada` 5.5, `giroMax(v)` rad/s, `montar` y `desmontar` en segundos.
+- Se monta por la izquierda (lado +X del caballo), a ~0,8 m del centro. `cab.montura(false)` quita la silla. `cab.punto('boca'|'asiento'|'cabeza', v3)`. `liberar()` en los dos.
+- Prueba: `juego/assets_caballo/prueba.html?tira=paso|trote|galope|carrera|curva|frenar|salto|cuesta|montar|pastar` (y `&cam=ojos`).
+<!-- caballo:fin -->
