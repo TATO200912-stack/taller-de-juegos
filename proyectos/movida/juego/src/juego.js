@@ -146,11 +146,11 @@ const SITIOS = [
 ];
 const rastroAbierto = () => entreHoras(8, 21);
 /* ---------- puertas que se ven: marco de luz, puerta iluminada, felpudo y letrero «ENTRAR» ---------- */
-const PUERTAS_CALLE = [[-60, -6.6, 'Tu piso', 0xffd9a0], [-30, -6.4, 'Empeños', 0xffb03a], [-22, 6.5, 'NOVA', 0xc04aff], [42, 6.5, 'Casino', 0xffd23a], [14.1, 12, 'Armería', 0xff5a3a], [-6, 6.4, '24 horas', 0x3ae89a], [22, -6.4, 'Boutique', 0xff6ad8]];
+const PUERTAS_CALLE = [[-60, -6.6, 'Tu piso', 0xffd9a0, 0, 1], [-30, -6.4, 'Empeños', 0xffb03a, 0, 1], [-22, 6.5, 'NOVA', 0xc04aff, 0, -1], [42, 6.5, 'Casino', 0xffd23a, 0, -1], [14.1, 12, 'Armería', 0xff5a3a, -1, 0], [-6, 6.4, '24 horas', 0x3ae89a, 0, -1], [22, -6.4, 'Boutique', 0xff6ad8, 0, 1]];
 const marcas = (() => { const G = new THREE.Group(); ciudad.G.add(G); const L = [];
-  const cara = (x, z) => { let mejor = null; for (const [x0, x1, z0, z1] of MUROS) { if (x1 - x0 > 60 && z1 - z0 > 60) continue; const px = Math.max(x0, Math.min(x1, x)), pz = Math.max(z0, Math.min(z1, z)), d = Math.hypot(px - x, pz - z); if (d > 6 || (mejor && d >= mejor.d)) continue;
-    const n = x < x0 ? [-1, 0] : x > x1 ? [1, 0] : z < z0 ? [0, -1] : [0, 1]; mejor = { d, px, pz, n }; } return mejor; };
-  for (const [x, z, nombre, col] of PUERTAS_CALLE) { const c = cara(x, z); if (!c) continue; const g = new THREE.Group(); g.position.set(c.px + c.n[0] * .03, 0, c.pz + c.n[1] * .03); g.rotation.y = Math.atan2(c.n[0], c.n[1]); G.add(g);
+  // la fachada: se avanza desde la puerta hacia dentro hasta dar con un edificio (un muro con fondo de verdad, no un mostrador)
+  const cara = (x, z, nx, nz) => { for (let q = 0; q < 6; q += .05) { const px = x - nx * q, pz = z - nz * q; const m = MUROS.find(([x0, x1, z0, z1]) => px >= x0 && px <= x1 && pz >= z0 && pz <= z1 && (nx ? x1 - x0 : z1 - z0) > 2.5 && (x1 - x0 < 80 || z1 - z0 < 80)); if (m) return { px: px + nx * .02, pz: pz + nz * .02, n: [nx, nz] }; } return null; };
+  for (const [x, z, nombre, col, nx, nz] of PUERTAS_CALLE) { const c = cara(x, z, nx, nz); if (!c) continue; const g = new THREE.Group(); g.position.set(c.px + c.n[0] * .03, 0, c.pz + c.n[1] * .03); g.rotation.y = Math.atan2(c.n[0], c.n[1]); G.add(g);
     const luz = neon(col, 2.2), cristal = new THREE.MeshStandardMaterial({ color: 0x2a2620, emissive: col, emissiveIntensity: .35, roughness: .2, metalness: .3 });
     const pieza = (w, h, d, m, x2, y2, z2) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x2, y2, z2); g.add(o); return o; };
     pieza(1.5, 2.45, .04, cristal, 0, 1.25, .02); pieza(.07, 2.6, .08, luz, -.8, 1.3, .05); pieza(.07, 2.6, .08, luz, .8, 1.3, .05); pieza(1.67, .07, .08, luz, 0, 2.6, .05);
