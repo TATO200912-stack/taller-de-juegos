@@ -379,7 +379,7 @@ vec3 canela(vec3 p,float n){ // de arena clara a rojo oscuro, con lomo tostado y
 }
 // mechones oscuros alargados: c cruza la franja, a corre a lo largo
 float franja(float c,float a,float x,float s,float dn){c+=.0030*(gHe-.5)+.007*(vn(vec3(c*22.,a*15.,x+s*3.))-.5);a+=.008*(gHe-.5);
-  float f1=ve(vec3(c*118.,a*17.+s*7.,x),118.),f2=ve(vec3(c*230.+9.,a*30.,x*2.+s*3.),230.),z=vn(vec3(c*15.+s*9.,a*11.,x+4.)),d=dn+(z-.5)*.62;
+  float f1=.5+(vn(vec3(c*118.,a*17.+s*7.,x))-.5)*smoothstep(1.7,.65,gPx*118.),f2=ve(vec3(c*230.+9.,a*30.,x*2.+s*3.),230.),z=vn(vec3(c*15.+s*9.,a*11.,x+4.)),d=dn+(z-.5)*.62;
   return clamp(smoothstep(.54,.80,f1+d+(gHe-.5)*.26)*.80+smoothstep(.58,.84,f2+d*.95+(gHe-.5)*.30)*.60,0.,1.);}
 vec3 barcino(vec3 p,float s,vec4 rb){
   // franjas verticales finas y rotas que bajan con las costillas; mechones sueltos, nunca líneas continuas
