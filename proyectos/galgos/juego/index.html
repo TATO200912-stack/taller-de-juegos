@@ -11,8 +11,8 @@
 /* Casa manchega: cal, zócalo de añil y letrero pintado en almagre */
 :root{--cal:#f3efe4;--cal2:#e4ddcb;--anil:#2c4c8c;--anil2:#1c3263;--alm:#a4391f;--tin:#26221c;--mies:#e2b660;--gris:#6b6353}
 *{box-sizing:border-box}[hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;background:#c9b689;color:var(--tin);font:500 17px/1.42 'Alegreya Sans',system-ui,sans-serif;-webkit-user-select:none;user-select:none}
-canvas#cv{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#8fa9c4,#dcd8c8 52%,#c8a968 53%,#8d6d3c);color:var(--tin);font:500 17px/1.42 'Alegreya Sans',system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas#cv{opacity:0;transition:opacity .8s;position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--mies);outline-offset:2px}
@@ -807,9 +807,9 @@ function entrar(){jugando=true;menuVer(false);$('hud').hidden=false;if(document.
 function empiezaH(modo,riv){esH=true;me.id='host';nuevaG(modo,riv);altaJug(me.id,me.nom);if(riv)altaJug('ia','Eusebio',riv);limpiaMundoSi();siguiente();entrar();pulso=performance.now()}
 function limpiaMundoSi(){limpiaMundo();FOT.length=0;desf=null;REP=[];repi=null;res=null;me.cam='ojo';me.ter=false;Object.assign(me.ca,{st:'libre',tr:0,v:0})}
 function lee(){me.nom=$('nm').value.trim().slice(0,16)||'Galguero';LS.s('nm',$('nm').value.trim())}
-async function lista(){if(cargado)return;estado('Terminando de traer a los galgos…');document.querySelectorAll('#form button').forEach(b=>b.disabled=true);await cargando;document.querySelectorAll('#form button').forEach(b=>b.disabled=false)}
-$('bSolo').onclick=async()=>{lee();SND.iniciar();await lista();sala='';empiezaH('cuadrilla',+LS.g('riv',0)|0)};
-$('bEnt').onclick=async()=>{lee();SND.iniciar();await lista();sala='';empiezaH('entreno',0)};
+async function lista(){if(cargado)return;estado('Un momento, terminando de labrar el campo…');document.querySelectorAll('#form button').forEach(b=>b.disabled=true);await cargando;document.querySelectorAll('#form button').forEach(b=>b.disabled=false)}
+$('bSolo').onclick=async()=>{lee();SND.iniciar();await lista();if(jugando)return;sala='';empiezaH('cuadrilla',+LS.g('riv',0)|0)};
+$('bEnt').onclick=async()=>{lee();SND.iniciar();await lista();if(jugando)return;sala='';empiezaH('entreno',0)};
 $('bHost').onclick=async()=>{lee();SND.iniciar();await lista();if(!window.Peer){estado('No se pudo cargar el juego en línea. ¿Hay internet?');return}estado('Creando la cuadrilla…');let hecho=false;
   const abre=()=>{sala=codigo();peer=new Peer(PFX+sala,{debug:0});peer.on('open',()=>{if(hecho)return;hecho=true;empiezaH('cuadrilla',0);dice('Código de la sala: '+sala)});
     peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();abre()}else if(!hecho){estado('No se pudo crear la sala. Comprueba internet y prueba otra vez.');sala=''}else if(e.type!=='peer-unavailable')dice('La red anda floja')});peer.on('disconnected',()=>{try{hecho&&!peer.destroyed&&peer.reconnect()}catch(e){}});peer.on('connection',nuevaCon)};abre()};
@@ -873,10 +873,11 @@ async function traerCaballo(){try{const m=await conTope(import('./caballo.js'),1
 async function traerAnimales(){let m=null;try{m=await conTope(import('./animales.js'),15000)}catch(e){console.warn('animales.js no está, uso el respaldo:',e.message)}
   if(m){const L={};try{const[a,b]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')]);L.GLTFLoader=a.GLTFLoader;L.SkeletonUtils=b}catch(e){}
     try{A=await conTope(m.cargarAnimales(THREE,L,p=>{}),40000);RESP.animales=false}catch(e){console.warn('animales.js falla:',e);try{A=m.animalesRespaldo?m.animalesRespaldo(THREE):null}catch(x){A=null}}}
-  limpiaMundo();cargado=true}
+  limpiaMundo()}
 async function arranca(){
-  barra(15,'Labrando el campo…');tam();const ca=(async()=>{try{modCampo=await conTope(import('./campo.js'),15000)}catch(e){console.warn('campo.js no está, uso el respaldo:',e.message)}})();cargando=Promise.all([traerAnimales(),traerCaballo()]);await ca;barra(45,'Rastrojos, lindes y barbechos…');await respiro();
-  montarCampo(SEMS[new Date().getDay()%SEMS.length]);if(campo.listo)await conTope(Promise.resolve(campo.listo),12000).catch(()=>{});barra(80,'Peinando el horizonte…');await respiro();ponCal(calN);await conTope(cargando,1500).catch(()=>{});menuEscena(.016,0);try{campo.actualizar(.016,0,camera);renderer.compile(scene,camera)}catch(e){console.warn(e)}renderer.render(scene,camera);barra(100,'Listo');menuVer(true);$('carga').classList.add('ido');setTimeout(()=>$('carga').hidden=true,600);ult=pulso=performance.now();requestAnimationFrame(bucle);window.__menu=performance.now()}
+  // el menú sale enseguida; el campo se termina de labrar por detrás
+  document.fonts&&await Promise.race([document.fonts.ready,respiro()]);menuVer(true);$('carga').classList.add('ido');setTimeout(()=>$('carga').hidden=true,600);window.__menu=performance.now();estado('Labrando el campo…');let yaEsta;cargando=new Promise(r=>yaEsta=r);await respiro();await respiro();tam();const ca=(async()=>{try{modCampo=await conTope(import('./campo.js'),15000)}catch(e){console.warn('campo.js no está, uso el respaldo:',e.message)}})();const bichos=Promise.all([traerAnimales(),traerCaballo()]);await ca;barra(45,'Rastrojos, lindes y barbechos…');await respiro();
+  montarCampo(SEMS[new Date().getDay()%SEMS.length]);if(campo.listo)await conTope(Promise.resolve(campo.listo),12000).catch(()=>{});barra(80,'Peinando el horizonte…');await respiro();ponCal(calN);await conTope(bichos,1500).catch(()=>{});menuEscena(.016,0);try{campo.actualizar(.016,0,camera);renderer.compile(scene,camera)}catch(e){console.warn(e)}renderer.render(scene,camera);ult=pulso=performance.now();requestAnimationFrame(bucle);$('cv').style.opacity=1;menuVer(!jugando);await bichos;cargado=true;window.__campo=performance.now();estado('');yaEsta()}
 addEventListener('resize',tam);
 // ================= PRUEBAS (solo con #prueba en la dirección) =================
 // carreras simuladas sin gráficos: usa el W que haya. o:{ven, colt, punt(error de puntería), col, fo}
@@ -893,7 +894,7 @@ function simular(n,o={}){const R={n,cobro:0,salva:0,pies:0,t:[],nq:[],vm:[],lan:
     const f=C.fin?C.fin.t:'pies';R[f]++;R.t.push(C.t);R.nq.push(C.nq);R.vm.push(C.vmax*3.6);R.lan+=C.lances;const q=R.por[col.n]||(R.por[col.n]=[0,0]);q[1]++;if(f==='cobro')q[0]++}
   const s=a=>{a=[...a].sort((x,y)=>x-y);const p=k=>+(a[Math.min(a.length-1,a.length*k|0)]||0).toFixed(1);return{p10:p(.1),med:p(.5),p90:p(.9)}};
   return{cobro:+(100*R.cobro/n).toFixed(1),salva:R.salva,pies:R.pies,t:s(R.t),quiebros:s(R.nq),kmh:s(R.vm),lances:+(R.lan/n).toFixed(1),por:Object.fromEntries(Object.entries(R.por).map(([k,v])=>[k,round(100*v[0]/v[1])]))}}
-if(location.hash.startsWith('#prueba'))window.GAL={buscar,G:()=>G,V,J,me,AJ,W:()=>W,campo:()=>campo,simular,camasBuenas,RESP,FPS,ENT,renderer,scene,camera,ponCal,SND,terminar,manda,rep:()=>repi,mundos:()=>SEMS,montarCampo,get A(){return A},cargado:()=>cargado,cons};
+if(location.hash.startsWith('#prueba'))window.GAL={buscar,CALI,CC,G:()=>G,V,J,me,AJ,W:()=>W,campo:()=>campo,simular,camasBuenas,RESP,FPS,ENT,renderer,scene,camera,ponCal,SND,terminar,manda,rep:()=>repi,mundos:()=>SEMS,montarCampo,get A(){return A},cargado:()=>cargado,cons};
 arranca().catch(e=>{console.error(e);$('ctxt').textContent='Algo ha fallado al preparar el campo. Recarga la página.'});
 </script>
 </body>

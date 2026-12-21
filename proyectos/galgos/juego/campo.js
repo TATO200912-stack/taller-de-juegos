@@ -546,7 +546,7 @@ const FS_HUMO = `#include <common>
 varying vec3 vH; uniform sampler2D uN0; uniform float uTn; float r2(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(uN0,(i+f+.5)/256.,0.).r; } void main(){ float s=vH.y,x=vH.x*2.-1.,n=r2(vec2(x*1.6*(1.+s)+vH.z*9.,s*9.-uTn*.55))*.6+r2(vec2(x*4.+vH.z*31.,s*22.-uTn*.9))*.4; float a=smoothstep(1.,.25,abs(x)+(n-.5)*.9)*smoothstep(0.,.05,s)*pow(1.-s,1.3)*(.35+.6*n)*.75; gl_FragColor=vec4(vec3(.66,.66,.70),a); ${GL_FIN} }`;
 const VS_POLVO = `${GL_VS0}
 attribute vec4 p0,p1,p2; uniform float uT; varying vec4 vC; varying vec2 vQ; varying float vK; void main(){ float e=uT-p0.w,du=p1.w<.5?1.5:.95,s=e/du; gl_Position=vec4(2.,2.,2.,1.); if(e<0.||s>=1.)return; vec3 wp=p0.xyz,nw=vec3(0.,1.,0.); float ta=p2.w; vec2 q=position.xy-vec2(0.,.5);
- if(p1.w<.5){ wp+=p1.xyz*(1.-exp(-e*3.2))/3.2+vec3(.35,.12,.2)*e; ta*=.5+2.6*sqrt(s); vC=vec4(p2.rgb,smoothstep(0.,.07,s)*(1.-s)*(1.-s)*.42); }
+ if(p1.w<.5){ wp+=p1.xyz*(1.-exp(-e*3.2))/3.2+vec3(.35,.12,.2)*e; ta*=.5+2.6*sqrt(s); vC=vec4(p2.rgb,smoothstep(0.,.07,s)*(1.-s)*(1.-s)*.27); }
  else{ wp+=p1.xyz*e-vec3(0.,4.6*e*e,0.); float y=alt(p0.xz)+.01; if(wp.y<y){wp.y=y; ta*=max(0.,1.-(s-.5)*1.6);} float g=e*9.*(fract(p0.w*31.)-.5)+p0.w*50.; if(p1.w>1.5)q.x*=.13; q=vec2(q.x*cos(g)-q.y*sin(g),q.x*sin(g)+q.y*cos(g)); vC=vec4(p2.rgb,1.); }
  vQ=position.xy*2.-vec2(0.,1.); vK=p1.w; vec4 mvPosition=viewMatrix*vec4(wp,1.); mvPosition.xy+=q*ta; gl_Position=projectionMatrix*mvPosition; ${GL_SOMV}
 #include <fog_vertex>
@@ -555,7 +555,7 @@ const FS_POLVO = `#include <common>
 #include <fog_pars_fragment>
 varying vec4 vC; varying vec2 vQ; varying float vK; ${GL_COL}
 ${GL_LUZ}
-uniform sampler2D uR; void main(){ float a=vC.a,r=length(vQ); if(vK<.5)a*=smoothstep(1.,.15,r+(texture2D(uR,vQ*.012+vC.rg).r-.5)*.5); else if(vK<1.5&&r>.8)discard; gl_FragColor=vec4(vC.rgb*(uSolC*.42*sombraSol(1.)+irr(vec3(0.,1.,0.))),a); ${GL_FIN} }`;
+uniform sampler2D uR; void main(){ float lz=.42; if(vK<.5)lz=.24+1.1*pow(max(dot(normalize(vNie),SOL),0.),4.); float a=vC.a,r=length(vQ); if(vK<.5)a*=smoothstep(1.,.1,r+(texture2D(uR,vQ*.012+vC.rg).r-.5)*.7)*smoothstep(-.95,-.1,vQ.y); else if(vK<1.5&&r>.8)discard; gl_FragColor=vec4(vC.rgb*(uSolC*lz*sombraSol(1.)+irr(vec3(0.,1.,0.))),a); ${GL_FIN} }`;
 const GL_VERT = `
 attribute vec3 aC; attribute vec4 aD; uniform float uT; uniform vec3 uCam; uniform float uZoom; uniform vec4 uL; uniform float uFijo; varying vec4 vV; varying vec2 vB; varying float vNub; uniform sampler2D uN0; uniform float uTn;
 ${GL_NUB}`;
