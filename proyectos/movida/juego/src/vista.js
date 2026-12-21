@@ -59,7 +59,7 @@ const MODELOS = {
       der: [0, -.07, .1, -.35, 1.57, 0], izq: [-.01, -.03, -.24, -.15, 1.3, .8], dosManos: true, boca: [0, .035, -.62], pos: [.14, -.16, -.34] };
   },
   bate: () => ({ g: junta(X(cil(.018, .036, .72, 0xc89a5a, 0, .36, 0, 14), 0), cil(.02, .02, .12, 0x1a1a1a, 0, .02, 0, 10), cil(.026, .026, .015, 0x1a1a1a, 0, -.045, 0, 10)).rotateX(-.9),
-    der: [0, 0, 0, -.9, 0, 0], dosManos: false, pos: [.2, -.25, -.42] }),
+    der: [0, 0, 0, -.9, 0, 0], dosManos: false, pos: [.24, -.26, -.4] }),
   navaja: () => ({ g: junta(caja(.022, .09, .016, 0x2a2622, 0, 0, 0), caja(.024, .01, .018, 0xb8b8c0, 0, .048, 0), caja(.004, .11, .02, 0xd8dce4, 0, .11, .002), pinta(new THREE.ConeGeometry(.012, .03, 4).scale(.35, 1, 1).translate(0, .18, .002), 0xd8dce4)).rotateX(-1.1),
     der: [0, 0, 0, -1.1, 0, 0], dosManos: false, pos: [.2, -.22, -.4] }),
 };
@@ -78,5 +78,5 @@ export function vistaArma(id, piel = 0xe0ac86, manga = 0x333333) {
 }
 /** Un puño para los golpes a mano limpia. */
 export function puno(piel = 0xe0ac86, manga = 0x333333, s = 1) {
-  return new THREE.Mesh(junta(mano(piel, 0, 0, 0, -1.35, s * .25, 0), brazo([s * .06, -.3, .36], [0, -.02, .05], manga, piel)), PIEL);
+  return new THREE.Mesh(junta(mano(piel, 0, 0, 0, 1.3, s * .2, s * -.25), brazo([s * .06, -.3, .36], [0, -.02, .05], manga, piel)), PIEL);
 }

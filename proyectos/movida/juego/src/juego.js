@@ -109,7 +109,7 @@ function animarVM(dt) {
     vmMano.position.set(.17 + bob, -.17 - bob2, -.36 - (alt ? 0 : k * .26)); vmMano.rotation.set(alt ? 0 : k * .25, 0, 0);
     vmIzq.position.set(-.17 + bob, -.18 - bob2, -.38 - (alt ? k * .26 : 0)); vmIzq.rotation.set(alt ? k * .25 : 0, 0, 0); return; }
   if (!vmArma) return; const [px, py, pz] = vmPos;
-  if (a.cuerpo) { vmArma.position.set(px + bob - k * .12, py - bob2 + k * .05, pz - k * .12); vmArma.rotation.set(k * 1.2, k * .5, -k * .4); return; }
+  if (a.cuerpo) { vmArma.position.set(px + bob - k * .12, py - bob2 + k * .05, pz - k * .12); vmArma.rotation.set(k * 1.2, k * .5, -.3 - k * .4); return; }
   vmArma.position.set(px + bob, py - bob2 - rec * .16, pz + g * .045); vmArma.rotation.set(g * .1 - rec * .7, 0, rec * .45); }
 historia = crearHistoria({ escena, cam, J, coches, crimen, bajar: () => bajar(), persona: (A) => crearPersona({ ...aspecto(.9), ...A }), get armas() { return armas; }, get red() { return red; } });
 addEventListener('enemigoMuerto', (e) => historia.baja(e.detail));
