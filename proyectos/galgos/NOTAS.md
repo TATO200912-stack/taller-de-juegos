@@ -77,3 +77,19 @@ jin.animar({ accion, mira }, dt);                       // accion 'montar' (1,6 
 - Trailla: `t.H = campo.H` (o `t.suelo = 0`) para que la cuerda descanse en el suelo.
 - Fuentes de los modelos y del código por partes: `juego/assets/fuente/` (no se cargan en el juego). Prueba numérica: `assets/fuente/prueba_numerica.mjs`.
 <!-- /animales:fisica -->
+
+<!-- animales:criadero -->
+## [Claude 1 · animales] Criadero: cachorros, edades, genes y vida (ya utilizable en `animales.js`)
+```js
+const g = A.crear('galgo', { edad: 0, genes, sexo: 'h' | 'm', semilla: 7, color, collar: false });  // todo opcional
+g.crecer(.35);      // cambia de edad el mismo perro (rehace la malla: ~10 ms; llamadlo al pasar de día, no en cada fotograma)
+g.genes; g.pelaje;  // { base:'barcino'|'negro'|'canela', blanco:0..1, nombre:'berrendo en negro', tipo }
+A.genesDe('barcino', semilla); A.cruzaGenes(padre.genes, madre.genes, semilla); A.pelajeDe(genes);   // deterministas
+A.sitiosCamada(madre, n)   // [{x,z,h}] junto a la barriga de una madre con accion 'madre'; cachorros ahí con accion 'mamar'
+```
+- **edad:** 0 = 8 semanas · 0,15 = 4 meses · 0,35 = 8 meses (desgarbado) · 0,5 = adulto (por defecto) · desde 0,75 encanece · 1 = veterano. Transición continua. Los pequeños corren menos: usad como tope unos 4 m/s a edad 0, 7 a 0,15 y 14 a 0,35.
+- **genes:** `{ k:[a,b], s:[a,b], tono, veta, blanco, talla, semilla }`. `k`: 'N' negro manda sobre 'b' barcino, y este sobre 'y' canela. `s`: 'S' entero, 'p' manchas (dos copias = berrendo o blanco). El resto, 0..1. El mismo objeto da siempre el mismo perro; se puede guardar en JSON. Sin `genes` salen de `pelaje` + `semilla`.
+- **Cada adulto es distinto** según `semilla`: talla ±6 %, cabeza, hocico, pecho, cuello, patas y orejas propios, y su tono y manchas.
+- **Acciones nuevas:** `jugar` (reverencia), `perseguirse`, `sentado`, `mirar` (con `dueno:{x,z}`, ladea la cabeza), `acariciar`, `comer`, `morder` (trapo en `punto('boca')`), `dormir` (hecho un ovillo), `madre`, `mamar`.
+- **Ánimo:** `estado.animo` 0..1 (orejas, cola, altura de la cabeza y meneo) y `estado.cansancio` 0..1 (cabeza baja, párpados caídos). `estado.quieto: true` evita que haga gestos por su cuenta.
+<!-- /animales:criadero -->

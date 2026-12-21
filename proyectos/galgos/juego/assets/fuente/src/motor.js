@@ -33,7 +33,7 @@ const CLAVES = ['f', 'dy', 'bote', 'cab', 'flex', 'cuello', 'cola', 'ondula'], P
 const AGARRE = { rastrojo: .92, barbecho: .74, siembra: .62, camino: .80, linde: .86 };
 // articulaciones en vuelo o al rodar: [escápula, hombro o cadera, codo o babilla, muñeca o corvejón, dedos]. Ángulos interiores en radianes, siempre dentro de lo anatómico
 const ARTIC = { manoSube: [.10, .55, 1.15, 1.75, .5], manoBaja: [-.30, -.62, 2.35, 2.9, -.1], pieSube: [0, .55, 2.35, 2.55, .75], pieBaja: [0, -.75, 1.15, 1.55, .2], manoFloja: [0, .18, 1.55, 2.2, .4], pieFlojo: [0, -.30, 1.50, 1.75, .35] };
-const NEUTRO = { dy: 0, cab: 0, flex: 0, mz: 0, pz: 0, mx: 0, px: 0, am: 0, at: 0, cu: 0, ca: 0, boca: 0, lengua: 0, cola: 0, colaL: 0, ore: 0, resp: .25 };
+const NEUTRO = { dy: 0, cab: 0, flex: 0, mz: 0, pz: 0, mx: 0, px: 0, am: 0, at: 0, cu: 0, ca: 0, boca: 0, lengua: 0, cola: 0, colaL: 0, ore: 0, resp: .25, ovi: 0, ojo: 0, lad: 0 };
 const POSTURA = {
   galgo: {
     idle: { resp: .25 }, alerta: { cu: -.20, ca: .05, ore: 1, cola: .35, dy: .006, resp: .15, mz: .01 },
@@ -46,6 +46,11 @@ const POSTURA = {
     tumbado: { dy: -.325, cab: -.02, flex: .12, mz: .175, mx: .012, am: -1.42, pz: .235, px: .055, at: -1.36, cu: -.05, ca: .04, cola: .75, colaL: .35, resp: .3 },
     lanzar: { dy: -.055, cab: .10, cu: .42, ca: -.10, boca: .42, cola: .25, resp: .5 },
     derrapar: { dy: -.075, cab: -.13, flex: .42, mz: .10, pz: .13, mx: .035, px: .040, cu: -.10, ca: .08, cola: .55, resp: .6 },
+    sentado: { dy: -.284, cab: -.72, flex: .34, mz: .01, pz: .245, px: .050, at: -1.32, cu: -.02, ca: .02, cola: .95, resp: .3 },
+    mirar: { cu: -.16, ca: .02, ore: .7, cola: .30, resp: .3 }, acariciar: { dy: -.010, cu: -.04, ca: -.10, ore: -.8, cola: .25, resp: .25, ojo: .72, lad: .10 },
+    jugar: { dy: -.165, cab: .40, mz: .20, mx: .035, am: -1.0, pz: -.02, cu: -.42, ca: -.10, ore: .7, cola: 1.0, boca: .28, lengua: .4, resp: .9 }, perseguirse: { boca: .24, lengua: .5, resp: .8, ore: .2, cola: .55 },
+    comer: { dy: -.115, cab: .34, mz: .10, mx: .040, cu: 1.86, ca: .14, boca: .10, resp: .3, cola: .10 }, morder: { dy: -.085, cab: .15, mz: .10, pz: -.10, mx: .03, px: .03, cu: .55, ca: -.10, boca: .17, ore: -.4, cola: .55, resp: .9 },
+    dormir: { flex: 1.45, cu: .10, ca: .30, ovi: 1, ojo: 1, cola: .55, resp: .12, ore: -.2 }, madre: { cu: .42, ca: .05, resp: .3, ore: .1, ovi: .10 }, mamar: { dy: -.330, flex: .15, mz: .17, am: -1.42, pz: .20, px: .06, at: -1.36, cu: -.02, ca: -.12, boca: .10, resp: .4, ojo: .85, cola: .55 },
     saltar: { cu: .10, cola: .35, resp: .5 }, caer: { cu: .35, ca: .10, cola: .1, resp: .9 }, sacudirse: { dy: -.012, cu: .20, ca: -.05, mx: .02, px: .02, ore: -.2, resp: .4 },
     estirarse: { dy: -.095, cab: .21, mz: .11, pz: -.01, cu: -.32, ca: -.12, boca: .30, lengua: .3, cola: .45, resp: .3 }, olfatear: { dy: -.085, cab: .27, mz: .06, mx: .02, cu: 1.80, ca: .10, resp: .9, cola: .15 },
   },
@@ -59,7 +64,7 @@ const POSTURA = {
 
 class Marcha {
   constructor(huesos, reposo, tipo, semilla = 1) {
-    this.b = huesos; this.r = reposo; this.tipo = tipo; this.M = MARCHA[tipo]; this.P = POSTURA[tipo]; this.E = reposo.escala || 1;
+    this.b = huesos; this.r = reposo; this.edad = reposo.edad === undefined ? .5 : reposo.edad; this.cria = tipo === 'galgo' ? suave(.24, .02, this.edad) : 0; this.mozo = tipo === 'galgo' ? suave(.08, .22, this.edad) * suave(.5, .34, this.edad) : 0; this.viejo = tipo === 'galgo' ? suave(.75, 1, this.edad) : 0; this.baja_ = reposo.pecho ? reposo.pecho / .345 : 1; this.gordo = reposo.gordo || 1; this.zanca = reposo.zanca || 1; this.tipo = tipo; this.M = MARCHA[tipo]; this.P = POSTURA[tipo]; this.E = reposo.escala || 1;
     const V = (n, l) => { const p = reposo.J[n + (l || '')]; return new T3.Vector3(p[0], p[1], p[2]); }; this.J = {}; for (const n in reposo.J) this.J[n] = V(n);
     this.q = {}; for (const n in huesos) this.q[n] = new T3.Quaternion(); this.q._lean = new T3.Quaternion();
     this.p = {}; for (const n of ['cuerpo', 'lum1', 'pelvis', 'tor1', 'tor2']) this.p[n] = V(n);
@@ -109,17 +114,17 @@ class Marcha {
     let acc = est.accion || 'idle'; const F = this.f; if (acc === 'tumbarse') acc = 'tumbado';
     // vida en reposo: de vez en cuando se sacude, se estira u olfatea por su cuenta (est.quieto lo evita)
     F.enf -= dt; if (this.acc0 !== acc) { this.acc0 = acc; F.gesto = F.sucio > 0 && v < .3 ? 'sacudirse' : ''; F.tg = 0; if (F.gesto) F.sucio = 0; }
-    if (v < .15 && !est.quieto && (acc === 'idle' || acc === 'alerta' || acc === 'jadear' || acc === 'atraillado')) { F.tg += dt; if (F.gesto) { if (F.tg > (F.gesto === 'olfatear' ? 2.8 : F.gesto === 'estirarse' ? 2.4 : 1.3)) { F.gesto = ''; F.tg = 0; F.prox = 5 + 9 * azar(this.t + this.sem); } } else if (F.tg > F.prox) { const z = azar(this.t * 3.1 + this.sem); F.gesto = z < .34 ? 'sacudirse' : z < .6 && galgo && acc !== 'atraillado' ? 'estirarse' : 'olfatear'; F.tg = 0; } } else if (v > .3 && F.gesto) F.gesto = '';
+    if (v < .15 && !est.quieto && (acc === 'idle' || acc === 'alerta' || acc === 'jadear' || acc === 'atraillado' || acc === 'mirar')) { F.tg += dt; if (F.gesto) { if (F.tg > (F.gesto === 'sentado' ? 4.5 : F.gesto === 'olfatear' ? 2.8 : F.gesto === 'estirarse' ? 2.4 : 1.3)) { F.gesto = ''; F.tg = 0; F.prox = 5 + 9 * azar(this.t + this.sem); } } else if (F.tg > F.prox) { const z = azar(this.t * 3.1 + this.sem); F.gesto = this.cria > .4 && z < .45 && acc !== 'atraillado' ? 'sentado' : z < .34 ? 'sacudirse' : z < .6 && galgo && acc !== 'atraillado' ? 'estirarse' : 'olfatear'; F.tg = 0; } } else if (v > .3 && F.gesto) F.gesto = '';
     if (F.gesto && this.P[F.gesto]) acc = F.gesto; if (!this.P[acc]) acc = v > .2 ? 'galopar' : 'idle'; if (acc !== this.acc) { this.antes = this.acc; this.acc = acc; this.tAcc = 0; } this.tAcc += dt;
     const fat = lim(est.fatiga || 0, 0, 1);
     // caída: se vence de manos, rueda sobre el lomo y se levanta; todo con tope de giro y articulaciones dentro de sus límites
     if (acc === 'caer' && !F.cae && this.antes !== 'caer!') { F.cae = { t: 0, s: this.giro >= 0 ? 1 : -1, v: Math.max(this.vMax || 0, v), n: (this.vMax || v) > 6 ? 1 : 0 }; this.antes = 'caer!'; F.sucio = 1; this.evento('caida', 0, .2 * E, lim(F.cae.v / 13, .3, 1.3)); } if (acc !== 'caer' && this.antes === 'caer!') this.antes = 'caer';
-    this.vMax = Math.max(v, (this.vMax || 0) - dt * 14); let rueda = 0, hund = 0, morro = 0, floja = 0; const eje = galgo ? .52 : .185, canto = galgo ? .125 : .062, tendido = tipo_ => tipo_ === 'tumbado' && !galgo;
+    this.vMax = Math.max(v, (this.vMax || 0) - dt * 14); let rueda = 0, hund = 0, morro = 0, floja = 0; const eje = galgo ? (this.r.pecho || .345) + .175 * this.gordo : .185, canto = galgo ? .125 * this.gordo : .062, tendido = tipo_ => galgo ? tipo_ === 'madre' : tipo_ === 'tumbado';
     if (F.cae) { const C = F.cae; C.t += dt; const u = C.t, giraT = C.n ? .62 : .50; hund = suave(0, .16, u) * (1 - suave(giraT + .02, giraT + .42, u)); morro = .34 * suave(0, .12, u) * (1 - suave(.16, .40, u)); rueda = C.n ? TAU * suave(.10, giraT + .06, u) : 1.35 * suave(.08, .30, u) * (1 - suave(.34, giraT + .10, u)); rueda *= -C.s; floja = suave(.02, .14, u) * (1 - suave(giraT - .04, giraT + .12, u)); if (u > giraT + .44) { F.cae = null; this.evento('levanta', 0, 0, .3); } }
     F.echado += ((tendido(acc) ? 1 : 0) - F.echado) * (1 - Math.exp(-dt * 7)); if (F.echado > .002) { rueda = -1.38 * F.echado; hund = Math.max(hund, F.echado); floja = Math.max(floja, F.echado); }
-    F.rueda = rueda; F.eje = eje; F.floja = floja; F.hundido = hund * (eje - canto - .035 * E * Math.abs(Math.cos(rueda)));
+    F.rueda = rueda; F.eje = eje; F.floja = floja; if (acc === 'dormir') { F.dor = Math.min(1, (F.dor || 0) + dt * .55); } else F.dor = Math.max(0, (F.dor || 0) - dt * 1.4); if (F.dor > 0) { const d = suave(.05, .95, F.dor); F.rueda += 1.34 * d; F.dorH = d * (eje - .098 * this.gordo); } else F.dorH = 0; F.hundido = Math.max(F.dorH || 0, hund * (eje - (galgo ? mezcla(canto, .090 * this.gordo, F.echado) : canto) - .035 * E * Math.abs(Math.cos(rueda))));
     if (F.trop > 0) { F.trop -= dt; const u = 1 - F.trop / .42; morro += .22 * F.ftrop * campana(u, .35); hund = 0; F.hundido += .055 * E * F.ftrop * campana(u, .4); }
-    const marcha = v > (galgo ? .12 : .10) && floja < .25;
+    const marcha = v > (galgo ? .12 : .10) && floja < .25 && !(F.dor > .3);
     // agarre: lo que pide la maniobra frente a lo que da el suelo
     const tS = est.suelo || (est.tipoSuelo ? est.tipoSuelo(this.pos.x, this.pos.z) : 'rastrojo'), mu = AGARRE[tS] || .85, pide = Math.hypot(v * this.giro, this.acel * .8) / G, res0 = lim((pide - mu * (galgo ? 1.15 : 1.6)) / .7, 0, 1.2), res1 = acc === 'derrapar' && v > 3 ? Math.max(.45, res0) : res0; F.res += (res1 - F.res) * (1 - Math.exp(-dt * (res1 > F.res ? 16 : 6)));
     if (F.res > .22 && marcha) { F.tev -= dt; if (F.tev <= 0) { F.tev = .11; const c = this.patas[2 + (this.nDer = (this.nDer || 0) + 1) % 2]; this.evento('derrape', c.pos.x, c.pos.z, F.res, { suelo: tS }); } if (F.res > 1 && v > 10 && this.t > (this.tPie || 0)) { this.tPie = this.t + 1.6; this.tropieza(F.res); } }
@@ -134,7 +139,7 @@ class Marcha {
     if (aire && !this.aire0) { this.evento('salto', 0, -.2 * E, lim(.4 + v / 14, 0, 1.3)); this.tuck = 0; } if (!aire && this.aire0) { const fz = lim(Math.abs(this.vyMin || 2) / 3.5, .25, 1.3); F.vy -= .55 * fz * E; this.evento('recepcion', 0, .3 * E, fz); } this.vyMin = aire ? Math.min(this.vyMin || 0, this.vy) : this.vyMin * .9; this.aire0 = aire;
     this.aire += (aire - this.aire) * (1 - Math.exp(-dt * 16));
     // --- andadura y sus parámetros
-    let g = 2; if (galgo) { g = v < M.umbral[0] ? 0 : v < M.umbral[1] ? 1 : 2; if (acc === 'galopar' && v > 2.6) g = 2; if (acc === 'trotar' && v < 5.6 && v > 1.1) g = 1; if ((acc === 'andar' || acc === 'atraillado') && v < 2.1) g = 0; if (acc === 'derrapar' || acc === 'lanzar' || acc === 'saltar') g = 2; if (this.gAnt === 2 && g === 1 && v > 3.7) g = 2; } this.gAnt = g;
+    let g = 2; if (galgo) { g = v < M.umbral[0] * (1 - .35 * this.cria) ? 0 : v < M.umbral[1] ? 1 : 2; if (acc === 'galopar' && v > 2.6) g = 2; if (acc === 'trotar' && v < 5.6 && v > 1.1) g = 1; if ((acc === 'andar' || acc === 'atraillado') && v < 2.1) g = 0; if (acc === 'derrapar' || acc === 'lanzar' || acc === 'saltar') g = 2; if (this.gAnt === 2 && g === 1 && v > 3.7) g = 2; } this.gAnt = g;
     const kw = 1 - Math.exp(-dt * (g === 2 ? 9 : 6.5)); for (let i = 0; i < 3; i++) this.w[i] += ((i === g ? 1 : 0) - this.w[i]) * kw;
     const A = [M.paso(Math.min(v, 2.6)), M.trote(lim(v, .8, 6)), M.galope(Math.max(v, galgo ? 2.4 : .6))], P = {}, sw = this.w[0] + this.w[1] + this.w[2];
     for (const c of CLAVES) { P[c] = 0; for (let i = 0; i < 3; i++) P[c] += A[i][c] * this.w[i] / sw; } for (const c of PARES) { P[c] = [0, 0]; for (let i = 0; i < 3; i++) { P[c][0] += A[i][c][0] * this.w[i] / sw; P[c][1] += A[i][c][1] * this.w[i] / sw; } }
@@ -145,12 +150,15 @@ class Marcha {
     const ac = this.acel = this.acel + (lim(dt > 0 ? (v - this.vAnt) / h : 0, -30, 30) - this.acel) * (1 - Math.exp(-dt * 6)); this.vAnt = v; const arr = suave(3, 10, ac) * suave(10, 5, v) * this.w[2] / sw, fre = suave(3, 11, -ac) * suave(.4, 3, v);
     P.f *= (1 + .22 * arr) * this.ritmo; P.dy -= (.050 * arr + .055 * fre) * E; P.cab -= 0; P.flex *= this.brio * (1 - .2 * fre); P.desv = [P.desv[0] + (.10 * fre - .02 * arr) * E, P.desv[1] + (.13 * fre - .06 * arr) * E]; this.asp = [arr, fre];
     if (acc === 'derrapar') { P.f = Math.max(P.f, 3.0); P.flex *= .55; P.ap = [.34, .36]; P.cuello *= .3; P.alza = P.alza.map(x => x * .75); } if (acc === 'quiebro') { P.ap = [.30, .36]; P.flex *= .8; }
+    if (galgo) { const u = this.cria, mo = this.mozo, vj = this.viejo; P.f *= 1 - .05 * vj; P.bote *= 1 + 1.6 * u * (g === 1 ? 1.3 : .5) + .25 * mo; P.dy += .012 * u; P.ondula *= 1 + 2.2 * u + .8 * mo; P.ondula += .035 * u; P.flex *= 1 - .22 * vj; P.cab *= 1 + .5 * u + .25 * mo; P.ancho = P.ancho.map(x => x + (.45 * u + .12 * mo) * (1 - x * .4)); P.cola += .25 * u - .2 * vj; P.cuello += .10 * vj - .06 * u;
+      if (u > .3 && v > 1.3 && this.t > (this.tTras || 3) && !F.cae) { this.tTras = this.t + 5 + 9 * azar(this.t * 1.3 + this.sem); if (!est.quieto) this.tropieza(.75); } }
     P.f *= 1 - .06 * fat; this.amp += ((marcha ? 1 : 0) - this.amp) * (1 - Math.exp(-dt * 7)); const am = this.amp, wg = this.w[2] / sw;
     this.fase = frac(this.fase + (marcha ? P.f * dt : 0)); const f = this.fase;
     this.frec = P.f; const Tc = 1 / P.f, duty = [0, 1].map(k => Math.min(P.ap[k], M.recorrido[k] * (1 - .12 * fat) * (1 - .10 * suave(9, 13, v)) * P.f / Math.max(v, .05)));
     // --- posturas (muelle suave, nunca a saltos)
-    const obj = this.P[acc], seg = acc === 'lanzar' || acc === 'derrapar' || acc === 'quiebro' ? 13 : acc === 'tumbado' ? 3.6 : this.antes === 'encamada' ? 15 : 7, quieta = marcha && !(acc === 'derrapar' || acc === 'quiebro' || acc === 'lanzar');
-    for (const c in S) { let o = obj[c] !== undefined ? obj[c] : NEUTRO[c]; if (quieta && (c === 'am' || c === 'at' || c === 'pz' || c === 'mz' || c === 'mx' || c === 'px' || c === 'dy' || c === 'flex' || c === 'cab')) o = 0; if (galgo && (c === 'boca' || c === 'lengua')) o = Math.max(o, fat * (c === 'boca' ? .30 : .9) * (v > 5 ? .6 : 1)); if (c === 'resp') o = Math.max(o, fat); const ks = 1 - Math.exp(-dt * seg); this.dS[c] = (this.dS[c] || 0) + ((o - S[c]) - (this.dS[c] || 0)) * Math.min(1, ks * 2.2); S[c] += this.dS[c] * ks; }
+    const an = galgo ? lim(est.animo === undefined ? .58 : est.animo, 0, 1) : .5, cansa = galgo ? lim(est.cansancio === undefined ? fat * .6 : est.cansancio, 0, 1) : 0; this.animo = an;
+    const obj = this.P[acc], seg = acc === 'sentado' ? mezcla(4.5, 13, this.cria) : acc === 'dormir' ? 3 : acc === 'jugar' ? 10 : acc === 'lanzar' || acc === 'derrapar' || acc === 'quiebro' ? 13 : acc === 'tumbado' ? 3.6 : this.antes === 'encamada' ? 15 : 7, quieta = marcha && !(acc === 'derrapar' || acc === 'quiebro' || acc === 'lanzar');
+    for (const c in S) { let o = obj[c] !== undefined ? obj[c] : NEUTRO[c]; if (quieta && (c === 'am' || c === 'at' || c === 'pz' || c === 'mz' || c === 'mx' || c === 'px' || c === 'dy' || c === 'flex' || c === 'cab' || c === 'ovi' || c === 'lad')) o = 0; if (galgo && (c === 'boca' || c === 'lengua')) o = Math.max(o, fat * (c === 'boca' ? .30 : .9) * (v > 5 ? .6 : 1)); if (c === 'resp') o = Math.max(o, fat); if (galgo && c === 'dy' && o < -.2) o *= this.baja_; if (galgo && (c === 'mz' || c === 'pz') && Math.abs(o) > .05) o *= this.zanca; if (c === 'ore') o = lim(o + (an - .5) * 1.1 - this.cria * .55, -1, 1); if (c === 'cola') o += (an - .55) * .55; if (c === 'cu' && !quieta) o += (.5 - an) * .22 + this.viejo * .12 + cansa * .14; if (c === 'ojo') o = Math.max(o, cansa * .45); const ks = 1 - Math.exp(-dt * seg); this.dS[c] = (this.dS[c] || 0) + ((o - S[c]) - (this.dS[c] || 0)) * Math.min(1, ks * 2.2); S[c] += this.dS[c] * ks; }
     // --- cuerpo: giro + = hacia +x, el cuerpo cae hacia dentro de la curva
     const incl = lim(Math.atan(v * this.giro / G), -.62, .62) * (galgo ? .92 : 1); this.incl += (-incl - this.incl) * (1 - Math.exp(-dt * 11));
     this.curva += (lim(this.giro * .16, -.60, .60) - this.curva) * (1 - Math.exp(-dt * 11));
@@ -161,10 +169,10 @@ class Marcha {
     let dy = P.dy * am + P.bote * am * Math.cos(TAU * 2 * (f - this.par.fb)) * (1 - S.flex * .3) + S.dy + ra * .0012 * E;
     if (acc === 'saltar' && !this.H) dy += .30 * E * Math.sin(Math.PI * lim((ts - .1) / .8, 0, 1)) * (ts < 1 ? 1 : 0);
     dy += F.y - F.hundido; this.vyc = (dy - (this.dyP || 0)) / h; this.dyP = dy;
-    const lado = F.x + .010 * E * peso + P.ondula * am * .10 * Math.cos(TAU * (f - .25)); this.asienta = [flex, cab, dy];
+    const jg = acc === 'jugar' ? suave(.3, .8, this.tAcc) : 0, mo_ = acc === 'morder' ? suave(.2, .7, this.tAcc) : 0; if (jg) dy += .020 * Math.abs(Math.sin(this.t * 7)) * jg; const lado = F.x + S.lad * .25 + jg * .03 * Math.sin(this.t * 5.1) + mo_ * .02 * Math.sin(this.t * 9) + .010 * E * peso + P.ondula * am * .10 * Math.cos(TAU * (f - .25)); this.asienta = [flex, cab, dy];
     // si una pata apoyada no llega, el cuerpo baja lo justo
     const tope = this.hund + dt * .75 * E * (1 + v * .06); let baja = Math.max(0, this.hund - dt * .35 * E); this.tronco(flex, cab, dy - baja, lado, P, f, am);
-    this.rod_ = floja; this.piernas(P, duty, Tc, dt, marcha, aire, tuck, S, acc);
+    this.rod_ = Math.max(floja, suave(.35, .8, F.dor || 0)); this.piernas(P, duty, Tc, dt, marcha, aire, tuck, S, acc);
     for (let it = 0; it < 3; it++) {
       let falta = 0; for (const c of this.patas) if (c.apoyo) { this.coloca(c, S, false); falta = Math.max(falta, c.falta); } if (falta < .0004) break;
       const lb = Math.min(.12 * E, baja + falta * 1.2, tope); if (lb <= baja) break; baja = lb; this.tronco(flex, cab, dy - baja, lado, P, f, am);
@@ -174,10 +182,10 @@ class Marcha {
   }
 
   tronco(flex, cab, dy, lado, P, f, am) {
-    const q = this.q, p = this.p, J = this.J, k = this.tipo === 'galgo' ? 1 : 1.12, cu = this.curva, on = P.ondula * am * Math.cos(TAU * (f - .1)); this.base = -this.pend * .88 + cab;
+    const q = this.q, p = this.p, J = this.J, k = this.tipo === 'galgo' ? 1 : 1.12, cu = this.curva + this.S.ovi * -.10, on = P.ondula * am * Math.cos(TAU * (f - .1)); this.base = -this.pend * .88 + cab;
     const F = this.f, sc = k_ => F.sac * .30 * Math.sin(this.t * 33 - k_ * 1.1), eul = (x, y, z) => _q2.setFromEuler(_e.set(x, y, z, 'YXZ')), hijo = (n, pa, x, y, z) => { _v2.copy(this.loc[n]).applyQuaternion(q[pa]); p[n].copy(p[pa]).add(_v2); q[n].copy(q[pa]).multiply(eul(x, y, z)); };
     // el cuerpo se inclina alrededor del punto de apoyo
-    q._lean.setFromEuler(_e.set(0, 0, this.incl + F.r, 'YXZ')); p.cuerpo.set(lado, J.cuerpo.y + dy, J.cuerpo.z).applyQuaternion(q._lean); p.cuerpo.y += this.suelo(p.cuerpo.x, p.cuerpo.z);
+    q._lean.setFromEuler(_e.set(0, 0, this.incl + F.r - this.S.lad, 'YXZ')); p.cuerpo.set(lado, J.cuerpo.y + dy, J.cuerpo.z).applyQuaternion(q._lean); p.cuerpo.y += this.suelo(p.cuerpo.x, p.cuerpo.z);
     q.cuerpo.copy(q._lean).multiply(eul(this.base - flex * .04, cu * .10, on * .2)); if (F.cr) { _q3.setFromAxisAngle(_Yy, F.cr * .55); q.cuerpo.premultiply(_q3); } if (F.rueda) { const ey = F.eje + dy, cx = p.cuerpo.x, sy = this.suelo(cx, p.cuerpo.z); _q3.setFromAxisAngle(_Zz, F.rueda); _v2.set(cx * .4, p.cuerpo.y - sy - ey, 0).applyQuaternion(_q3); p.cuerpo.x = cx * .6 + _v2.x; p.cuerpo.y = sy + ey + _v2.y; q.cuerpo.premultiply(_q3); } const fl = flex > 0 ? flex : flex * .52;
     hijo('lum1', 'cuerpo', -.30 * fl * k, -cu * .26 + on + F.cr * .2, sc(2) * .6); hijo('pelvis', 'lum1', -.34 * fl * k, -cu * .30 + on + F.cr * .25, on * .5 + sc(3));
     hijo('tor1', 'cuerpo', .20 * fl * k, cu * .20 - on * .7 - F.cr * .2, sc(1) * .6); hijo('tor2', 'tor1', .17 * fl * k, cu * .20 - on * .7 - F.cr * .2, -on * .5 + sc(0));
@@ -218,7 +226,7 @@ class Marcha {
       } else { // parado: cada pata se recoloca con un pasito si está lejos de su sitio
         if (c.apoyo) {
           this.aMarco(c.ancla, c.pos); c.tau += (0 - c.tau) * (1 - Math.exp(-dt * 12)); c.pl += (0 - c.pl) * k45; c.fa = 0; const e = Math.hypot(c.pos.x - _n.x, c.pos.z - _n.z), manotea = acc === 'tirar' && c.del && Math.sin(this.t * 2.1 + c.i * 2.4 + this.sem) > .965;
-          if ((e > .035 * E || manotea) && (enAlto === 0 || (enAlto === 1 && e > .10 * E && this.patas[c.i ^ 1].apoyo))) { this.levanta(c); c.t = 0; c.dur = mezcla(.30, .22, lim(e * 4, 0, 1)); c.alzaI = lim(.03 + e * .35, 0, .09) * E + (manotea ? .05 : 0); enAlto++; }
+          if ((e > .035 * E || manotea) && (enAlto === 0 || (enAlto === 1 && e > .07 * E && this.patas[c.i ^ 1].apoyo))) { this.levanta(c); c.t = 0; c.dur = mezcla(.30, .22, lim(e * 4, 0, 1)); c.alzaI = lim(.03 + e * .35, 0, .09) * E + (manotea ? .05 : 0); enAlto++; }
         }
         if (!c.apoyo) { if (!c.dur) { c.dur = .24; c.t = 0; c.alzaI = .04 * E; c.s0.copy(c.pos); this.guarda(c); } c.t += dt / c.dur; const s = lim(c.t, 0, 1), kf = lim(c.alzaI / E * 14, .25, 1); if (s >= 1) this.pisa(c); else { c.modo = 1; c.lento = true; c.s = s; c.tarda = 1; c.obj.set(_n.x, c.alzaI * .4 * (1 - suave(.4, 1, s)), _n.z); c.fl = !galgo ? null : c.del ? [.08 * kf, mezcla(2.45, 1.85, kf), mezcla(2.95, 2.4, kf), .25 * kf] : [-.12 * kf, mezcla(2.2, 1.75, kf), mezcla(2.45, 2.05, kf), .2 * kf]; } }
       }
@@ -276,28 +284,30 @@ class Marcha {
     const q = this.q, galgo = this.tipo === 'galgo', idle = 1 - am, hijo = (n, pa, x, y, z) => q[n].copy(q[pa]).multiply(_q2.setFromEuler(_e.set(x, y, z, 'YXZ'))), cabeceoDe = n => { _v2.set(0, 0, 1).applyQuaternion(q[n]); return Math.atan2(-_v2.y, Math.hypot(_v2.x, _v2.z)); };
     // mirada: vistazos tranquilos en reposo, hacia la curva corriendo
     this.miraT -= dt; if (this.miraT < 0) { this.miraT = 1.2 + 3.5 * azar(this.sem + this.t); this.miraY = (azar(this.t * 1.7 + this.sem) - .5) * (acc === 'idle' || acc === 'atraillado' ? 1.1 : acc === 'alerta' ? .35 : .12); }
-    let mD; const ob = est.dueno && est.accion !== 'galopar' ? est.dueno : null; if (ob) { const a = dAng(Math.atan2(ob.x - this.pos.x, ob.z - this.pos.z) - this.yaw); if (Math.abs(a) < 1.9) mD = lim(a, -1.15, 1.15) * (Math.sin(this.t * .37 + this.sem) > -.2 ? 1 : .2); }
+    let mD; const ob = est.dueno && est.accion !== 'galopar' && acc !== 'dormir' && acc !== 'comer' && acc !== 'mamar' ? est.dueno : null; if (ob) { const a = dAng(Math.atan2(ob.x - this.pos.x, ob.z - this.pos.z) - this.yaw); if (Math.abs(a) < 1.9) mD = lim(a, -1.15, 1.15) * (Math.sin(this.t * .37 + this.sem) > -.2 ? 1 : .2); }
     this.miraA += ((mD !== undefined ? mD * idle : est.mira !== undefined ? lim(est.mira, -1.2, 1.2) : this.miraY * idle + this.curva * .9 * am) - this.miraA) * (1 - Math.exp(-dt * 4.5));
-    const cobra = acc === 'cobrar' ? Math.exp(-this.tAcc * 1.6) * Math.sin(this.tAcc * 21) * .28 * suave(0, .25, this.tAcc) : 0, bebe = acc === 'beber' ? (Math.sin(this.t * 17) * .5 + .5) * suave(.3, .9, this.tAcc) : 0, y = this.miraA - this.curva * .2, rz = -this.incl * .75;
+    const pre = acc === 'mirar' || acc === 'sentado' ? suave(.75, .95, Math.sin(this.t * .45 + this.sem * 3)) * .42 * (azar(Math.floor((this.t * .45 + this.sem * 3) / TAU)) < .5 ? -1 : 1) : 0; this.lad_ = (this.lad_ || 0) + (pre - (this.lad_ || 0)) * (1 - Math.exp(-dt * 6)); const muerde = acc === 'morder' ? suave(.3, .8, this.tAcc) * (.24 * Math.sin(this.t * 11) + .10 * Math.sin(this.t * 17)) : 0, ovi = S.ovi;
+    { const pc = 3.1 + 2.4 * azar(Math.floor(this.t / 3)), fp = (this.t % pc) / .16; this.parpado = galgo ? Math.max(S.ojo, fp < 1 ? Math.sin(Math.PI * fp) : 0) : 0; }
+    const cobra = muerde + (acc === 'cobrar' ? Math.exp(-this.tAcc * 1.6) * Math.sin(this.tAcc * 21) * .28 * suave(0, .25, this.tAcc) : 0), bebe = acc === 'beber' || acc === 'comer' || acc === 'mamar' ? (Math.sin(this.t * (acc === 'comer' ? 11 : acc === 'mamar' ? 8 : 17)) * .5 + .5) * suave(.3, .9, this.tAcc) * (acc === 'mamar' ? .4 : 1) : 0, y = this.miraA * (1 - ovi) - this.curva * .2 - ovi * .42 - (galgo ? this.f.echado * .95 : 0), rz = -this.incl * .75 + (galgo ? this.f.echado * 1.15 : 0) - ovi * .15;
     // giro absoluto del cuello repartido entre las vértebras; la cabeza va estable
-    const cu = P.cuello * am + S.cu + this.w[0] * am * .045 * Math.cos(TAU * 2 * (f - .1)) + wg * am * .10 * Math.cos(TAU * (f - .30)) + Math.sin(this.t * .7 + this.sem) * .02 * idle, dN = lim(cu - cabeceoDe('tor2') * .9, -.9, 1.9), kc = galgo ? [.34, .33, .33] : [.4, .35, .25];
+    const cu = P.cuello * am + S.cu + this.w[0] * am * .045 * Math.cos(TAU * 2 * (f - .1)) + wg * am * .10 * Math.cos(TAU * (f - .30)) + Math.sin(this.t * .7 + this.sem) * .02 * idle, dN = lim(cu - cabeceoDe('tor2') * .9 * (1 - S.ovi) + S.ovi * 1.25, -.9, 1.9), kc = galgo ? [.34, .33, .33] : [.4, .35, .25];
     hijo('cue1', 'tor2', dN * kc[0], y * .28, rz * .3); hijo('cue2', 'cue1', dN * kc[1], y * .28, rz * .3); hijo('cue3', 'cue2', dN * kc[2], y * .22, rz * .2);
-    const hd = galgo ? P.cuello * am * .12 + S.cu * .35 + S.ca : S.ca + S.cu * .25 + .10 * am; hijo('cabeza', 'cue3', lim(hd - cu + bebe * .05, -1.15, 1.0), y * .22 + cobra, rz * .2 + cobra * .3 - this.f.r * .6 + this.f.sac * .45 * Math.sin(this.t * 33 + 1.2));
-    if (q.mandibula) { const jad = galgo ? S.lengua : 0, jr = Math.sin(this.resp); hijo('mandibula', 'cabeza', lim(S.boca + jad * .05 * jr + bebe * .08, 0, .62), 0, 0);
+    const hd = galgo ? P.cuello * am * .12 + S.cu * .35 + S.ca : S.ca + S.cu * .25 + .10 * am; hijo('cabeza', 'cue3', lim((hd - cu) * (1 - ovi) + ovi * .55 + bebe * .05, -1.15, 1.0), y * .22 + cobra, rz * .2 + this.lad_ - ovi * .25 + cobra * .3 - this.f.r * .6 + this.f.sac * .45 * Math.sin(this.t * 33 + 1.2));
+    if (q.mandibula) { const jad = galgo ? S.lengua : 0, jr = Math.sin(this.resp); hijo('mandibula', 'cabeza', lim(S.boca + (acc === 'comer' ? .16 * bebe : 0) + jad * .05 * jr + bebe * .08, 0, .62), 0, 0);
       if (q.lengua1) { hijo('lengua1', 'mandibula', -.03 * jad, 0, 0); hijo('lengua2', 'lengua1', .16 * jad + bebe * .3, 0, .05 * jad); hijo('lengua3', 'lengua2', .75 * jad + jad * .08 * jr + bebe * .5, 0, 0); this.b.lengua2.position.z = this.loc.lengua2.z + .032 * jad; this.b.lengua3.position.z = this.loc.lengua3.z + .018 * jad; } }
     // orejas: muelle con el movimiento vertical
     const h = Math.min(dt, .02), ay = lim((this.asienta[2] - this.dyA) / Math.max(dt, .004), -2, 2); this.dyA = this.asienta[2]; this.oreV += ((-ay * .35 * am - this.oreP) * 180 - this.oreV * 14) * h; this.oreP += this.oreV * h; const op = lim(this.oreP, -.4, .4) + this.f.sac * .55 * Math.sin(this.t * 33 + 2), oi = Math.max(0, Math.sin(this.t * 1.3 + this.sem * 2) - .93) * 5 * idle, o = S.ore;
     for (const [L, s] of [['I', 1], ['D', -1]]) if (q['oreja1' + L]) {
-      if (galgo) { hijo('oreja1' + L, 'cabeza', -.38 * o + op * .5 + am * wg * .10, s * (.25 * o + oi * .2), s * .18 * o); hijo('oreja2' + L, 'oreja1' + L, -.10 * o + op, 0, s * (.12 * o - am * wg * .12)); }
+      if (galgo) { const ca_ = this.cria; hijo('oreja1' + L, 'cabeza', -.38 * o * (1 - ca_ * .6) + op * (.5 + ca_ * .8) + am * wg * .10 + ca_ * .10, s * (.25 * o + oi * .2), s * (.18 * o - ca_ * .75)); hijo('oreja2' + L, 'oreja1' + L, -.10 * o + op, 0, s * (.12 * o - am * wg * .12 - ca_ * .55)); }
       else { const atr = lim(-o, 0, 1), alza = lim(o, 0, 1); hijo('oreja1' + L, 'cabeza', mezcla(-.55, .35, alza) - atr * .45 + op * .25 + oi * .15, s * (alza * .35 + oi * .4), -s * .10 * alza); hijo('oreja2' + L, 'oreja1' + L, -.10 * (1 - alza) + op * .5, 0, 0); if (q['oreja3' + L]) hijo('oreja3' + L, 'oreja2' + L, -.06 + op * .6, 0, 0); }
     }
     // cola: timón en las curvas, balanceo elástico
-    const ct = P.cola * am + S.cola, cl = S.colaL - this.curva * 1.1 + (ob ? Math.sin(this.t * 13) * .55 * lim(1.6 - this.v * .3, 0, 1) : acc === 'jadear' || acc === 'volver' || acc === 'idle' ? Math.sin(this.t * 3.1) * .10 : 0) + this.f.sac * .5 * Math.sin(this.t * 33 - 5) + (acc === 'tirar' ? Math.sin(this.t * 8) * .06 : 0) + this.w[0] * am * .10 * Math.cos(TAU * f);
+    const ovi_ = S.ovi, ct = P.cola * am + S.cola - ovi_ * 2.6, cl = S.colaL  - this.curva * 1.1 + (ob || acc === 'jugar' || acc === 'acariciar' || acc === 'mirar' || acc === 'mamar' ? Math.sin(this.t * (acc === 'acariciar' ? 7 : 12)) * (.15 + .75 * this.animo) * (acc === 'mamar' ? .4 : 1) * lim(1.6 - this.v * .3, 0, 1) : acc === 'jadear' || acc === 'volver' || acc === 'idle' ? Math.sin(this.t * 3.1) * .10 : 0) + this.f.sac * .5 * Math.sin(this.t * 33 - 5) + (acc === 'tirar' ? Math.sin(this.t * 8) * .06 : 0) + this.w[0] * am * .10 * Math.cos(TAU * f);
     this.colaV += ((cl - this.colaY) * 70 - this.colaV * 11) * h; this.colaY += this.colaV * h; let pa = 'pelvis'; const cp = cabeceoDe('pelvis');
     for (let i = 1; i <= 7 && q['cola' + i]; i++) { hijo('cola' + i, pa, ct * (i < 3 ? .34 : .10) * (i > 4 ? -.3 : 1) - (i === 1 ? cp * .75 : 0) + wg * am * .16 * Math.cos(TAU * (f - .55 - i * .07)) * (i / 5), -this.colaY * (.16 + .03 * i), 0); pa = 'cola' + i; }
   }
   aplica(dt) { // de giros en el marco a giros locales de cada hueso, con tope de velocidad angular (nada salta)
-    const q = this.q, b = this.b, pd = this.padre, tope = 24.9 * Math.PI / 180 * dt * 60; for (const n in b) { const pa = pd[n], o = b[n].quaternion; if (pa) _q2.copy(q[pa]).invert().multiply(q[n]); else _q2.copy(q[n]); if (dt > 0) o.rotateTowards(_q2, tope); else o.copy(_q2); }
+    const q = this.q, b = this.b, pd = this.padre, tope = 24.9 * Math.PI / 180 * dt * 60 * (this.kt || 1); for (const n in b) { const pa = pd[n], o = b[n].quaternion; if (pa) _q2.copy(q[pa]).invert().multiply(q[n]); else _q2.copy(q[n]); if (dt > 0) o.rotateTowards(_q2, tope); else o.copy(_q2); }
     b.cuerpo.position.copy(this.p.cuerpo);
   }
 }

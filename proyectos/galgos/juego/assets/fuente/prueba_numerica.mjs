@@ -1,5 +1,5 @@
-import * as THREE from './three160.mjs' /* three r160: build/three.module.js */;import {pathToFileURL} from 'url';
-const A=(await import(new URL('../../animales.js',import.meta.url).href+'?'+Date.now())).animalesRespaldo(THREE);
+import * as THREE from './three160.mjs';import {pathToFileURL} from 'url';
+const A=(await import(pathToFileURL(process.argv[2]||'C:/RUTA/Desktop/Claude/Juegos/Taller3D/proyectos/galgos/juego/animales.js').href+'?'+Date.now())).animalesRespaldo(THREE);
 const cuesta=z=>z*.18,ond=(x,z)=>.35*Math.sin(x*.21)+.4*Math.sin(z*.17+1)+.06*Math.sin(x*1.3+z*1.1);
 const rampa=(a,b,t0,t1)=>t=>t<t0?a:t>t1?b:a+(b-a)*(t-t0)/(t1-t0);
 const galgo={
@@ -13,14 +13,16 @@ const galgo={
 const liebre={'galope 6':t=>({vel:6,accion:'galopar'}),'galope 15':t=>({vel:15,accion:'galopar'}),'galope 18':t=>({vel:18,accion:'galopar'}),'galope 14 en lomas':t=>({vel:14,giro:.5,accion:'galopar',H:ond}),
  'quiebros 90-120 grados':t=>{const c=t%1.4,s=(t/1.4|0)%2?1:-1;return c<1?{vel:Math.min(15,8+c*9),accion:'galopar'}:c<1.22?{vel:8,giro:s*8.5,accion:'quiebro'}:{vel:8,accion:'galopar'}},
  'encamada->arranque':t=>({vel:t<1?0:Math.min(17,(t-1)*20),accion:t<1?'encamada':'galopar'}),'amago y salto lateral':t=>({vel:12,accion:t%1<.12?'amago':t%2>1.6?'saltoLateral':'galopar',y:Math.max(0,2*((t%2)-1.62)-4.9*((t%2)-1.62)**2)}),'cobrada (tumbada)':t=>({vel:t<1?6:0,accion:t<1?'galopar':'tumbado'}),'encamada/alerta/idle':t=>({vel:0,accion:['encamada','alerta','idle','encamada'][Math.min(3,t/1.5|0)]})};
+const cria={'cachorro paso .5':t=>({vel:.5,accion:'andar'}),'cachorro trote 1.6':t=>({vel:1.6,accion:'trotar'}),'cachorro galope 4':t=>({vel:4,giro:.8*Math.sin(t*2),accion:'galopar'}),'cachorro acciones':t=>({vel:0,accion:['idle','jugar','sentado','comer','morder','dormir','mamar','acariciar','mirar'][Math.min(8,t|0)]}),'cachorro a ratos':t=>({vel:t%2<1?1.5:0,accion:t%2<1?'perseguirse':'sentado'})};
+const adul={'acciones del criadero':t=>({vel:0,accion:['idle','jugar','sentado','comer','morder','dormir','acariciar','mirar','madre'][Math.min(8,t|0)]}),'juego y carrera':t=>({vel:t%2<1?6:0,giro:t%2<1?1.5:0,accion:t%2<1?'perseguirse':'jugar'})};
 const v=()=>new THREE.Vector3(),ang=(a,b,c)=>{const p=a.clone().sub(b),q=c.clone().sub(b);return p.angleTo(q)*180/Math.PI};
 const filas=[];
-for(const [tipo,G] of [['galgo',galgo],['liebre',liebre]])for(const n in G){
- const b=A.crear(tipo,{pelaje:'negro',semilla:3}),m=b.marcha,o=b.objeto,dt=1/60;let yaw=.4,t=0;o.rotation.y=yaw;const ant=[],qd={},ql={},R={pat:0,esp:0,cue:0,demanda:0,lim:0,n2:0,bajo:9,alto:0,des:0,zanc:0,maxDes:0,des1:0,salto:0,hueso:'',cruz:0,cod:[999,0],car:[999,-999],rod:[999,0],cor:[999,0],lon:0,mal:0,vuelo:0,n:0,col:0};const L0={};
+for(const [tipo,G,op] of [['galgo',galgo],['galgo',adul],['cachorro',cria,{edad:0}],['4 meses',cria,{edad:.15}],['joven',{'galope 12':galgo['galope 14'],...cria},{edad:.35}],['veterano',{'galope 7':galgo['galope 7'],'trote':galgo['trote 3,2'],...adul},{edad:1}],['liebre',liebre]])for(const n in G){
+ const b=A.crear(tipo==='liebre'?tipo:'galgo',{pelaje:'negro',semilla:3,...op}),m=b.marcha,o=b.objeto,dt=1/60;let yaw=.4,t=0;o.rotation.y=yaw;const ant=[],qd={},ql={},R={pat:0,esp:0,cue:0,demanda:0,lim:0,n2:0,bajo:9,alto:0,des:0,zanc:0,maxDes:0,des1:0,salto:0,hueso:'',cruz:0,cod:[999,0],car:[999,-999],rod:[999,0],cor:[999,0],lon:0,mal:0,vuelo:0,n:0,col:0};const L0={};
  const des=[0,0,0,0];let v0=0;const N=9*60;
  for(let i=0;i<N;i++){const e=G[n](t);const p=o.position;yaw+=(e.giro||0)*dt;p.x+=Math.sin(yaw)*e.vel*dt;p.z+=Math.cos(yaw)*e.vel*dt;const H=e.H||(()=>0);e.H=H;p.y=H(p.x,p.z)+(e.y||0);o.rotation.y=yaw;if(e.golpe)b.golpe(Math.sin(t*7),Math.cos(t*7),.95);b.animar(e,dt);t+=dt;o.updateMatrixWorld(true);if(i<25)continue;
   const P=k=>v().setFromMatrixPosition(b.h[k].matrixWorld);let aire=1;
-  for(const c of m.patas){const tip=c.vp.clone().applyMatrix4(b.h[c.n[3]].matrixWorld);{const y=tip.y-H(tip.x,tip.z);R.bajo=Math.min(R.bajo,y);if(c.apoyo)R.alto=Math.max(R.alto,y)}const zan=Math.max(.25*m.E,m.v/m.frec);
+  for(const c of m.patas){const tip=c.vp.clone().applyMatrix4(b.h[c.n[3]].matrixWorld);{const y=tip.y-H(tip.x,tip.z);R.bajo=Math.min(R.bajo,y);if(c.apoyo)R.alto=Math.max(R.alto,y)}const zan=Math.max(.25*m.E*b.k,m.v/m.frec*b.k);
    if(c.apoyo)aire=0;if(c.apoyo&&c.patina&&ant[c.i]){R.pat=Math.max(R.pat,Math.hypot(tip.x-ant[c.i].x,tip.z-ant[c.i].z)*60);des[c.i]=0}else if(c.apoyo&&ant[c.i]){const d=Math.hypot(tip.x-ant[c.i].x,tip.z-ant[c.i].z);des[c.i]+=d;R.maxDes=Math.max(R.maxDes,des[c.i]/zan*100)}else des[c.i]=0;ant[c.i]=c.apoyo?tip:null;
    const [a,k,w,d]=c.n.map(P),g=ang(a,k,w),g2=ang(k,w,d);const ln=[a.distanceTo(k),k.distanceTo(w),w.distanceTo(d)];(L0[c.i]=L0[c.i]||ln).forEach((x,j)=>R.lon=Math.max(R.lon,Math.abs(ln[j]-x)/x*100));
    // lado del codo / rodilla respecto a la linea raiz-carpo (en el marco del tronco)
