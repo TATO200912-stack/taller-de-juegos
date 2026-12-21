@@ -251,8 +251,10 @@ export function crearCrimen({ escena, ciudad, coches, J, ir, alDetenido, carrete
     if (normales.length < quiere) { const p = sitioPoli(); if (p) { const c = coches.nuevo(p.x, p.z, Math.atan2(J.x - p.x, J.z - p.z), 0xffffff, true); c.fase = Math.random(); polis.push(c); } }
     // roles: la mitad persigue y embiste, la otra mitad se adelanta a los cruces
     polis.filter((c) => !c.control).forEach((c, i) => { c.rol = i % 2 ? 'corta' : 'caza'; });
-    // las que se quedan muy lejos o atascadas reaparecen cerca
-    for (const c of polis) { if (c.control || c.fuera) continue; const d = Math.hypot(c.x - J.x, c.z - J.z); c.lejos = (d > 26 && Math.abs(c.v) < 3 && !(c.bloquea > 0)) || d > 75 ? (c.lejos || 0) + dt : 0; if (c.lejos > 3.5) { const p = sitioPoli(); if (p) { c.x = p.x; c.z = p.z; c.r = Math.atan2(J.x - p.x, J.z - p.z); c.v = 0; } c.lejos = 0; } }
+    // las que se quedan muy lejos o no avanzan (atascadas) reaparecen en otra calle cercana sin que las veas
+    for (const c of polis) { if (c.control || c.fuera || c.bloquea > 0) continue; const d = Math.hypot(c.x - J.x, c.z - J.z);
+      if (c.progD === undefined || d < c.progD - 4 || d < 22) { c.progD = d; c.progT = 0; } else c.progT += dt;
+      if (c.progT > 4.5 || d > 80) { const p = sitioPoli(); if (p) { c.x = p.x; c.z = p.z; c.r = Math.atan2(J.x - p.x, J.z - p.z); c.v = 0; c.atascado = 0; } c.progD = undefined; } }
     let visto = false, junto = false;
     const pie = fuera(), n = pie.length; let sx = 0, sz = 0; for (const c of pie) { sx += c.ax - J.x; sz += c.az - J.z; } const ang0 = Math.atan2(sx, sz);
     pie.sort((a, b) => { const fa = ((Math.atan2(a.ax - J.x, a.az - J.z) - ang0 + Math.PI * 3) % (Math.PI * 2)), fb = ((Math.atan2(b.ax - J.x, b.az - J.z) - ang0 + Math.PI * 3) % (Math.PI * 2)); return fa - fb; });
