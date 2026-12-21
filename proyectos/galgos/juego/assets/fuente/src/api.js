@@ -26,11 +26,15 @@ class Bicho {
     }
     this.marcha = new Marcha(this.h, r, tipo, 1 + sem * 9); const e = tipo === 'galgo' ? .97 + az() * .06 : 1; this.dentro.scale.setScalar(1); this.escala = e; this.animar({ vel: 0, accion: tipo === 'galgo' ? 'idle' : 'encamada' }, 0);
   }
-  animar(estado, dt) { this.marcha.actualizar(this.objeto, this.dentro, estado || {}, dt); if (this.mat) this.mat.userData.U.uResp.value = Math.sin(this.marcha.resp) * (.25 + .75 * this.marcha.S.resp); }
+  animar(estado, dt) { this.marcha.actualizar(this.objeto, this.dentro, estado || {}, dt); const ev = this.marcha.ev; if (this.alEvento) for (const e of ev) this.alEvento(e, this); if (this.mat) this.mat.userData.U.uPiel.value = this.marcha.f.piel; if (this.mat) this.mat.userData.U.uResp.value = Math.sin(this.marcha.resp) * (.25 + .75 * this.marcha.S.resp); }
   punto(cual, v) {
     v = v || new T3.Vector3(); const ex = this.r.ex, m = { collar: ['cue2', ex.anilla], boca: ['cabeza', ex.boca], nariz: ['cabeza', ex.nariz], cabeza: ['cabeza', null], cuerpo: ['tor1', null], cola: ['cola1', null] }[cual] || ['cuerpo', null], n = m[0], h = this.h[n]; this.objeto.updateMatrixWorld(true);
     const j = this.r.J[n], p = m[1] || j; return v.set(p[0] - j[0], p[1] - j[1], p[2] - j[2]).applyMatrix4(h.matrixWorld);
   }
+  // sucesos de este fotograma: [{ tipo, pos, fuerza, dir }]
+  get eventos() { return this.marcha.ev; }
+  golpe(dx, dz, fuerza = .6) { this.marcha.golpe(dx, dz, fuerza); }
+  tropezar(fuerza = .7) { this.marcha.tropieza(fuerza); }
   collarVisible(si) { if (this.mat) this.mat.userData.collar = si; }
   liberar() { this.objeto.removeFromParent(); if (this.malla.skeleton) this.malla.skeleton.dispose(); this.objeto.traverse(o => { if (o.isMesh && o.material) o.material.dispose(); if (o.userData.propia) o.geometry.dispose(); }); }
 }
@@ -85,6 +89,8 @@ function fabrica(R) {
   return {
     INFO, realista: { galgo: !!R.galgo, liebre: !!R.liebre, galguero: !!R.galguero },
     crear(tipo, op = {}) { if (tipo === 'galguero') return new Galguero(R.galguero || null, op); if (tipo !== 'liebre') tipo = 'galgo'; return new Bicho(R[tipo] || ESQ[tipo], tipo, op, !R[tipo]); },
+    // choques suaves entre bichos (solo visual, no mueve a nadie): llamar una vez por fotograma con los que corren
+    choques(lista) { for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) { const a = lista[i], b = lista[j]; if (a.tipo !== 'galgo' || b.tipo !== 'galgo') continue; const p = a.objeto.position, q = b.objeto.position, dx = p.x - q.x, dz = p.z - q.z; if (Math.abs(dx) > 1 || Math.abs(dz) > 1) continue; const s = a.marcha.sy, c = a.marcha.cy, la = dx * c - dz * s, lo = dx * s + dz * c; if (Math.abs(la) < .24 && Math.abs(lo) < .75) { const f = (1 - Math.abs(la) / .24) * lim(.25 + (a.marcha.v + b.marcha.v) / 40, 0, 1), l = la < 0 ? -1 : 1; if (a.marcha.f.enf <= 0) a.golpe(c * l, -s * l, f); if (b.marcha.f.enf <= 0) b.golpe(-c * l, s * l, f); } } },
     crearTrailla: op => new Trailla(op), crearManos: op => new Manos(R.galguero || null, op || {}),
   };
 }

@@ -127,9 +127,9 @@ class Motor {
     const pas = this.pg += ((acc === 'pastar' && v < .3 ? 1 : 0) - this.pg) * ex(0, 2.2);
     // --- tronco
     const midA = D / 2, bob = W(0) * P.bote * onda(fi, .06, 2) - W(1) * P.bote * onda(fi, midA, 2) + W(2) * P.bote * onda(fi, .86), bobn = W(0) * .4 * onda(fi, .06, 2) - W(1) * onda(fi, midA, 2) + W(2) * onda(fi, .86);
-    const cab = W(2) * P.cab * onda(fi, .6) + W(0) * .008 * onda(fi, .3, 2) - si * .13 + .05 * pas - lim(ac, -4, 5) * .009 * amp - this.aire * this.sube * .55, resp = Math.sin(t * (1.4 + this.amp * 2)) * .003;
+    const cab = W(2) * P.cab * onda(fi, .6) + W(0) * .008 * onda(fi, .3, 2) - si * .13 + .085 * pas - lim(ac, -4, 5) * .009 * amp - this.aire * this.sube * .55, resp = Math.sin(t * (1.4 + this.amp * 2)) * .003;
     const rolE = -Math.atan(v * this.giro / G) * .62; this.rol += (lim(rolE, -.34, .34) - this.rol) * ex(0, 5); const vaiv = W(0) * .022 * onda(fi, .3) + W(1) * .008 * onda(fi, .2), rol = this.rol + vaiv;
-    const peso = (1 - this.amp) * Math.sin(t * .23 + this.sem) * .012, dy = P.dy * this.amp + bob + resp - si * .075 - .035 * pas; this.bob = bobn; this.dy = dy;
+    const peso = (1 - this.amp) * Math.sin(t * .23 + this.sem) * .012, dy = P.dy * this.amp + bob + resp - si * .075 - .075 * pas; this.bob = bobn; this.dy = dy;
     const q = this.q, p = this.p, eu = this.eu || (this.eu = new T.Euler()), X = (o, x, y = 0, z = 0) => o.setFromEuler(eu.set(x, y, z, 'ZYX')), tmp = this.tq || (this.tq = Q4()), hijo = (n, pa, x, y, z) => { q[n].copy(q[pa]).multiply(X(tmp, x, y, z)); p[n].copy(this.loc[n]).applyQuaternion(q[pa]).add(p[pa]); };
     X(q.cuerpo, cab - this.pend * .92, 0, rol); const hy = (this.suelo(0, zd) * -zt + this.suelo(0, zt) * zd) / (zd - zt), base = this.aire > .02 ? mez(hy, 0, this.aire) : hy;
     p.cuerpo.copy(this.J.cuerpo); p.cuerpo.y += dy; p.cuerpo.x += -Math.sin(this.rol) * p.cuerpo.y * .8 + peso + W(0) * .012 * onda(fi, .28); p.cuerpo.z += -Math.sin(-this.pend) * -.0 - si * .05; p.cuerpo.y = p.cuerpo.y * mez(1, Math.cos(this.pend), .5) + base;
@@ -139,7 +139,7 @@ class Motor {
     // --- cuello: cabecea contra el dorso, se estira al galope y se dobla hacia la curva
     const nod = W(0) * P.nod * onda(fi, .2, 2) + W(1) * P.nod * onda(fi, .1, 2) + W(2) * P.nod * onda(fi, .56); this.cuelloL += (lim(this.giro * .3 + (est.mira || 0) * .6, -.75, .75) - this.cuelloL) * ex(0, 4); if (this.amp < .3) this.miraL += ((azar(Math.floor(t / 4.7) + this.sem) - .5) * (pas > .3 ? .15 : .9) - this.miraL) * ex(0, 1.3); else this.miraL *= 1 - ex(0, 3);
     const estira = W(2) * mez(.10, .30, suave(6, 15, v)), alza = -.10 * W(1) - si * .28 - .10 * W(2) * (1 - suave(6, 12, v)), cu = nod + estira + alza - cab * .75 + this.pend * .35 - this.aire * .05 + pas * 2.02 + (1 - this.amp) * (Math.sin(t * .31 + this.sem) * .035 + .02), l = this.cuelloL + this.miraL; this.cu = (this.cu ?? cu) + (cu - (this.cu ?? cu)) * ex(0, 22); const c = this.cu;
-    hijo('cue1', 'torax', c * .42 + pas * .12, l * .28, -rol * .4); hijo('cue2', 'cue1', c * .30, l * .28, -rol * .3); hijo('cue3', 'cue2', c * .20, l * .24, 0); hijo('cabeza', 'cue3', -c * (.55 - pas * .10) - nod * .3 + si * .22 + W(2) * .06 + pas * (.05 + .05 * Math.sin(t * 5.2)), l * .25, Math.sin(t * .7) * .015 * (1 - this.amp));
+    hijo('cue1', 'torax', c * .42 + pas * .22, l * .28, -rol * .4); hijo('cue2', 'cue1', c * .30, l * .28, -rol * .3); hijo('cue3', 'cue2', c * .20, l * .24, 0); hijo('cabeza', 'cue3', -c * (.55 - pas * .10) - nod * .3 + si * .22 + W(2) * .06 + pas * (.05 + .05 * Math.sin(t * 5.2)), l * .25, Math.sin(t * .7) * .015 * (1 - this.amp));
     // orejas: juegan de reposo, adelante al trote, algo atrás al galope
     for (let i = 0; i < 2; i++) { const k = Math.floor(t * .55 + i * .37), a = azar(k + i * 17 + this.sem), ob = this.amp > .5 ? mez(-.05, .55, suave(8, 15, v)) + (a > .75 ? .35 : 0) : a > .55 ? .55 : -.12; this.ore[i] += (ob - this.ore[i]) * ex(0, 9); const L = i ? 'D' : 'I', s = i ? -1 : 1; hijo('ore' + L, 'cabeza', -this.ore[i], this.ore[i] > .2 ? s * this.ore[i] * .9 : 0, 0); }
     // --- cola y crin: muelles que arrastran detrás del movimiento
@@ -213,10 +213,10 @@ class Motor {
 // ===================== CAPAS Y MATERIALES =====================
 // alto/bajo: color del cuerpo arriba y abajo · cabo: patas, hocico y puntas · crin · calzado y careta (blancos) · rodado: tordo
 const CAPAS = {
-  castano: { alto: 0x6f3a19, bajo: 0x8f5527, cabo: 0x130d0a, cabos: 1, crin: [0x17110e, 0x3a281d], calzado: 0, careta: 0, rodado: 0, brillo: .50 },
+  castano: { alto: 0x6f3a19, bajo: 0x8f5527, cabo: 0x130d0a, cabos: 1, crin: [0x120d0a, 0x2c1e16], calzado: 0, careta: 0, rodado: 0, brillo: .50 },
   tordo: { alto: 0xb4b1ab, bajo: 0xd2cec6, cabo: 0x45434a, cabos: .8, crin: [0x8d8a88, 0xd6d2ca], calzado: 0, careta: 0, rodado: 1, brillo: .60 },
-  negro: { alto: 0x17130f, bajo: 0x231a13, cabo: 0x0b0908, cabos: .9, crin: [0x100d0c, 0x28211d], calzado: 0, careta: .25, rodado: 0, brillo: .40 },
-  alazan: { alto: 0x8a4218, bajo: 0xb06a33, cabo: 0x6a3114, cabos: .35, crin: [0x7a3d18, 0xb87a42], calzado: 1, careta: 1, rodado: 0, brillo: .48 },
+  negro: { alto: 0x17130f, bajo: 0x231a13, cabo: 0x0b0908, cabos: .9, crin: [0x0c0a09, 0x1f1916], calzado: 0, careta: .25, rodado: 0, brillo: .40 },
+  alazan: { alto: 0x8a4218, bajo: 0xb06a33, cabo: 0x6a3114, cabos: .35, crin: [0x7a3d18, 0xa86a36], calzado: 1, careta: 1, rodado: 0, brillo: .48 },
 };
 const NCAPAS = Object.keys(CAPAS), col = h => new T.Color(h);
 const RUIDO = `float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -246,7 +246,7 @@ function matPelo(capa, tx, sem) {
 let _txPelo = null;
 function texMechon() { // mechones finos sobre fondo transparente
   if (_txPelo) return _txPelo; const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d'); x.clearRect(0, 0, 256, 512); let k = 5; const r = () => azar(k += 1.37);
-  for (let i = 0; i < 330; i++) { const a = 10 + r() * 236, b = mez(a, 128, .25) + (r() - .5) * 60, l = 150 + Math.sqrt(r()) * 350, g = 90 + r() * 165 | 0; x.strokeStyle = `rgba(${g},${g},${g},.95)`; x.lineWidth = 1.1 + r() * 2.2; x.beginPath(); x.moveTo(a, -4); x.bezierCurveTo(a + (r() - .5) * 24, l * .35, b + (r() - .5) * 34, l * .7, lim(b, 8, 248), l); x.stroke(); }
+  for (let i = 0; i < 330; i++) { const a = 10 + r() * 236, b = mez(a, 128, .25) + (r() - .5) * 60, l = 150 + Math.sqrt(r()) * 350, g = 165 + r() * 90 | 0; x.strokeStyle = `rgba(${g},${g},${g},.95)`; x.lineWidth = 1.1 + r() * 2.2; x.beginPath(); x.moveTo(a, -4); x.bezierCurveTo(a + (r() - .5) * 24, l * .35, b + (r() - .5) * 34, l * .7, lim(b, 8, 248), l); x.stroke(); }
   _txPelo = new T.CanvasTexture(c); _txPelo.colorSpace = T.SRGBColorSpace; _txPelo.anisotropy = 4; return _txPelo;
 }
 function matCrin(uCrin) {

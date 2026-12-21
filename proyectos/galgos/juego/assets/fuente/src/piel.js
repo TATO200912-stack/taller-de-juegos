@@ -40,14 +40,14 @@ vec3 pelo(vec3 p,vec4 rb,int t,float s,out float bl){
 }`;
 function creaPiel(THREE, tipo, o) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .72, metalness: 0 });
-  const U = { uTipo: { value: o.tipo | 0 }, uSem: { value: o.sem }, uCol: { value: new THREE.Color(o.color) }, uResp: { value: 0 }, uCapa: { value: 0 } }; m.userData.U = U;
+  const U = { uTipo: { value: o.tipo | 0 }, uSem: { value: o.sem }, uCol: { value: new THREE.Color(o.color) }, uResp: { value: 0 }, uPiel: { value: 0 } }; m.userData.U = U;
   const liebre = tipo === 'liebre';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute vec4 _ra;attribute vec4 _rb;varying vec4 vA;varying vec4 vB;varying vec3 vR;varying vec3 vNR;uniform float uResp;`)
+attribute vec4 _ra;attribute vec4 _rb;varying vec4 vA;varying vec4 vB;varying vec3 vR;varying vec3 vNR;uniform float uResp;uniform float uPiel;`)
       .replace('#include <begin_vertex>', `vA=_ra;vB=_rb;vR=position;vNR=normal;vec3 transformed=position;
-if(_ra.a<.1){${liebre ? 'float k=smoothstep(-.02,.05,position.z)*smoothstep(.16,.10,position.z)*step(.08,position.y);transformed+=normal*uResp*k*.003;' : 'float k=smoothstep(-.12,.02,position.z)*smoothstep(.17,.08,position.z)*smoothstep(.34,.42,position.y)*step(position.y,.70);transformed+=normal*uResp*k*.006;'}}`);
+if(_ra.a<.1){${liebre ? 'float k=smoothstep(-.02,.05,position.z)*smoothstep(.16,.10,position.z)*step(.08,position.y);transformed+=normal*uResp*k*.003;' : 'float k=smoothstep(-.12,.02,position.z)*smoothstep(.17,.08,position.z)*smoothstep(.34,.42,position.y)*step(position.y,.70);transformed+=normal*uResp*k*.006;float ks=smoothstep(.02,.16,position.z)*smoothstep(.50,.36,position.y)*step(.30,position.y)+.6*smoothstep(-.12,-.22,position.z)*smoothstep(.40,.48,position.y)*smoothstep(.62,.55,position.y)*smoothstep(.03,.07,abs(position.x));transformed.y+=uPiel*ks;'}}if(_ra.a>.4&&_ra.a<.6||_ra.a>.95)transformed.y+=uPiel*.9;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 #define TAU_ 6.2831853
 varying vec4 vA;varying vec4 vB;varying vec3 vR;varying vec3 vNR;uniform int uTipo;uniform float uSem;uniform vec3 uCol;float gRug;float gAlt;float gMet;float gBr;${RUIDO}${liebre ? PELO_LIEBRE : PELO_GALGO}`)
