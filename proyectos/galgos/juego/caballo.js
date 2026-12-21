@@ -222,6 +222,8 @@ const CAPAS = {
   negro: { alto: 0x17130f, bajo: 0x231a13, cabo: 0x0b0908, cabos: .9, crin: [0x0c0a09, 0x1f1916], calzado: 0, careta: .25, rodado: 0, brillo: .40, lustre: 1.1 },
   alazan: { alto: 0x8a4218, bajo: 0xb06a33, cabo: 0x6a3114, cabos: .35, crin: [0x7a3d18, 0xa86a36], calzado: 1, careta: 1, rodado: 0, brillo: .48, lustre: 1.25 },
 };
+// el sol del campo es unas cuatro veces más fuerte que una luz de estudio: con estos factores el pelo y el cuero quedan como en una foto
+const SOLP = .46, SOLC = .55;
 const NCAPAS = Object.keys(CAPAS), col = h => new T.Color(h);
 const RUIDO = `float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float rui(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -245,7 +247,7 @@ vR=position;vNr=normal;{vec3 p=position;float iz=step(0.,p.x),es=bul(p,vec3(sign
  {float zr=p.z/1.16-.25,yr=p.y/1.16-.8807,yc=.468*(zr-.395)*(zr-.735)/.216125+.677*(zr-.07)*(zr-.735)/-.1105+.805*(zr-.07)*(zr-.395)/.2261;c=mix(c,uCrC,smoothstep(.085,.045,yc-yr+(n1-.5)*.03)*smoothstep(.05,.10,zr)*smoothstep(.80,.75,zr));}
  float cas=1.-smoothstep(.088,.098,p.y+(p.z>.0?p.z-.53:p.z+.66)*.16);vec3 cc=mix(vec3(.055,.047,.04),vec3(.20,.16,.115),cal)*(0.75+.5*rui(vec3(p.x*8.,p.y*130.,p.z*8.)));c=mix(c,cc,cas);
  float ojo=smoothstep(1.15,.85,length(vec2((p.y-1.774)/.0135,(p.z-1.206)/.019)))*step(.05,ax);c=mix(c,vec3(.012,.008,.006),ojo);
- c*=mix(det,1.,ojo)*(.90+.20*pel)*(.94+.12*n1);gBri=mix(uBri+.10*pel,.55,cas)+.2*max(cal,car);gBri=mix(gBri,.2,ojo);diffuseColor.rgb*=c;}`)
+ c*=mix(det,1.,ojo)*(.90+.20*pel)*(.94+.12*n1);gBri=mix(uBri+.10*pel,.55,cas)+.2*max(cal,car);gBri=mix(gBri,.2,ojo);diffuseColor.rgb*=c*${SOLP};}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gBri,.2,1.);');
   };
   m.customProgramCacheKey = () => 'pelo' + (tx ? 1 : 0); return m;
@@ -289,7 +291,7 @@ function matCrin(u) {
 function geoPelo(capa, sem) {
   const P = [], N = [], U = [], C = [], S = [], G = [], I = [], SI = [], SW = [], ca = col(capa.crin[0]), cb = col(capa.crin[1]), t = new T.Color(); let k = sem * 13 + 3; const r = () => azar(k += .731);
   const tira = (pts, an, lat, nor, pes, tono, base = .85) => {
-    const b = P.length / 3, n = pts.length, f = r(), u0 = (r() * 4 | 0) / 4 + .006, u1 = u0 + .238, inv = r() < .5; t.copy(ca).lerp(cb, tono);
+    const b = P.length / 3, n = pts.length, f = r(), u0 = (r() * 4 | 0) / 4 + .006, u1 = u0 + .238, inv = r() < .5; t.copy(ca).lerp(cb, tono).multiplyScalar(SOLP * 1.15);
     pts.forEach((p, i) => { const s = i / (n - 1), w = an * (base + .35 * Math.sin(Math.PI * Math.min(1, s * 1.2)) - .45 * s * s) / 2, a = pts[Math.max(0, i - 1)], d = pts[Math.min(n - 1, i + 1)], l = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]) || 1;
       for (const e of [-1, 1]) { P.push(p[0] + lat[0] * w * e, p[1] + lat[1] * w * e, p[2] + lat[2] * w * e); N.push(...nor(p, e, s)); U.push(e < 0 !== inv ? u0 : u1, 1 - s); const q = .62 + .5 * s; C.push(t.r * q, t.g * q, t.b * q); S.push(s, f); G.push((d[0] - a[0]) / l, (d[1] - a[1]) / l, (d[2] - a[2]) / l); const [x, y, z] = pes(p, s); SI.push(x, y, 0, 0); SW.push(1 - z, z, 0, 0); }
       if (i < n - 1) { const o = b + i * 2; I.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); } });
@@ -341,8 +343,8 @@ function hazCaballo(piezas, tex, { capa = 'castano', semilla = 1, montura = true
   objeto.updateMatrixWorld(true);
   const esq = new T.Skeleton(lista, NOMBRES.map(n => new T.Matrix4().makeTranslation(-M.J[n].x, -M.J[n].y, -M.J[n].z))), mats = [], geos = [], uCrin = { a: { value: M.crin }, b: { value: M.crinB }, t: { value: new T.Vector2() } };
   const pon = (g, m) => { const s = new T.SkinnedMesh(g, m); s.bind(esq, new T.Matrix4()); s.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.1); s.boundingBox = new T.Box3(new T.Vector3(-1, 0, -2), new T.Vector3(1, 2.6, 2)); s.castShadow = s.receiveShadow = true; mats.push(m); objeto.add(s); return s; };
-  const std = (color, rough, t) => new T.MeshStandardMaterial({ color: t ? 0xffffff : color, roughness: t ? 1 : rough, side: T.DoubleSide, ...(t ? { map: t.map, normalMap: t.normal, roughnessMap: t.orm, metalnessMap: t.orm, metalness: 1 } : {}) });
-  const cuerpo = pon(piezas.cuerpo, matPelo(capa, tex?.cuerpo, semilla, M)); const gp = geoPelo(c, semilla); geos.push(gp); { const mp = pon(gp, matCrin(uCrin)); mp.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: texMechon(), alphaTest: .4, side: T.DoubleSide }); mats.push(mp.customDepthMaterial); } const arreo = [];
+  const std = (color, rough, t) => new T.MeshStandardMaterial({ color: col(t ? 0xffffff : color).multiplyScalar(SOLC), roughness: t ? 1 : rough, side: T.DoubleSide, ...(t ? { map: t.map, normalMap: t.normal, roughnessMap: t.orm, metalnessMap: t.orm, metalness: 1 } : {}) });
+  const cuerpo = pon(piezas.cuerpo, matPelo(capa, tex?.cuerpo, semilla, M)); const gp = geoPelo(c, semilla); geos.push(gp); { const mp = pon(gp, matCrin(uCrin)); mp.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: texMechon(), alphaTest: .4, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 300 }); mats.push(mp.customDepthMaterial); } const arreo = [];
   if (montura) arreo.push(pon(piezas.silla, std(CUERO, .55, tex?.silla)), pon(piezas.manta, tex?.manta ? tex.manta(manta) : std(manta, .95)), pon(piezas.arnes, std(CUERO, .6, tex?.arnes)), pon(piezas.estribos, std(0x3a2618, .5, tex?.arnes)));
   const pelo = peloDe(cuerpo, piezas, montura, capa, calidad), velo = V3();
   // riendas: dos correas del bocado a la mano, con su comba
@@ -440,7 +442,7 @@ class Persona {
   constructor(r, color, semilla) {
     this.r = r; this.q = {}; this.p = {}; this.h = {}; for (const n of r.orden) { this.q[n] = Q4(); this.p[n] = r.J[n].clone(); const b = new T.Bone(); b.name = n; b.position.copy(r.loc[n]); this.h[n] = b; if (r.padre[n]) this.h[r.padre[n]].add(b); }
     this.raiz = this.h[r.orden[0]]; this.sk = new T.Skeleton(r.orden.map(n => this.h[n]), r.inv); this.mats = []; this.mallas = []; const c = col(color);
-    for (const [g, m0] of r.mallas) { const m = m0.clone(); if (m.name === 'ropa') m.color.set(0xffffff).lerp(c, .28).multiplyScalar(1.15); if (m.name === 'gorra') m.color.setHSL(.09 + azar(semilla) * .05, .14, .66 + azar(semilla + 3) * .25); this.mats.push(m); const s = new T.SkinnedMesh(g, m); s.castShadow = s.receiveShadow = true; s.boundingSphere = new T.Sphere(V3(), 1.8); s.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1.2, 1)); s.bind(this.sk, new T.Matrix4()); this.mallas.push(s); }
+    for (const [g, m0] of r.mallas) { const m = m0.clone(); if (m.name === 'ropa') m.color.set(0xffffff).lerp(c, .28).multiplyScalar(.72); if (m.name === 'gorra') m.color.setHSL(.09 + azar(semilla) * .05, .14, .40 + azar(semilla + 3) * .16); this.mats.push(m); const s = new T.SkinnedMesh(g, m); s.castShadow = s.receiveShadow = true; s.boundingSphere = new T.Sphere(V3(), 1.8); s.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1.2, 1)); s.bind(this.sk, new T.Matrix4()); this.mallas.push(s); }
     this.pan = new T.Mesh(new T.TorusGeometry(.078, .017, 8, 20), new T.MeshStandardMaterial({ color: c, roughness: .85 })); this.pan.rotation.x = Math.PI / 2 - .35; this.pan.position.set(0, -.028, .004); this.pan.scale.set(1, 1.12, 1.5); this.h.cuello.add(this.pan); this.mats.push(this.pan.material);
     this.mano = {}; const J = r.J; for (const L of ['I', 'D']) { const m = J['mano' + L], f = J['d3a' + L].clone().sub(m).normalize(), pl = V3().crossVectors(J['d2a' + L].clone().sub(m), J['d5a' + L].clone().sub(m)).normalize(); if (pl.y > 0) pl.negate(); pl.addScaledVector(f, -pl.dot(f)).normalize(); const ejes = {};
       for (let d = 1; d < 6; d++) for (const k of 'abc') { const n = `d${d}${k}${L}`, v = k === 'c' ? r.loc[n].clone() : r.loc[`d${d}${k === 'a' ? 'b' : 'c'}${L}`].clone(); v.normalize(); ejes[n] = V3().crossVectors(v, d === 1 ? J['d4a' + L].clone().sub(J[n]).addScaledVector(pl, .05).normalize() : pl).normalize(); }
@@ -527,7 +529,7 @@ export async function cargarCaballo(THREE, { GLTFLoader } = {}, onProgreso = () 
     for (const n in piezas) ponPiel(piezas[n], MODO[n], n === 'cuerpo' ? 9 : 0);
     const de = m => { for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = 8; return { map: m.map, normal: m.normalMap, orm: m.roughnessMap }; }, tc = de(mt.cuerpo);
     const tex = { cuerpo: tc, silla: de(mt.silla), arnes: de(mt.arnes), manta(color) { // la manta comparte lámina con el cuerpo: se queda el tejido y se tiñe
-      const m = new T.MeshStandardMaterial({ color, map: tc.map, normalMap: tc.normal, roughness: .95, side: T.DoubleSide }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '{vec3 tm=texture2D(map,vMapUv).rgb;float l=dot(tm,vec3(.35,.5,.15))/.045;diffuseColor.rgb=mix(diffuseColor.rgb*clamp(l,.3,1.25),vec3(.50,.40,.24),smoothstep(2.2,4.,l));}'); }; m.customProgramCacheKey = () => 'manta'; return m; } };
+      const m = new T.MeshStandardMaterial({ color: col(color).multiplyScalar(SOLC), map: tc.map, normalMap: tc.normal, roughness: .95, side: T.DoubleSide }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '{vec3 tm=texture2D(map,vMapUv).rgb;float l=dot(tm,vec3(.35,.5,.15))/.045;diffuseColor.rgb=mix(diffuseColor.rgb*clamp(l,.3,1.25),vec3(.26,.20,.12),smoothstep(2.2,4.,l));}'); }; m.customProgramCacheKey = () => 'manta'; return m; } };
     await cuerpoH; onProgreso(1); return _real = fabrica(piezas, tex, false);
   } catch (e) { console.warn('caballo: uso el de respaldo (' + (e?.message || e) + ')'); onProgreso(1); return caballoRespaldo(THREE); }
 }
