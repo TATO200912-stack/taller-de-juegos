@@ -10,7 +10,7 @@ import { modeloCoche } from './coches.js';
 export const MODELOS = [
   { tipo: 0, n: 'Chispa 1.2', i: '', precio: 1500, max: 20, txt: 'Utilitario. Barato, ágil y llega a todas partes.' },
   { tipo: 5, n: 'Currante Van', i: '', precio: 3200, max: 17, txt: 'Furgoneta. Lenta, pero aguanta los golpes y aparta coches.' },
-  { tipo: 4, n: 'Avispa 600', i: '', precio: 4800, max: 29, txt: 'Moto. Acelera como nadie y se cuela por todas partes. Frágil.' },
+  { tipo: 4, n: 'Avispa 600', i: '', precio: 4800, max: 29, txt: 'Moto. Acelera como nadie, pero es frágil.' },
   { tipo: 2, n: 'Montaraz SUV', i: '', precio: 6500, max: 21, txt: 'Grande y duro: aparta a la policía.' },
   { tipo: 1, n: 'Torino GT', i: '', precio: 14000, max: 27, txt: 'Deportivo. Rápido y pegado al suelo.' },
   { tipo: 6, n: 'Centella RS', i: '', precio: 26000, max: 31, txt: 'Deportivo clásico. Mucho motor y poco agarre: nacido para derrapar.' },

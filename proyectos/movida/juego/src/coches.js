@@ -147,7 +147,7 @@ export function crearCoches(escena, aparcados) {
   const marca = (x0, z0, x1, z1) => { const d = Math.hypot(x1 - x0, z1 - z0); if (d < .05 || d > 3) return; q4.setFromAxisAngle(e3.set(0, 1, 0), Math.atan2(x1 - x0, z1 - z0)); m4.compose(v3.set((x0 + x1) / 2, .035, (z0 + z1) / 2), q4, e3.set(1, 1, d + .04)); marcas.setMatrixAt(im, m4); im = (im + 1) % NM; marcas.instanceMatrix.needsUpdate = true; };
   /** Dónde sale el humo del motor (en el mundo). */
   const capo = (c) => { const F = FORMAS[c.tipo] || FORMAS[0], d = F.moto ? 0 : F.L / 2 - .75, y = F.moto ? .7 : F.y + F.h / 2 + .1; return [c.x + Math.sin(c.r) * d, y, c.z + Math.cos(c.r) * d]; };
-  const api = { reventar: null, _fx: () => ({ PH, PF }) };
+  const api = { reventar: null };
   function reventar(c) { const q = api.reventar || window.pe?.armas?.quemar; if (q) q(c); else c.quemado = true; }
   let ultimo = 0;
   /** La llama fija que pone armas.quemar se esconde: el fuego de partículas la sustituye. */
