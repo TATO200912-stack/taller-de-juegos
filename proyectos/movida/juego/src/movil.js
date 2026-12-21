@@ -115,7 +115,7 @@ function vigilarHistoria() {
   const sig = H.siguiente?.();
   if (!M && sig && d.vistos.sig !== sig.id && performance.now() > vig.invT) {
     d.vistos.sig = sig.id; const q = quienDa(sig), c = aCalle(sig), donde = c?.dentro || (c ? cercaDe(c.x, c.z) : 'el sitio de siempre');
-    const txt = sig.id === 'llegada' ? '¡Primo, ya estás aquí! Te espero en el piso: abre los ojos, que te enseño cómo va esto.' : `${frase('invita', q)} Te espero en ${donde}.`;
+    const txt = sig.id === 'llegada' ? '¡Primo, ya estás aquí! Estoy en el piso: ven, que te enseño cómo va esto.' : `${frase('invita', q)} Te espero en ${donde}.`;
     mensaje('h:' + q, q, 'h', { txt, sub: `Misión · ${sig.n}`, ...(c && (sig.zona || 'calle') !== P.zona ? { acc: { t: 'ruta', x: c.x, z: c.z, n: c.dentro || sig.n } } : {}) }, 2);
   }
 }
