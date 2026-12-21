@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["criadero"]={"nombre": "Criadero", "estado": "trabajando", "tarea": "Midiendo el equilibrio con la simulación del juego", "progreso": 5, "log": ["Leídas las reglas de la simulación", "Decididos genes, edades y jornadas"], "t": 1797817541532};
+window.TALLER=window.TALLER||{};TALLER["criadero"]={"nombre": "Criadero", "estado": "trabajando", "tarea": "Reglas listas: genes, edades, jornadas y guardado", "progreso": 15, "log": ["Topes medidos con 3.000 carreras", "Herencia, camadas y guardado probados"], "t": 1797849528372};
