@@ -39,7 +39,7 @@ try {
   console.log('  ', await H(B, `return H.activa?'Leo en '+H.activa.m.id+' paso '+H.activa.k:'Leo: '+document.getElementById('rotulo').textContent`)); await H(B, `H.activa.d.coche.dano=(H.activa.d.coche.dano||0)+80`); await juntos(4);
   ok(await H(A, `return (H.activa?.d.coche?.dano||0)>=80`), 'el daño de Leo le llega a Ana (' + await H(A, `return H.activa?.d.coche?.dano`) + ')');
   // Ana se va: Leo sigue la persecución él solo
-  const antes = await H(B, `const c=H.activa.d.coche;return [c.x,c.z]`); A.close(); for (let i = 0; i < 30; i++) { await pasos(B, 6); await wait(60); }
+  const antes = await H(B, `const c=H.activa.d.coche;return [c.x,c.z]`); A.close(); for (let i = 0; i < 30; i++) { await pasos(B, 6); await wait(60); if (process.env.DEPURA && i % 3 === 0) console.log('   ', await H(B, `const c=H.activa?.d.coche,d=H.activa?.d;return c?[c.x.toFixed(1),c.z.toFixed(1),c.v.toFixed(1),d.i,H.activa.lider,d.sinObj.toFixed(2),pe.red.otros.size].join(' '):'-'`)); }
   const despues = await H(B, `const c=H.activa?.d.coche;return c?[c.x,c.z]:null`);
   ok(await H(B, `return H.activa?.lider===null`), 'Leo toma el relevo al irse Ana');
   ok(despues && Math.hypot(despues[0] - antes[0], despues[1] - antes[1]) > 8, 'el coche sigue huyendo en la pantalla de Leo');
