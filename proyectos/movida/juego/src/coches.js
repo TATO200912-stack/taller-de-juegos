@@ -44,14 +44,14 @@ function modeloMoto(c, poli) {
   const volante = new THREE.Group(); volante.position.set(0, 1.18, .55); volante.userData.moto = 1;
   volante.add(malla(junta(caja(.62, .04, .04, oscuro), caja(.08, .06, .12, 0x2a2a30, .3, 0, -.02), caja(.08, .06, .12, 0x2a2a30, -.3, 0, -.02)), MAT)); k.add(volante);
   // piloto con casco: solo se ve cuando alguien la conduce
-  const piloto = new THREE.Group(), cuerpo = 0x23262e, casco = poli ? 0xf2f2f2 : 0x111114;
+  const piloto = new THREE.Group(), cuerpo = poli ? 0x1a2a6a : 0x3a3530, casco = poli ? 0xf2f2f2 : c;
   const m = (r, a, b, cc) => miembro(r, a, b, cc);
   piloto.add(malla(junta(m(.17, [0, 1.2, -.34], [0, 1.62, -.04], cuerpo), caja(.36, .16, .3, cuerpo, 0, 1.1, -.34),
     m(.065, [.21, 1.56, -.06], [.3, 1.2, .5], cuerpo), m(.065, [-.21, 1.56, -.06], [-.3, 1.2, .5], cuerpo),
-    m(.085, [.16, 1.1, -.3], [.24, .98, .14], 0x1a1a1e), m(.085, [-.16, 1.1, -.3], [-.24, .98, .14], 0x1a1a1e),
-    m(.07, [.24, .98, .14], [.22, .52, -.04], 0x1a1a1e), m(.07, [-.24, .98, .14], [-.22, .52, -.04], 0x1a1a1e),
+    m(.085, [.16, 1.1, -.3], [.24, .98, .14], 0x2a3550), m(.085, [-.16, 1.1, -.3], [-.24, .98, .14], 0x2a3550),
+    m(.07, [.24, .98, .14], [.22, .52, -.04], 0x2a3550), m(.07, [-.24, .98, .14], [-.22, .52, -.04], 0x2a3550),
     caja(.1, .08, .24, 0x0e0e10, .22, .48, 0), caja(.1, .08, .24, 0x0e0e10, -.22, .48, 0),
-    esf(.17, casco, 0, 1.8, .06, 1, 1.02, 1.12), caja(.24, .08, .08, 0x2a6aa8, 0, 1.81, .22)), MAT_BRILLO)); k.add(piloto);
+    esf(.17, casco, 0, 1.8, .06, 1, 1.02, 1.12), caja(.26, .09, .1, 0x141c28, 0, 1.81, .22)), MAT_BRILLO)); k.add(piloto);
   const ruedas = [1, -1].map((b) => { const r = malla(junta(cil(.33, .33, .14, 0x111111, 0, 0, 0, 18), cil(.2, .2, .15, 0x8a8a94, 0, 0, 0, 10)).rotateZ(Math.PI / 2)); r.position.set(0, .33, b * .74); r.rotation.order = 'YXZ'; r.userData.delante = b > 0; g.add(r); return r; });
   const faro = new THREE.Mesh(new THREE.BoxGeometry(.2, .12, .05), neon(0xfff0d0, 2)); faro.position.set(0, 1.0, .79); k.add(faro);
   const piloto2 = new THREE.Mesh(new THREE.BoxGeometry(.18, .06, .04), neon(0xff2020, 1.5)); piloto2.position.set(0, 1.04, -.88); k.add(piloto2);
