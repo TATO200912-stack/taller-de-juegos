@@ -21,7 +21,7 @@ function sala(G, cx, cz, w, d, h, suelo, pared, techo) {
   muro(cx - w / 2 - 1, cx + w / 2 + 1, cz - d / 2 - 1, cz - d / 2 + .3); muro(cx - w / 2 - 1, cx + w / 2 + 1, cz + d / 2 - .3, cz + d / 2 + 1); muro(cx - w / 2 - 1, cx - w / 2 + .3, cz - d / 2, cz + d / 2); muro(cx + w / 2 - .3, cx + w / 2 + 1, cz - d / 2, cz + d / 2);
   // fluorescentes y puerta de cristal
   for (const x of [-w / 4, w / 4]) for (const z of [-d / 4, d / 4]) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.6, .05, .3), neon(0xffffff, 1.6)); l.position.set(cx + x, h - .03, cz + z); G.add(l); }
-  const pl = new THREE.PointLight(0xfff4e8, 11, 16, 1.3); pl.position.set(cx, h - 1.1, cz); G.add(pl);
+  const pl = new THREE.PointLight(0xfff4e8, 9, 16, 1.3); pl.position.set(cx, h * .5, cz + .5); G.add(pl);
   G.add(malla(junta(caja(w, .1, .03, 0x2a2a30, cx, .05, cz - d / 2 + .015), caja(.03, .1, d, 0x2a2a30, cx - w / 2 + .015, .05, cz), caja(.03, .1, d, 0x2a2a30, cx + w / 2 - .015, .05, cz)), MAT, false));
   G.add(malla(junta(caja(1.8, 2.4, .08, 0x9ac8e8, cx, 1.2, cz + d / 2 - .05), caja(2, .1, .12, 0x2a2a30, cx, 2.45, cz + d / 2 - .05)), MAT_BRILLO));
 }
@@ -71,15 +71,15 @@ export function crearTiendas(escena, R, mapaG, { armas, kiosco, boutique, rehace
       D.push(caja(.5, .3, .4, 0x2a2a30, cx - 4.1, 1.15, cz - 3.6), caja(.4, .2, .03, 0x111111, cx - 4.1, 1.42, cz - 3.4), caja(.6, .5, .3, 0xe83a2a, cx - 2.4, 1.25, cz - 3.45), ...Array.from({ length: 8 }, (_, i) => caja(.12, .1, .05, azar([0xf2c12e, 0x3ac86a, 0xe86ab0]), cx - 2.6 + (i % 4) * .14, 1.15 + (i >> 2) * .15, cz - 3.29)),
         caja(.4, 1.5, 1.2, 0xe8e8ec, cx - 5.75, .75, cz + 2.6), ...Array.from({ length: 8 }, (_, i) => caja(.04, .35, .28, azar([0xe83a2a, 0x2a8ae8, 0xf2c12e, 0x222222]), cx - 5.5, .45 + (i >> 1) * .32, cz + 2.2 + (i % 2) * .55).rotateZ(0)),
         caja(2.2, .85, .9, 0xf4f4f4, cx + 4.4, .43, cz + 3.4), caja(2.1, .02, .8, 0x9ac8e8, cx + 4.4, .87, cz + 3.4),
-        ...[-3.5, 0, 3.5].map((x) => caja(.9, .25, .02, 0x2a8a3a, cx + x, 2.5, cz - 2.2)), ...[-3.5, 0, 3.5].map((x) => cil(.01, .01, .45, 0x8a8a94, cx + x, 2.78, cz - 2.2, 4)));
+        ...[-3.5, 0, 3.5].map((x) => caja(1.2, .32, .02, 0x2a8a3a, cx + x, 2.5, cz - 2.22)), ...[-3.5, 0, 3.5].map((x) => cil(.01, .01, .45, 0x8a8a94, cx + x, 2.78, cz - 2.2, 4)));
       G.add(malla(junta(D), MAT_BRILLO)); muro(cx - 6, cx - 5.4, cz + 1.9, cz + 3.3); muro(cx + 3.2, cx + 5.6, cz + 2.9, cz + 4);
-      ['BEBIDAS', 'SNACKS', 'HOGAR'].forEach((n, i) => { const l = letrero(n, '#ffffff', { alto: .2, fuente: '700 110px "Fredoka", system-ui' }); l.position.set(cx - 3.5 + i * 3.5, 2.5, cz - 2.18); G.add(l); }); }
+      ['BEBIDAS', 'SNACKS', 'HOGAR'].forEach((n, i) => { const l = letrero(n, '#ffffff', { alto: .26, fuente: '700 110px "Fredoka", system-ui' }); l.position.set(cx - 3.5 + i * 3.5, 2.5, cz - 2.18); G.add(l); }); }
     G.add(letrero('24 HORAS', '#3aff6a', { alto: .5 }).translateX(cx).translateY(2.6).translateZ(cz - 4.35)); }
   /* ---------- boutique ---------- */
   { const { cx, cz } = TIENDAS.ropa, G = new THREE.Group(); escena.add(G); R.ropa = { G };
     sala(G, cx, cz, 12, 9, 3.4, new THREE.MeshStandardMaterial({ color: 0xd8c8b0, roughness: .3 }), new THREE.MeshStandardMaterial({ color: 0xf4e8f0, roughness: .9 }), 0xfaf0f4);
     const S = []; for (const z of [-1, 2]) for (const s of [-1, 1]) { const x = cx + s * 3.5; S.push(cil(.03, .03, 3, 0xc8c8d0, x, 1.5, z + cz).rotateZ(0), caja(3, .04, .04, 0xc8c8d0, x, 1.6, cz + z)); for (let i = 0; i < 9; i++) S.push(caja(.08, .7, .45, azar(ROPAS), x - 1.3 + i * .32, 1.2, cz + z)); muro(x - 1.5, x + 1.5, cz + z - .3, cz + z + .3); }
-    S.push(caja(2.6, 1, .7, 0xf2f2f2, cx, .5, cz - 3.4), caja(1.4, 2.4, .08, 0xb8c8d8, cx + 5.9, 1.3, cz - 2)); muro(cx - 1.3, cx + 1.3, cz - 3.8, cz - 3); G.add(malla(junta(...S), MAT_BRILLO));
+    S.push(caja(2.6, 1, .7, 0xf2f2f2, cx, .5, cz - 3.4)); muro(cx - 1.3, cx + 1.3, cz - 3.8, cz - 3); G.add(malla(junta(...S), MAT_BRILLO));
     for (const [x, z] of [[-4.6, -3.6], [4.6, -3.6]]) { const m = crearPersona({ ...aspecto(x < 0 ? .1 : .9), piel: 0xf2f2f2, pelo: 0xf2f2f2, peinado: 'rapado' }); m.g.position.set(cx + x, 0, cz + z); G.add(m.g); m.animar(0, 0, 0, 0); muro(cx + x - .3, cx + x + .3, cz + z - .3, cz + z + .3); }
     dependiente(G, cx, cz - 4.1, { chica: true, arriba: 'vestido', ropa: 0x1a1a1e, peinado: 'mono' });
     { const D = [];
@@ -91,7 +91,8 @@ export function crearTiendas(escena, R, mapaG, { armas, kiosco, boutique, rehace
       D.push(caja(.06, 2.5, 1.5, 0xd8b45a, cx + 5.93, 1.3, cz - 2), caja(12, .06, .06, 0x2a2a30, cx, 3.3, cz - 1), ...Array.from({ length: 6 }, (_, i) => cil(.07, .09, .2, 0x2a2a30, cx - 5 + i * 2, 3.17, cz - 1, 10)));
       D.push(caja(2.8, .06, .8, 0xd8b45a, cx, 1.03, cz - 3.4));
       G.add(malla(junta(D), MAT_BRILLO)); muro(cx - .6, cx + .6, cz, cz + 1.2);
-      const esp = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.3), new THREE.MeshStandardMaterial({ color: 0xd8e4f0, metalness: 1, roughness: .05 })); esp.position.set(cx + 5.84, 1.3, cz - 2); esp.rotation.y = -Math.PI / 2; G.add(esp);
+      const espT = textura(128, 256, (g, w, h) => { const r = g.createLinearGradient(0, 0, w, h); r.addColorStop(0, '#c8d4e0'); r.addColorStop(.5, '#eef4fa'); r.addColorStop(1, '#a8b8c8'); g.fillStyle = r; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.moveTo(20, 0); g.lineTo(50, 0); g.lineTo(0, 80); g.lineTo(0, 30); g.fill(); });
+      const esp = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.3), new THREE.MeshBasicMaterial({ map: espT, color: 0xd0d0d0 })); esp.position.set(cx + 5.84, 1.3, cz - 2); esp.rotation.y = -Math.PI / 2; G.add(esp);
       G.add(new THREE.Mesh(junta(...Array.from({ length: 6 }, (_, i) => cil(.06, .06, .01, 0xffffff, cx - 5 + i * 2, 3.06, cz - 1, 10))), neon(0xfff0e0, 3)));
       const L2 = letrero('NUEVA COLECCIÓN', '#ff8ad8', { alto: .3, fuente: '700 110px "Fredoka", system-ui' }); L2.position.set(cx - 3.6, 2.7, cz - 4.4); G.add(L2); }
     G.add(letrero('BOUTIQUE', '#ff8ad8', { alto: .55 }).translateX(cx).translateY(2.9).translateZ(cz - 4.35)); }
