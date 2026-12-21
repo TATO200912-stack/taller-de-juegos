@@ -262,12 +262,12 @@ function crearAmbiente({ R, ciudad }) {
   // gente pidiendo en la barra (entre los taburetes)
   [-.35, 2.25, 4.85].forEach((z, k) => { const p = persona({ ...aspecto(), arriba: azar(['camisa', 'top', 'chaqueta', 'camiseta']) }, cx + 9.45, cz + z, Math.PI / 2 + (k - 1) * .2, D.G); anim.push((dt, t) => p.animar(0, 0, .15, t * .9 + k)); });
   // focos móviles (haces de luz) colgados de la estructura
-  const conoG = new THREE.ConeGeometry(1.25, 5, 24, 1, true).translate(0, -2.5, 0), focos = [];
+  const conoG = new THREE.ConeGeometry(.75, 4.4, 24, 1, true).translate(0, -2.2, 0), focos = [];
   for (const [x, z] of [[-4.8, -3], [4.8, -3], [-4.8, 5], [4.8, 5]]) {
     const m = new THREE.Mesh(conoG, new THREE.MeshBasicMaterial({ color: 0xff2ad8, transparent: true, opacity: .1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); m.position.set(cx + x, 5.05, cz + z); D.G.add(m); focos.push(m);
     const cab = new THREE.Mesh(new THREE.CylinderGeometry(.16, .2, .32, 12), new THREE.MeshStandardMaterial({ color: 0x18181c, metalness: .6, roughness: .4 })); cab.position.set(cx + x, 5.05, cz + z); D.G.add(cab);
   }
-  anim.push((dt, t, beat, zona) => { if (zona !== 'disco') return; focos.forEach((m, i) => { m.rotation.z = Math.sin(t * .7 + i * 1.6) * .55; m.rotation.x = Math.cos(t * .55 + i) * .45; m.material.color.setHSL((t * .05 + i * .25) % 1, 1, .55); m.material.opacity = .06 + beat * .09; }); });
+  anim.push((dt, t, beat, zona) => { if (zona !== 'disco') return; focos.forEach((m, i) => { m.rotation.z = Math.sin(t * .7 + i * 1.6) * .4; m.rotation.x = Math.cos(t * .55 + i) * .3; m.material.color.setHSL((t * .05 + i * .25) % 1, 1, .55); m.material.opacity = .035 + beat * .05; }); });
   // ecualizador en la pared, detrás del DJ
   const EQ = 32, eq = new THREE.InstancedMesh(new THREE.BoxGeometry(.28, 1, .04), new THREE.MeshBasicMaterial({ toneMapped: false }), EQ), mt = new THREE.Matrix4(), alto = new Float32Array(EQ).fill(.3);
   for (let i = 0; i < EQ; i++) eq.setColorAt(i, col.setRGB(1, 1, 1));

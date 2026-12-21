@@ -91,7 +91,7 @@ function leido(k) {
 let notiT = 0;
 function noti(k, n, txt) {
   try { sonido('mensaje'); } catch { /* sin audio */ }
-  if (UI.abierto === 'movil') return;
+  if (UI.abierto === 'movil' || camOn) return;
   let e = document.getElementById('mvNoti'); if (!e) { e = document.createElement('button'); e.id = 'mvNoti'; document.body.append(e); }
   e.innerHTML = `${cara(k, n, 40)}<span class="mvNt"><b>${esc(n)}</b><small>${esc(txt)}</small></span><em>ahora</em>`;
   e.onclick = () => { e.classList.remove('ver'); if (!UI.abierto || UI.abierto === 'movil') abrirHilo(k); };

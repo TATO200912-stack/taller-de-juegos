@@ -428,7 +428,7 @@ export function crearGentio(G, o = {}) {
 
   /* bancos sacados de los muros: cajas de 2 × 0,6 en la acera */
   const BANCOS = [];
-  for (const [x0, x1, z0, z1] of MUROS) { const w = x1 - x0, d = z1 - z0, zc = (z0 + z1) / 2; if (Math.abs(w - 2) < .05 && Math.abs(d - .6) < .05 && Math.abs(Math.abs(zc) - 6.6) < .3 && Math.abs(x0) < 100) { const s = Math.sign(zc); for (const dx of [-.5, .5]) BANCOS.push({ x: (x0 + x1) / 2 + dx, z: zc - s * .05, mira: s > 0 ? Math.PI : 0, alt: .6, ocupado: null, zona: 'av' }); } }
+  for (const [x0, x1, z0, z1] of MUROS) { const w = x1 - x0, d = z1 - z0, zc = (z0 + z1) / 2; if (Math.abs(w - 2) < .05 && Math.abs(d - .6) < .05 && Math.abs(Math.abs(zc) - 6.6) < .3 && Math.abs(x0) < 100) { const s = Math.sign(zc); for (const dx of [-.5, .5]) BANCOS.push({ x: (x0 + x1) / 2 + dx, z: zc - s * .05, mira: s > 0 ? Math.PI : 0, alt: .64, ocupado: null, zona: 'av' }); } }
   for (const [x, z, rr] of [[-24, 62, 0], [-13, 62, 0], [-18.5, 55, 1], [-18.5, 69, 1]]) for (const dd of [-.5, .5]) BANCOS.push({ x: x + (rr ? 0 : dd), z: z + (rr ? dd : 0), mira: rr ? -Math.PI / 2 : Math.PI, alt: .66, ocupado: null, zona: 'parque' });
 
   /* bocadillos de texto encima de la cabeza */
@@ -526,7 +526,7 @@ export function crearGentio(G, o = {}) {
       case 'llamar': { q.tt -= dt; pose = 'movil'; per.habla = 1; q.vv = 0; if (q.peligro) q.r = angTo(q.r, Math.atan2(q.peligro.x - q.x, q.peligro.z - q.z), dt * 3); if (q.tt <= 0) { per.habla = 0; per.objeto('movil', false); q.est = 'andar'; q.tt = rnd(8, 15); } break; }
       case 'charla': { q.tt -= dt; const gg = q.grupo; if (!gg) { q.est = 'andar'; break; } q.r = angTo(q.r, Math.atan2(gg.cx - q.x, gg.cz - q.z), dt * 4); const turno = Math.floor((t + gg.cx) / 3.5) % gg.n === gg.k;
         pose = turno ? 'gesto' : (q.to % 3 < 1 ? 'brazosCruzados' : 'escuchar'); per.habla = turno ? 1 : 0; if (q.tt <= 0) { per.habla = 0; q.grupo = null; q.est = 'andar'; q.tt = rnd(8, 20); } break; }
-      case 'irSitio': { const st = q.sitio; if (!st) { q.est = 'andar'; break; } const ax = st.x - Math.sin(st.mira) * .45, az = st.z - Math.cos(st.mira) * .45; animV = .55; q.fa += dt * q.vv * 4.4;
+      case 'irSitio': { const st = q.sitio; if (!st) { q.est = 'andar'; break; } const ax = st.x + Math.sin(st.mira) * .5, az = st.z + Math.cos(st.mira) * .5; animV = .55; q.fa += dt * q.vv * 4.4;
         if (ir(q, ax, az, q.vel, dt)) { q.est = 'sentado'; q.tt = q.act === 'terraza' ? rnd(30, 70) : rnd(18, 50); q.pk = 0; if (q.act === 'terraza') per.objeto('vaso', true); } if ((q.atasco || 0) > 3) { q.atasco = 0; soltar(q); q.est = 'andar'; } break; }
       case 'sentado': { const st = q.sitio; q.tt -= dt; if (!st) { q.est = 'andar'; break; } q.x += (st.x - q.x) * Math.min(1, dt * 3); q.z += (st.z - q.z) * Math.min(1, dt * 3); q.r = angTo(q.r, st.mira, dt * 5); pose = 'sentado'; alt = st.alt - q.y;
         if (q.act === 'terraza') { q.pose2 = 'beber'; per.habla = Math.sin(t * .3 + q.to) > .3 ? 1 : 0; } else if (Math.sin(t * .1 + q.to) > .6) { q.pose2 = 'mirarMovil'; per.objeto('movil', true); } else { q.pose2 = null; per.objeto('movil', false); }
