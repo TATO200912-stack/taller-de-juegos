@@ -303,8 +303,9 @@ function entrarCamara() {
 function pintaCamara() {
   const o = document.getElementById('mvCam'); if (!o) return; const c = D().cam, ar = FORMATOS[c.fmt] || 4 / 3, aw = innerWidth * .9, ah = Math.max(160, innerHeight - 250);
   let w = aw, h = w / ar; if (h > ah) { h = ah; w = h * ar; }
-  const ult = FDB.lista?.[0];
-  o.innerHTML = `<div class="mvVisor ${VINETA[c.f] ? 'vin' : ''}" style="width:${w | 0}px;height:${h | 0}px;${FILTROS[c.f][1] !== 'none' ? `backdrop-filter:${FILTROS[c.f][1]};-webkit-backdrop-filter:${FILTROS[c.f][1]}` : ''}">
+  const ult = FDB.lista?.[0], L0 = Math.round(innerWidth / 2 - w / 2), T0 = Math.round(innerHeight / 2 - 90 - h / 2), R0 = L0 + Math.round(w), B0 = T0 + Math.round(h);
+  const sombra = `<i class="mvSombra" style="left:0;top:0;right:0;height:${T0}px"></i><i class="mvSombra" style="left:0;top:${B0}px;right:0;bottom:0"></i><i class="mvSombra" style="left:0;top:${T0}px;width:${L0}px;height:${B0 - T0}px"></i><i class="mvSombra" style="left:${R0}px;top:${T0}px;right:0;height:${B0 - T0}px"></i>`;
+  o.innerHTML = sombra + `<div class="mvVisor ${VINETA[c.f] ? 'vin' : ''}" style="left:${L0}px;top:${T0}px;width:${R0 - L0}px;height:${B0 - T0}px;${FILTROS[c.f][1] !== 'none' ? `backdrop-filter:${FILTROS[c.f][1]};-webkit-backdrop-filter:${FILTROS[c.f][1]}` : ''}">
       <i class="v1"></i><i class="v2"></i><i class="h1"></i><i class="h2"></i><b class="e1"></b><b class="e2"></b><b class="e3"></b><b class="e4"></b>
       <span class="mvVisorInfo">${svg('pin', 14)} ${esc(lugarTxt())} · Día ${P.dia} · ${horaTxt()}</span><span class="mvVisorF">${FILTROS[c.f][0]} · ${c.fmt}</span></div>
     <div class="mvCamBar">
@@ -837,7 +838,7 @@ const CSS = `
 body.mvCamara .hud{opacity:0!important;transition:opacity .2s}
 #mvCam{position:fixed;inset:0;z-index:25;pointer-events:none;animation:mvFade .3s ease-out}
 @keyframes mvFade{from{opacity:0}}
-.mvVisor{position:absolute;left:50%;top:calc(50% - 90px);transform:translate(-50%,-50%);box-shadow:0 0 0 200vmax rgba(0,0,0,.5);border-radius:4px;transition:width .3s,height .3s}
+.mvVisor{position:absolute;border-radius:2px}.mvSombra{position:absolute;background:rgba(0,0,0,.5)}
 .mvVisor.vin::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.55) 100%)}
 .mvVisor i{position:absolute;background:rgba(255,255,255,.28)}.mvVisor .v1,.mvVisor .v2{top:0;bottom:0;width:1px}.mvVisor .v1{left:33.33%}.mvVisor .v2{left:66.66%}.mvVisor .h1,.mvVisor .h2{left:0;right:0;height:1px}.mvVisor .h1{top:33.33%}.mvVisor .h2{top:66.66%}
 .mvVisor b{position:absolute;width:26px;height:26px;border:3px solid #fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}.mvVisor .e1{left:-3px;top:-3px;border-right:0;border-bottom:0;border-radius:6px 0 0 0}.mvVisor .e2{right:-3px;top:-3px;border-left:0;border-bottom:0;border-radius:0 6px 0 0}.mvVisor .e3{left:-3px;bottom:-3px;border-right:0;border-top:0;border-radius:0 0 0 6px}.mvVisor .e4{right:-3px;bottom:-3px;border-left:0;border-top:0;border-radius:0 0 6px 0}
