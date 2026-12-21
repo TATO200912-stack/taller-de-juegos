@@ -66,6 +66,9 @@
       boton() { const d = sitio(); tono(d, { dur: .05, f: [330, 260], v: .12, tipo: 'triangle' }) },
       zancada(p, v, suelo) { const d = sitio(p, 9); if (d.k < .02) return; const k = cl(v / 16, .25, 1), seco = suelo === 'rastrojo' ? 1 : suelo === 'camino' ? .7 : .45; for (let i = 0; i < 2; i++) { const t0 = i * .055; ruido(d, { t0, dur: .085, f0: 170 * rr(.85, 1.15), v: .75 * k, marron: 1, tipo: 'lowpass' }); ruido(d, { t0: t0 + .008, dur: .055, f0: rr(1700, 2900), v: .22 * k * seco }) } },
       jadeo(p, k) { const d = sitio(p, 7); if (d.k < .03) return; ruido(d, { dur: .13, f0: 900, f1: 1500, Q: 1.6, v: .17 * k, at: .03 }); ruido(d, { t0: .15, dur: .15, f0: 1100, f1: 650, Q: 1.4, v: .24 * k, at: .03 }) },
+      casco(p, k, suelo) { const d = sitio(p, 12); if (d.k < .02) return; const du = suelo === 'camino' ? 1 : suelo === 'rastrojo' ? .5 : .28; ruido(d, { dur: .11, f0: 125 * rr(.88, 1.12), v: 1.0 * k, marron: 1, tipo: 'lowpass' }); tono(d, { dur: .055, f: [rr(190, 230), 95], v: .22 * k }); ruido(d, { t0: .004, dur: .035, f0: rr(850, 1250), Q: 2.5, v: .5 * k * du }); if (du < .9) ruido(d, { t0: .012, dur: .08, f0: rr(1900, 2700), v: .1 * k }) },
+      resoplido(p, k) { const d = sitio(p, 9); for (let i = 0; i < 7; i++) ruido(d, { t0: i * .055, dur: .07, f0: 420 - i * 22, Q: 1.3, v: .34 * k * (1 - i * .1), at: .012 }); ruido(d, { dur: .5, f0: 1500, f1: 700, v: .1 * k, at: .05 }) },
+      montar() { const d = sitio(); ruido(d, { dur: .22, f0: 340, f1: 520, Q: 4, v: .3, at: .06 }); ruido(d, { t0: .32, dur: .28, f0: 480, f1: 300, Q: 5, v: .28, at: .08 }); ruido(d, { t0: .62, dur: .12, f0: 180, v: .5, marron: 1, tipo: 'lowpass' }) },
       paso(suelo, r) { const d = sitio(); ruido(d, { dur: .1, f0: 210, v: .3 * r, marron: 1, tipo: 'lowpass' }); ruido(d, { dur: .11, f0: rr(1600, 2700), v: (suelo === 'rastrojo' ? .13 : .06) * r, at: .012 }) },
       alondra(k) { const g = c.createGain(), pn = c.createStereoPanner ? c.createStereoPanner() : null; g.gain.value = k; if (pn) { pn.pan.value = rr(-.8, .8); g.connect(pn); pn.connect(M.amb) } else g.connect(M.amb); let t = 0; const n = 14 + R() * 16 | 0; let f = rr(3100, 4000); for (let i = 0; i < n; i++) { if (R() < .25) f = rr(2900, 4600); const du = rr(.045, .1); tono(g, { t0: t, dur: du, f: [f * rr(.9, 1), f * rr(1.02, 1.2), f * rr(.88, 1)], v: .17, at: .01 }); t += du + rr(.012, .05) } },
       perdiz(k) { const g = c.createGain(), pn = c.createStereoPanner ? c.createStereoPanner() : null; g.gain.value = k; if (pn) { pn.pan.value = rr(-.9, .9); g.connect(pn); pn.connect(M.amb) } else g.connect(M.amb); let t = 0; const n = 4 + R() * 4 | 0; for (let i = 0; i < n; i++) { for (const [q, u, w] of [[0, .05, .7], [.075, .05, .7], [.16, .15, 1]]) { ruido(g, { t0: t + q, dur: u, f0: 1750, f1: 1250, Q: 5, v: .7 * w, at: .012 }); tono(g, { t0: t + q, dur: u, f: [980, 760], v: .12 * w, tipo: 'sawtooth', at: .01 }) } t += rr(.4, .5) } }
@@ -76,12 +79,12 @@
     M.S = S; return M;
   }
 
-  let M = null, vol = .8, tA = 3, tP = 9, tPaso = 0, ra = 0; const fase = [];
+  let M = null, vol = .8, tA = 3, tP = 9, tPaso = 0, ra = 0, cas = 0, tR = 6; const fase = [];
   const N = { ctx: null };
   N.iniciar = () => { try { if (!M) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; N.ctx = new C(); M = motor(N.ctx); N.volumen(vol) } if (N.ctx.state === 'suspended') N.ctx.resume() } catch (e) { M = null } };
   N.volumen = v => { vol = cl(+v || 0, 0, 1); if (M) M.sal.gain.setTargetAtTime(vol * 1.1, M.c.currentTime, .05) };
   const listo = () => M && M.c.state === 'running';
-  for (const k of ['suelta', 'golpeTrailla', 'voz', 'salta', 'derrape', 'lance', 'cobro', 'salva', 'aviso', 'boton']) N[k] = (...a) => { if (listo()) try { M.S[k](...a) } catch (e) { } };
+  for (const k of ['suelta', 'golpeTrailla', 'voz', 'salta', 'derrape', 'lance', 'cobro', 'salva', 'aviso', 'boton', 'montar', 'resoplido']) N[k] = (...a) => { if (listo()) try { M.S[k](...a) } catch (e) { } };
   N.actualizar = (dt, st) => {
     if (!listo() || !st) return; try {
       const t = M.c.currentTime; M.oy.x = st.x; M.oy.z = st.z; M.oy.yaw = st.yaw; ra += (R() - .5) * dt * 1.6; ra = cl(ra, -.4, .4);
@@ -90,6 +93,8 @@
       M.carr.g.gain.setTargetAtTime(.13 * vc * vc, t, .15); M.carr.f.frequency.setTargetAtTime(380 + 520 * vc, t, .2);
       tA -= dt; if (tA < 0) { tA = rr(4, 11); M.S.alondra(rr(.35, .9)) } tP -= dt; if (tP < 0) { tP = rr(14, 32); M.S.perdiz(rr(.25, .7)) }
       if (st.pasos) { tPaso -= dt * (st.pasos === 2 ? 1.75 : 1); if (tPaso < 0) { tPaso = .5; M.S.paso(st.suelo, st.pasos === 2 ? 1.2 : .8) } }
+      // cascos: cuatro golpes al paso, dos dobles al trote y tres seguidos al galope
+      if (st.caballo) { const q = st.caballo, v = q.v, B = v > 6.5 ? [0, .17, .34, .37] : v > 2.8 ? [0, .03, .5, .53] : [0, .25, .5, .75], a = cas % 1; if (v > .25) { cas += dt * (v > 6.5 ? 1.25 + v * .055 : v > 2.8 ? 1.05 + v * .09 : .35 + v * .33); const b = cas % 1; for (const g of B) if (a <= b ? g >= a && g < b : g >= a || g < b) M.S.casco(q, cl(.35 + v * .045, 0, 1), q.suelo) } tR -= dt * (v > 8 ? 1.8 : 1) * (q.ag < 40 ? 1.8 : 1); if (tR < 0) { tR = rr(9, 22); M.S.resoplido(q, v > 8 ? .7 : 1) } }
       (st.perros || []).slice(0, 4).forEach((p, i) => {
         const f = fase[i] || (fase[i] = { z: 0, j: R() }); if (p.v > 2) { f.z += dt * (1.2 + p.v * .135); if (f.z > 1) { f.z %= 1; M.S.zancada(p, p.v, p.suelo) } }
         if (p.jad > .15) { f.j += dt * (2 + p.jad * 1.5); if (f.j > 1) { f.j = 0; M.S.jadeo(p, .4 + p.jad * .6) } }
@@ -97,7 +102,7 @@
     } catch (e) { }
   };
   N.medir = async () => {
-    const O = window.OfflineAudioContext, sal = {}, casos = { suelta: s => s.suelta(), golpeTrailla: s => s.golpeTrailla(), voz_eh: s => s.voz('eh'), voz_anima: s => s.voz('anima'), voz_llama: s => s.voz('llama'), voz_canta: s => s.voz('canta'), salta_10m: s => s.salta({ x: 0, z: 10 }), derrape_5m: s => s.derrape({ x: 0, z: 5 }, 1), lance_5m: s => s.lance({ x: 0, z: 5 }, true), cobro: s => s.cobro(), salva: s => s.salva(), aviso: s => s.aviso(), zancada_4m: s => s.zancada({ x: 0, z: 4 }, 16, 'rastrojo'), jadeo_4m: s => s.jadeo({ x: 0, z: 4 }, 1), paso: s => s.paso('rastrojo', 1), alondra: s => s.alondra(.8), perdiz: s => s.perdiz(.6), ambiente: (s, m) => { m.brisa.g.gain.value = .3; m.silbo.g.gain.value = .017 }, viento_carrera: (s, m) => { m.brisa.g.gain.value = .3; m.carr.g.gain.value = .13 } };
+    const O = window.OfflineAudioContext, sal = {}, casos = { suelta: s => s.suelta(), golpeTrailla: s => s.golpeTrailla(), voz_eh: s => s.voz('eh'), voz_anima: s => s.voz('anima'), voz_llama: s => s.voz('llama'), voz_canta: s => s.voz('canta'), salta_10m: s => s.salta({ x: 0, z: 10 }), derrape_5m: s => s.derrape({ x: 0, z: 5 }, 1), lance_5m: s => s.lance({ x: 0, z: 5 }, true), cobro: s => s.cobro(), salva: s => s.salva(), aviso: s => s.aviso(), zancada_4m: s => s.zancada({ x: 0, z: 4 }, 16, 'rastrojo'), jadeo_4m: s => s.jadeo({ x: 0, z: 4 }, 1), paso: s => s.paso('rastrojo', 1), casco_2m: s => s.casco({ x: 0, z: 2 }, 1, 'rastrojo'), resoplido: s => s.resoplido({ x: 0, z: 1 }, 1), montar: s => s.montar(), alondra: s => s.alondra(.8), perdiz: s => s.perdiz(.6), ambiente: (s, m) => { m.brisa.g.gain.value = .3; m.silbo.g.gain.value = .017 }, viento_carrera: (s, m) => { m.brisa.g.gain.value = .3; m.carr.g.gain.value = .13 } };
     for (const k in casos) { const c = new O(1, 44100 * 2, 44100), m = motor(c); m.sal.gain.value = .88; casos[k](m.S, m); const d = (await c.startRendering()).getChannelData(0); let p = 0, e = 0, n = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > p) p = a; if (a > .002) { e += a * a; n++ } } const dB = v => +(20 * Math.log10(v || 1e-6)).toFixed(1); sal[k] = { pico: dB(p), rms: dB(Math.sqrt(e / (n || 1))) } }
     return sal;
   };
