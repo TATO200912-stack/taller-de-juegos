@@ -1,0 +1,1 @@
+Ya se puede ir a caballo: G para montar, W anda, trota y galopa siguiendo la carrera, y en la camara de los galgos (C) basta con mantener W. Probado con una carrera entera a caballo, sin errores.
