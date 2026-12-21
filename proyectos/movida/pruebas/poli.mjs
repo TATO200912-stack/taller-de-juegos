@@ -17,7 +17,7 @@ try {
   // ---------- casos de mv-policia: detención, resistencia, rodeo con coberturas, persecución en coche y patrullas en pantallas ajenas ----------
   const fuera = () => e(`return C.polis.filter(c=>c.fuera&&!c.agMuerto).map(c=>({d:Math.hypot(c.ax-J.x,c.az-J.z),a:Math.atan2(c.ax-J.x,c.az-J.z),cob:!!c.cob,en:c.cob?Math.hypot(c.cob.x-c.ax,c.cob.z-c.az)<.8:false,ve:c.ve,modo:c.modo}))`);
   await e(`C.olvidar();P.vida=100;J.tercera=false;J.pitch=0;pe.ir('calle',-20,40,0)`); await wait(900); await e(`C.subir(1,'prueba')`);
-  const det = await e(`const D=document.getElementById('detenido');let k=0;for(;k<1800&&!D.classList.contains('ver');k++)pe.cuadro(1/30,false);return D.classList.contains('ver')?'sí, a los '+(k/30).toFixed(0)+' s':'no; polis '+C.polis.map(c=>c.x.toFixed(0)+','+c.z.toFixed(0)+(c.fuera?' fuera':'')).join(' ')`); console.log('A 1★ quieto: detenido', det);
+  const det = await e(`const D=document.getElementById('detenido');let k=0;for(;k<1800&&!D.classList.contains('ver');k++)pe.cuadro(1/30,false);return D.classList.contains('ver')?'sí, a los '+(k/30).toFixed(0)+' s':'no; polis '+C.polis.map(c=>c.x.toFixed(0)+','+c.z.toFixed(0)+(c.fuera?' fuera':'')).join(' ')`); console.log('A 1★ quieto: detenido', det); await wait(4500);
   await e(`C.olvidar();P.vida=100;pe.ir('calle',-20,40,0)`); await wait(900); await e(`C.subir(1,'prueba')`); let max = 1;
   max = await e(`let m=1;for(let k=0;k<1500&&P.estrellas===1;k++){const c=C.polis.find(c=>c.fuera);if(c&&Math.hypot(c.ax-J.x,c.az-J.z)<7)J.x+=Math.sign(J.x-c.ax||1)*6.8/30;pe.cuadro(1/30,false);m=Math.max(m,P.estrellas);if(m>=2)break}return m`); console.log('B 1★ huyendo: estrellas', max, 'zona', await e(`return P.zona`));
   await e(`C.olvidar();P.vida=5000;P.hora=12*60;pe.ir('calle',8,20,0)`); await wait(900); await e(`C.subir(3,'prueba')`); await pasos(420);
@@ -35,6 +35,7 @@ try {
   console.log('D 3★ en coche:', await e(`return JSON.stringify(C.cuenta)+' estrellas '+P.estrellas+' zona '+P.zona+' polis '+C.polis.length+' controles '+C.polis.filter(c=>c.control).length`));
   const res = await e(`return C.resumenRed()`); console.log('E resumenRed', JSON.stringify(res), res.length, 'caracteres');
   // las patrullas de un amigo en tu pantalla
+  if (await e(`return !!J.coche`)) { await e(`J.coche.v=0;dispatchEvent(new KeyboardEvent('keydown',{code:'KeyF'}))`); await pasos(2); }
   await e(`C.olvidar();P.vida=100;pe.ir('calle',8,20,0)`); await wait(900);
   await b.eval(`import('./src/ilegal.js').then(m=>{window.pa=m.patrullasAjenas(pe.ciudad.G);})`); await wait(500);
   await e(`for(let i=0;i<20;i++){pa.pintar('amigo','4,30,0.0;12,28,1.6;8,12,3.1|8,26,20',1/30,i/30,true);pe.cuadro(1/30,false)}J.tercera=true;J.pitch=.35;J.yaw=Math.PI`); await pasos(3); await foto('patrullas-amigo');
