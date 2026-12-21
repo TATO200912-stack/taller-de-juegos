@@ -173,8 +173,8 @@ export const MISIONES = [
       { t: 'hablar', l: [['Vane', 'Cámara acorazada, dos guardias por turno y la alarma conectada a comisaría.'], ['Vane', 'Se puede hacer.']] }] },
   { id: 'huida', cap: 4, n: 'Coche de huida', x: 30, z: 45.5, premio: 1000,
     pasos: [
-      { t: 'hablar', l: [['Vane', 'Para el golpe necesito algo rápido de verdad, no una tartana robada.'], ['Vane', 'Cómprate un Torino GT o un Vértigo en Autos La Movida. Yo me encargo de que corra todavía más.']] },
-      { t: 'cond', ok: () => P.garaje.some((g) => g.tipo === 1 || g.tipo === 3), x: 30, z: 45.5, txt: 'Cómprate un deportivo (Torino GT o Vértigo V12)' }] },
+      { t: 'hablar', l: [['Vane', 'Para el golpe necesito algo rápido de verdad, no una tartana robada.'], ['Vane', 'Cómprate un Torino GT, un Centella RS o un Vértigo en Autos La Movida. Yo me encargo de que corra todavía más.']] },
+      { t: 'cond', ok: () => P.garaje.some((g) => g.tipo === 1 || g.tipo === 3 || g.tipo === 6), x: 30, z: 45.5, txt: 'Cómprate un deportivo (Torino GT, Centella RS o Vértigo V12)' }] },
   /* ---------- 6. El gran golpe ---------- */
   { id: 'golpe', cap: 5, n: 'El gran golpe', x: 25, z: -50, premio: 25000,
     pasos: [
@@ -307,7 +307,8 @@ export function crearHistoria(H) {
   /** Posición recibida, adelantada por lo que ha tardado en llegar. */
   function objetivo(d) { const o = d.obj; if (!o) return null; const ade = Math.min(.4, (performance.now() - o.t) / 1000); return { x: o.x + Math.sin(o.r) * o.v * ade, z: o.z + Math.cos(o.r) * o.v * ade, r: o.r, v: o.v }; }
   function interpolaCoche(c, d, dt) { const o = objetivo(d); if (!o) return; const q = Math.min(1, dt * 8); if (Math.hypot(o.x - c.x, o.z - c.z) > 12) { c.x = o.x; c.z = o.z; c.r = o.r; }
-    c.x += (o.x - c.x) * q; c.z += (o.z - c.z) * q; let dr = o.r - c.r; dr = (dr + Math.PI * 3) % (Math.PI * 2) - Math.PI; c.r += dr * q; c.rueda += o.v * dt / .34; H.coches.mover(c, 0, 0, 0); c.v = o.v; }
+    c.x += (o.x - c.x) * q; c.z += (o.z - c.z) * q; let dr = o.r - c.r; dr = (dr + Math.PI * 3) % (Math.PI * 2) - Math.PI; c.r += dr * q; c.rueda += o.v * dt / .34; c.v = o.v;
+    c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.r; for (const w of c.ruedas || []) w.rotation.x = c.rueda; }
 
   /* ---------- conducir coches de misión por una ruta ---------- */
   function conducir(c, ruta, d, dt, bucle) { if (d.i >= ruta.length) { if (!bucle) return true; d.i = bucle; } const [tx, tz] = ruta[d.i], dx = tx - c.x, dz = tz - c.z, dist = Math.hypot(dx, dz); if (dist < 5) { d.i++; return false; }
