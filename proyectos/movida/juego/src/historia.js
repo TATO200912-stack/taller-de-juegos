@@ -303,7 +303,7 @@ export function crearHistoria(H) {
   function mandaObj(d, dt, x, z, r, v) { d.simT += dt; d.envT -= dt; if (d.envT > 0) return; d.envT = .125;
     H.red?.mision({ ev: 'obj', m: M.m.id, k: M.k, x: +x.toFixed(1), z: +z.toFixed(1), r: +r.toFixed(2), v: +v.toFixed(1), i: d.i, e: +d.simT.toFixed(1) }); }
   /** Sin noticias del líder en 2,5 s (o se ha ido de la sala): lo simulo yo desde donde estaba. */
-  function sinLider(d, dt) { d.sinObj += dt; const otros = H.red?.otros; if (d.sinObj > 2.5 || (otros && otros.size && !otros.has(M.lider))) { M.lider = null; d.simT = 0; d.sinObj = 0; return true; } return false; }
+  function sinLider(d, dt) { d.sinObj += dt; const otros = H.red?.otros; if (otros?.has(M.lider)) M.visto = true; if (d.sinObj > 2.5 || (M.visto && !otros?.has(M.lider))) { M.visto = false; M.lider = null; d.simT = 0; d.sinObj = 0; return true; } return false; }
   /** Posición recibida, adelantada por lo que ha tardado en llegar. */
   function objetivo(d) { const o = d.obj; if (!o) return null; const ade = Math.min(.4, (performance.now() - o.t) / 1000); return { x: o.x + Math.sin(o.r) * o.v * ade, z: o.z + Math.cos(o.r) * o.v * ade, r: o.r, v: o.v }; }
   function interpolaCoche(c, d, dt) { const o = objetivo(d); if (!o) return; const q = Math.min(1, dt * 8); if (Math.hypot(o.x - c.x, o.z - c.z) > 12) { c.x = o.x; c.z = o.z; c.r = o.r; }
