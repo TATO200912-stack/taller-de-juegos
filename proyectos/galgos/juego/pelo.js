@@ -111,12 +111,12 @@ const F_COLOR = `{
   if(uAgoP>.01){float mo=vnP(vPR*170.+vnP(vPR*31.)*2.)*.62+vnP(vPR*420.)*.38,lo=smoothstep(.0012,.006,px);tonV*=mix(vec3(1.),mix(vec3(.66,.64,.63),vec3(1.24,1.14,.98),smoothstep(.30,.70,mo)),uAgoP*cf*(.45+.55*lo));tonP=dot(tonV,vec3(.3333));}}
 #endif
  // polvo: velo claro y mate que se asienta entre el pelo, más en el lomo y en las patas
- if(uPolP>.001){polP=uPolP*(.35+.65*vnP(vPR*38.))*(.55+.45*smoothstep(-.3,.7,normalize(vPN).y)+.4*smoothstep(.30,.05,vPR.y))*smoothstep(.03,.2,vPL);polP=clamp(polP,0.,1.);}
+ if(uPolP>.001){float pn=vnP(vPR*9.+3.)*.6+vnP(vPR*41.)*.4;polP=uPolP*smoothstep(.22,.62,pn+uPolP*.25)*(.6+.4*vnP(vPR*160.))*(.55+.45*smoothstep(-.3,.7,normalize(vPN).y)+.4*smoothstep(.30,.05,vPR.y))*smoothstep(.03,.2,vPL);polP=clamp(polP,0.,1.);}
  // suciedad: salpica desde los pies, a grumos · uSucP: color y altura en metros
  if(uSucP.w>.001||vPZ.y>.001){float sc=smoothstep(uSucP.w,uSucP.w*.25,vPR.y+(vnP(vPR*16.)-.5)*uSucP.w*.9)*(.35+.75*vnP(vPR*90.))*step(.001,uSucP.w);diffuseColor.rgb=mix(diffuseColor.rgb,uSucP.rgb*(.7+.5*vnP(vPR*140.)),clamp(sc+vPZ.y,0.,1.)*.72);}
  diffuseColor.rgb*=tonV*mix(1.,.50,uHumP);
  diffuseColor.rgb+=vec3(.0055,.0048,.0044)*(1.-smoothstep(.0,.05,dot(diffuseColor.rgb,vec3(.33))))*smoothstep(.03,.2,vPL); // el pelo negro de verdad no baja del 3-4 % de albedo
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.29,.235)*(.85+.3*vnP(vPR*210.)),polP*.62*(1.-.6*uHumP));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.28,.25)*(.8+.4*vnP(vPR*210.)),polP*.70*(1.-.6*uHumP));
 }
 #include <alphatest_fragment>`;
 const F_NORMAL = `#include <clearcoat_normal_fragment_begin>
@@ -150,7 +150,7 @@ vec3 fibP=vec3(0.);
  // en un pelaje solo se ve la cara de la hebra que mira hacia fuera: el brillo sigue las curvas del cuerpo, no todo el costado
  vec3 Hp=normalize(L+V);Hp=normalize(Hp-T*dot(Hp,T)+1e-5);float cara=saturate(dot(Hp,normal)),mR=pow(cara,mix(16.,30.,uHumP)),mT=pow(cara,5.);
  vec3 R=vec3(MR*.25*cH*fR*mR),TRT=MTRT*.9*fT*fR*aT*aT*step(.5,uCalP)*mT,TT=MTT*NTT*fT*aT;
- fibP=cI*uTraP.y*(lc*vis*(R*uBriP*(1.+1.6*uHumP)+TRT*uBriP)*(1.-.75*polP)*(.75+.5*hsP(floor(vPR*900.)))+lT*visT*TT*(.12+rim*.88)*(1.+polP));
+ fibP=cI*uTraP.y*(lc*vis*(R*uBriP*(1.+.8*uHumP)+TRT*uBriP)*(1.-.75*polP)*(.75+.5*hsP(floor(vPR*900.)))+lT*visT*TT*(.12+rim*.88)*(1.+polP));
  reflectedLight.directSpecular=mix(reflectedLight.directSpecular,fibP,pel);
  // terminador suave y algo cálido: la luz se cuela entre el pelo y bajo la piel antes de la sombra
  float wr=saturate((nl+.38)/1.38)-saturate(nl);reflectedLight.directDiffuse+=lc*dc*wr*pel*vec3(.55,.42,.32);
@@ -167,7 +167,7 @@ vec3 fibP=vec3(0.);
  vec3 R0=reflect(-V,normal);float tr=dot(R0,T);vec3 Rp=R0-T*tr,Rx=cross(T,Rp);float rg=mix(.62,.38,saturate(uBriP))*mix(1.,.6,uHumP)+.25*polP;
  vec3 e=vec3(0.);float pe=0.;for(int i=-1;i<=1;i++){if(i!=0&&uCalP<.5)continue;float a=float(i)*.62;vec3 r=normalize(T*tr+cos(a)*Rp+sin(a)*Rx);float w=saturate(dot(r,normal)*3.+.2)*(i==0?1.2:1.);e+=w*textureCubeUV(envMap,inverseTransformDirection(r,viewMatrix),rg).rgb;pe+=w;}
  e*=envMapIntensity/max(pe,.2)*(.70+.6*saturate(tonP));float fr=.046+.954*pow(1.-nv,5.);
- reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,e*fr*uTraP.w*(.45+uBriP)*(1.+.5*(1.-smoothstep(.0,.08,dot(diffuseColor.rgb,vec3(.33)))))*(1.+1.5*uHumP)*(1.-.8*polP),pel);}}
+ reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,e*fr*uTraP.w*(.45+uBriP)*(1.+.5*(1.-smoothstep(.0,.08,dot(diffuseColor.rgb,vec3(.33)))))*(1.+.6*uHumP)*(1.-.8*polP),pel);}}
 #endif`;
 
 /**
