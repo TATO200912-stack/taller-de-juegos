@@ -257,7 +257,7 @@ let _txPelo = null;
 function texMechon() {
   if (_txPelo) return _txPelo; const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'), W = 256; let k = 5; const r = () => azar(k += 1.37); x.lineCap = 'round';
   x.fillStyle = 'rgba(200,200,200,.008)'; x.fillRect(0, 0, 1024, 1024);
-  for (let m = 0; m < 4; m++) for (let i = 0; i < 62; i++) { const x0 = m * W + 16 + r() * (W - 32), ce = m * W + W / 2 + (r() - .5) * 90, l = 380 + Math.sqrt(r()) * 610, g = 70 + r() * 185 | 0, a = 2 + r() * 4.5, cu = (r() - .5) * 70, N = 26; let px = x0, py = -4; for (let j = 1; j <= N; j++) { const s = j / N, y = s * l, q = lim(mez(x0, ce, s * s * .8) + Math.sin(s * 5 + i) * cu * s * .5, m * W + 6, m * W + W - 6); x.strokeStyle = `rgba(${g},${g},${g},${1 - .35 * s})`; x.lineWidth = Math.max(.9, a * (1 - s * .85)); x.beginPath(); x.moveTo(px, py); x.lineTo(q, y); x.stroke(); px = q; py = y; } }
+  for (let m = 0; m < 4; m++) for (let i = 0; i < 62; i++) { const x0 = m * W + 16 + r() * (W - 32), ce = m * W + W / 2 + (r() - .5) * 90, y0 = -4 + r() * r() * 150, l = 380 + Math.sqrt(r()) * 610, g = 70 + r() * 185 | 0, a = 2 + r() * 4.5, cu = (r() - .5) * 70, N = 26; let px = x0, py = y0; for (let j = 1; j <= N; j++) { const s = j / N, y = y0 + s * l, q = lim(mez(x0, ce, s * s * .8) + Math.sin(s * 5 + i) * cu * s * .5, m * W + 6, m * W + W - 6); x.strokeStyle = `rgba(${g},${g},${g},${1 - .35 * s})`; x.lineWidth = Math.max(.9, a * (1 - s * .85)); x.beginPath(); x.moveTo(px, py); x.lineTo(q, y); x.stroke(); px = q; py = y; } }
   _txPelo = new T.CanvasTexture(c); _txPelo.colorSpace = T.SRGBColorSpace; _txPelo.anisotropy = 8; return _txPelo;
 }
 function matCrin(u) {
