@@ -27,9 +27,11 @@ function hacerMapa() {
   const arroyoX = z => ax + 70 * Math.sin(z / 230 + f1) + 24 * Math.sin(z / 83 + f2) + 7 * Math.sin(z / 31 + f1 * 2);
   const dArroyo = (x, z) => { const h = 2, p = (arroyoX(z + h) - arroyoX(z - h)) / (2 * h); return Math.abs(x - arroyoX(z)) / Math.sqrt(1 + p * p) };
   // lomas largas; fuera del campo de juego crecen los cerros
+  const rl = rng(13), LOMAS = []; for (let i = 0; i < 6; i++) { const a = (i + rl() * .6) / 6 * 6.283, d = 250 + rl() * 230, sg = 70 + rl() * 40; LOMAS.push([Math.cos(a) * d, Math.sin(a) * d, (.09 + rl() * .1) * sg / .607, 1 / (2 * sg * sg)]) } // altura para una pendiente máxima del 9-19 % sin la loma de fondo: queda en 5-12 % de media
   function T0(x, z) {
     const u = x * CA - z * SA, v = x * SA + z * CA, R = Math.hypot(x, z);
     let h = (vn(u / 430 + 20, v / 430 + 7) - .5) * 23 + (vn(v / 205 + 3, u / 205 + 31) - .5) * 9 + (vn(u / 88 + 50, v / 88 + 9) - .5) * 1.7;
+    for (const l of LOMAS) { const dx = x - l[0], dz = z - l[1], e = (dx * dx + dz * dz) * l[3]; if (e < 9) h += l[2] * Math.exp(-e) }
     const d = dArroyo(x, z); h -= 6 * Math.exp(-(d * d) / 16000) + 1.15 * Math.exp(-(d * d) / 60);
     if (R > 760) {
       const e = sst(760, 1900, R); h += e * ((vn(u / 900 + 5, v / 900 + 2) - .35) * 46 + (vn(u / 330 + 8, v / 330) - .5) * 16);
@@ -95,14 +97,19 @@ function poblar(M) {
   const busca = (R, ok, n = 4000) => { for (let i = 0; i < n; i++) { const [x, z] = azar(R); if (ok(x, z)) return [x, z] } return null };
   const linde = (x, z) => { for (let i = 0; i < 14; i++) { const h = 1.5, q = donde(x, z).d; if (q < .35) break; const gx = donde(x + h, z).d - q, gz = donde(x, z + h).d - q, g = Math.hypot(gx, gz) || 1; x -= gx / g * q; z -= gz / g * q } return [x, z] };
   // perdederos: monte bajo, cañaveral, vivar en majano y linde espesa
-  const sep = 215, libre = (x, z, d = sep) => Math.hypot(x, z) > 150 && lejos(perdederos, x, z, d);
-  for (const z0 of [-430, 40, 470]) { for (let i = 0; i < 60; i++) { const z = z0 + (r() - .5) * 190, x = arroyoX(z); if (Math.hypot(x, z) < 575 && libre(x, z, 260)) { perdederos.push({ x, z, r: 11, tipo: 'monte', clase: 'cañaveral' }); break } } }
-  for (const [tipo, n, R, D] of [['monte', 4, 20, 30], ['vivar', 4, 5.5, 14], ['linde', 4, 9, 0]]) for (let k = 0; k < n; k++) {
-    let p = null; for (let s = 1; s > .5 && !p; s -= .12) p = busca(590, (x, z) => { if (Math.hypot(x, z) > 585 || !libre(x, z, sep * s) || dArroyo(x, z) < 45) return false; const q = donde(x, z); return Math.abs(q.c) > 24 && (tipo === 'linde' ? q.d < 5 : q.d > D && q.h.tipo !== 1) });
-    if (!p) continue; if (tipo === 'linde') p = linde(...p); perdederos.push({ x: p[0], z: p[1], r: tipo === 'monte' ? R + r() * 6 : R, tipo, clase: tipo });
+  const sep = 200, libre = (x, z, d = sep) => Math.hypot(x, z) > 430 && Math.hypot(x, z) < 600 && lejos(perdederos, x, z, d);
+  for (const z0 of [-480, 480]) { for (let i = 0; i < 60; i++) { const z = z0 + (r() - .5) * 190, x = arroyoX(z); if (Math.hypot(x, z) < 575 && libre(x, z, 260)) { perdederos.push({ x, z, r: 11, tipo: 'monte', clase: 'cañaveral' }); break } } }
+  for (const [tipo, n, R, D, cl] of [['monte', 3, 20, 30, 'monte'], ['monte', 2, 22, 10, 'viña'], ['monte', 2, 26, 12, 'olivar'], ['monte', 2, 20, 8, 'chopera'], ['monte', 1, 24, 10, 'girasol'], ['vivar', 3, 5.5, 14], ['linde', 3, 9, 0]]) for (let k = 0; k < n; k++) {
+    let p = null; for (let s = 1; s > .5 && !p; s -= .12) p = busca(590, (x, z) => { if (Math.hypot(x, z) > 585 || !libre(x, z, sep * s) || dArroyo(x, z) < 45) return false; const q = donde(x, z); return Math.abs(q.c) > 24 && (tipo === 'linde' ? q.d < 5 : q.d > D && (q.h.tipo !== 1 || cl !== 'monte')) });
+    if (!p) continue; if (tipo === 'linde') p = linde(...p); perdederos.push({ x: p[0], z: p[1], r: tipo === 'monte' ? R + r() * 6 : R, tipo, clase: cl || tipo });
   }
   const enP = (x, z, m) => perdederos.some(p => Math.hypot(p.x - x, p.z - z) < p.r + m);
   for (const p of perdederos) {
+    if (['viña', 'olivar', 'chopera', 'girasol'].includes(p.clase)) { // plantíos en marco: cepas, olivos, chopos o tallos secos de girasol
+      const an = donde(p.x, p.z).h.ang, ca = Math.cos(an), sa = Math.sin(an), [e1, e2] = { viña: [2.6, 2.6], olivar: [7.5, 7.5], chopera: [5, 5], girasol: [2.4, .9] }[p.clase];
+      for (let u = -p.r; u <= p.r; u += e1) for (let v = -p.r; v <= p.r; v += e2) { const k = u * u + v * v, x = p.x + u * ca - v * sa, z = p.z + u * sa + v * ca; if (k > p.r * p.r * (.9 + .2 * vn(x / 9, z / 9)) || Math.abs(donde(x, z).c) < 4 || r() < .05) continue;
+        if (p.clase === 'viña') pon('cepa', x + (r() - .5) * .2, z + (r() - .5) * .2, .38 + r() * .1, .34 + r() * .08); else if (p.clase === 'olivar') pon('olivo', x + (r() - .5) * .5, z + (r() - .5) * .5, .62 + r() * .2, .5 + r() * .14); else if (p.clase === 'chopera') pon('chopo', x + (r() - .5) * .6, z + (r() - .5) * .6, .75 + r() * .3); else if (r() < .45) pon('girasol', x + (r() - .5) * .3, z + (r() - .5) * .3, .3 + r() * .12, .42 + r() * .1) }
+    }
     if (p.clase === 'monte') { const n = Math.round(p.r * p.r * .27); for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * p.r * .98, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d * .85, k = r(); if (k < .1) pon('chaparro', x, z, .42 + r() * .22, .34 + r() * .2); else pon(k < .38 ? 'lentisco' : k < .58 ? 'retama' : k < .8 ? 'jara' : 'romero', x, z, .8 + r() * .6) } for (let i = 0; i < 2; i++) { const a = r() * 6.28; pon('encina', p.x + Math.cos(a) * p.r * .5, p.z + Math.sin(a) * p.r * .5, .8 + r() * .35) } }
     if (p.tipo === 'linde') { const [x1, z1] = linde(p.x + 6, p.z + 6), l = Math.hypot(x1 - p.x, z1 - p.z) || 1, dx = (x1 - p.x) / l, dz = (z1 - p.z) / l; for (let i = -11; i <= 11; i++) { const [x, z] = linde(p.x + dx * i * 1.15, p.z + dz * i * 1.15), k = r(); pon(k < .62 ? 'zarza' : k < .85 ? 'lentisco' : 'retama', x + (r() - .5) * 1.6, z + (r() - .5) * 1.6, .75 + r() * .5); if (i % 5 === 0) pon('almendro', x + (r() - .5), z + (r() - .5), .5 + r() * .25) } }
     if (p.clase === 'cañaveral') for (let i = 0; i < 86; i++) { const z = p.z + (r() - .5) * 2 * p.r, x = arroyoX(z) + (r() - .5) * 11; if (Math.abs(x - arroyoX(z)) < 1.1) continue; pon('cana', x, z, .85 + r() * .4, .85 + r() * .4) }
@@ -132,12 +139,12 @@ function poblar(M) {
   for (let i = 0; i < 2600 && i < 420; i++) { const [a, b] = azar(680), [x, z] = linde(a, b), q = donde(x, z), k = r(); if (Math.abs(q.c) < 3.4 || q.d > 1 || Math.abs(x) > 690 || Math.abs(z) > 690 || dArroyo(x, z) < 6 || !lejos(cosas.postes, x, z, 2)) continue; if (vn(x / 45 + 9, z / 45) < .45) continue; pon(k < .35 ? 'retama' : k < .6 ? 'romero' : k < .8 ? 'zarza' : 'lentisco', x, z, .45 + r() * .5) }
   // arbolado lejano, solo siluetas
   for (let i = 0; i < 6500; i++) { const [x, z] = azar(2200), R = Math.max(Math.abs(x), Math.abs(z)); if (R < 730) continue; const q = donde(x, z), bosque = vn(x / 260 + 60, z / 260 + 4) > .66; if (dArroyo(x, z) < 9) { pon('chopo', x, z, .8 + r() * .5); continue } if (!bosque && !(q.d < 5 && r() < .55) || Math.hypot(x - PUEBLO.x, z - PUEBLO.z) < 210) continue; pon(!bosque && vn(x / 170, z / 170 + 30) > .6 ? 'chopo' : 'encina', x, z, 1.05 + r() * .7, 0, { lej: 1 }) }
-  for (const p of plantas) if (Math.max(Math.abs(p.x), Math.abs(p.z)) < L) { const t = { encina: .4, chopo: .22, almendro: .17 }[p.e]; if (t) obstaculos.push({ x: p.x, z: p.z, r: t * p.s + .05, tipo: 'arbol', especie: p.e }) }
+  for (const p of plantas) if (Math.max(Math.abs(p.x), Math.abs(p.z)) < L) { const t = { encina: .4, chopo: .22, almendro: .17, olivo: .3 }[p.e]; if (t) obstaculos.push({ x: p.x, z: p.z, r: t * p.s + .05, tipo: 'arbol', especie: p.e }) }
   for (const m of cosas.majanos) obstaculos.push({ x: m.x, z: m.z, r: m.r * .92, tipo: 'majano' }); for (const p of cosas.pacas) if (!p.y) obstaculos.push({ x: p.x, z: p.z, r: .85, tipo: 'paca', alto: true }); for (const p of cosas.postes) obstaculos.push({ x: p.x, z: p.z, r: .2, tipo: 'poste' });
   if (cosas.palomar) obstaculos.push({ x: cosas.palomar.x, z: cosas.palomar.z, r: 4.8, tipo: 'edificio', alto: true });
   if (cosas.nave) { const n = cosas.nave; for (let u = -9; u <= 9; u += 4.5) for (const v of [-3.4, 3.4]) obstaculos.push({ x: n.x + Math.cos(n.ang) * u - Math.sin(n.ang) * v, z: n.z + Math.sin(n.ang) * u + Math.cos(n.ang) * v, r: 3.2, tipo: 'edificio', alto: true }) }
   // camas: en la hoja, lejos de los perdederos para que haya carrera
-  for (let s = 58; s > 26 && camas.length < 72; s -= 8) for (let i = 0; i < 1500 && camas.length < 72; i++) { const [x, z] = azar(530), q = donde(x, z); if (Math.hypot(x, z) > 530 || q.d < 13 || Math.abs(q.c) < 15 || Math.hypot(x, z) < 70 || dArroyo(x, z) < 34 || enP(x, z, 75) || edif(x, z, 45) || !lejos(camas, x, z, s) || !lejos(obstaculos, x, z, 6)) continue; camas.push({ x, z }) }
+  for (let s = 52; s > 22 && camas.length < 72; s -= 8) for (let i = 0; i < 1800 && camas.length < 72; i++) { const [x, z] = azar(360), q = donde(x, z), R = Math.hypot(x, z), cl = i % 3, da = dArroyo(x, z); if (R > (cl === 2 ? 370 : 330) || R < 70 || (cl === 1 ? q.d < 2.2 || q.d > 6 || Math.abs(q.c) < 9 : q.d < 13 || Math.abs(q.c) < 15) || (cl === 2 ? da < 8 || da > 22 : da < 34) || enP(x, z, 75) || edif(x, z, 45) || !lejos(camas, x, z, s) || !lejos(obstaculos, x, z, 6)) continue; camas.push({ x, z }) }
   { // olivares fuera del campo de juego, en marco real de 8 m, con la tierra labrada entre los pies
     const q = rng(41), l = M.hojas.filter(h => h.R > 700 && h.R < 1400 && h.A > 14000 && h.A < 170000 && h.p.every((p, i) => { const b = h.p[(i + 1) % h.p.length]; return Math.hypot(p.x, p.z) > 680 && Math.hypot((p.x + b.x) / 2, (p.z + b.z) / 2) > 680 }) && Math.hypot(h.cx - PUEBLO.x, h.cz - PUEBLO.z) > 240 && Math.hypot(h.cx - CERRO.x, h.cz - CERRO.z) > 300);
     for (let k = 0; k < 6 && l.length; k++) { const h = l.splice(q() * l.length | 0, 1)[0]; h.tipo = 1; h.olivar = 1; (cosas.olivares = cosas.olivares || []).push({ x: h.cx, z: h.cz }); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const p of h.p) { const u = p.x * h.cos + p.z * h.sin, v = -p.x * h.sin + p.z * h.cos; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v) }
@@ -727,7 +734,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   const DA = new Uint8Array(MP * MP * 4), ID = new Uint8Array(MP * MP * 4);
   M.recorrer(MP, -L, MM, (i, j, x, z, q, ar) => {
     const k = (j * MP + i) * 4; let mb = 0;
-    for (const p of PB.perdederos) { const d = Math.hypot(p.x - x, p.z - z); if (d < p.r + 4) mb = Math.max(mb, 1 - sst(p.r * (p.clase === 'monte' ? .9 : p.clase === 'cañaveral' ? .75 : p.clase === 'vivar' ? .3 : .45), p.clase === 'vivar' ? p.r * .75 : p.r + (p.clase === 'monte' ? 4 : 1), d)) }
+    for (const p of PB.perdederos) { if (p.clase === 'viña' || p.clase === 'olivar' || p.clase === 'girasol') continue; const d = Math.hypot(p.x - x, p.z - z); if (d < p.r + 4) mb = Math.max(mb, 1 - sst(p.r * (p.clase === 'monte' ? .9 : p.clase === 'cañaveral' ? .75 : p.clase === 'vivar' ? .3 : .45), p.clase === 'vivar' ? p.r * .75 : p.r + (p.clase === 'monte' ? 4 : 1), d)) }
     DA[k] = lim(Math.min(q.d, Math.max(0, ar - 3.4)) * 20, 0, 255); DA[k + 1] = lim(Math.round(q.c * 10 + 127), 0, 255); DA[k + 2] = 255 * mb; ID[k] = q.h.tipo; ID[k + 1] = q.h.aq; ID[k + 2] = q.h.tinte; ID[k + 3] = q.h.idx;
   });
   function sombrasLargas() { // sombras largas de árboles y edificios: se ven a cualquier distancia sin mapa de sombras
@@ -848,8 +855,8 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   SEM = 0; // la forma de cada especie no depende de la partida
   [11, 23, 37].forEach((s, i) => especie('encina' + i, 'arbol', NA, 40, q => arbol(THREE, s, false, q))); [51, 57].forEach((s, i) => especie('chopo' + i, 'arbol', PELADOS.chopo.n, 40, q => pelado(THREE, s, PELADOS.chopo, q))); especie('almendro0', 'arbol', PELADOS.almendro.n, 40, q => pelado(THREE, 63, PELADOS.almendro, q));
   for (const [n, s] of [['jara', 101], ['lentisco', 103], ['zarza', 105], ['retama', 107], ['romero', 109]]) especie(n + '0', 'mata', MATAS[n].n, 160, q => mata(THREE, s, MATAS[n], q)); especie('cana0', 'mata', 26, 160, q => canas(THREE, 111, q)); SEM = SEMI; hito('especies');
-  const NARB = 6, TIN = { olivo: [.66, .70, .56], encina: [.50, .53, .56], jara: [.72, .66, .58], lentisco: [.62, .64, .56], zarza: [.8, .7, .62], retama: [.66, .62, .5], romero: [.8, .76, .8], chopo: [.5, .46, .42], almendro: [.62, .56, .54], cana: [.86, .8, .72] };
-  for (const p of PB.plantas) { const ch = p.e === 'chaparro', l = porN[ch || p.e === 'olivo' ? 'encina' : p.e], e = l[Math.floor(p.t * l.length * .999)], t = TIN[p.e] || TIN.encina, g = p.c; e.items.push({ x: p.x, y: H(p.x, p.z) - (ch ? 1.9 * p.sy : .05), z: p.z, ry: p.ry, s: p.s * (ch ? 1.25 : 1), sy: p.sy, c: [g * t[0] * (.94 + p.t * .16), g * t[1], g * t[2] * (1.06 - p.t * .2)] }) }
+  const NARB = 6, TIN = { olivo: [.66, .70, .56], cepa: [.5, .4, .34], girasol: [.42, .32, .22], encina: [.50, .53, .56], jara: [.72, .66, .58], lentisco: [.62, .64, .56], zarza: [.8, .7, .62], retama: [.66, .62, .5], romero: [.8, .76, .8], chopo: [.5, .46, .42], almendro: [.62, .56, .54], cana: [.86, .8, .72] };
+  for (const p of PB.plantas) { const ch = p.e === 'chaparro', l = porN[{ chaparro: 'encina', olivo: 'encina', cepa: 'almendro', girasol: 'cana' }[p.e] || p.e], e = l[Math.floor(p.t * l.length * .999)], t = TIN[p.e] || TIN.encina, g = p.c; e.items.push({ x: p.x, y: H(p.x, p.z) - (ch ? 1.9 * p.sy : .05), z: p.z, ry: p.ry, s: p.s * (ch ? 1.25 : 1), sy: p.sy, c: [g * t[0] * (.94 + p.t * .16), g * t[1], g * t[2] * (1.06 - p.t * .2)] }) }
   const OB = new THREE.Object3D();
   for (const e of ESP) {
     const n = e.n = e.items.length, b = e.geo[0].boundingBox; e.X = new Float32Array(n * 4); e.MT = new Float32Array(n * 16); e.CO = new Float32Array(n * 3); e.alto = b.max.y; e.radio = Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z);
