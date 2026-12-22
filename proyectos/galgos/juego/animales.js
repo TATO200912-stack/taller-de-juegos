@@ -417,7 +417,7 @@ vec3 pelo(vec3 p,vec4 rb,int t,float s,out float bl){
   c=mix(c,c*vec3(.84,.82,.84)+vec3(.006),uCria*.5*(1.-w));float cj=smoothstep(.03,.0,abs(p.y-.862))*step(.42,p.z)*step(.018,abs(p.x))*.35;float ca=clamp(max(rb.r*1.25,cj*step(.5,cr))*uCana*1.5-(ve(p*330.,330.)*.55),0.,1.);c=mix(c,vec3(.52,.49,.45),ca*.85*step(.7,p.y));c=mix(c,c*1.15+vec3(.025),uCana*.35);
   return c;
 }`;
-const SOL_PIEL_G=.52,SOL_PIEL_L=.58;
+const SOL_PIEL_G=.48,SOL_PIEL_L=.56;
 const PELO_LIEBRE = `float gHe;
 vec3 pelo(vec3 p,vec4 rb,int t,float s,out float bl){
   bl=0.;float n=fb(p*22.+s*3.),g=vn(p*vec3(900.,900.,330.)+s*11.),g2=vn(p*vec3(430.,430.,170.)+s),g3=vn(p*vec3(90.,90.,45.)+s);
