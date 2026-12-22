@@ -27,7 +27,7 @@ function hacerMapa() {
   const arroyoX = z => ax + 70 * Math.sin(z / 230 + f1) + 24 * Math.sin(z / 83 + f2) + 7 * Math.sin(z / 31 + f1 * 2);
   const dArroyo = (x, z) => { const h = 2, p = (arroyoX(z + h) - arroyoX(z - h)) / (2 * h); return Math.abs(x - arroyoX(z)) / Math.sqrt(1 + p * p) };
   // lomas largas; fuera del campo de juego crecen los cerros
-  const rl = rng(13), LOMAS = []; for (let i = 0; i < 6; i++) { const a = (i + rl() * .6) / 6 * 6.283, d = 250 + rl() * 230, sg = 70 + rl() * 40; LOMAS.push([Math.cos(a) * d, Math.sin(a) * d, (.09 + rl() * .1) * sg / .607, 1 / (2 * sg * sg)]) } // altura para una pendiente máxima del 9-19 % sin la loma de fondo: queda en 5-12 % de media
+  const rl = rng(13), LOMAS = []; for (let i = 0; i < 6; i++) { const a = (i + rl() * .6) / 6 * 6.283, d = 250 + rl() * 230, sg = 70 + rl() * 40; LOMAS.push([Math.cos(a) * d, Math.sin(a) * d, (.06 + rl() * .06) * sg / .607, 1 / (2 * sg * sg)]) } // lomas con laderas del 6-12 % (más el relieve de fondo)
   function T0(x, z) {
     const u = x * CA - z * SA, v = x * SA + z * CA, R = Math.hypot(x, z);
     let h = (vn(u / 430 + 20, v / 430 + 7) - .5) * 23 + (vn(v / 205 + 3, u / 205 + 31) - .5) * 9 + (vn(u / 88 + 50, v / 88 + 9) - .5) * 1.7;
