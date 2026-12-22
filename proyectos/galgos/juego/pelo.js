@@ -116,7 +116,7 @@ const F_COLOR = `{
  if(uSucP.w>.001||vPZ.y>.001){float sc=smoothstep(uSucP.w,uSucP.w*.25,vPR.y+(vnP(vPR*16.)-.5)*uSucP.w*.9)*(.35+.75*vnP(vPR*90.))*step(.001,uSucP.w);diffuseColor.rgb=mix(diffuseColor.rgb,uSucP.rgb*(.7+.5*vnP(vPR*140.)),clamp(sc+vPZ.y,0.,1.)*.72);}
  diffuseColor.rgb*=tonV*mix(1.,.50,uHumP);
  diffuseColor.rgb+=vec3(.0055,.0048,.0044)*(1.-smoothstep(.0,.05,dot(diffuseColor.rgb,vec3(.33))))*smoothstep(.03,.2,vPL); // el pelo negro de verdad no baja del 3-4 % de albedo
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.28,.25)*(.8+.4*vnP(vPR*210.)),polP*.70*(1.-.6*uHumP));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.185,.165)*(.8+.4*vnP(vPR*210.)),polP*.50*(1.-.6*uHumP));
 }
 #include <alphatest_fragment>`;
 const F_NORMAL = `#include <clearcoat_normal_fragment_begin>
@@ -206,7 +206,7 @@ export function aplicarPelo(THREE, malla, o = {}) {
     actualizar(dt, viento, vel) { // viento y vel: Vector3 del mundo (m/s); el pelo se tumba y tiembla con el aire que recibe
       U.uTP.value = (U.uTP.value + dt * (1 + .12 * (vel ? vel.length() : 0))) % 1e3; v.set(0, 0, 0); if (viento) v.add(viento); if (vel) v.sub(vel); const l = v.length(); if (l > 1e-4) v.multiplyScalar(Math.min(1.1, l * .09) / l); vs.lerp(v.applyMatrix3(mi.setFromMatrix4(malla.matrixWorld).invert()), 1 - Math.exp(-dt * 7)); U.uVientoP.value.copy(vs);
     },
-    nivel(n) { activo = n >= 0; q = lim(n | 0, 0, 2); U.uCalP.value = q; }, suciedad(h) { U.uSucP.value.w = h; U.uPolP.value = Math.max(pol0, sv(.0, .3, h) * .55); }, polvo(n) { pol0 = lim(n, 0, 1); U.uPolP.value = pol0; }, humedad(h) { U.uHumP.value = lim(h, 0, 1); },
+    nivel(n) { activo = n >= 0; q = lim(n | 0, 0, 2); U.uCalP.value = q; }, suciedad(h) { U.uSucP.value.w = h; U.uPolP.value = Math.max(pol0, sv(.0, .3, h) * .35); }, polvo(n) { pol0 = lim(n, 0, 1); U.uPolP.value = pol0; }, humedad(h) { U.uHumP.value = lim(h, 0, 1); },
     liberar() { m.removeFromParent(); g.dispose(); mc.dispose(); base.onBeforeCompile = compila0; base.customProgramCacheKey = clave0; base.needsUpdate = true; malla.onBeforeRender = antes0; },
   };
 }
