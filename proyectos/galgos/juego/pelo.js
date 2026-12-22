@@ -86,18 +86,18 @@ vec3 hebraP(float h,float r){vec3 c=vec3((.66+.62*h)*(.80+.40*r));if(uAgoP<.01)r
  float pu=smoothstep(.70,.80,h)*step(.25,r),ba=smoothstep(.36,.48,h)*(1.-pu);vec3 a=mix(vec3(.70,.70,.73),vec3(1.34,1.20,.98),ba)*(.80+.40*r);a=mix(a,vec3(.13,.11,.10),pu*(.60+.40*step(.70,r)));return mix(c,a,uAgoP);}`;
 // cuánto pelo hay en la piel p a la altura h (0 raíz, 1 punta). El mechón crece por octavas con la distancia para no bajar de ~2 px
 const F_MECHA = `
-vec2 mechaP(vec3 p,vec3 tP,vec3 nP,float h,float c0,float fo,float w){vec3 q=GIRP*(p-tP*uLarP*vPL*uTumP*h*(1.-.35*h));float gr=.62*(1.-.30*uHumP); // mojado: mechones apelmazados con piel entre ellos
- vec3 a=mechonP(q/c0,nP);float k0=clamp((gr*(1.-h/a.y)-a.x)/max(w,.06)+.5,0.,1.),to=a.z;
- if(fo>.01){vec3 b=mechonP(q/(c0*2.)+17.,nP);k0=mix(k0,clamp((gr*(1.-h/b.y)-b.x)/max(w*.5,.06)+.5,0.,1.),fo);to=mix(to,b.z,fo);}
- return vec2(mix(k0,clamp(1.15-h*1.35,0.,1.),smoothstep(.6,1.3,w)*.7),to);}
+vec3 mechaP(vec3 p,vec3 tP,vec3 nP,float h,float c0,float fo,float w){vec3 q=GIRP*(p-tP*uLarP*vPL*uTumP*h*(1.-.35*h));float gr=.62*(1.-.30*uHumP); // mojado: mechones apelmazados con piel entre ellos
+ vec3 a=mechonP(q/c0,nP);float k0=clamp((gr*(1.-h/a.y)-a.x)/max(w,.06)+.5,0.,1.),to=a.z,hr=h/a.y;
+ if(fo>.01){vec3 b=mechonP(q/(c0*2.)+17.,nP);k0=mix(k0,clamp((gr*(1.-h/b.y)-b.x)/max(w*.5,.06)+.5,0.,1.),fo);to=mix(to,b.z,fo);hr=mix(hr,h/b.y,fo);}
+ return vec3(mix(k0,clamp(1.15-h*1.35,0.,1.),smoothstep(.6,1.3,w)*.7),to,min(hr,1.));} // cobertura, sorteo del mechón y altura relativa a su largo
 // al alejarse los mechones pierden contraste antes de parecer escamas
 float finoP(float c0,float fo){return smoothstep(.0052,.0016,c0*(1.+fo));}
 void escalaP(float px,out float c0,out float fo,out float w){float oc=max(0.,log2(max(px*2.4/uCelP,1e-4))),o=floor(oc);fo=smoothstep(.25,.85,oc-o);c0=uCelP*exp2(o)*(1.+.8*uHumP);w=px/c0;}`;
 const F_CAPA = `
 #ifdef PELO_CAPA
 {if(vPL<.03)discard;vec3 nP=normalize(vPN),tP=normalize(vPT);float c0,fo,w;escalaP(max(length(dFdx(vPR)),length(dFdy(vPR))),c0,fo,w);
- vec2 m=mechaP(vPR,tP,GIRP*nP,vPH,c0,fo,w);cobP=m.x*smoothstep(0.,.15,uVisP)*smoothstep(.02,.55,vPB);if(cobP<.07)discard;
- float k=uVisP*(.4+.6*vPB)*(.25+.75*finoP(c0,fo));tonV=mix(vec3(1.),hebraP(vPH,m.y)*(.62+.76*vetaP(vPR,tP,1./(c0*3.))),k);tonP=dot(tonV,vec3(.3333));}
+ vec3 m=mechaP(vPR,tP,GIRP*nP,vPH,c0,fo,w);cobP=m.x*smoothstep(0.,.15,uVisP)*smoothstep(.02,.55,vPB);if(cobP<.07)discard;
+ float k=uVisP*(.4+.6*vPB)*(.25+.75*finoP(c0,fo));tonV=mix(vec3(1.),hebraP(m.z,m.y)*(.62+.76*vetaP(vPR,tP,1./(c0*3.))),k);tonP=dot(tonV,vec3(.3333));}
 #endif
 `;
 const F_COLOR = `{
@@ -105,7 +105,7 @@ const F_COLOR = `{
  {vec3 tP=normalize(vPT);float px=max(length(dFdx(vPR)),length(dFdy(vPR))),cf=smoothstep(.03,.5,vPL)*uVisP;
   float f2=px<.006?(vetaP(vPR,tP,260.)-.5)*smoothstep(.006,.0018,px):0.;tonP=1.+f2*.75*step(.03,vPL);tonV=vec3(tonP);
   if(cf>.01&&px<uCelP*3.){vec3 nP=GIRP*normalize(vPN);float c0,fo,w,re=1.;vec3 su=vec3(0.);escalaP(px,c0,fo,w);float gr=.62+.76*vetaP(vPR,tP,1./(c0*3.));
-   for(int i=0;i<5;i++){float h=.92-float(i)*.19;vec2 m=mechaP(vPR,tP,nP,h,c0,fo,w);su+=re*m.x*hebraP(h,m.y);re*=1.-m.x;if(re<.05)break;}
+   for(int i=0;i<5;i++){float h=.92-float(i)*.19;vec3 m=mechaP(vPR,tP,nP,h,c0,fo,w);su+=re*m.x*hebraP(m.z,m.y);re*=1.-m.x;if(re<.05)break;}
    su+=re*.55*(1.-.25*uHumP);tonV=mix(tonV,su*gr*1.06,cf*finoP(c0,fo));tonP=dot(tonV,vec3(.3333));altP=(1.-re)*.4;}
   // liebre: moteado que se sigue viendo de lejos, a grumos de pelos con punta negra y banda clara
   if(uAgoP>.01){float mo=vnP(vPR*170.+vnP(vPR*31.)*2.)*.62+vnP(vPR*420.)*.38,lo=smoothstep(.0012,.006,px);tonV*=mix(vec3(1.),mix(vec3(.66,.64,.63),vec3(1.24,1.14,.98),smoothstep(.30,.70,mo)),uAgoP*cf*(.45+.55*lo));tonP=dot(tonV,vec3(.3333));}}
