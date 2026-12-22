@@ -271,3 +271,4 @@ function pintar(T, dt) {
   - Criadero: sin entrenar 24 %, entrenado 59 %, campeón 70 % (antes 28/42/59): el fondo pesa más con carreras largas. **Para Criadero:** si queréis recolocar las cifras, el fondo es lo que más cuenta ahora.
   - Competición (500 duelos): iguales 51,9 %, uno 0,8 mejor en todo 66,3 %, campeón contra aprendiz 88,6 %; empates del 1 al 2 %, mediana 54 s.
   - Encontrar la liebre en fácil: mediana de 37 s la primera y 54 s las siguientes, como mucho 93 s.
+  - Tras limitar los pases (3 el primero, 4 si es por fuera, +1 cada uno de los dos siguientes, con 3 s entre pases): iguales 50,7 %, uno 0,8 mejor 71,9 %, campeón contra aprendiz 99 %; empates del 4 al 5 %, que se resuelven con una segunda carrera.
