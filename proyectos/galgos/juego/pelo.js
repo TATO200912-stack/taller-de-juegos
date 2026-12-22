@@ -5,7 +5,7 @@
 // sombras y niebla incluidas). Uso: ../NOTAS.md
 const lim = (x, a, b) => x < a ? a : x > b ? b : x, sv = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // luz de fibra: [albedo del color base, fuerza del brillo directo, luz que atraviesa las orejas, reflejo del cielo]
-const LUZ = [1.8, .8, .05, .8], CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
+const LUZ = [1.8, .8, .05, .65], CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
 
 // ruido suave en una textura 3D que se repite: una lectura en vez de ocho sorteos, y se difumina sola a lo lejos
 let RUI = null;
@@ -83,7 +83,7 @@ float vetaP(vec3 p,vec3 t,float f){t*=1.1/f;p=GIRP*p;t=GIRP*t;return (vnP((p-t*1
 vec3 mechonP(vec3 q,vec3 n){vec3 i=floor(q),h=hs3P(i),r=fract(q)-.5-(h-.5)*.45;r-=n*dot(r,n);return vec3(length(r),.45+.55*h.x,h.y);}
 // color de una hebra a la altura h: la de la liebre va anillada (base gris, banda clara, punta negra) y no todas igual
 vec3 hebraP(float h,float r){vec3 c=vec3((.66+.62*h)*(.80+.40*r));if(uAgoP<.01)return c;
- float pu=smoothstep(.70,.80,h)*step(.30,r),ba=smoothstep(.36,.48,h)*(1.-pu);vec3 a=mix(vec3(.62,.62,.66),vec3(1.42,1.22,.86),ba)*(.80+.40*r);a=mix(a,vec3(.16,.13,.12),pu*(.55+.45*step(.78,r)));return mix(c,a,uAgoP);}`;
+ float pu=smoothstep(.70,.80,h)*step(.25,r),ba=smoothstep(.36,.48,h)*(1.-pu);vec3 a=mix(vec3(.70,.70,.73),vec3(1.34,1.20,.98),ba)*(.80+.40*r);a=mix(a,vec3(.13,.11,.10),pu*(.60+.40*step(.70,r)));return mix(c,a,uAgoP);}`;
 // cuánto pelo hay en la piel p a la altura h (0 raíz, 1 punta). El mechón crece por octavas con la distancia para no bajar de ~2 px
 const F_MECHA = `
 vec2 mechaP(vec3 p,vec3 tP,vec3 nP,float h,float c0,float fo,float w){vec3 q=GIRP*(p-tP*uLarP*vPL*uTumP*h*(1.-.35*h));float gr=.62*(1.-.30*uHumP); // mojado: mechones apelmazados con piel entre ellos
@@ -108,7 +108,7 @@ const F_COLOR = `{
    for(int i=0;i<5;i++){float h=.92-float(i)*.19;vec2 m=mechaP(vPR,tP,nP,h,c0,fo,w);su+=re*m.x*hebraP(h,m.y);re*=1.-m.x;if(re<.05)break;}
    su+=re*.55*(1.-.25*uHumP);tonV=mix(tonV,su*gr*1.06,cf*finoP(c0,fo));tonP=dot(tonV,vec3(.3333));altP=(1.-re)*.4;}
   // liebre: moteado que se sigue viendo de lejos, a grumos de pelos con punta negra y banda clara
-  if(uAgoP>.01){float mo=vnP(vPR*170.+vnP(vPR*31.)*2.)*.62+vnP(vPR*420.)*.38,lo=smoothstep(.0012,.006,px);tonV*=mix(vec3(1.),mix(vec3(.62,.58,.56),vec3(1.30,1.16,.92),smoothstep(.30,.70,mo)),uAgoP*cf*(.45+.55*lo));tonP=dot(tonV,vec3(.3333));}}
+  if(uAgoP>.01){float mo=vnP(vPR*170.+vnP(vPR*31.)*2.)*.62+vnP(vPR*420.)*.38,lo=smoothstep(.0012,.006,px);tonV*=mix(vec3(1.),mix(vec3(.66,.64,.63),vec3(1.24,1.14,.98),smoothstep(.30,.70,mo)),uAgoP*cf*(.45+.55*lo));tonP=dot(tonV,vec3(.3333));}}
 #endif
  // polvo: velo claro y mate que se asienta entre el pelo, más en el lomo y en las patas
  if(uPolP>.001){polP=uPolP*(.35+.65*vnP(vPR*38.))*(.55+.45*smoothstep(-.3,.7,normalize(vPN).y)+.4*smoothstep(.30,.05,vPR.y))*smoothstep(.03,.2,vPL);polP=clamp(polP,0.,1.);}
@@ -167,7 +167,7 @@ vec3 fibP=vec3(0.);
  vec3 R0=reflect(-V,normal);float tr=dot(R0,T);vec3 Rp=R0-T*tr,Rx=cross(T,Rp);float rg=mix(.62,.38,saturate(uBriP))*mix(1.,.6,uHumP)+.25*polP;
  vec3 e=vec3(0.);float pe=0.;for(int i=-1;i<=1;i++){if(i!=0&&uCalP<.5)continue;float a=float(i)*.62;vec3 r=normalize(T*tr+cos(a)*Rp+sin(a)*Rx);float w=saturate(dot(r,normal)*3.+.2)*(i==0?1.2:1.);e+=w*textureCubeUV(envMap,inverseTransformDirection(r,viewMatrix),rg).rgb;pe+=w;}
  e*=envMapIntensity/max(pe,.2)*(.70+.6*saturate(tonP));float fr=.046+.954*pow(1.-nv,5.);
- reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,e*fr*uTraP.w*(.45+uBriP)*(1.+1.2*(1.-smoothstep(.0,.08,dot(diffuseColor.rgb,vec3(.33)))))*(1.+1.5*uHumP)*(1.-.8*polP),pel);}}
+ reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,e*fr*uTraP.w*(.45+uBriP)*(1.+.5*(1.-smoothstep(.0,.08,dot(diffuseColor.rgb,vec3(.33)))))*(1.+1.5*uHumP)*(1.-.8*polP),pel);}}
 #endif`;
 
 /**
