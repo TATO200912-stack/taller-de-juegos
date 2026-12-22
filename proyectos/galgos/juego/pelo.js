@@ -171,7 +171,7 @@ vec3 fibP=vec3(0.);
   r=normalize(T*tr+.814*Rp-.581*Rx);w=saturate(dot(r,normal)*3.+.2);e+=w*textureCubeUV(envMap,inverseTransformDirection(r,viewMatrix),rg).rgb;pe+=w;} // giro de 0,62 rad a cada lado del mechón
 #endif
  e*=envMapIntensity/max(pe,.2)*(.70+.6*saturate(tonP));float fr=.046+.954*pow(1.-nv,5.);
- reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,min(e,vec3(2.5))*fr*uTraP.w*(.45+min(uBriP,1.))*(.25+1.25*(1.-smoothstep(.0,.08,dot(diffuseColor.rgb,vec3(.33))))) /* en un pelaje claro el cielo apenas se nota; en el negro es casi todo lo que se ve */*(1.+.6*uHumP)*(1.-.8*polP),pel);}}
+ reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,min(e,vec3(2.5))*fr*uTraP.w*(.45+min(uBriP,1.))*(.10+1.40*(1.-smoothstep(.0,.06,dot(diffuseColor.rgb,vec3(.33))))) /* en un pelaje claro el cielo apenas se nota; en el negro es casi todo lo que se ve */*(1.+.6*uHumP)*(1.-.8*polP),pel);}}
 #endif`;
 
 /**
