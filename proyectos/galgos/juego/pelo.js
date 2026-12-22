@@ -5,7 +5,7 @@
 // sombras y niebla incluidas). Uso: ../NOTAS.md
 const lim = (x, a, b) => x < a ? a : x > b ? b : x, sv = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // luz de fibra: [albedo del color base, fuerza del brillo directo, luz que atraviesa las orejas, reflejo del cielo]
-const LUZ = [1.8, .9, .05, 1.0], CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
+const LUZ = [1.8, .9, .05, .55], CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
 
 // ruido suave en una textura 3D que se repite: una lectura en vez de ocho sorteos, y se difumina sola a lo lejos
 let RUI = null;
@@ -15,21 +15,21 @@ function ruido3(THREE) {
 }
 
 // ---- grosor: cuánto hay hasta la cara de enfrente (1 = lámina de pocos milímetros, como una oreja). Rejilla de 2 cm
-function grosor(P, N, n) {
+function grosor(P, N, n, Z) {
   const C = .02, R2 = .022 * .022, M = new Map(), F = new Float32Array(n), X = new Float32Array(n * 6); for (let i = 0; i < n; i++) { X[i * 6] = P.getX(i); X[i * 6 + 1] = P.getY(i); X[i * 6 + 2] = P.getZ(i); let a = N.getX(i), b = N.getY(i), c = N.getZ(i); const l = Math.hypot(a, b, c) || 1; X[i * 6 + 3] = a / l; X[i * 6 + 4] = b / l; X[i * 6 + 5] = c / l; const k = Math.floor(X[i * 6] / C) + ',' + Math.floor(X[i * 6 + 1] / C) + ',' + Math.floor(X[i * 6 + 2] / C); let v = M.get(k); if (!v) M.set(k, v = []); v.push(i); }
   for (let i = 0; i < n; i++) {
     const x = X[i * 6], y = X[i * 6 + 1], z = X[i * 6 + 2], a = X[i * 6 + 3], b = X[i * 6 + 4], c = X[i * 6 + 5], gx = Math.floor(x / C), gy = Math.floor(y / C), gz = Math.floor(z / C); let m = R2;
     for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (let w = -1; w <= 1; w++) { const L = M.get((gx + u) + ',' + (gy + v) + ',' + (gz + w)); if (L) for (const j of L) { const dx = X[j * 6] - x, dy = X[j * 6 + 1] - y, dz = X[j * 6 + 2] - z; if (a * X[j * 6 + 3] + b * X[j * 6 + 4] + c * X[j * 6 + 5] > -.6) continue; const d = dx * dx + dy * dy + dz * dz, e = -(dx * a + dy * b + dz * c); if (e < 0 || e * e < .6 * d) continue; if (d < m) m = d; } }
     F[i] = sv(.011, .0035, Math.sqrt(m)); // solo cuenta la cara de enfrente y de cara: en los huecos (corvejón, axila) no
   }
-  // suaviza con los vecinos de la misma cara para que no salgan manchas sueltas
-  const S = new Float32Array(n); for (let i = 0; i < n; i++) { const x = X[i * 6], y = X[i * 6 + 1], z = X[i * 6 + 2], L = M.get(Math.floor(x / C) + ',' + Math.floor(y / C) + ',' + Math.floor(z / C)); let s = 0, k = 0; for (const j of L) { if ((X[j * 6] - x) ** 2 + (X[j * 6 + 1] - y) ** 2 + (X[j * 6 + 2] - z) ** 2 < 1e-4) { s += F[j]; k++; } } S[i] = s / k; }
+  // suaviza con los vecinos de la misma cara para que no salgan manchas sueltas; los párpados no cuentan (junto al ojo de animales.js)
+  const ojo = j => Z && Z.getW(j) >= .12 && Z.getW(j) < .37, S = new Float32Array(n); for (let i = 0; i < n; i++) { const x = X[i * 6], y = X[i * 6 + 1], z = X[i * 6 + 2], L = M.get(Math.floor(x / C) + ',' + Math.floor(y / C) + ',' + Math.floor(z / C)); let s = 0, k = 0; if (F[i] > 0 && Z) { let cerca = false; const gx = Math.floor(x / C), gy = Math.floor(y / C), gz = Math.floor(z / C); for (let u = -1; u <= 1 && !cerca; u++) for (let v = -1; v <= 1 && !cerca; v++) for (let w = -1; w <= 1 && !cerca; w++) for (const j of M.get((gx + u) + ',' + (gy + v) + ',' + (gz + w)) || []) if (ojo(j) && (X[j * 6] - x) ** 2 + (X[j * 6 + 1] - y) ** 2 + (X[j * 6 + 2] - z) ** 2 < .018 * .018) { cerca = true; break; } if (cerca) { S[i] = 0; continue; } } for (const j of L) { if ((X[j * 6] - x) ** 2 + (X[j * 6 + 1] - y) ** 2 + (X[j * 6 + 2] - z) ** 2 < 1e-4) { s += F[j]; k++; } } S[i] = s / k; }
   return S;
 }
 
 // ---- campo de peinado: hacia dónde cae el pelo en cada vértice (tangente en reposo) y cuánto mide (1 = `largo`)
 export function peinaMalla(THREE, geo, o = {}) {
-  let c = CACHE.get(geo); if (c && c.id === o.clave) return c; const zo = geo.attributes._ra, P = geo.attributes._p0 || geo.attributes.position, N = geo.attributes.normal, n = P.count, A = new Float32Array(n * 4), B = new Float32Array(n * 4), G = grosor(P, N, n);
+  let c = CACHE.get(geo); if (c && c.id === o.clave) return c; const zo = geo.attributes._ra, P = geo.attributes._p0 || geo.attributes.position, N = geo.attributes.normal, n = P.count, A = new Float32Array(n * 4), B = new Float32Array(n * 4), G = grosor(P, N, n, geo.attributes._ra);
   let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) { const q = [P.getX(i), P.getY(i), P.getZ(i)]; for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], q[k]); b[k] = Math.max(b[k], q[k]); } }
   const al = b[1] - a[1], la = b[2] - a[2], yP = o.patas ?? a[1] + al * .42, zC = o.cabeza ?? a[2] + la * .80, d = new THREE.Vector3(), t = new THREE.Vector3(), nr = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Vector3();
   for (let i = 0; i < n; i++) {

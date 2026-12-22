@@ -314,7 +314,7 @@ function ponerNiebla(THREE, y0) {
 #endif
 ${GL_NIE}
  float nieblaF(vec3 v){ float d=length(v),y=cameraPosition.y-${F(y0)},q=v.y/4.; float baja=exp(-max(y,0.)/4.)*(abs(q)>.001?(1.-exp(-clamp(q,-30.,30.)))/q:1.);
-  return 1.-exp(-pow(d/2500.,1.35)-max(d-14.,0.)*.0072*min(baja,3.)); }
+  float k=max(dot(normalize(v.xz+1e-5),normalize(SOLNIE.xz+1e-5)),0.),m=1.-.32*k*k*k*k*(1.-smoothstep(350.,1800.,d)); return 1.-exp(-(pow(d/2500.,1.35)+max(d-14.,0.)*.0072*min(baja,3.))*m); }
 #endif`;
   C.fog_fragment = `#ifdef USE_FOG
  {vec3 cn=nieblaC(normalize(vNie));
@@ -546,7 +546,7 @@ ${GL_NUBES}
 float rs(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(uN0,(i+f+.5)/256.,0.).r; }
 float fbm(vec2 p){ return rs(p)*.5+rs(p*2.02+17.3)*.25+rs(p*4.07+31.7)*.125+rs(p*8.13+7.1)*.07+rs(p*16.3+3.9)*.055; }
 float cres(vec2 a,float s){ return rs(a*s+40.)*.5+rs(a*s*2.7+9.)*.27+rs(a*s*7.1+70.)*.14+rs(a*s*19.+20.)*.06+rs(a*s*47.)*.03; }
-void main(){ vec3 d=normalize(vD); float e=asin(clamp(d.y,0.,1.))*57.29578; vec3 q=textureLod(tC,vec2(fract((atan(d.z,d.x)-uAz)/6.2831853+.5),sqrt(e/90.)),0.).rgb; q=pow(q,vec3(2.2)); vec3 c=q/max(1.-q,.02); c=mix(vec3(.12,.24,.46),c,uListo); vec3 nb=nieblaC(d);
+void main(){ vec3 d=normalize(vD); float e=asin(clamp(d.y,0.,1.))*57.29578,ea=asin(SOL.y)*57.29578-10.,ca=dot(normalize(d.xz+1e-5),normalize(SOL.xz+1e-5)),w=pow(max(ca,0.),3.)*(1.-smoothstep(ea+30.,ea+60.,e)); float e2=clamp(e-ea*w,0.,90.); vec3 q=textureLod(tC,vec2(fract((atan(d.z,d.x)-uAz)/6.2831853+.5),sqrt(e2/90.)),0.).rgb; q=pow(q,vec3(2.2)); vec3 c=q/max(1.-q,.02); c=mix(vec3(.12,.24,.46),c,uListo); vec3 nb=nieblaC(d);
  c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,.88); float as=.5+.5*dot(normalize(d.xz+1e-5),normalize(SOL.xz)); c*=mix(vec3(1.),vec3(1.14,.98,.78),as*as*exp(-max(d.y,0.)*2.2)); c=mix(c,nb,.55*exp(-max(d.y,0.)*5.)+.45*exp(-max(d.y,0.)*24.)); if(d.y<0.)c=nb; float dn=0.;
  // nubes de invierno: bancos de estratocúmulos grises con el borde encendido del lado del sol
  if(d.y>0.){ vec4 nu=nubesC(d,nb); dn=nu.a; c=mix(c,nu.rgb,dn*.96); }
