@@ -253,7 +253,7 @@ vR=position;vNr=normal;{vec3 p=position;float iz=step(0.,p.x),es=bul(p,vec3(sign
  // sudor: oscurece y abrillanta cuello, espalda, codillo, flancos, pecho y entrepierna; con mucho, espuma blanca donde roza
  if(uSud.x>.01){float sx=sign(p.x),zo=max(max(bul2(p,vec3(sx*.12,1.38,.78),vec3(.16,.22,.36))*.9,bul2(p,vec3(sx*.20,1.08,.40),vec3(.18,.24,.26))),max(max(bul2(p,vec3(sx*.25,1.08,-.30),vec3(.16,.22,.34))*.85,bul2(p,vec3(0.,.84,-.58),vec3(.17,.20,.22))),max(bul2(p,vec3(0.,1.02,.74),vec3(.24,.22,.12)),bul2(p,vec3(sx*.18,1.30,-.12),vec3(.20,.12,.46))*.9)));
   float mo=uSud.x*smoothstep(.2,.55,zo*(.55+.6*rui(p*9.+3.))),fo=uSud.y*smoothstep(.62,.9,max(bul2(p,vec3(0.,.84,-.58),vec3(.13,.16,.17)),max(bul2(p,vec3(0.,1.0,.74),vec3(.17,.1,.07)),bul2(p,vec3(sx*.10,1.50,.92),vec3(.06,.10,.12))*.9))*(.45+.7*rui(p*48.)));
-  c*=1.-.32*mo;gBri=mix(gBri,.24,mo*.85);c=mix(c,vec3(.86,.84,.79),fo*.9);gBri=mix(gBri,.75,fo);}
+  c*=1.-.42*mo;gBri=mix(gBri,.2,mo*.9);fo*=smoothstep(.35,.75,rui(p*90.+7.));c=mix(c,vec3(.80,.78,.73),fo*.6);gBri=mix(gBri,.7,fo);}
  diffuseColor.rgb*=c*${SOLP};}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gBri,.2,1.);');
   };

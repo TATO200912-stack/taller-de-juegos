@@ -5,7 +5,7 @@
 // sombras y niebla incluidas). Uso: ../NOTAS.md
 const lim = (x, a, b) => x < a ? a : x > b ? b : x, sv = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // luz de fibra: [albedo del color base, fuerza del brillo directo, luz que atraviesa las orejas, reflejo del cielo]
-const LUZ = [1.8, .5, .05, .55], CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
+const LUZ = [1.8, .8, .05, .55], CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
 
 // ruido suave en una textura 3D que se repite: una lectura en vez de ocho sorteos, y se difumina sola a lo lejos
 let RUI = null;
@@ -147,8 +147,8 @@ vec3 fibP=vec3(0.);
  float NTT=exp(-(3.1416-ph)*(3.1416-ph)/.30);
  float vis=smoothstep(-.12,.30,nl),rim=pow(1.-nv,1.6),visT=smoothstep(-.45,.10,nl);vec3 lT=mix(lc,lu,rim*.85); // en el contorno el pelo asoma por fuera de la sombra del cuerpo
  // en un pelaje solo se ve la cara de la hebra que mira hacia fuera: el brillo sigue las curvas del cuerpo, no todo el costado
- vec3 Hp=normalize(L+V);Hp=normalize(Hp-T*dot(Hp,T)+1e-5);float cara=saturate(dot(Hp,normal)),mR=pow(cara,mix(16.,30.,uHumP)),mT=cara*cara;
- vec3 R=vec3(MR*.25*cH*fR*mR),TRT=MTRT*.9*fT*fR*aT*aT*step(.5,uCalP)*4.*mT,TT=MTT*NTT*fT*aT;
+ vec3 Hp=normalize(L+V);Hp=normalize(Hp-T*dot(Hp,T)+1e-5);float cara=saturate(dot(Hp,normal)),mR=pow(cara,mix(16.,30.,uHumP)),mT=pow(cara,5.);
+ vec3 R=vec3(MR*.25*cH*fR*mR),TRT=MTRT*.9*fT*fR*aT*aT*step(.5,uCalP)*mT,TT=MTT*NTT*fT*aT;
  fibP=cI*uTraP.y*(lc*vis*(R*uBriP*(1.+1.6*uHumP)+TRT*uBriP)*(1.-.75*polP)*(.75+.5*hsP(floor(vPR*900.)))+lT*visT*TT*(.12+rim*.88)*(1.+polP));
  reflectedLight.directSpecular=mix(reflectedLight.directSpecular,fibP,pel);
  // terminador suave y algo cálido: la luz se cuela entre el pelo y bajo la piel antes de la sombra
