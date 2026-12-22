@@ -115,7 +115,7 @@ const F_COLOR = `{
  // suciedad: salpica desde los pies, a grumos · uSucP: color y altura en metros
  if(uSucP.w>.001||vPZ.y>.001){float sc=smoothstep(uSucP.w,uSucP.w*.25,vPR.y+(vnP(vPR*16.)-.5)*uSucP.w*.9)*(.35+.75*vnP(vPR*90.))*step(.001,uSucP.w);diffuseColor.rgb=mix(diffuseColor.rgb,uSucP.rgb*(.7+.5*vnP(vPR*140.)),clamp(sc+vPZ.y,0.,1.)*.72);}
  diffuseColor.rgb*=tonV*mix(1.,.50,uHumP);
- diffuseColor.rgb+=vec3(.010,.0085,.0075)*(1.-smoothstep(.0,.05,dot(diffuseColor.rgb,vec3(.33))))*smoothstep(.03,.2,vPL); // el pelo negro de verdad no baja del 3-4 % de albedo
+ diffuseColor.rgb+=vec3(.0055,.0048,.0044)*(1.-smoothstep(.0,.05,dot(diffuseColor.rgb,vec3(.33))))*smoothstep(.03,.2,vPL); // el pelo negro de verdad no baja del 3-4 % de albedo
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.29,.235)*(.85+.3*vnP(vPR*210.)),polP*.62*(1.-.6*uHumP));
 }
 #include <alphatest_fragment>`;
@@ -167,7 +167,7 @@ vec3 fibP=vec3(0.);
  vec3 R0=reflect(-V,normal);float tr=dot(R0,T);vec3 Rp=R0-T*tr,Rx=cross(T,Rp);float rg=mix(.62,.38,saturate(uBriP))*mix(1.,.6,uHumP)+.25*polP;
  vec3 e=vec3(0.);float pe=0.;for(int i=-1;i<=1;i++){if(i!=0&&uCalP<.5)continue;float a=float(i)*.62;vec3 r=normalize(T*tr+cos(a)*Rp+sin(a)*Rx);float w=saturate(dot(r,normal)*3.+.2)*(i==0?1.2:1.);e+=w*textureCubeUV(envMap,inverseTransformDirection(r,viewMatrix),rg).rgb;pe+=w;}
  e*=envMapIntensity/max(pe,.2)*(.70+.6*saturate(tonP));float fr=.046+.954*pow(1.-nv,5.);
- reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,e*fr*uTraP.w*(.45+uBriP)*(1.+1.5*uHumP)*(1.-.8*polP),pel);}}
+ reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,e*fr*uTraP.w*(.45+uBriP)*(1.+1.2*(1.-smoothstep(.0,.08,dot(diffuseColor.rgb,vec3(.33)))))*(1.+1.5*uHumP)*(1.-.8*polP),pel);}}
 #endif`;
 
 /**
