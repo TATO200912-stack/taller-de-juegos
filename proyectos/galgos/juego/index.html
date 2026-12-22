@@ -126,7 +126,7 @@ body.tac #tecl{display:none}body.tac #fic{right:auto;left:12px;top:70px;transfor
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 22-12, 11:47</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 22-12, 11:50</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -330,7 +330,7 @@ function pasoCarrera(C,dt){
     if(d.der>.35&&!(d.dt0>C.t)){d.dt0=C.t+.8;C.ev('derrape',{x:d.x,z:d.z,f:d.der})}
     const q=hypot(L.x-d.x,L.z-d.z);if(q<C.dmin)C.dmin=q;if(C.sc){const s=C.sc[i],qo=hypot(L.x-o.x,L.z-o.z);if(d.sp>s.vm)s.vm=d.sp;if(!C.sal&&q<12){C.sal=1;s.sal=1}if(q<40&&q<=qo)s.lead+=dt;if(C.t>AJ.tope*.45&&q<10)s.res=(s.res||0)+dt;
       // pase: se pone delante del otro cerca de la liebre; por fuera si lo hace por el lado contrario al quiebro
-      const del=q<qo-.8;if(q<18&&s.del===false&&del){s.pa=(s.pa||0)+1;const lad=an(atan2(d.x-L.x,d.z-L.z)-L.h)*C.lado;if(lad<0)s.paf=1}s.del=del;
+      const del=q<qo-.8;if(del)s.dt0=(s.dt0||0)+dt;else s.dt0=0;if(q<18&&s.del===false&&del&&C.t>(s.pt||0)){s.pt=C.t+3;s.pa=(s.pa||0)+1;const lad=an(atan2(d.x-L.x,d.z-L.z)-L.h)*C.lado;if(lad<0)s.paf=1}s.del=del;
       if(q<2.6&&!s.alc){s.alc=1;if(L.tg&&abs(an(atan2(L.tg.x-L.x,L.tg.z-L.z)-L.h))<.8)s.alq=1}
       // atajar: corta más de 6 m por dentro de la línea de la liebre
       if(q<25){const la=abs((d.x-L.x)*cos(L.h)-(d.z-L.z)*sin(L.h)),de=(d.x-L.x)*sin(L.h)+(d.z-L.z)*cos(L.h);if(de>3&&la<6&&!s.ata&&C.t-C.ult<1)s.ata=1}}if(!C.alc&&q<2.6){C.alc=d.n;C.ev('alcanza',{n:d.n})}
@@ -348,7 +348,7 @@ function juez(C){const f=C.fin||{t:'pies'},S=C.sc||[],pts=[],det=[];
   C.dd.forEach((d,i)=>{const s=S[i]||{},o=S[1-i]||{},l=[],pon=(a,b)=>{if(b)l.push([a,b])};
     pon('Velocidad: '+(s.sal?'llegó primero, ':'')+'punta de '+round(s.vm*3.6)+' km/h',1+(s.sal?1:0)+(s.vm>(o.vm||0)?1:0));
     pon('Resistencia: '+round(s.res||0)+' s encima de la liebre al final',s.res>12?3:s.res>6?2:s.res>2?1:0);
-    pon((s.pa===1?'1 pase':(s.pa||0)+' pases')+(s.paf?', uno por fuera':''),(s.pa||0)*3+(s.paf?1:0));
+    pon((s.pa===1?'1 pase':(s.pa||0)+' pases')+(s.paf?', uno por fuera':''),s.pa?3+(s.paf?1:0)+min(2,s.pa-1):0);
     pon('Alcance'+(s.alq?' camino de la querencia':''),s.alc?(s.alq?2:1):0);
     pon((s.q===1?'1 guiñada':(s.q||0)+' guiñadas')+' (quiebros provocados)',(s.q||0)*.5);
     pon(f.t==='cobro'&&f.d===d?(s.cap0?'Captura, con ayuda del otro':'Captura limpia'):'',f.t==='cobro'&&f.d===d?(s.cap0?1:2):0);
