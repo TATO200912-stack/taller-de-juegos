@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["pelo"]={"nombre":"Pelo","estado":"trabajando","tarea":"Pelo real: flujo, brillo anisotropo, contraluz","progreso":5,"log":["Empiezo: leo pelo.js y como lo usan galgos y liebre"],"t":1797934297423};

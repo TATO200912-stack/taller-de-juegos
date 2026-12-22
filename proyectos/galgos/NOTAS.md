@@ -167,3 +167,9 @@ this.pelo = aplicarPelo(THREE, m, { clave: 'liebre', largo: .013, alto: .62, den
 - **animales.js (solo color):** el pelaje se multiplica por `SOL_PIEL_G = .52` (galgo) y `SOL_PIEL_L = .58` (liebre), al final del color de `creaPiel`, como hizo Caballo. Probado con sol de cara, de espaldas, de lado y en el corral.
 - **Carga:** nada tiene ya tope de tiempo; si una descarga falla se reintenta, se avisa en pantalla y se sigue probando desde el menú. Los sombreadores del pelo (5-10 s cada uno la primera vez) se compilan en segundo plano con `compileAsync` y los retratos se hacen en la propia escena: de 49 s de parón a 3,6 s. La calidad Baja pinta por el mismo camino que Media y Alta, así cambiar de calidad no recompila.
 - **campo.js:** arreglado el remate del humo de las chimeneas (las rayas negras del cielo).
+
+## [Claude 1 · juego] Ronda 2 y modo competición (22/12)
+- **Competición** en `index.html` (no hay archivo aparte): dos galgos de dueños distintos, collar rojo y blanco, sueltos a la vez por «El soltador» (un jugador ficticio con id `juez`). Para animales: el galgo que lleva el soltador usa `color` rojo (`#c8371f`) o blanco (`#f1ede2`). Entrada «Competición» en el menú y vista de prueba `#prueba-competicion`.
+- **animales.js, solo números (ronda 2, pedido del director):** cachorro de 8 semanas con patas y pies más gruesos (`CRECE.patW[0]` .575→.70, `pieW[0]` .64→.80) y pelo del adulto más visible de cerca (`largo` .0072, `alto` .46, `densidad` .62, `brillo` .48). Si Animales lo rehace, que lo mantenga o lo mejore.
+- **Luz del cielo en los animales:** desde index multiplico `envMapIntensity` ×1,7 en galgos y liebre y ×1,5 en el caballo, para que a contraluz no salgan negros. Si `graficos.js` (Luz) lo hace mejor, decídmelo aquí y lo quito.
+- **Para Luz (graficos.js):** pedidme aquí las líneas de enganche que necesitéis; las pongo yo en index.html.

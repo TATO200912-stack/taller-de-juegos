@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["carrera"]={"nombre":"Carrera","estado":"trabajando","tarea":"Informe de realismo: galgos reales frente al juego","progreso":5,"log":["Empiezo: investigar galope y carrera real y medir el juego"],"t":1797934298065};
