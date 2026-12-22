@@ -140,16 +140,16 @@ vec3 fibP=vec3(0.);
 {vec3 lc=directLight.color,lu=directionalLights[NUM_DIR_LIGHTS-1].color,L=directLight.direction,V=normalize(vViewPosition);float pel=smoothstep(.03,.25,vPL),nl=dot(normal,L),nv=saturate(dot(normal,V));
  vec3 T=vPV-normal*dot(vPV,normal);T=dot(T,T)>1e-8?normalize(T):normalize(cross(normal,vec3(0.,1.,0.))+1e-4);
  vec3 dc=diffuseColor.rgb,ab=clamp(dc*uTraP.x,.003,.92),sa=log(ab)*(1./5.89);sa*=sa;
- float jt=clamp(tonP-1.,-.5,.5)*.06,sI=clamp(dot(L,T),-.999,.999),sR=clamp(dot(V,T),-.999,.999),tI=asin(sI),tR=asin(sR),tH=.5*(tI+tR),cD=max(cos(.5*(tR-tI)),.05),cI=sqrt(1.-sI*sI);
- vec3 Lp=L-T*sI,Vp=V-T*sR;float cP=dot(Lp,Vp)*inversesqrt(max(dot(Lp,Lp)*dot(Vp,Vp),1e-8)),cH=sqrt(saturate(.5+.5*cP)),ph=acos(clamp(cP,-1.,1.));
+ float jt=clamp(tonP-1.,-.5,.5)*.06,sI=clamp(dot(L,T),-.999,.999),sR=clamp(dot(V,T),-.999,.999),tI=sI*(1.+sI*sI*(.1667+.075*sI*sI)),tR=sR*(1.+sR*sR*(.1667+.075*sR*sR)),tH=.5*(tI+tR),cD=max(cos(.5*(tR-tI)),.05),cI=sqrt(1.-sI*sI);
+ vec3 Lp=L-T*sI,Vp=V-T*sR;float cP=dot(Lp,Vp)*inversesqrt(max(dot(Lp,Lp)*dot(Vp,Vp),1e-8)),cH=sqrt(saturate(.5+.5*cP));
  float bR=mix(.22,.11,saturate(uBriP))*mix(1.,.55,uHumP)*(1.+.8*polP),aR=-.06+jt;
  float MR=exp(-(tH-aR)*(tH-aR)/(2.*bR*bR))/(bR*2.5066),MTT=exp(-(tH+aR*.5)*(tH+aR*.5)/(.5*bR*bR))/(bR*1.2533),MTRT=exp(-(tH+aR*1.5)*(tH+aR*1.5)/(8.*bR*bR))/(bR*5.0133);
  float fR=.046+.954*pow(1.-cD*cH,5.),fT=(1.-fR)*(1.-fR);vec3 aT=exp(-sa*(2./cD));
- float NTT=exp(-(3.1416-ph)*(3.1416-ph)/.30);
+ float NTT=exp(-(1.+cP)*6.7); // (pi-phi)^2 ~ 2(1+cos phi): la luz que sale por detrás, sin acos
  float vis=smoothstep(-.12,.30,nl),rim=pow(1.-nv,1.6),visT=smoothstep(-.45,.10,nl);vec3 lT=mix(lc,lu,rim*.85); // en el contorno el pelo asoma por fuera de la sombra del cuerpo
  // en un pelaje solo se ve la cara de la hebra que mira hacia fuera: el brillo sigue las curvas del cuerpo, no todo el costado
  vec3 Hp=normalize(L+V);Hp=normalize(Hp-T*dot(Hp,T)+1e-5);float cara=saturate(dot(Hp,normal)),mR=pow(cara,mix(16.,30.,uHumP)),mT=pow(cara,5.);
- vec3 R=vec3(MR*.25*cH*fR*mR),TRT=MTRT*.9*fT*fR*aT*aT*step(.5,uCalP)*mT,TT=MTT*NTT*fT*aT;
+ vec3 R=vec3(MR*.25*cH*fR*mR),TRT=MTRT*.9*fT*fR*aT*aT*mT,TT=MTT*NTT*fT*aT;
  fibP=cI*uTraP.y*(lc*vis*(R*uBriP*(1.+.8*uHumP)+TRT*uBriP)*(1.-.75*polP)*(.75+.5*hsP(floor(vPR*900.)))+lT*visT*TT*(.12+rim*.88)*(1.+polP));
  reflectedLight.directSpecular=mix(reflectedLight.directSpecular,fibP,pel);
  // terminador suave y algo cálido: la luz se cuela entre el pelo y bajo la piel antes de la sombra
@@ -161,11 +161,14 @@ vec3 fibP=vec3(0.);
  reflectedLight.indirectDiffuse*=1.+.30*rim*pel;}
 #endif
 #include <lights_fragment_end>
-// reflejo del cielo a lo largo del pelo: satinado, de lado a lado de cada mechón (tres lecturas en Media y Alta, una en Baja)
+// reflejo del cielo a lo largo del pelo: satinado, de lado a lado de cada mechón (tres lecturas en Alta, una en Media y Baja)
 #if defined(USE_ENVMAP)&&defined(ENVMAP_TYPE_CUBE_UV)
 {float pel=smoothstep(.03,.25,vPL);if(pel>.01){vec3 V=normalize(vViewPosition),T=vPV-normal*dot(vPV,normal);T=dot(T,T)>1e-8?normalize(T):vec3(1.,0.,0.);float nv=saturate(dot(normal,V));
  vec3 R0=reflect(-V,normal);float tr=dot(R0,T);vec3 Rp=R0-T*tr,Rx=cross(T,Rp);float rg=mix(.62,.38,saturate(uBriP))*mix(1.,.6,uHumP)+.25*polP;
- vec3 e=vec3(0.);float pe=0.;for(int i=-1;i<=1;i++){if(i!=0&&uCalP<.5)continue;float a=float(i)*.62;vec3 r=normalize(T*tr+cos(a)*Rp+sin(a)*Rx);float w=saturate(dot(r,normal)*3.+.2)*(i==0?1.2:1.);e+=w*textureCubeUV(envMap,inverseTransformDirection(r,viewMatrix),rg).rgb;pe+=w;}
+ vec3 e=textureCubeUV(envMap,inverseTransformDirection(R0,viewMatrix),rg).rgb*1.2;float pe=1.2;
+#ifndef PELO_CAPA
+ if(uCalP>1.5){for(int i=0;i<2;i++){float a=float(i*2-1)*.62;vec3 r=normalize(T*tr+cos(a)*Rp+sin(a)*Rx);float w=saturate(dot(r,normal)*3.+.2);e+=w*textureCubeUV(envMap,inverseTransformDirection(r,viewMatrix),rg).rgb;pe+=w;}}
+#endif
  e*=envMapIntensity/max(pe,.2)*(.70+.6*saturate(tonP));float fr=.046+.954*pow(1.-nv,5.);
  reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,e*fr*uTraP.w*(.45+uBriP)*(1.+.5*(1.-smoothstep(.0,.08,dot(diffuseColor.rgb,vec3(.33)))))*(1.+.6*uHumP)*(1.-.8*polP),pel);}}
 #endif`;
