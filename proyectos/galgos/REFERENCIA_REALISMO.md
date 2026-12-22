@@ -4,7 +4,7 @@ Informe del agente Carrera (Claude 1), 22/12/2026. Solo análisis: no se ha toca
 Cada cifra real lleva su fuente (lista al final, [F1]…[F11]). Las cifras del juego están medidas en `index.html` y `animales.js` tal como estaban el 22/12 por la mañana.
 
 **Cómo se ha medido.** Edge sin ventana, juego cargado de `http://localhost:8765/proyectos/galgos/juego/`. Física: copio de `index.html` el bloque `const STEP … // EL JUEZ` y lo ejecuto, sin cambiarlo, sobre el campo real (`GAL.W()`), en 400 carreras (las tres colleras de serie, fuelle 100, ventaja como en `simular`). Marcha: creo un galgo y una liebre con `GAL.A.crear` y los muevo a velocidad fija 4 s, leyendo `marcha.frec` y las fuerzas de cada pata (`marcha.fz`) a 480 Hz. Fotos: modo Entrenar, liebre mecánica, `window.GAL_lento=.07`, cámara de los galgos.
-Guiones y datos: `C:\Users\duran\AppData\Local\Temp\claude\s\703051766801\scratchpad\galgos_ref\` (`iny_medir.js`, `medir.cjs`, `iny_banco*.js`, `fotos.cjs`, `medidas.json`, `banco\medidas.json`, `fotos\`).
+Guiones y datos: en la carpeta temporal de trabajo de Carrera, fuera del repositorio (`galgos_ref/`: `iny_medir.js`, `medir.cjs`, `iny_banco*.js`, `fotos.cjs`, `medidas.json`, `banco\medidas.json`, `fotos\`).
 
 ---
 
@@ -71,7 +71,7 @@ Las medidas del juego son la mediana y, entre paréntesis, el percentil 10-90 de
 | Campo | radio 620 m; 15 perdederos (7 monte, 4 vivar, 4 linde); de la cama al perdedero más cercano, 117 m (80-167); querencia a 240-470 m (`AJ.qmin`); pendiente mediana 3,3 %, p90 5,7 %, máxima 17 % | Perdederos de monte, arboleda, viña, maizal y girasol [F4, F11]; la liebre busca la cuesta arriba [F4] | Perdederos cerca y pocas cuestas |
 
 ### Lo que se ve en las fotos a cámara lenta
-Hoja recortada: `C:\Users\duran\AppData\Local\Temp\claude\s\703051766801\scratchpad\galgos_ref\fotos\hoja_lento_recorte.jpg`. Hay 18 fotos sueltas (`lento_00.jpg` … `lento_17.jpg`), la hoja completa (`hoja_lento.jpg`) y dos a velocidad normal (`normal_1.jpg`, `normal_2.jpg`) en esa misma carpeta.
+Hoja recortada: `galgos_ref/fotos/hoja_lento_recorte.jpg`, en la carpeta temporal de Carrera (no se sube al repositorio). Hay 18 fotos sueltas (`lento_00.jpg` … `lento_17.jpg`), la hoja completa (`hoja_lento.jpg`) y dos a velocidad normal (`normal_1.jpg`, `normal_2.jpg`) en esa misma carpeta.
 - Bien: las dos suspensiones se distinguen, cabeza y cuello bajos y estirados, orejas plegadas, collar visible y cola baja de timón.
 - Mal: en casi todas las fotos el galgo está en el aire o apenas toca el suelo (es lo del apoyo corto). En la suspensión recogida los pies llegan a la altura de las manos, pero no las **pasan** como describe [F1]. En la extendida las manos se adelantan poco y el lomo se estira poco para lo que es un galgo. Los dos galgos de la collera van casi en paralelo y al mismo paso: les falta desfase entre ellos.
 

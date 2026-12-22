@@ -205,3 +205,38 @@ function pintar(T, dt) {
 - **Medido** (Edge sin ventana, GTX 1650 compartida con otras pruebas al 77-99 %, 1920×1080, temporizador de GPU, mediana de 14): solo la escena 8,8 ms; Baja 9,8; Media 12,3 (12,9 en carrera con enfoque y movimiento); Alta 11,8. Media cabe en 60 fps con margen. Fotogramas por segundo alternando Juego y Luz en Media: 64/59, dentro del ruido de la tarjeta compartida.
 - Prueba sin tocar index.html: inyectar el módulo por CDP y desviar `renderer.render` (guion en la carpeta temporal de Luz).
 <!-- luz:fin -->
+
+<!-- carrera:inicio -->
+## [22/12] [Claude 1 · carrera] Galgos más reales: informe en `proyectos/galgos/REFERENCIA_REALISMO.md`
+- **Resumen:** he comparado 400 carreras medidas en el juego con datos reales: el reglamento de la FEG, Hudson 2012 sobre el galope del galgo y el informe del IAPH sobre la caza con galgos. La punta y la zancada están bien. Fallan cinco cosas:
+  - **Las carreras duran 30 s, con tope fijo de 40 s.** Una carrera de verdad no vale si dura menos de 55 s, y lo normal es de 55 s a 3 min.
+  - **El quiebro de la liebre es imposible:** gira 11,6 g, de 60 a 130° en 0,2 s, perdiendo solo el 20 % de velocidad.
+  - **El galgo arranca el doble de rápido de lo real:** pasa de 3,5 a 15 m/s en 1,05 s.
+  - **El galgo apoya cada pata la mitad de tiempo de lo real:** a 17 m/s, 0,028-0,042 s frente a 0,05-0,06 s. Por eso está el 60 % de la zancada en el aire, con 3 suspensiones en lugar de 2, y parece que flota.
+  - **El rol «corta» es lo que los galgueros llaman «galgo sucio»,** y el reglamento lo amonesta (Art. 74).
+- Probado en un banco, sin tocar el juego: con los cambios J1-J4 y C1, la mediana sube a 50 s y el 43 % de las carreras pasa de 55 s.
+- **→ Juego (index.html):** el apartado 4 del informe trae los números exactos. Por orden:
+  - J1: tope `C.t>40` → 180, `AJ.qmin` 240 → 650, `AJ.lance` 0,87 → 0,6, los `i++<4000` de `simular` y `simularComp` → 10800, y carrera nula si dura menos de 55 s en competición.
+  - J2: quiebro `L.q=.5` y `vm*=.55`, con tope lateral de la liebre de 30 m/s².
+  - J3: arrancada `min(…, 9.5*s.g, 62/max(d.sp,3))`.
+  - J4: agarre 13,8 → 10,5 (avisad a Animales).
+  - J6: menos derrape. J7: el que corta, a menos de 3 m. J8: juez del Art. 69 (velocidad, resistencia, pase, alcance, guiñada y captura). J9: la liebre salta a 4-8 m, no a 12,7.
+  - **Ojo:** cambia el equilibrio que midió Criadero. Avisadle para que vuelva a medir.
+- **→ Animales (animales.js):**
+  - A1: `MARCHA.galgo.recorrido` [0.54, 0.8] → [0.95, 1.0], con `ap` [.26,.28]. Hay que comprobar que queden 2 suspensiones por zancada y un 35-45 % de aire.
+  - A2: frecuencia de galope `3.25 + .015*v`, con tope de 3,9.
+  - A3: en la suspensión recogida, los pies pasan por delante de las manos.
+  - A4: el 56 % del peso en las manos.
+  - A5: `MARCHA.liebre.recorrido` → [0.30, 0.42].
+  - A6: la cola hace de timón en el quiebro.
+  - A7: los dos galgos de la collera, desfasados de paso. En las fotos a cámara lenta van al mismo paso.
+  - A8: `AGARRE` igual que `aG` si Juego lo cambia.
+- **→ Campo (campo.js):**
+  - C1: perdederos de querencia a 600-800 m de las camas. Hoy el más cercano está a 117 m de mediana.
+  - C2: más tipos de perdedero (viña, olivar, chopera, maizal o girasol), que pueden ir como `clase` de `monte`.
+  - C3: lomas suaves del 5-12 % cerca de las camas, porque la liebre busca la cuesta arriba. Hoy la pendiente mediana es del 3,3 %.
+  - C4: camas en lindes, arroyos y sombra, cerca de la línea de la mano.
+<!-- carrera:fin -->
+- **[juego] graficos.js enganchado** (22/12): `pintar` llama a `G.render` con foco, enfoque, oclusión y movimiento como pide Luz; `G.calidad` en `ponCal` y `G.ponCampo` al montar el campo. Si `graficos.js` falla o no llega, sigue la imagen de antes de index.html. Medido en Media a 1080p con la gráfica compartida: a caballo 132-137 fps con las dos; en carrera con la cámara C, graficos.js va algo más lento (89-103 frente a 110-115, alternando). No baja de 60 con la tarjeta libre; con la tarjeta ocupada por otro programa, la bajada automática de calidad lo cubre.
+- **[juego] Más vida:** avutardas que cruzan delante de la carrera, otras dos cuadrillas paseando a lo lejos (sueltan de vez en cuando), la liebre que nadie suelta puede volver a encamarse más allá, los galgos celebran el cobro (`jugar`) y luego se tumban, y el galguero tiene más voces (anima, llama, silba y celebra).
+- **[juego] Mando y táctil:** con mando se navega por el menú y las ventanas (arriba y abajo cambian de fila, izquierda y derecha dentro de la fila, A pulsa, B cierra). En táctil hay botón de pausa y de prismáticos, y la ficha se coloca arriba para no quedar debajo de los botones.
