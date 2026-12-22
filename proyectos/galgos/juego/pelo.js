@@ -138,7 +138,7 @@ vec3 fibP=vec3(0.);
 #if NUM_DIR_LIGHTS>0
 {vec3 lc=directLight.color,lu=directionalLights[NUM_DIR_LIGHTS-1].color,L=directLight.direction,V=normalize(vViewPosition);float pel=smoothstep(.03,.25,vPL),nl=dot(normal,L),nv=saturate(dot(normal,V));
  vec3 T=vPV-normal*dot(vPV,normal);T=dot(T,T)>1e-8?normalize(T):normalize(cross(normal,vec3(0.,1.,0.))+1e-4);
- vec3 dc=diffuseColor.rgb,ab=clamp(dc*uTraP.x,.003,.92),sa=pow(log(ab)*(1./5.89),vec3(2.));
+ vec3 dc=diffuseColor.rgb,ab=clamp(dc*uTraP.x,.003,.92),sa=log(ab)*(1./5.89);sa*=sa;
  float jt=clamp(tonP-1.,-.5,.5)*.06,sI=clamp(dot(L,T),-.999,.999),sR=clamp(dot(V,T),-.999,.999),tI=asin(sI),tR=asin(sR),tH=.5*(tI+tR),cD=max(cos(.5*(tR-tI)),.05),cI=sqrt(1.-sI*sI);
  vec3 Lp=L-T*sI,Vp=V-T*sR;float cP=dot(Lp,Vp)*inversesqrt(max(dot(Lp,Lp)*dot(Vp,Vp),1e-8)),cH=sqrt(saturate(.5+.5*cP)),ph=acos(clamp(cP,-1.,1.));
  float bR=mix(.22,.11,saturate(uBriP))*mix(1.,.55,uHumP)*(1.+.8*polP),aR=-.06+jt;
