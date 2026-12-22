@@ -308,7 +308,7 @@ function geoPelo(capa, sem) {
   const cre = [[.468, .07], [.53, .185], [.605, .29], [.677, .395], [.735, .495], [.772, .595], [.795, .68], [.805, .735]], en = (f, j) => { const x = f * (cre.length - 1), i = Math.min(cre.length - 2, x | 0); return mez(cre[i][j], cre[i + 1][j], x - i); };
   const ce = ['torax', 'cue1', 'cue2', 'cue3', 'cabeza'], zc = [.12, .27, .42, .55, .68], pc = z => { let i = 0; while (i < 3 && z > zc[i + 1]) i++; return [IDX[ce[i]], IDX[ce[i + 1]], suave(zc[i], zc[i + 1], z)]; };
   // la crin cae casi toda a la derecha; a la izquierda solo vuelca una parte. Las largas van debajo y las cortas, por encima
-  for (const [lado, n, lg, ga] of [[-1, 150, 1, 1], [1, 84, .55, .75], [-1, 170, .42, .42], [1, 140, .30, .42]]) for (let i = 0; i < n; i++) { // las dos últimas: mechones finos y cortos por encima, que de cerca dan pelo y no tablillas
+  for (const [lado, n, lg, ga] of [[-1, 160, 1, 1], [1, 70, .42, .75], [-1, 190, .45, .42], [1, 100, .24, .42]]) for (let i = 0; i < n; i++) { // las dos últimas: mechones finos y cortos por encima, que de cerca dan pelo y no tablillas
     const f = lim((i + r() * 1.5) / n, .025, 1), y = en(f, 0), z = en(f, 1), capa2 = r(), la = (.17 + .12 * Math.sin(f * 2.7) + r() * .10) * lg * (1 - .35 * capa2), pts = [], hw = mez(.105, .072, f), cae = -.03 + r() * .16, gro = capa2, w = pc(z), on = (r() - .5) * .03, fo = r() * 6.28;
     // la raíz va metida en la cresta y con su anchura a lo largo de ella: así el borde de arriba sigue la curva del cuello y no hace escalones
     const ty = en(Math.min(1, f + .02), 0) - en(Math.max(0, f - .02), 0), tz = en(Math.min(1, f + .02), 1) - en(Math.max(0, f - .02), 1), tl = Math.hypot(ty, tz) || 1, hun = -.012 - .014 * r();
