@@ -126,7 +126,7 @@ body.tac #tecl{display:none}
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 21-12, 23:55</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 22-12, 11:14</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -870,7 +870,10 @@ const botA={};let mandoP=false;function mando(dt){const g=[...(navigator.getGame
 const padA={};function padUI(){const g=[...(navigator.getGamepads?.()||[])].find(q=>q&&q.connected);if(!g)return;const B=i=>!!(g.buttons[i]&&g.buttons[i].pressed),ax=g.axes||[],pul=(i,v)=>{const r=v&&!padA[i];padA[i]=v;return r};
   const ovs=[...document.querySelectorAll('.ov:not([hidden])')],raiz=ovs.length?ovs[ovs.length-1]:CRIA&&CRIA.abierto?document.body:!$('menu').hidden?$('pared'):jugando&&!$('col').hidden?$('col'):jugando&&!$('cmp').hidden?$('cmp'):null;if(!raiz)return;
   const L=[...raiz.querySelectorAll('button,input')].filter(b=>b.offsetParent&&!b.disabled&&!(raiz===document.body&&b.closest('#menu,#hud,#tac'))),i=L.indexOf(document.activeElement);
-  const ab=pul(13,B(13)||ax[1]>.6)||pul(15,B(15)||ax[0]>.6),ar=pul(12,B(12)||ax[1]<-.6)||pul(14,B(14)||ax[0]<-.6);if(ab||ar){const n=L[(i<0?0:i+(ab?1:L.length-1))%L.length];n&&n.focus()}
+  // arriba y abajo saltan de fila; izquierda y derecha se mueven dentro de la fila
+  const gr=e=>e.closest('.sel,.fila,.ap,.ff,#zoc,#cols,#colp')||e,F=[];for(const e of L){const g=gr(e);if(!F.length||F[F.length-1].g!==g)F.push({g,l:[e]});else F[F.length-1].l.push(e)}const fi=F.findIndex(f=>f.l.includes(document.activeElement));
+  const ab=pul(13,B(13)||ax[1]>.6),ar=pul(12,B(12)||ax[1]<-.6),de=pul(15,B(15)||ax[0]>.6),iz=pul(14,B(14)||ax[0]<-.6);
+  if(ab||ar){const f=F[fi<0?0:(fi+(ab?1:F.length-1))%F.length];if(f){const sel=f.l.find(b=>b.getAttribute('aria-pressed')==='true');(sel||f.l[0]).focus()}}else if((de||iz)&&fi>=0){const l=F[fi].l,k=l.indexOf(document.activeElement);l[(k+(de?1:l.length-1))%l.length].focus()}else if((de||iz)&&fi<0&&F[0])F[0].l[0].focus()
   if(pul(0,B(0))){(document.activeElement&&L.includes(document.activeElement)?document.activeElement:L[0])?.click()}if(pul(1,B(1))){const c=raiz.querySelector('[data-cierra]');if(c)c.click();else if(!$('pau').hidden)pausa(false)}}
 let envT=0;
 const cabRed=()=>{const c=me.ca;return[r2(c.x),r2(c.z),r2(c.h),r2(c.v),r2(c.w),monta()?1:0]};
