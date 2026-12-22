@@ -4,7 +4,8 @@
 // Bordes por cobertura (MSAA), sin mezcla ni orden: no parpadea. Reutiliza el material del animal (color de su sombreador,
 // sombras y niebla incluidas). Uso: ../NOTAS.md
 const lim = (x, a, b) => x < a ? a : x > b ? b : x, sv = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
+// luz de fibra: [albedo del color base, fuerza del brillo directo, luz que atraviesa las orejas, reflejo del cielo]
+const LUZ = [1.8, .55, .05, 1.6], CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
 
 // ruido suave en una textura 3D que se repite: una lectura en vez de ocho sorteos, y se difumina sola a lo lejos
 let RUI = null;
@@ -47,9 +48,9 @@ export function peinaMalla(THREE, geo, o = {}) {
 // la alfa solo decide qué muestras se pintan: la del lienzo solo puede subir (si no, se transparentaría la página)
 export function soloCobertura(THREE, m) { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.OneMinusDstAlphaFactor; m.blendDstAlpha = THREE.OneFactor; }
 
-const V_COMUN = `attribute vec4 peine;attribute vec2 pielP;varying vec3 vPR;varying vec3 vPN;varying vec3 vPT;varying vec3 vPV;varying float vPL;varying vec2 vPZ;uniform vec3 uVientoP;
+const V_COMUN = `attribute vec4 peine;attribute vec4 pielP;varying vec3 vPR;varying vec3 vPN;varying vec3 vPT;varying vec3 vPV;varying float vPL;varying vec4 vPZ;uniform vec3 uVientoP;
 #ifdef PELO_CAPA
-attribute float capaP;varying float vPH;varying float vPB;uniform float uBorP;uniform float uNP;uniform float uAltoP;uniform float uVisP;uniform float uTP;
+attribute float capaP;varying float vPH;varying float vPB;uniform float uBorP;uniform float uNP;uniform float uAltoP;uniform float uVisP;uniform float uTP;uniform float uHumP;
 #endif`;
 const V_FIN = (p0) => `vPR=${p0};vPN=normal;vPT=peine.xyz;vPL=peine.w;vPZ=pielP;
 float bordeP=1.;
@@ -59,53 +60,62 @@ float bordeP=1.;
 #endif
  vPV=normalMatrix*tp;
 #ifdef PELO_CAPA
- float hP=clamp((uNP-capaP)/uNP,0.,1.);vPH=hP;vec3 nP=normalize(objectNormal);vec3 vp=(modelViewMatrix*vec4(transformed,1.)).xyz;float nv=dot(normalize(normalMatrix*nP),-normalize(vp)),bo=smoothstep(.42,.22,nv);bordeP=bo*uBorP;vPB=bordeP;float al=uAltoP*peine.w*uVisP*bo*uBorP;
+ float hP=clamp((uNP-capaP)/uNP,0.,1.);vPH=hP;vec3 nP=normalize(objectNormal);vec3 vp=(modelViewMatrix*vec4(transformed,1.)).xyz;float nv=dot(normalize(normalMatrix*nP),-normalize(vp)),bo=smoothstep(.42,.22,nv);bordeP=bo*uBorP;vPB=bordeP;float al=uAltoP*peine.w*uVisP*bo*uBorP*(1.-.6*uHumP); // mojado: el pelo se pega a la piel
  transformed+=nP*(al*hP-.0025*(1.-bo));vec3 vi=uVientoP-nP*dot(uVientoP,nP);transformed+=vi*al*hP*hP*(.8+.4*sin(uTP*9.+vPR.z*14.+vPR.y*9.));
+ transformed+=normalize(tp+1e-5)*al*hP*hP*.9; // la punta se tumba hacia donde cae el pelo: la pelusa del contorno no sale de punta
 #endif
 }
 #include <project_vertex>
 #ifdef PELO_CAPA
  if(bordeP<.002)gl_Position.z=gl_Position.w*1.5; // lo que mira de frente no se dibuja: queda detrás del plano lejano y se recorta
 #endif`;
-const F_COMUN = `varying vec3 vPR;varying vec3 vPN;varying vec3 vPT;varying vec3 vPV;varying float vPL;varying vec2 vPZ;uniform float uVisP;uniform float uBriP;uniform float uHumP;uniform vec4 uSucP;uniform float uCelP;uniform float uTumP;uniform float uLarP;uniform highp sampler3D uRuP;
+const F_COMUN = `varying vec3 vPR;varying vec3 vPN;varying vec3 vPT;varying vec3 vPV;varying float vPL;varying vec4 vPZ;uniform float uVisP;uniform float uBriP;uniform float uHumP;uniform vec4 uSucP;uniform float uCelP;uniform float uTumP;uniform float uLarP;uniform highp sampler3D uRuP;uniform float uAgoP;uniform float uPolP;uniform float uCalP;uniform vec4 uTraP;
 #ifdef PELO_CAPA
 varying float vPH;varying float vPB;float cobP=1.;
 #endif
-float tonP=1.,altP=0.;
+float tonP=1.,altP=0.,polP=0.;vec3 tonV=vec3(1.);
 float hsP(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 vec3 hs3P(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
 float vnP(vec3 x){return texture(uRuP,x*.03125).r;}
 const mat3 GIRP=mat3(.7071,.4082,.5774,-.7071,.4082,.5774,0.,-.8165,.5774); // la retícula, girada respecto al cuerpo: si no, se ve como una tela
 // ruido arrastrado a lo largo del pelo: vetas finas que siguen el peinado
 float vetaP(vec3 p,vec3 t,float f){t*=1.1/f;p=GIRP*p;t=GIRP*t;return (vnP((p-t*1.6)*f)+vnP((p-t*.55)*f)+vnP((p+t*.55)*f)+vnP((p+t*1.6)*f))*.25;}
-vec3 mechonP(vec3 q,vec3 n){vec3 i=floor(q),h=hs3P(i),r=fract(q)-.5-(h-.5)*.45;r-=n*dot(r,n);return vec3(length(r),.45+.55*h.x,h.y);}`;
+vec3 mechonP(vec3 q,vec3 n){vec3 i=floor(q),h=hs3P(i),r=fract(q)-.5-(h-.5)*.45;r-=n*dot(r,n);return vec3(length(r),.45+.55*h.x,h.y);}
+// color de una hebra a la altura h: la de la liebre va anillada (base gris, banda clara, punta negra) y no todas igual
+vec3 hebraP(float h,float r){vec3 c=vec3((.66+.62*h)*(.80+.40*r));if(uAgoP<.01)return c;
+ float pu=smoothstep(.70,.80,h)*step(.30,r),ba=smoothstep(.36,.48,h)*(1.-pu);vec3 a=mix(vec3(.62,.62,.66),vec3(1.42,1.22,.86),ba)*(.80+.40*r);a=mix(a,vec3(.16,.13,.12),pu*(.55+.45*step(.78,r)));return mix(c,a,uAgoP);}`;
 // cuánto pelo hay en la piel p a la altura h (0 raíz, 1 punta). El mechón crece por octavas con la distancia para no bajar de ~2 px
 const F_MECHA = `
-vec2 mechaP(vec3 p,vec3 tP,vec3 nP,float h,float c0,float fo,float w){vec3 q=GIRP*(p-tP*uLarP*vPL*uTumP*h*(1.-.35*h));
- vec3 a=mechonP(q/c0,nP);float k0=clamp((.62*(1.-h/a.y)-a.x)/max(w,.06)+.5,0.,1.),to=a.z;
- if(fo>.01){vec3 b=mechonP(q/(c0*2.)+17.,nP);k0=mix(k0,clamp((.62*(1.-h/b.y)-b.x)/max(w*.5,.06)+.5,0.,1.),fo);to=mix(to,b.z,fo);}
+vec2 mechaP(vec3 p,vec3 tP,vec3 nP,float h,float c0,float fo,float w){vec3 q=GIRP*(p-tP*uLarP*vPL*uTumP*h*(1.-.35*h));float gr=.62*(1.-.30*uHumP); // mojado: mechones apelmazados con piel entre ellos
+ vec3 a=mechonP(q/c0,nP);float k0=clamp((gr*(1.-h/a.y)-a.x)/max(w,.06)+.5,0.,1.),to=a.z;
+ if(fo>.01){vec3 b=mechonP(q/(c0*2.)+17.,nP);k0=mix(k0,clamp((gr*(1.-h/b.y)-b.x)/max(w*.5,.06)+.5,0.,1.),fo);to=mix(to,b.z,fo);}
  return vec2(mix(k0,clamp(1.15-h*1.35,0.,1.),smoothstep(.6,1.3,w)*.7),to);}
 // al alejarse los mechones pierden contraste antes de parecer escamas
 float finoP(float c0,float fo){return smoothstep(.0052,.0016,c0*(1.+fo));}
-void escalaP(float px,out float c0,out float fo,out float w){float oc=max(0.,log2(max(px*2.4/uCelP,1e-4))),o=floor(oc);fo=smoothstep(.25,.85,oc-o);c0=uCelP*exp2(o);w=px/c0;}`;
+void escalaP(float px,out float c0,out float fo,out float w){float oc=max(0.,log2(max(px*2.4/uCelP,1e-4))),o=floor(oc);fo=smoothstep(.25,.85,oc-o);c0=uCelP*exp2(o)*(1.+.8*uHumP);w=px/c0;}`;
 const F_CAPA = `
 #ifdef PELO_CAPA
 {if(vPL<.03)discard;vec3 nP=normalize(vPN),tP=normalize(vPT);float c0,fo,w;escalaP(max(length(dFdx(vPR)),length(dFdy(vPR))),c0,fo,w);
  vec2 m=mechaP(vPR,tP,GIRP*nP,vPH,c0,fo,w);cobP=m.x*smoothstep(0.,.15,uVisP)*smoothstep(.02,.55,vPB);if(cobP<.07)discard;
- tonP=mix(1.,(.60+.62*vPH)*(.86+.28*m.y)*(.62+.76*vetaP(vPR,tP,1./(c0*3.))),uVisP*(.4+.6*vPB)*(.25+.75*finoP(c0,fo)));}
+ float k=uVisP*(.4+.6*vPB)*(.25+.75*finoP(c0,fo));tonV=mix(vec3(1.),hebraP(vPH,m.y)*(.62+.76*vetaP(vPR,tP,1./(c0*3.))),k);tonP=dot(tonV,vec3(.3333));}
 #endif
 `;
 const F_COLOR = `{
 #ifndef PELO_CAPA
  {vec3 tP=normalize(vPT);float px=max(length(dFdx(vPR)),length(dFdy(vPR))),cf=smoothstep(.03,.5,vPL)*uVisP;
-  float f2=px<.006?(vetaP(vPR,tP,260.)-.5)*smoothstep(.006,.0018,px):0.;tonP=1.+f2*.75*step(.03,vPL);
-  if(cf>.01&&px<uCelP*3.){vec3 nP=GIRP*normalize(vPN);float c0,fo,w,re=1.,su=0.;escalaP(px,c0,fo,w);float gr=.62+.76*vetaP(vPR,tP,1./(c0*3.));
-   for(int i=0;i<5;i++){float h=.92-float(i)*.19;vec2 m=mechaP(vPR,tP,nP,h,c0,fo,w);su+=re*m.x*(.66+.62*h)*(.80+.40*m.y);re*=1.-m.x;if(re<.05)break;}
-   su+=re*.55;tonP=mix(tonP,su*gr*1.06,cf*finoP(c0,fo));altP=(1.-re)*.4;}}
+  float f2=px<.006?(vetaP(vPR,tP,260.)-.5)*smoothstep(.006,.0018,px):0.;tonP=1.+f2*.75*step(.03,vPL);tonV=vec3(tonP);
+  if(cf>.01&&px<uCelP*3.){vec3 nP=GIRP*normalize(vPN);float c0,fo,w,re=1.;vec3 su=vec3(0.);escalaP(px,c0,fo,w);float gr=.62+.76*vetaP(vPR,tP,1./(c0*3.));
+   for(int i=0;i<5;i++){float h=.92-float(i)*.19;vec2 m=mechaP(vPR,tP,nP,h,c0,fo,w);su+=re*m.x*hebraP(h,m.y);re*=1.-m.x;if(re<.05)break;}
+   su+=re*.55*(1.-.25*uHumP);tonV=mix(tonV,su*gr*1.06,cf*finoP(c0,fo));tonP=dot(tonV,vec3(.3333));altP=(1.-re)*.4;}
+  // liebre: moteado que se sigue viendo de lejos, a grumos de pelos con punta negra y banda clara
+  if(uAgoP>.01){float mo=vnP(vPR*170.+vnP(vPR*31.)*2.)*.62+vnP(vPR*420.)*.38,lo=smoothstep(.0012,.006,px);tonV*=mix(vec3(1.),mix(vec3(.62,.58,.56),vec3(1.30,1.16,.92),smoothstep(.30,.70,mo)),uAgoP*cf*(.45+.55*lo));tonP=dot(tonV,vec3(.3333));}}
 #endif
+ // polvo: velo claro y mate que se asienta entre el pelo, más en el lomo y en las patas
+ if(uPolP>.001){polP=uPolP*(.35+.65*vnP(vPR*38.))*(.55+.45*smoothstep(-.3,.7,normalize(vPN).y)+.4*smoothstep(.30,.05,vPR.y))*smoothstep(.03,.2,vPL);polP=clamp(polP,0.,1.);}
  // suciedad: salpica desde los pies, a grumos · uSucP: color y altura en metros
  if(uSucP.w>.001||vPZ.y>.001){float sc=smoothstep(uSucP.w,uSucP.w*.25,vPR.y+(vnP(vPR*16.)-.5)*uSucP.w*.9)*(.35+.75*vnP(vPR*90.))*step(.001,uSucP.w);diffuseColor.rgb=mix(diffuseColor.rgb,uSucP.rgb*(.7+.5*vnP(vPR*140.)),clamp(sc+vPZ.y,0.,1.)*.72);}
- diffuseColor.rgb*=tonP*mix(1.,.55,uHumP);
+ diffuseColor.rgb*=tonV*mix(1.,.50,uHumP);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.29,.235)*(.85+.3*vnP(vPR*210.)),polP*.62*(1.-.6*uHumP));
 }
 #include <alphatest_fragment>`;
 const F_NORMAL = `#include <clearcoat_normal_fragment_begin>
@@ -120,15 +130,42 @@ roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.80-.35*uHumP),smoothste
  vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1)*faceDirection;vec3 gr=sign(dt)*(dFdx(al)*r1+dFdy(al)*r2);normal=normalize(abs(dt)*normal-gr);
 #endif
 }`;
-// brillo a lo largo del mechón (dos lóbulos) y pelo que se enciende a contraluz
+// Luz de fibra (Marschner simplificado): R, brillo blanco desplazado hacia la raíz; TT, la luz que atraviesa el pelo a contraluz;
+// TRT, segundo brillo del color del pelo hacia la punta. La absorción sale del color (Chiang 2016). Más: orejas finas que
+// dejan pasar la luz rojiza, terminador suave y reflejo satinado del cielo estirado a lo largo del pelo.
 const F_LUZ = `
+vec3 fibP=vec3(0.);
 #if NUM_DIR_LIGHTS>0
-{vec3 lc=directLight.color*.40,L=directLight.direction,V=normalize(vViewPosition),tv=normalize(vPV+normal*.12),H=normalize(L+V);float pel=smoothstep(.03,.25,vPL),nl=saturate(dot(normal,L)*1.2+.12),nv=saturate(dot(normal,V));
- float jt=clamp(tonP-1.,-.5,.5)*.35,a1=dot(normalize(tv+normal*(.06+jt)),H),a2=dot(normalize(tv-normal*(.10-jt)),H),s1=pow(max(1.-a1*a1,0.),mix(46.,120.,uHumP)),s2=pow(max(1.-a2*a2,0.),13.);
- vec3 dc=diffuseColor.rgb;reflectedLight.directSpecular*=1.-.65*pel;reflectedLight.directSpecular+=lc*nl*pel*uBriP*(s1*(.010+.11*dc)*(1.+2.2*uHumP)+s2*.12*dc);
- float bo=pow(1.-nv,2.6),tr=pow(saturate(dot(-L,V)),3.),so=smoothstep(-.55,.25,dot(normal,L));reflectedLight.directDiffuse+=lc*pel*bo*(.05+.75*tr)*so*(dc*.9+.010);reflectedLight.indirectDiffuse*=1.+.35*bo*pel;}
+{vec3 lc=directLight.color,lu=directionalLights[NUM_DIR_LIGHTS-1].color,L=directLight.direction,V=normalize(vViewPosition);float pel=smoothstep(.03,.25,vPL),nl=dot(normal,L),nv=saturate(dot(normal,V));
+ vec3 T=vPV-normal*dot(vPV,normal);T=dot(T,T)>1e-8?normalize(T):normalize(cross(normal,vec3(0.,1.,0.))+1e-4);
+ vec3 dc=diffuseColor.rgb,ab=clamp(dc*uTraP.x,.003,.92),sa=pow(log(ab)*(1./5.89),vec3(2.));
+ float jt=clamp(tonP-1.,-.5,.5)*.06,sI=clamp(dot(L,T),-.999,.999),sR=clamp(dot(V,T),-.999,.999),tI=asin(sI),tR=asin(sR),tH=.5*(tI+tR),cD=max(cos(.5*(tR-tI)),.05),cI=sqrt(1.-sI*sI);
+ vec3 Lp=L-T*sI,Vp=V-T*sR;float cP=dot(Lp,Vp)*inversesqrt(max(dot(Lp,Lp)*dot(Vp,Vp),1e-8)),cH=sqrt(saturate(.5+.5*cP)),ph=acos(clamp(cP,-1.,1.));
+ float bR=mix(.22,.11,saturate(uBriP))*mix(1.,.55,uHumP)*(1.+.8*polP),aR=-.06+jt;
+ float MR=exp(-(tH-aR)*(tH-aR)/(2.*bR*bR))/(bR*2.5066),MTT=exp(-(tH+aR*.5)*(tH+aR*.5)/(.5*bR*bR))/(bR*1.2533),MTRT=exp(-(tH+aR*1.5)*(tH+aR*1.5)/(8.*bR*bR))/(bR*5.0133);
+ float fR=.046+.954*pow(1.-cD*cH,5.),fT=(1.-fR)*(1.-fR);vec3 aT=exp(-sa*(2./cD));
+ float NTT=exp(-(3.1416-ph)*(3.1416-ph)/.30);
+ float vis=smoothstep(-.12,.30,nl),rim=pow(1.-nv,1.6),visT=smoothstep(-.45,.10,nl);
+ vec3 R=vec3(MR*.25*cH*fR),TRT=MTRT*.9*fT*fR*aT*aT*step(.5,uCalP)*4.,TT=MTT*NTT*fT*aT;
+ fibP=lc*cI*uTraP.y*(vis*(R*uBriP*(1.+1.6*uHumP)+TRT*uBriP)*(1.-.75*polP)+visT*TT*(.12+rim*.88)*(1.+polP));
+ reflectedLight.directSpecular=mix(reflectedLight.directSpecular,fibP,pel);
+ // terminador suave y algo cálido: la luz se cuela entre el pelo y bajo la piel antes de la sombra
+ float wr=saturate((nl+.38)/1.38)-saturate(nl);reflectedLight.directDiffuse+=lc*dc*wr*pel*vec3(.55,.42,.32);
+ // orejas y pliegues finos a contraluz: la luz atraviesa la piel y sale rojiza (no la tapa la sombra de la propia oreja)
+ float fi=vPZ.z;if(fi>.01){vec3 su=mix(lc,lu,.8);float at=saturate(-nl*.75+.25)*(.25+.75*pow(saturate(dot(-L,V)),2.5));reflectedLight.directDiffuse+=su*fi*at*uTraP.z*(vec3(.90,.24,.11)*(.25+.75*sqrt(saturate(dc*3.)))+dc*.4);}
+ // contorno: las puntas del pelo encendidas cuando el sol viene de detrás
+ reflectedLight.directDiffuse+=lc*pel*rim*rim*pow(saturate(dot(-L,V)),2.)*visT*(dc*.55+.012)*(1.-.5*uHumP);
+ reflectedLight.indirectDiffuse*=1.+.30*rim*pel;}
 #endif
-#include <lights_fragment_end>`;
+#include <lights_fragment_end>
+// reflejo del cielo a lo largo del pelo: satinado, de lado a lado de cada mechón (tres lecturas en Media y Alta, una en Baja)
+#if defined(USE_ENVMAP)&&defined(ENVMAP_TYPE_CUBE_UV)
+{float pel=smoothstep(.03,.25,vPL);if(pel>.01){vec3 V=normalize(vViewPosition),T=vPV-normal*dot(vPV,normal);T=dot(T,T)>1e-8?normalize(T):vec3(1.,0.,0.);float nv=saturate(dot(normal,V));
+ vec3 R0=reflect(-V,normal);float tr=dot(R0,T);vec3 Rp=R0-T*tr,Rx=cross(T,Rp);float rg=mix(.62,.38,saturate(uBriP))*mix(1.,.6,uHumP)+.25*polP;
+ vec3 e=vec3(0.);float pe=0.;for(int i=-1;i<=1;i++){if(i!=0&&uCalP<.5)continue;float a=float(i)*.62;vec3 r=normalize(T*tr+cos(a)*Rp+sin(a)*Rx);float w=saturate(dot(r,normal)*3.+.2)*(i==0?1.2:1.);e+=w*textureCubeUV(envMap,inverseTransformDirection(r,viewMatrix),rg).rgb;pe+=w;}
+ e*=envMapIntensity/max(pe,.2);float fr=.046+.954*pow(1.-nv,5.);
+ reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,e*fr*uTraP.w*(.45+uBriP)*(1.+1.5*uHumP)*(1.-.8*polP),pel);}}
+#endif`;
 
 /**
  * Pone pelo a una malla con esqueleto. Devuelve { actualizar(dt, viento, vel), nivel(n), suciedad(n), humedad(n), liberar(), malla }.
@@ -137,9 +174,9 @@ const F_LUZ = `
  * direccion(p, normal, d), largoEn(p, normal), pielEn(p, normal)->[venas, mugre], remolinos: [{ p:[x,y,z], r, giro }], patas, cabeza: peinado por zonas
  */
 export function aplicarPelo(THREE, malla, o = {}) {
-  const { largo = .005, alto = .35, densidad = .8, brillo = .8, humedad = 0, suciedad = 0, barro = 0x5a4330, calidad = 1 } = o, base = malla.material, geo = malla.geometry; if (o.clave === undefined) o.clave = 'pelo' + (++ID);
+  const liebre = /^liebre/.test(o.clave || ''), { alto = .35, densidad = .8, brillo = .8, humedad = 0, suciedad = 0, barro = 0x5a4330, calidad = 1, moteado = liebre ? .9 : 0, polvo = 0 } = o, largo = (o.largo ?? .005) * (liebre && !o.largoFijo ? 1.3 : 1), base = malla.material, geo = malla.geometry; if (o.clave === undefined) o.clave = 'pelo' + (++ID);
   const z = peinaMalla(THREE, geo, o), p0 = geo.attributes._p0 ? '_p0' : 'position', bc = new THREE.Color(barro);
-  const U = { uVientoP: { value: new THREE.Vector3() }, uNP: { value: 8 }, uAltoP: { value: largo * alto }, uVisP: { value: 0 }, uBorP: { value: 0 }, uTP: { value: 0 }, uBriP: { value: brillo }, uHumP: { value: humedad }, uSucP: { value: new THREE.Vector4(bc.r, bc.g, bc.b, suciedad) }, uCelP: { value: .001 / densidad }, uTumP: { value: Math.sqrt(Math.max(0, 1 - alto * alto)) }, uLarP: { value: largo }, uRuP: { value: ruido3(THREE) } };
+  const U = { uVientoP: { value: new THREE.Vector3() }, uNP: { value: 8 }, uAltoP: { value: largo * alto }, uVisP: { value: 0 }, uBorP: { value: 0 }, uTP: { value: 0 }, uBriP: { value: brillo }, uHumP: { value: humedad }, uSucP: { value: new THREE.Vector4(bc.r, bc.g, bc.b, suciedad) }, uCelP: { value: .001 / densidad }, uTumP: { value: Math.sqrt(Math.max(0, 1 - alto * alto)) }, uLarP: { value: largo }, uRuP: { value: ruido3(THREE) }, uAgoP: { value: moteado }, uPolP: { value: polvo }, uCalP: { value: 1 }, uTraP: { value: new THREE.Vector4(...(o.luz || LUZ)) } };
   geo.setAttribute('peine', z.peine); geo.setAttribute('pielP', z.piel);
   const compila0 = base.onBeforeCompile, clave0 = base.customProgramCacheKey, claveB = clave0.call(base), viste = (mat, capa) => {
     mat.onBeforeCompile = function (s, r) {
@@ -154,7 +191,7 @@ export function aplicarPelo(THREE, malla, o = {}) {
   const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); const idx = new Float32Array(CAPAS_MAX); for (let i = 0; i < CAPAS_MAX; i++) idx[i] = i; g.setAttribute('capaP', new THREE.InstancedBufferAttribute(idx, 1)); g.instanceCount = 0;
   const m = new THREE.SkinnedMesh(g, mc); m.name = 'pelo'; m.bind(malla.skeleton, malla.bindMatrix); m.bindMode = malla.bindMode; m.position.copy(malla.position); m.quaternion.copy(malla.quaternion); m.scale.copy(malla.scale); m.boundingSphere = malla.boundingSphere || new THREE.Sphere(new THREE.Vector3(0, .8, 0), 3); m.boundingBox = malla.boundingBox || null; m.castShadow = false; m.receiveShadow = true; m.renderOrder = (malla.renderOrder || 0) + .5; // después de la piel: lo que no asoma lo descarta la profundidad
   malla.parent.add(m);
-  let q = lim(calidad | 0, 0, 2), activo = true; const c = new THREE.Vector3(), tam = new THREE.Vector2(), v = new THREE.Vector3(), vs = new THREE.Vector3(), mi = new THREE.Matrix3();
+  let q = lim(calidad | 0, 0, 2), activo = true, pol0 = polvo; U.uCalP.value = q; const c = new THREE.Vector3(), tam = new THREE.Vector2(), v = new THREE.Vector3(), vs = new THREE.Vector3(), mi = new THREE.Matrix3();
   // nivel por tamaño en pantalla, continuo: el pelo se acuesta y se funde con la piel antes de que desaparezcan las capas
   const antes0 = malla.onBeforeRender; malla.onBeforeRender = m.onBeforeRender = (r, _, cam) => {
     const rt = r.getRenderTarget(); if (rt) tam.set(rt.width, rt.height); else r.getDrawingBufferSize(tam); c.copy(m.boundingSphere.center).applyMatrix4(malla.matrixWorld); const e = malla.matrixWorld.elements, esc = Math.hypot(e[0], e[1], e[2]), d = cam.isPerspectiveCamera ? Math.max(.15, c.distanceTo(v.setFromMatrixPosition(cam.matrixWorld)) - m.boundingSphere.radius * esc * .45) : 6, px = cam.projectionMatrix.elements[5] * tam.y / 2 / (cam.isPerspectiveCamera ? d : 1);
@@ -166,7 +203,7 @@ export function aplicarPelo(THREE, malla, o = {}) {
     actualizar(dt, viento, vel) { // viento y vel: Vector3 del mundo (m/s); el pelo se tumba y tiembla con el aire que recibe
       U.uTP.value = (U.uTP.value + dt * (1 + .12 * (vel ? vel.length() : 0))) % 1e3; v.set(0, 0, 0); if (viento) v.add(viento); if (vel) v.sub(vel); const l = v.length(); if (l > 1e-4) v.multiplyScalar(Math.min(1.1, l * .09) / l); vs.lerp(v.applyMatrix3(mi.setFromMatrix4(malla.matrixWorld).invert()), 1 - Math.exp(-dt * 7)); U.uVientoP.value.copy(vs);
     },
-    nivel(n) { activo = n >= 0; q = lim(n | 0, 0, 2); }, suciedad(h) { U.uSucP.value.w = h; }, humedad(h) { U.uHumP.value = lim(h, 0, 1); },
+    nivel(n) { activo = n >= 0; q = lim(n | 0, 0, 2); U.uCalP.value = q; }, suciedad(h) { U.uSucP.value.w = h; U.uPolP.value = Math.max(pol0, sv(.0, .3, h) * .55); }, polvo(n) { pol0 = lim(n, 0, 1); U.uPolP.value = pol0; }, humedad(h) { U.uHumP.value = lim(h, 0, 1); },
     liberar() { m.removeFromParent(); g.dispose(); mc.dispose(); base.onBeforeCompile = compila0; base.customProgramCacheKey = clave0; base.needsUpdate = true; malla.onBeforeRender = antes0; },
   };
 }

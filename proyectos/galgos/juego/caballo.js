@@ -302,11 +302,11 @@ function geoPelo(capa, sem) {
   const ce = ['torax', 'cue1', 'cue2', 'cue3', 'cabeza'], zc = [.12, .27, .42, .55, .68], pc = z => { let i = 0; while (i < 3 && z > zc[i + 1]) i++; return [IDX[ce[i]], IDX[ce[i + 1]], suave(zc[i], zc[i + 1], z)]; };
   // la crin cae casi toda a la derecha; a la izquierda solo vuelca una parte. Las largas van debajo y las cortas, por encima
   for (const [lado, n, lg] of [[-1, 150, 1], [1, 84, .55]]) for (let i = 0; i < n; i++) {
-    const f = lim((i + r() * 1.5) / n, .025, 1), y = en(f, 0), z = en(f, 1), capa2 = r(), la = (.17 + .12 * Math.sin(f * 2.7) + r() * .10) * lg * (1 - .35 * capa2), pts = [], hw = mez(.105, .072, f), cae = -.05 + r() * .42, gro = capa2, w = pc(z), on = (r() - .5) * .03, fo = r() * 6.28;
+    const f = lim((i + r() * 1.5) / n, .025, 1), y = en(f, 0), z = en(f, 1), capa2 = r(), la = (.17 + .12 * Math.sin(f * 2.7) + r() * .10) * lg * (1 - .35 * capa2), pts = [], hw = mez(.105, .072, f), cae = -.03 + r() * .16, gro = capa2, w = pc(z), on = (r() - .5) * .03, fo = r() * 6.28;
     // la raíz va metida en la cresta y con su anchura a lo largo de ella: así el borde de arriba sigue la curva del cuello y no hace escalones
     const ty = en(Math.min(1, f + .02), 0) - en(Math.max(0, f - .02), 0), tz = en(Math.min(1, f + .02), 1) - en(Math.max(0, f - .02), 1), tl = Math.hypot(ty, tz) || 1, hun = -.006 - .010 * r();
     for (let j = 0; j < 7; j++) { const s = j / 6, d = s ** 1.5 * la, yy = y + (j ? .003 + .008 * suave(.75, .95, f) : hun) + (.004 + .008 * r()) * Math.sin(Math.min(1, s * 5) * Math.PI / 2) - d * .96, zz = z + cae * d + .012 * s + on * Math.sin(s * 4 + fo) * s, x = lado * (Math.max(hw * (1 - Math.exp(-d / .055)) * .8, hwn(yy, zz), hwn(yy - .022, zz), hwn(yy - .05, zz) * .93) + .008 + (.004 + .020 * s) * gro); pts.push(m3(j ? x : -lado * .006, yy, zz)); }
-    tira(pts, .040 + r() * .026, [0, ty / tl, tz / tl], (p, e, s) => [lado * (.80 + .1 * e), .55 - .3 * s, .45 * e + .1], () => w, .1 + .8 * r() * r());
+    tira(pts, (.040 + r() * .026) * (lado > 0 ? .75 : 1), [0, ty / tl, tz / tl], (p, e, s) => [lado * (.80 + .1 * e), .55 - .3 * s, .45 * e + .1], () => w, .1 + .8 * r() * r());
   }
   for (let i = 0; i < 26; i++) { const x0 = ((i + r()) / 26 - .5) * .075, la = .13 + r() * .13, cx = (r() - .5) * .05, pts = [], g2 = r() * .012; for (let j = 0; j < 7; j++) { const s = j / 6; pts.push(m3(x0 * (1 + s * .5) + cx * s * s, .824 - la * s * .92 + .015 * Math.sin(s * 3.1), .718 + la * s * .72 + .018 + g2 + .024 * Math.sin(s * 3.1))); } tira(pts, .024 + r() * .014, [1, 0, .1], (p, e) => [.4 * e, .4, .85], () => [IDX.cabeza, 0, 0], .15 + .7 * r() * r()); }
   const eje = [[.375, -.93], [.33, -.985], [.25, -1.02], [.11, -1.045], [-.05, -1.055], [-.21, -1.06], [-.40, -1.065], [-.56, -1.07]], cq = ['pelvis', 'col1', 'col2', 'col3', 'col4', 'col5'], yq = [.40, .30, .17, .03, -.12, -.28];
@@ -343,7 +343,7 @@ function peloDe(malla, piezas, montura, capa, calidad) {
 let _txLana = null;
 function texLana() { // rizos de lana: manchitas claras con su sombra, en mosaico
   if (_txLana) return _txLana; const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); let k = 3; const r = () => azar(k += 1.13);
-  x.fillStyle = '#8d7f68'; x.fillRect(0, 0, 256, 256);
+  x.fillStyle = '#b3a283'; x.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 1400; i++) { const px = r() * 256, py = r() * 256, ra = 3 + r() * 6, g = 150 + r() * 90 | 0; for (const [dx, dy] of [[0, 0], [256, 0], [-256, 0], [0, 256], [0, -256]]) { const gr = x.createRadialGradient(px + dx - ra * .3, py + dy - ra * .3, 0, px + dx, py + dy, ra); gr.addColorStop(0, `rgba(${g},${g - 8},${g - 22},.95)`); gr.addColorStop(.7, `rgba(${g - 40},${g - 50},${g - 70},.6)`); gr.addColorStop(1, 'rgba(60,50,40,0)'); x.fillStyle = gr; x.beginPath(); x.arc(px + dx, py + dy, ra, 0, TAU); x.fill(); } }
   _txLana = new T.CanvasTexture(c); _txLana.wrapS = _txLana.wrapT = T.RepeatWrapping; _txLana.repeat.set(3, 3); _txLana.colorSpace = T.SRGBColorSpace; _txLana.anisotropy = 4; return _txLana;
 }
@@ -360,8 +360,8 @@ function geoZalea(silla) { // sigue la forma del asiento (mapa de alturas de la 
   let zt = zs, zd = zs; while (zt > Z0 + .02 && alt(0, zt) < ys + .045) zt -= .01; while (zd < Z1 - .02 && alt(0, zd) < ys + .035) zd += .01;
   const nu = 22, nv = 26, Pz = [], U = [], I = [], C = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-    const u = i / nu, v = j / nv, ru = azar(i * 7.1 + 3), rv = azar(j * 3.7 + 11), hw = .205 + .018 * Math.sin(v * 9.4) + .014 * rv, z = mez(zt - .015 - .012 * ru, zd + .02 + .012 * azar(i * 2.3), v), x = (u - .5) * 2 * hw, ax = Math.abs(x);
-    let y = Math.max(alt(x, z), ys - .02 - .5 * Math.max(0, ax - .12)) + .016; const borde = Math.min(u, 1 - u, v, 1 - v) * nu; y -= .010 * Math.max(0, 1 - borde) + .02 * suave(.13, .21, ax);
+    const u = i / nu, v = j / nv, ru = azar(i * 7.1 + 3), rv = azar(j * 3.7 + 11), hw = .235 + .015 * Math.sin(v * 9.4) + .014 * rv, z = mez(zt - .04 - .015 * ru, zd + .035 + .015 * azar(i * 2.3), v), x = (u - .5) * 2 * hw, ax = Math.abs(x);
+    let y = alt(x, z) + .024 - .008 * suave(.16, .25, ax); const borde = Math.min(u, 1 - u, v, 1 - v) * nu; y -= .012 * Math.max(0, 1 - borde);
     y += (azar(i * 13.1 + j * 7.7) - .5) * .004; Pz.push(x, y, z); U.push(u * 2.2, v * 2.2); const s = .8 + .25 * azar(i * 5.3 + j * 1.9); C.push(s, s, s);
     if (i < nu && j < nv) { const o = j * (nu + 1) + i; I.push(o, o + nu + 1, o + 1, o + 1, o + nu + 1, o + nu + 2); }
   }
@@ -391,7 +391,7 @@ function hazCaballo(piezas, tex, { capa = 'castano', semilla = 1, montura = true
   if (montura) {
     // silla de campo: cuero color tabaco, zalea de borrego encima y estribos vaqueros de cajón
     arreo.push(pon(piezas.silla, std(CUERO, .55, tex?.silla, 0xf2b98a)), pon(piezas.manta, tex?.manta ? tex.manta(manta) : std(manta, .95)), pon(piezas.arnes, std(CUERO, .6, tex?.arnes, 0xe8b088)), pon(piezas.estribos, std(0x3a2618, .5, tex?.arnes)));
-    const lana = col(0xd8c6a2).multiplyScalar(SOLC * (.85 + .3 * azar(semilla * 3.3))), zm = new T.MeshStandardMaterial({ color: lana, map: texLana(), bumpMap: texLana(), bumpScale: 2.2, roughness: 1, vertexColors: true, side: T.DoubleSide }); zm.envMapIntensity = .7;
+    const lana = col([0xeee2c8, 0xd9c19a, 0xe6d6b4, 0x9c7a55][Math.abs(semilla | 0) % 4]).multiplyScalar(SOLC * 1.25), zm = new T.MeshStandardMaterial({ color: lana, map: texLana(), bumpMap: texLana(), bumpScale: 2.2, roughness: 1, vertexColors: true, side: T.DoubleSide }); zm.envMapIntensity = .7;
     arreo.push(pon(geoZalea(piezas.silla), zm));
     const hierro = new T.MeshStandardMaterial({ color: col(0x3b332c).multiplyScalar(SOLC), metalness: .55, roughness: .58 }); mats.push(hierro);
     for (const [L, s] of [['I', 1], ['D', -1]]) { const e = new T.Mesh(geoCajon(), hierro); e.position.set(...m3(.268 * s, -.198, -.18)).sub(M.J['est' + L]); e.position.y -= .012; e.castShadow = true; B['est' + L].add(e); arreo.push(e); }

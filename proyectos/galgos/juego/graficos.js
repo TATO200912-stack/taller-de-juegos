@@ -26,12 +26,12 @@ export function solDeInvierno(h, lat = 40.4) {
 }
 
 // Gradación por hora: exposición, balance de blancos (lineal), saturación, tinte de sombras y de luces (sRGB), curva, viñeta.
-// 'manana' reproduce exactamente la imagen calibrada con el campo actual.
+// 'manana' es la luz con la que está calibrado el campo (algo más fría y menos saturada que antes: invierno).
 const TONOS = [
-  { h: 8.95, exp: 1.06, wb: [1.05, .975, .95], sat: 1.0, som: [.010, .006, .026], luz: [.030, .012, -.008], cur: .14, vin: .32 },
-  { h: 9.75, exp: 1.0, wb: [1, 1, 1], sat: 1.05, som: [.004, .006, .020], luz: [.022, .008, -.016], cur: .16, vin: .30 },
-  { h: 13.2, exp: .97, wb: [.975, 1, 1.03], sat: .95, som: [.003, .007, .018], luz: [.012, .008, -.002], cur: .19, vin: .26 },
-  { h: 17.3, exp: 1.08, wb: [1.09, .965, .89], sat: 1.07, som: [.014, .005, .030], luz: [.034, .010, -.024], cur: .18, vin: .34 },
+  { h: 8.95, exp: 1.04, wb: [1.07, .965, .93], sat: .98, som: [.012, .007, .030], luz: [.034, .012, -.010], cur: .14, vin: .32 },
+  { h: 9.75, exp: 1.0, wb: [.985, 1, 1.015], sat: 1.0, som: [.004, .007, .022], luz: [.020, .008, -.014], cur: .16, vin: .30 },
+  { h: 13.2, exp: .96, wb: [.96, 1, 1.05], sat: .92, som: [.003, .008, .022], luz: [.010, .008, .000], cur: .20, vin: .26 },
+  { h: 17.3, exp: 1.06, wb: [1.13, .955, .85], sat: 1.06, som: [.018, .005, .034], luz: [.040, .010, -.028], cur: .18, vin: .34 },
 ];
 function tonoDe(h) {
   const T = TONOS; if (h <= T[0].h) return T[0]; if (h >= T[T.length - 1].h) return T[T.length - 1];
@@ -132,7 +132,7 @@ export function mejoraGraficos(THREE, renderer, scene, camera, op = {}) {
   const BAJA = pmat({ t: un(null), px: un(V2()), um: un(0) }, FS_BAJA), SUBE = pmat({ t: un(null), tH: un(null), px: un(V2()), r: un(1) }, FS_SUBE);
   const LUM = pmat({ t: un(null), px: un(V2()) }, FS_LUM), MED = pmat({ t: un(null), tP: un(null), k: un(1) }, FS_MEDIA);
   const FIN = pmat({ tC: un(null), tA: un(null), tB: un(null), tD: un(null), tE: un(null), ao: un(.8), dof: un(0), foc: un(6), mov: un(0), re: un(new THREE.Matrix4()), px: un(V2()), cn: un(.05), cf: un(2600), T: un(0), so: un(new THREE.Vector3()),
-    expo: un(1), clave: un(.30), wb: un(new THREE.Vector3(1, 1, 1)), sat: un(1.05), som: un(new THREE.Vector3()), luz: un(new THREE.Vector3()), cur: un(.16), vin: un(.3), brillo: un(.10), grano: un(0) }, FS_FIN, { ND: 0, NM: 0, AO: 0, RAYOS: 0, BRILLO: 0, ADAPTA: 0 });
+    expo: un(1), clave: un(.235), wb: un(new THREE.Vector3(1, 1, 1)), sat: un(1.05), som: un(new THREE.Vector3()), luz: un(new THREE.Vector3()), cur: un(.16), vin: un(.3), brillo: un(.10), grano: un(0) }, FS_FIN, { ND: 0, NM: 0, AO: 0, RAYOS: 0, BRILLO: 0, ADAPTA: 0 });
   const FX = pmat({ t: un(null), px: un(V2()), T: un(0) }, FS_FXAA);
   const MATS = [AO, AOB, BAJA, SUBE, LUM, MED, FIN, FX];
 
