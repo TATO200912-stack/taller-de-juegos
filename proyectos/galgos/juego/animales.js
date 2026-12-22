@@ -450,7 +450,7 @@ if(zo<.12){
   // hebras: el pelo va hacia atrás y hacia abajo
   vec3 e=vec3(p.x*620.,p.y*430.+p.z*170.,p.z*120.-p.y*90.);float he=vn(e)*.65+vn(e*2.3+5.)*.35;float pk_=1.-.75*uPelo;${liebre ? 'cc*=1.+(he-.5)*.42*det*pk_;' : ''}gAlt=(he-.5)*pk_*${liebre ? '.0011' : '.00042'}*det;
   ${liebre ? '' : `float su_=surcos(p,vNR)*(1.-uCria)*(.75+.35*min(vMus,1.5));cc*=1.-.20*su_;gAlt-=.0026*su_;float cos_=smoothstep(-.10,-.02,p.z)*smoothstep(.15,.08,p.z)*smoothstep(.36,.44,p.y)*smoothstep(.65,.58,p.y)*(1.-uCria)*(1.-.4*uCana);gAlt+=.0006*cos_*sin((p.z+p.y*.42)*TAU_/.030);cc*=1.+.03*cos_*sin((p.z+p.y*.42)*TAU_/.030);`}
-  float ne=vA.g,ro=vA.b;cc=mix(cc,mix(vec3(.30,.125,.095),vec3(.42,.20,.16),bl),ro*.75);cc=mix(cc,vec3(.0085,.0075,.0075),ne);gRug=mix(.70,.34,smoothstep(.6,1.,ne));if(ne>.8)gAlt+=(vn(p*900.)-.5)*.0004*det;
+  float ne=vA.g,ro=vA.b${liebre ? '' : '*(1.-step(.845,p.y)*step(p.z,.44))'};cc=mix(cc,mix(vec3(.30,.125,.095),vec3(.42,.20,.16),bl),ro*.75);cc=mix(cc,vec3(.0085,.0075,.0075),ne);gRug=mix(.70,${liebre ? '.34' : 'p.z>.585?.40:.66'},smoothstep(.6,1.,ne));if(ne>.8)gAlt+=(vn(p*900.)-.5)*.0004*det;
   if(ro>.75&&vB.a<.01&&p.z>.45){float ab_=smoothstep(.02,.16,uBoca);cc=mix(vec3(.016,.010,.009),vec3(.20,.045,.040),ab_);gRug=mix(.85,.25,ab_);gBr=0.;}
   gBr=(1.-.5*uPelo)*(1.-ne)*${liebre ? '.55' : '.32'};cc*=mix(.42,1.,pow(vA.r,1.+vMus*.8));cc*=SOL_PIEL; // el sol del campo es unas cuatro veces una luz de estudio (juego)
 }else if(zo<.37){ // ojo
