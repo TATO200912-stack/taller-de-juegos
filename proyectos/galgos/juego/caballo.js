@@ -522,7 +522,7 @@ class Persona {
     this.r = r; this.q = {}; this.p = {}; this.h = {}; for (const n of r.orden) { this.q[n] = Q4(); this.p[n] = r.J[n].clone(); const b = new T.Bone(); b.name = n; b.position.copy(r.loc[n]); this.h[n] = b; if (r.padre[n]) this.h[r.padre[n]].add(b); }
     this.raiz = this.h[r.orden[0]]; this.sk = new T.Skeleton(r.orden.map(n => this.h[n]), r.inv); this.mats = []; this.mallas = []; const c = col(color);
     for (const [g, m0] of r.mallas) { const m = m0.clone(); if (m.name === 'ropa') m.color.set(0xffffff).lerp(c, .28).multiplyScalar(.72); if (m.name === 'gorra') m.color.setHSL(.09 + azar(semilla) * .05, .14, .40 + azar(semilla + 3) * .16); this.mats.push(m); const s = new T.SkinnedMesh(g, m); s.castShadow = s.receiveShadow = true; s.boundingSphere = new T.Sphere(V3(), 1.8); s.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1.2, 1)); s.bind(this.sk, new T.Matrix4()); this.mallas.push(s); }
-    { const zm = new T.MeshStandardMaterial({ color: col([0x9a6438, 0x7c4c2a, 0xa8744a, 0x6a4026][Math.abs(semilla | 0) % 4]).multiplyScalar(.78), vertexColors: true, roughness: .72, side: T.DoubleSide }); zm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{vec3 q=vViewPosition;}'); }; this.mats.push(zm); try { const z = new T.SkinnedMesh(geoZahones(r), zm); z.castShadow = z.receiveShadow = true; z.boundingSphere = new T.Sphere(V3(), 1.8); z.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1.2, 1)); z.bind(this.sk, new T.Matrix4()); this.mallas.push(z); } catch (e) { console.warn('caballo: sin zahones', e); } }
+    { const zm = new T.MeshStandardMaterial({ color: col([0x9a6438, 0x7c4c2a, 0xa8744a, 0x6a4026][Math.abs(semilla | 0) % 4]).multiplyScalar(.78), vertexColors: true, roughness: .72, side: T.DoubleSide }); this.mats.push(zm); try { const z = new T.SkinnedMesh(geoZahones(r), zm); z.castShadow = z.receiveShadow = true; z.boundingSphere = new T.Sphere(V3(), 1.8); z.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1.2, 1)); z.bind(this.sk, new T.Matrix4()); this.mallas.push(z); } catch (e) { console.warn('caballo: sin zahones', e); } }
     this.pan = new T.Mesh(new T.TorusGeometry(.078, .017, 8, 20), new T.MeshStandardMaterial({ color: c, roughness: .85 })); this.pan.rotation.x = Math.PI / 2 - .35; this.pan.position.set(0, -.028, .004); this.pan.scale.set(1, 1.12, 1.5); this.h.cuello.add(this.pan); this.mats.push(this.pan.material);
     this.mano = {}; const J = r.J; for (const L of ['I', 'D']) { const m = J['mano' + L], f = J['d3a' + L].clone().sub(m).normalize(), pl = V3().crossVectors(J['d2a' + L].clone().sub(m), J['d5a' + L].clone().sub(m)).normalize(); if (pl.y > 0) pl.negate(); pl.addScaledVector(f, -pl.dot(f)).normalize(); const ejes = {};
       for (let d = 1; d < 6; d++) for (const k of 'abc') { const n = `d${d}${k}${L}`, v = k === 'c' ? r.loc[n].clone() : r.loc[`d${d}${k === 'a' ? 'b' : 'c'}${L}`].clone(); v.normalize(); ejes[n] = V3().crossVectors(v, d === 1 ? J['d4a' + L].clone().sub(J[n]).addScaledVector(pl, .05).normalize() : pl).normalize(); }
@@ -543,6 +543,13 @@ class Persona {
   aplica() { for (const n of this.r.orden) { const pa = this.r.padre[n]; if (pa) this.h[n].quaternion.copy(this.q[pa]).invert().multiply(this.q[n]); else { this.h[n].quaternion.copy(this.q[n]); this.h[n].position.copy(this.p[n]); } } }
 }
 
+// la carrera vista desde la silla: la liebre lanzada o, si no, los galgos que corren (objetos de la escena con ese nombre)
+function buscaCarrera(objeto, st) {
+  let sc = objeto; while (sc.parent) sc = sc.parent; if (!sc.isScene) return null; const pr = st.prev || (st.prev = new WeakMap()), w = objeto.matrixWorld.elements, ahora = performance.now() / 1000; let mejor = null, pm = 0;
+  for (const o of sc.children) { if (!o.visible || (o.name !== 'liebre' && o.name !== 'galgo')) continue; const p = o.position, a = pr.get(o); pr.set(o, { x: p.x, z: p.z, t: ahora }); if (!a || ahora - a.t > 1 || ahora - a.t < .05) continue;
+    const vel = Math.hypot(p.x - a.x, p.z - a.z) / (ahora - a.t), d = Math.hypot(p.x - w[12], p.z - w[14]); if (vel < 4 || d > 400) continue; const pu = vel * (o.name === 'liebre' ? 2 : 1) / (1 + d / 150); if (pu > pm) { pm = pu; mejor = p; } }
+  return mejor ? { x: mejor.x, z: mejor.z } : null;
+}
 function hazJinete({ color = 0x3f5a3a, semilla = 1 } = {}) {
   const objeto = new T.Group(); objeto.name = 'jinete'; const J = {}, loc = {}, B = {}, li = []; for (const n of JN) J[n] = new T.Vector3(...JH[n].slice(1));
   for (const n of JN) { const b = new T.Bone(), p = JH[n][0]; loc[n] = p ? J[n].clone().sub(J[p]) : J[n].clone(); b.position.copy(loc[n]); B[n] = b; li.push(b); (p ? B[p] : objeto).add(b); }
@@ -565,10 +572,16 @@ function hazJinete({ color = 0x3f5a3a, semilla = 1 } = {}) {
       // montar y desmontar: gesto de 1,6 s por el lado izquierdo, pasando la pierna derecha por la grupa
       const acc = est.accion || 'quieto'; if (acc !== st.acc) { st.acc = acc; st.ta = 0; } st.ta += dt; if (acc === 'montar') st.mon = lim(st.ta / 1.6, 0, 1); else if (acc === 'desmontar') st.mon = 1 - lim(st.ta / 1.5, 0, 1); else st.mon += (1 - st.mon) * ex(8);
       const mo = suave(0, 1, st.mon), fuera = 1 - mo, arco = Math.sin(Math.PI * st.mon) * (st.mon > .001 && st.mon < .999 ? 1 : 0);
-      const k = suave(7, 14, v), inc = .02 + tr * .14 + ga * mez(.22, .62, k) - si * .42 + ai * (.38 * su + .14) + (M ? M.pend * .55 : 0) - (st.pri ? ga * mez(.10, .34, k) : 0), alt = tr * .085 * Math.max(0, onda(fi, .25)) + ga * mez(.02, .10, k) + ai * .07 - ga * bo * .022, ade = ga * mez(.02, .10, k) + tr * .03 - si * .06;
+      const k = suave(7, 14, v), inc = .02 + tr * .14 + ga * mez(.22, .62, k) - si * .42 + ai * (.38 * su + .14) + (M ? M.pend * .55 : 0) - (st.pri ? ga * mez(.10, .34, k) : 0), alt = tr * .085 * Math.max(0, onda(fi, .25)) + ga * mez(.03, .135, suave(6, 12, v)) + ai * .07 - ga * bo * .022, ade = ga * mez(.02, .10, k) + tr * .03 - si * .06;
       st.inc += (inc - st.inc) * ex(7); st.alt += (alt - st.alt) * ex(20); st.ade += (ade - st.ade) * ex(7); const resp = Math.sin(st.t * 1.6) * .006;
+      // adónde mira: est.mira (ángulo, o punto {x, z} del mundo); si no viene, busca él solo la carrera (liebre o galgos lanzados)
+      { let m = null; const mi = est.mira, w = objeto.matrixWorld.elements; if (typeof mi === 'number' && Number.isFinite(mi)) m = mi; else { let bx = null, bz = 0; if (mi && Number.isFinite(mi.x) && Number.isFinite(mi.z)) { bx = mi.x; bz = mi.z; } else { st.tb = (st.tb || 0) - dt; if (st.tb <= 0) { st.tb = .25; st.blanco = buscaCarrera(objeto, st); } if (st.blanco) { bx = st.blanco.x; bz = st.blanco.z; } }
+          if (bx !== null) { const dx = bx - w[12], dz = bz - w[14]; if (dx * dx + dz * dz > 4) m = dAng(Math.atan2(dx, dz) - Math.atan2(w[8], w[10])); } }
+        if (m === null) m = gi * .35 + (1 - ga) * (azar(Math.floor(st.t / 5.3) + semilla) - .5) * .9; else if (Math.abs(m) > 1.55) m = Math.sign(m) * 1.55; if (st.pri) m = 0;
+        st.mira = (st.mira || 0) + (m - (st.mira || 0)) * ex(3.5); }
+      const mr = st.mira;
       X(q.pel, st.inc * .45 + pa * .03 * onda(fi, .1, 2), 0, pa * .035 * onda(fi, .3) - ro * .25); p.pel.copy(J.pel); p.pel.x += fuera * .50; p.pel.y += st.alt - fuera * .52 + arco * .34; p.pel.z += st.ade; q.pel.premultiply(X(tm, .5 * arco, fuera * -1.3, 0));
-      sig('tor', st.inc * .35 - pa * .02 * onda(fi, .2, 2) + resp, 0, 0); sig('pec', st.inc * .22 + resp, gi * .10, 0); sig('cue', -st.inc * .38, (est.mira || 0) * .4 + gi * .12, 0); sig('cab', -st.inc * .46 + tr * .02 * onda(fi, .1, 2), (est.mira || 0) * .5 + gi * .12, ro * .4);
+      sig('tor', st.inc * .35 - pa * .02 * onda(fi, .2, 2) + resp, mr * .12, 0); sig('pec', st.inc * .22 + resp, mr * .22, 0); sig('cue', -st.inc * .38, mr * .30, 0); sig('cab', -st.inc * .46 + tr * .02 * onda(fi, .1, 2), mr * .36, ro * .4);
       if (cb) { cb.objeto.updateMatrixWorld(true); mm.copy(as.matrixWorld).invert(); }
       for (let l = 0; l < 2; l++) {
         const L = l ? 'D' : 'I', s = l ? -1 : 1, H = 'hom' + L, Q = 'cad' + L; p[H].copy(loc[H]).applyQuaternion(q.pec).add(p.pec); p[Q].copy(loc[Q]).applyQuaternion(q.pel).add(p.pel);

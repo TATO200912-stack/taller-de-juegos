@@ -14,4 +14,4 @@ Todo lo que viene de fuera es **CC0** (dominio público, https://polyhaven.com/l
 | id. (piedra) | Rock Boulder Dry — https://polyhaven.com/a/rock_boulder_dry | Dimitrios Savva, Rico Cilliers | Recoloreado |
 | `plantas_c.webp`, `plantas_n.webp` (encina, lentisco, jara) | Shrub 04 y Shrub 02 — https://polyhaven.com/a/shrub_04, https://polyhaven.com/a/shrub_02 | Rico Cilliers | Ramas recortadas y recompuestas |
 
-Propio: terreno, parcelas, surcos, sombreadores, árboles, piedras, edificios, aves, humo y el resto del atlas de plantas (rastrojo, siembra, cañas, hierbas, ramas, cardos, amapolas).
+Propio: nubes del cielo (ruido en el sombreador), olivares (reutilizan la hoja de encina con otro tinte y otra forma), terreno, parcelas, surcos, sombreadores, árboles, piedras, edificios, aves, humo y el resto del atlas de plantas (rastrojo, siembra, cañas, hierbas, ramas, cardos, amapolas).
