@@ -133,6 +133,8 @@ class Motor {
     for (let i = 0; i < 4; i++) { this.carneV[i] += (-this.carne[i] * 620 - this.carneV[i] * 13) * dt; this.carne[i] = lim(this.carne[i] + this.carneV[i] * dt, -.024, .024); } this.barrigaV += (-this.barriga * 210 - this.barrigaV * 8 - (this.ac * .25)) * dt; this.barriga = lim(this.barriga + this.barrigaV * dt, -.03, .03); this.pesoV += (-this.peso * 380 - this.pesoV * 24) * dt; this.peso += this.pesoV * dt;
     // aliento: al galope va acoplado a la zancada; en reposo, unas 14 veces por minuto y más hondo después de correr
     this.sofoco = (this.sofoco || 0) + (lim(v / 14, 0, 1) - (this.sofoco || 0)) * dt * (v > 6 ? .05 : .025); this.alien = frac(this.alien + dt * (.22 + 1.1 * this.sofoco)); this.soplo = Math.sin(TAU * (W(2) > .5 ? fi - .1 : this.alien)) * (.6 + .9 * this.sofoco);
+    // sudor: se moja corriendo (medio minuto de galope tendido lo empapa) y se seca despacio; la espuma sale con mucho sudor
+    this.sudor = lim((this.sudor || 0) + dt * (v > 6 ? .024 * v / 14 : v > 2.5 ? .002 : -.0035), 0, 1); if (est.sudor != null) this.sudor = lim(+est.sudor || 0, 0, 1); this.espuma = suave(.5, .9, this.sudor);
     const peso = (1 - this.amp) * Math.sin(t * .23 + this.sem) * .012, dy = this.peso + P.dy * this.amp + bob + resp - si * .075 - .075 * pas; this.bob = bobn; this.dy = dy;
     const q = this.q, p = this.p, eu = this.eu || (this.eu = new T.Euler()), X = (o, x, y = 0, z = 0) => o.setFromEuler(eu.set(x, y, z, 'ZYX')), tmp = this.tq || (this.tq = Q4()), hijo = (n, pa, x, y, z) => { q[n].copy(q[pa]).multiply(X(tmp, x, y, z)); p[n].copy(this.loc[n]).applyQuaternion(q[pa]).add(p[pa]); };
     X(q.cuerpo, cab - this.pend * .92, 0, rol); const hy = (this.suelo(0, zd) * -zt + this.suelo(0, zt) * zd) / (zd - zt), base = this.aire > .02 ? mez(hy, 0, this.aire) : hy;
@@ -230,12 +232,12 @@ float rui(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(
 float celu(vec3 x){vec3 i=floor(x),f=fract(x);float d=9.;for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)for(int c=-1;c<=1;c++){vec3 g=vec3(a,b,c),o=vec3(h31(i+g),h31(i+g+7.7),h31(i+g+13.1));d=min(d,length(g+o*.8-f));}return d;}`;
 function matPelo(capa, tx, sem, M) {
   const c = CAPAS[capa], m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, ...(tx ? { map: tx.map, normalMap: tx.normal, normalScale: new T.Vector2(1.1, 1.1) } : {}) });
-  const u = { uAlto: { value: col(c.alto) }, uBajo: { value: col(c.bajo) }, uCabo: { value: col(c.cabo) }, uK: { value: new T.Vector4(c.cabos, c.calzado, c.careta, c.rodado) }, uBri: { value: c.brillo }, uSem: { value: sem % 97 }, uCarne: { value: M.carne }, uViva: { value: M.viva || (M.viva = new T.Vector2()) }, uCrC: { value: col(c.crin[0]).lerp(col(c.crin[1]), .35) } };
+  const u = { uAlto: { value: col(c.alto) }, uBajo: { value: col(c.bajo) }, uCabo: { value: col(c.cabo) }, uK: { value: new T.Vector4(c.cabos, c.calzado, c.careta, c.rodado) }, uBri: { value: c.brillo }, uSem: { value: sem % 97 }, uCarne: { value: M.carne }, uViva: { value: M.viva || (M.viva = new T.Vector2()) }, uSud: { value: M.sud || (M.sud = new T.Vector2()) }, uCrC: { value: col(c.crin[0]).lerp(col(c.crin[1]), .35) } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vR;varying vec3 vNr;uniform float uCarne[4];uniform vec2 uViva;float bul(vec3 p,vec3 c,vec3 r){vec3 q=(p-c)/r;return exp(-dot(q,q)*2.);}').replace('#include <begin_vertex>', `#include <begin_vertex>
 vR=position;vNr=normal;{vec3 p=position;float iz=step(0.,p.x),es=bul(p,vec3(sign(p.x)*.20,1.10,.42),vec3(.22,.34,.34)),gr=bul(p,vec3(sign(p.x)*.22,1.08,-.62),vec3(.24,.38,.36)),ba=bul(p,vec3(0.,.86,-.12),vec3(.32,.20,.52)),fl=bul(p,vec3(sign(p.x)*.26,1.10,-.34),vec3(.18,.26,.30));
  float cf=mix(uCarne[1],uCarne[0],iz),ct=mix(uCarne[3],uCarne[2],iz);transformed.y+=cf*es+ct*gr+uViva.x*ba;transformed+=normal*(uViva.y*.011*(fl+.45*bul(p,vec3(sign(p.x)*.26,1.05,.05),vec3(.2,.34,.36)))+(cf*es+ct*gr)*.35);}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR;varying vec3 vNr;uniform vec3 uAlto,uBajo,uCabo;uniform vec4 uK;uniform float uBri,uSem;uniform vec3 uCrC;float gBri;${RUIDO}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR;varying vec3 vNr;uniform vec3 uAlto,uBajo,uCabo;uniform vec4 uK;uniform float uBri,uSem;uniform vec3 uCrC;uniform vec2 uSud;float gBri;float bul2(vec3 p,vec3 c,vec3 r){vec3 q=(p-c)/r;return exp(-dot(q,q)*2.);}${RUIDO}`)
       .replace('#include <map_fragment>', `float det=1.;${tx ? `{vec3 tm=texture2D(map,vMapUv).rgb;det=clamp(dot(tm,vec3(.3,.59,.11))/.066,.30,1.5);det=mix(1.,det,.85);}` : ''}
 {vec3 p=vR;float ax=abs(p.x),n1=rui(p*7.+uSem),n2=rui(p*31.),pel=rui(vec3(p.x*160.,p.y*42.,p.z*42.));
  vec3 c=mix(uBajo,uAlto,smoothstep(.75,1.45,p.y+n1*.22-.1));c=mix(c,uBajo,.35*(1.-smoothstep(.0,.30,length(vec2(p.y-1.02,p.z+.35)))));
@@ -247,7 +249,12 @@ vR=position;vNr=normal;{vec3 p=position;float iz=step(0.,p.x),es=bul(p,vec3(sign
  {float zr=p.z/1.16-.25,yr=p.y/1.16-.8807,yc=.468*(zr-.395)*(zr-.735)/.216125+.677*(zr-.07)*(zr-.735)/-.1105+.805*(zr-.07)*(zr-.395)/.2261;c=mix(c,uCrC,smoothstep(.085,.045,yc-yr+(n1-.5)*.03)*smoothstep(.05,.10,zr)*smoothstep(.80,.75,zr));}
  float cas=1.-smoothstep(.088,.098,p.y+(p.z>.0?p.z-.53:p.z+.66)*.16);vec3 cc=mix(vec3(.055,.047,.04),vec3(.20,.16,.115),cal)*(0.75+.5*rui(vec3(p.x*8.,p.y*130.,p.z*8.)));c=mix(c,cc,cas);
  {float an=length(vec2((p.y-1.772)/.030,(p.z-1.206)/.040));c=mix(c,uCabo*1.4,.62*(1.-smoothstep(.55,1.25,an))*step(.05,ax));}float ojo=smoothstep(1.15,.85,length(vec2((p.y-1.774)/.0135,(p.z-1.206)/.019)))*step(.05,ax);c=mix(c,vec3(.012,.008,.006),ojo);
- c*=mix(det,1.,ojo)*(.90+.20*pel)*(.94+.12*n1);gBri=mix(max(uBri,.62)+.10*pel,.55,cas)+.2*max(cal,car);gBri=mix(gBri,.2,ojo);diffuseColor.rgb*=c*${SOLP};}`)
+ c*=mix(det,1.,ojo)*(.90+.20*pel)*(.94+.12*n1);gBri=mix(max(uBri,.62)+.10*pel,.55,cas)+.2*max(cal,car);gBri=mix(gBri,.2,ojo);
+ // sudor: oscurece y abrillanta cuello, espalda, codillo, flancos, pecho y entrepierna; con mucho, espuma blanca donde roza
+ if(uSud.x>.01){float sx=sign(p.x),zo=max(max(bul2(p,vec3(sx*.12,1.38,.78),vec3(.16,.22,.36))*.9,bul2(p,vec3(sx*.20,1.08,.40),vec3(.18,.24,.26))),max(max(bul2(p,vec3(sx*.25,1.08,-.30),vec3(.16,.22,.34))*.85,bul2(p,vec3(0.,.84,-.58),vec3(.17,.20,.22))),max(bul2(p,vec3(0.,1.02,.74),vec3(.24,.22,.12)),bul2(p,vec3(sx*.18,1.30,-.12),vec3(.20,.12,.46))*.9)));
+  float mo=uSud.x*smoothstep(.2,.55,zo*(.55+.6*rui(p*9.+3.))),fo=uSud.y*smoothstep(.62,.9,max(bul2(p,vec3(0.,.84,-.58),vec3(.13,.16,.17)),max(bul2(p,vec3(0.,1.0,.74),vec3(.17,.1,.07)),bul2(p,vec3(sx*.10,1.50,.92),vec3(.06,.10,.12))*.9))*(.45+.7*rui(p*48.)));
+  c*=1.-.32*mo;gBri=mix(gBri,.24,mo*.85);c=mix(c,vec3(.86,.84,.79),fo*.9);gBri=mix(gBri,.75,fo);}
+ diffuseColor.rgb*=c*${SOLP};}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gBri,.2,1.);');
   };
   m.customProgramCacheKey = () => 'pelo' + (tx ? 1 : 0); return m;
@@ -408,9 +415,9 @@ function hazCaballo(piezas, tex, { capa = 'castano', semilla = 1, montura = true
     mi.copy(objeto.matrixWorld).invert(); const n = gr.attributes.normal, po = gr.attributes.position;
     for (let l = 0; l < 2; l++) {
       const sg = l ? -1 : 1; A1.copy(boc[l]).applyMatrix4(B.cabeza.matrixWorld).applyMatrix4(mi); if (api.jinete?.manoMundo?.(l, B1)) B1.applyMatrix4(mi); else B1.set(.05 * sg, .06, .36).applyMatrix4(asiento.matrixWorld).applyMatrix4(mi);
-      const d = A1.distanceTo(B1), cm = lim((1.12 - d) * .55 + .05, .015, .30);
+      const d = A1.distanceTo(B1), tn = M.ten || 0, cm = lim((1.12 - d) * .55 + .05, .015, .30) * (1 - .8 * tn) + .035 * (1 - tn), jg = (1 - tn) * M.amp * .3; // tensas al frenar y al galope; flojas y con su vaivén al paso
       for (let i = 0; i <= NR; i++) {
-        const s = i / NR; P1.lerpVectors(A1, B1, s); P1.y -= cm * 4 * s * (1 - s); P1.x += sg * .055 * Math.sin(Math.PI * s) * (1 - s * .3); dir.subVectors(B1, A1); dir.y -= cm * 4 * (1 - 2 * s); dir.normalize(); lt.set(1, 0, 0).addScaledVector(dir, -dir.x).normalize(); up.crossVectors(dir, lt);
+        const s = i / NR; P1.lerpVectors(A1, B1, s); P1.y -= cm * 4 * s * (1 - s) * (1 + jg * Math.sin(M.alien * 40 + M.fase * TAU * 2 + s * 2.5)); P1.x += sg * .055 * Math.sin(Math.PI * s) * (1 - s * .3); dir.subVectors(B1, A1); dir.y -= cm * 4 * (1 - 2 * s); dir.normalize(); lt.set(1, 0, 0).addScaledVector(dir, -dir.x).normalize(); up.crossVectors(dir, lt);
         for (let j = 0; j < 3; j++) { const a = j / 3 * TAU + Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), o = (l * (NR + 1) + i) * 3 + j; po.setXYZ(o, P1.x + lt.x * ca * .003 + up.x * sa * .009, P1.y + lt.y * ca * .003 + up.y * sa * .009, P1.z + lt.z * ca * .003 + up.z * sa * .009); n.setXYZ(o, lt.x * ca + up.x * sa, lt.y * ca + up.y * sa, lt.z * ca + up.z * sa); }
       }
     }
@@ -418,7 +425,7 @@ function hazCaballo(piezas, tex, { capa = 'castano', semilla = 1, montura = true
   }
   const api = { objeto, asiento, cabeza, ojos, balanceo, motor: M, huesos: B, capa, jinete: null, INFO, tiendeRiendas, pelo, get aliento() { return Math.max(0, M.soplo); }, calidad(n) { pelo.nivel(n); },
     animar(est = {}, dt = 1 / 60) {
-      M.monta = !!api.jinete; M.actualizar(objeto, est, dt); M.aplica(B); objeto.updateMatrixWorld(true); M.viva.set(M.barriga, M.soplo); uCrin.t.value.set(M.t % 1e3, M.v); pelo.actualizar(dt, est.viento || null, velo.set(M.sy * M.v, 0, M.cy * M.v)); if (riendas.visible && !api.jinete) tiendeRiendas(); // con jinete las tiende él, cuando ya ha puesto las manos
+      M.monta = !!api.jinete; M.actualizar(objeto, est, dt); { const W = M.w, sw = W[0] + W[1] + W[2] || 1, tt = est.tension != null ? lim(+est.tension || 0, 0, 1) : Math.max(lim(M.sienta * 1.4, 0, 1), M.amp * (W[0] * .15 + W[1] * .45 + W[2] * .72) / sw); M.ten = (M.ten || 0) + (tt - (M.ten || 0)) * (1 - Math.exp(-dt * 6)); } M.aplica(B); objeto.updateMatrixWorld(true); M.viva.set(M.barriga, M.soplo); M.sud.set(M.sudor || 0, M.espuma || 0); uCrin.t.value.set(M.t % 1e3, M.v); pelo.actualizar(dt, est.viento || null, velo.set(M.sy * M.v, 0, M.cy * M.v)); if (riendas.visible && !api.jinete) tiendeRiendas(); // con jinete las tiende él, cuando ya ha puesto las manos
       // balanceo suave para la primera persona: un tercio del movimiento real del dorso y sin tirones (cero con movimiento reducido)
       const b = balanceo, k = 1 - Math.exp(-dt * 9), kk = LENTO ? 0 : 1; b.y += (kk * lim(M.dy * .34, -.03, .03) - b.y) * k; b.x += (kk * lim(-M.rol * .25, -.08, .08) - b.x) * k; b.cabeceo += (kk * lim(M.bob * .006, -.008, .008) - b.cabeceo) * k; b.alabeo += (kk * lim(M.rol * .18, -.05, .05) - b.alabeo) * k; b.z += (kk * lim(M.w[2] * M.amp * .10, 0, .10) - b.z) * k;
       ojos.position.set(b.x, INFO.ojos.y + b.y, INFO.ojos.z + b.z); return api;
