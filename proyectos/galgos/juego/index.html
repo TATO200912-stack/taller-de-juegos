@@ -126,7 +126,7 @@ body.tac #tecl{display:none}body.tac #fic{right:auto;left:12px;top:70px;transfor
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 22-12, 11:26</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 22-12, 11:28</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -407,14 +407,14 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(66,1,.05,4000);scene.add(camera);
 const PRX=[.7,1,1.5];let calN=cl(+LS.g('cal',1)|0,0,2),campo=null,A=null,AR=animalesRespaldoPropio(),semillaCampo=0,modCampo=null,RESP={campo:true,animales:true};
 function tam(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(min(devicePixelRatio||1,PRX[calN]));renderer.setSize(w,h,false);camera.aspect=w/h;if(CRIA&&CRIA.abierto){camera.updateProjectionMatrix();postTam();return}if(!jugando&&w>900)camera.setViewOffset(w,h,-250,0,w,h);else camera.clearViewOffset();camera.updateProjectionMatrix();postTam()}
-function ponCal(n){calN=n;LS.s('cal',n);document.querySelectorAll('.cal button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===n));try{campo&&campo.calidad&&campo.calidad(n);A&&A.calidad&&A.calidad(n);for(const e of ENT.values())if(e.calidad&&e.asiento)e.calidad(n)}catch(e){console.warn(e)}tam()}
+function ponCal(n){calN=n;LS.s('cal',n);document.querySelectorAll('.cal button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===n));try{GX&&GX.calidad(n);campo&&campo.calidad&&campo.calidad(n);A&&A.calidad&&A.calidad(n);for(const e of ENT.values())if(e.calidad&&e.asiento)e.calidad(n)}catch(e){console.warn(e)}tam()}
 function montarCampo(s){if(campo&&semillaCampo===s)return;if(campo)try{campo.liberar()}catch(e){}scene.background=null;scene.fog=null;semillaCampo=s;const o={scene,renderer,calidad:calN,semilla:s};campo=null;
   if(modCampo)try{campo=modCampo.crearCampo(THREE,o);RESP.campo=false}catch(e){console.warn('campo.js falla, uso el respaldo:',e);campo=null}
   if(!campo){campo=campoRespaldo(THREE,o);RESP.campo=true}
   let luz=false;scene.traverse(q=>{if(q.isLight&&q.intensity>0)luz=true});if(!luz&&!scene.environment){const l=new THREE.DirectionalLight(0xffe2b0,2.4);l.position.set(60,50,30);scene.add(l,new THREE.HemisphereLight(0xcfe0f5,0x9a7c4c,1))}
   W=hacerMundo(campo);
   // sombra pegada al cuerpo y con el borde más blando
-  const so=campo.sol;if(so&&so.shadow){so.shadow.bias=-.00025;so.shadow.normalBias=.018;so.shadow.radius=2.6}}
+  try{GX&&GX.ponCampo(campo)}catch(e){}const so=campo.sol;if(so&&so.shadow){so.shadow.bias=-.00025;so.shadow.normalBias=.018;so.shadow.radius=2.6}}
 // ================= IMAGEN FINAL =================
 // color HDR con MSAA -> oclusión ambiental a media resolución -> resplandor leve -> enfoque, movimiento, tono, color y viñeta
 const CALI=[{post:true,simple:true,msaa:2,ao:4,dof:4,mov:2},{post:true,msaa:4,ao:8,dof:10,mov:5},{post:true,msaa:4,ao:12,dof:20,mov:7}];
@@ -452,7 +452,10 @@ function postTam(){const Q=CALI[calN];for(const k in RTP){RTP[k].depthTexture&&R
   RTP.c=mk(w,h,{depthBuffer:true,samples:Q.msaa,depthTexture:new THREE.DepthTexture(w,h,THREE.UnsignedIntType)});if(!Q.simple){RTP.a=mk(w/2,h/2);RTP.b=mk(w/2,h/2);RTP.d=mk(w/4,h/4);RTP.e=mk(w/4,h/4)}AOM.defines.NS=Q.ao;FIM.defines.ND=Q.dof;FIM.defines.NM=Q.mov;AOM.needsUpdate=FIM.needsUpdate=true}
 function pase(m,rt){PM.material=m;renderer.setRenderTarget(rt);renderer.render(PQ,PCAM)}
 const INFO={calls:0,tris:0},PVM=new THREE.Matrix4(),AVM=new THREE.Matrix4(),IVM=new THREE.Matrix4();let pvOK=false,movK=0;
-function pintar(T,dt){const inf=renderer.info;inf.autoReset=false;inf.reset();const cuenta=()=>{INFO.calls=inf.render.calls;INFO.tris=inf.render.triangles};
+// imagen final de graficos.js (Luz) si está; si no, la de aquí
+let GX=null;
+function pintar(T,dt){if(GX&&!window.__sinGX){try{const pri=me.pris&&!enCarrera&&jugando;if(!jugando)enCarrera=false;let foco=0,dof=0;if(CALMA.matches);else if(enCarrera){foco=CC.foco;dof=3.1}else if(pri){foco=V.L?hypot(V.L[0]-me.x,V.L[1]-me.z):60;dof=42}else if(jugando&&me.ca.tr>.9&&!me.ter){foco=40;dof=.9}
+    GX.render(dt||.016,{T,foco,dof,ao:pri?0:.8,mov:CALMA.matches?0:enCarrera?(repi?.6:1):0,corte:repi&&repi.t<.05||velCam>45});INFO.calls=GX.info.calls;INFO.tris=GX.info.tris;return}catch(e){console.warn('graficos.js falla, uso la imagen de siempre:',e);GX=null}}const inf=renderer.info;inf.autoReset=false;inf.reset();const cuenta=()=>{INFO.calls=inf.render.calls;INFO.tris=inf.render.triangles};
   if(!RTP.c){renderer.setRenderTarget(null);renderer.render(scene,camera);cuenta();return}
   try{const w=RTP.c.width,h=RTP.c.height,D=RTP.c.depthTexture,ty=Math.tan(camera.fov*PI/360),lento=CALMA.matches,pri=me.pris&&!enCarrera&&jugando;if(!jugando)enCarrera=false;
     renderer.setRenderTarget(RTP.c);renderer.render(scene,camera);cuenta();
@@ -1012,7 +1015,7 @@ function retratos(lista){if(!A)return;lista=lista||COLLERAS.flatMap((q,i)=>q.g.m
   try{lista.forEach(({b,color,s:sm})=>{const g=A.crear('galgo',{color,pelaje:b.p,genes:b.g,sexo:b.sexo||(b.n.endsWith('a')?'h':'m'),semilla:b.id&&b.g?b.g.semilla:sm||1}),y=W.H(M.x,M.z),h=M.a+PI-.95;scene.add(g.objeto);g.objeto.position.set(M.x,y,M.z);g.objeto.rotation.y=h;for(let n=0;n<8;n++)g.animar({vel:0,giro:0,accion:'alerta',pendiente:0,fatiga:0,quieto:true,H:W.H},.05);const a=M.a+PI,px=M.x+sin(a)*3.6,pz=M.z+cos(a)*3.6;camera.position.set(px,y+.95,pz);camera.lookAt(M.x,y+.46,M.z);camera.updateMatrixWorld();pvOK=false;campo.actualizar(.016,performance.now()/1000,camera);pintar(0,.016);const H=cv.height,w=H*4/3;x.drawImage(cv,(cv.width-w)/2,0,w,H,0,0,258,192);RET[b.id||b.n]=k.toDataURL('image/jpeg',.88);scene.remove(g.objeto);g.liberar&&g.liberar()})}catch(e){console.warn('retratos',e)}enCarrera=ec;pvOK=false;for(const o of tapa)o.visible=true;camera.fov=fov;tam()}
 // los sombreadores del pelo tardan segundos en compilarse la primera vez: se hace en segundo plano y sin parar el menú
 let hayBichos=false;const MUESTRAS=[];
-async function calienta(){const g=new THREE.Group();try{const f=[A.crear('galgo',{pelaje:'barcino',semilla:3}),A.crear('liebre',{semilla:3}),A.crear('galguero',{color:COLS[0],semilla:1}),A.crearTrailla({color:COLS[0]})];if(A.crearManos)f.push(A.crearManos({color:COLS[0]}));if(CAB){const c=CAB.crear({capa:'castano',semilla:1,montura:true});f.push(c);if(CAB.crearJinete&&c.asiento)c.asiento.add(CAB.crearJinete({}).objeto)}for(const q of f)g.add(q.objeto);MUESTRAS.push(g);const rt=renderer.getRenderTarget();renderer.setRenderTarget(RTP.c||null);let p;try{p=renderer.compileAsync(g,camera,scene)}finally{renderer.setRenderTarget(rt)}await p}catch(e){console.warn('calienta',e)}}
+async function calienta(){const g=new THREE.Group();try{const f=[A.crear('galgo',{pelaje:'barcino',semilla:3}),A.crear('liebre',{semilla:3}),A.crear('galguero',{color:COLS[0],semilla:1}),A.crearTrailla({color:COLS[0]})];if(A.crearManos)f.push(A.crearManos({color:COLS[0]}));if(CAB){const c=CAB.crear({capa:'castano',semilla:1,montura:true});f.push(c);if(CAB.crearJinete&&c.asiento)c.asiento.add(CAB.crearJinete({}).objeto)}for(const q of f)g.add(q.objeto);MUESTRAS.push(g);const rt=renderer.getRenderTarget(),rc=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType});renderer.setRenderTarget(rc);let p;try{p=renderer.compileAsync(g,camera,scene)}finally{renderer.setRenderTarget(rt)}await p;rc.dispose()}catch(e){console.warn('calienta',e)}}
 
 // ================= CARGA =================
 const respiro=()=>new Promise(r=>setTimeout(r,16)),barra=(p,t)=>{$('cbar').style.width=p+'%';if(t)$('ctxt').textContent=t};
@@ -1032,7 +1035,7 @@ async function repara(){for(let n=0;FALTA.galgos||FALTA.caballo||FALTA.campo;n++
     if(FALTA.galgos){await traerAnimales();if(!FALTA.galgos)retratos()}if(FALTA.caballo)await traerCaballo();if(!FALTA.galgos&&!FALTA.caballo&&!FALTA.campo)estado('Ya está todo: galgos, caballo y campo de verdad.')}}
 async function arranca(){
   // el menú sale enseguida; el campo se termina de labrar por detrás
-  document.fonts&&await Promise.race([document.fonts.ready,respiro()]);menuVer(true);$('carga').classList.add('ido');setTimeout(()=>$('carga').hidden=true,600);window.__menu=performance.now();estado('Labrando el campo…');let yaEsta;cargando=new Promise(r=>yaEsta=r);await respiro();await respiro();tam();const lento=setTimeout(()=>estado('El ordenador va cargado y esto tarda un poco más. Ya casi está…'),11000);const ca=(async()=>{try{modCampo=await traer('./campo.js')}catch(e){console.warn('campo.js:',e.message);FALTA.campo=true}})();const bichos=Promise.all([traerAnimales(),traerCaballo()]);await ca;barra(45,'Rastrojos, lindes y barbechos…');await respiro();
+  document.fonts&&await Promise.race([document.fonts.ready,respiro()]);menuVer(true);$('carga').classList.add('ido');setTimeout(()=>$('carga').hidden=true,600);window.__menu=performance.now();estado('Labrando el campo…');let yaEsta;cargando=new Promise(r=>yaEsta=r);await respiro();await respiro();tam();const lento=setTimeout(()=>estado('El ordenador va cargado y esto tarda un poco más. Ya casi está…'),11000);const ca=(async()=>{try{modCampo=await traer('./campo.js')}catch(e){console.warn('campo.js:',e.message);FALTA.campo=true}})();const bichos=Promise.all([traerAnimales(),traerCaballo()]);traer('./graficos.js',2).then(m=>{GX=m.mejoraGraficos(THREE,renderer,scene,camera,{calidad:calN,calma:()=>CALMA.matches,campo});if(campo)GX.ponCampo(campo)}).catch(e=>console.warn('graficos.js no está, uso la imagen de siempre:',e.message));await ca;barra(45,'Rastrojos, lindes y barbechos…');await respiro();
   montarCampo(SEMS[new Date().getDay()%SEMS.length]);if(campo.listo)await conTope(Promise.resolve(campo.listo),12000).catch(()=>{});barra(80,'Peinando el horizonte…');await respiro();ponCal(calN);menuEscena(.016,0);try{campo.actualizar(.016,0,camera);pintar(0,.016)}catch(e){console.warn(e)}ult=pulso=performance.now();requestAnimationFrame(bucle);$('cv').style.opacity=1;menuVer(!jugando);await bichos;try{A&&A.calidad&&A.calidad(calN)}catch(e){}clearTimeout(lento);estado('Peinando a los galgos. La primera vez tarda un poco…');await calienta();hayBichos=true;retratos();await montaCriadero();clearTimeout(lento);cargado=true;window.__campo=performance.now();estado('');yaEsta();repara()}
 addEventListener('resize',tam);
 // ================= PRUEBAS (solo con #prueba en la dirección) =================
@@ -1054,7 +1057,7 @@ function simular(n,o={}){const R={n,cobro:0,salva:0,pies:0,t:[],nq:[],vm:[],lan:
   const s=a=>{a=[...a].sort((x,y)=>x-y);const p=k=>+(a[Math.min(a.length-1,a.length*k|0)]||0).toFixed(1);return{p10:p(.1),med:p(.5),p90:p(.9)}};
   return{cobro:+(100*R.cobro/n).toFixed(1),salva:R.salva,pies:R.pies,t:s(R.t),quiebros:s(R.nq),kmh:s(R.vm),lances:+(R.lan/n).toFixed(1),por:Object.fromEntries(Object.entries(R.por).map(([k,v])=>[k,round(100*v[0]/v[1])]))}}
 if(location.hash.startsWith('#prueba'))if(location.hash==='#prueba-competicion')setTimeout(async()=>{await cargando;LS.s('cfF','t4');LS.s('cfN','2');$('bCompS').click()},300);
-window.GAL={AVU,simularComp,validaCollera,get CRIA(){return CRIA},buscar,CALI,CC,G:()=>G,V,J,me,AJ,W:()=>W,campo:()=>campo,simular,camasBuenas,RESP,FPS,ENT,renderer,scene,camera,ponCal,SND,terminar,manda,rep:()=>repi,mundos:()=>SEMS,montarCampo,get A(){return A},cargado:()=>cargado,cons};
+window.GAL={get GX(){return GX},AVU,simularComp,validaCollera,get CRIA(){return CRIA},buscar,CALI,CC,G:()=>G,V,J,me,AJ,W:()=>W,campo:()=>campo,simular,camasBuenas,RESP,FPS,ENT,renderer,scene,camera,ponCal,SND,terminar,manda,rep:()=>repi,mundos:()=>SEMS,montarCampo,get A(){return A},cargado:()=>cargado,cons};
 arranca().catch(e=>{console.error(e);$('ctxt').textContent='Algo ha fallado al preparar el campo. Recarga la página.'});
 </script>
 </body>
