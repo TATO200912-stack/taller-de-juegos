@@ -107,7 +107,7 @@ class Marcha {
   aMundo(m, o) { return o.set(this.qx + m.x * this.cy + m.z * this.sy, m.y + this.pos.y, this.qz - m.x * this.sy + m.z * this.cy); }
 
   actualizar(objeto, dentro, est, dt) {
-    this.ev.length = 0; dt = lim(dt || 0, 0, .1); const n = dt > 1 / 45 ? Math.ceil(dt * 60) : 1;
+    this.ev.length = 0; dt = lim(dt || 0, 0, .1); const n = dt > 1 / 45 && !this.barato ? Math.ceil(dt * 60) : 1;
     const p1 = objeto.position, e = objeto.quaternion, yaw1 = Math.atan2(2 * (e.x * e.z + e.w * e.y), 1 - 2 * (e.x * e.x + e.y * e.y));
     if (this.yaw === null) { this.pos.copy(p1); this.yaw = this.yawO = yaw1; this.ini = true; }
     const reini0 = this.ini; let reini = reini0; const p0 = _v0.copy(this.pos), y0 = this.yawO; if ((this.nuevo && dt > 0) || p0.distanceTo(p1) > .5 + (est.vel || 0) * dt * 4) { if (dt > 0) this.nuevo = false; p0.copy(p1); this.pos.copy(p1); this.yaw = this.yawO = yaw1; this.ini = reini = true; this.extra.set(0, 0, 0); }
@@ -701,7 +701,10 @@ function reposoDe(gltf, tipo) {
 }
 function creaHuesos(r) { const b = {}; for (const n of r.orden) { const h = new T3.Bone(); h.name = n; const p = r.J[n], q = r.padre[n] ? r.J[r.padre[n]] : [0, 0, 0]; h.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); b[n] = h; } for (const n of r.orden) if (r.padre[n]) b[r.padre[n]].add(b[n]); return b; }
 
-let PELO = null, PELO_CAL = 1; const VIVOS = new Set();
+let PELO = null, PELO_CAL = 1; const VIVOS = new Set(), _lodV = { v: null };
+// Nivel de detalle de la animación según la distancia a la cámara (medida en el propio render): de cerca, cada fotograma;
+// a 45-90 m, uno de cada dos; más lejos, uno de cada tres; si no se ha dibujado (fuera de cuadro), uno de cada seis. Sombra solo a menos de 80 m.
+const LOD = { cerca: 45, medio: 90, sombra: 80 };
 class Bicho {
   constructor(r, tipo, op, respaldo) {
     this.tipo = tipo; this.base = r; this.op = op = { ...op }; this.respaldo = respaldo; const sm = op.semilla === undefined ? (op.genes && op.genes.semilla) || 1 : op.semilla, az = mulberry((sm * 7919 + 17) | 0); this.sem = az(); this.objeto = new T3.Group(); this.objeto.name = tipo; this.dentro = new T3.Group(); this.objeto.add(this.dentro);
@@ -715,7 +718,7 @@ class Bicho {
     if (respaldo) this.malla = mallaRespaldo(g ? { ...this.base, J: r.J, ex: r.ex, dedo: r.dedo } : r, this.hue, tipo, { ...op, pelaje: g ? this.pelaje.tipo : 0 }, this.color); else {
       if (!this.mat) { const G_ = this.genes || {}; this.mat = creaPiel(T3, tipo, { tipo: g ? { barcino: 0, negro: 1, canela: 2 }[this.pelaje.base] : 0, sem: g ? frac(G_.semilla * .7548777 + .13) : this.sem, color: this.color, blanco: g ? this.pelaje.blanco : 0, tono: G_.tono, veta: G_.veta }); }
       this.mat.userData.U.uCana.value = suave(.72, 1, this.edad); this.mat.userData.U.uCria.value = suave(.22, 0, this.edad);
-      const m = this.malla = new T3.SkinnedMesh(r.geo, this.mat); m.castShadow = m.receiveShadow = true; m.boundingSphere = new T3.Sphere(new T3.Vector3(0, .35 * r.escala, 0), 1.15 * r.escala); this.dentro.add(m); m.bind(new T3.Skeleton(r.orden.map(n => this.hue[n]), r.inv), new T3.Matrix4()); this.peina(g);
+      const m = this.malla = new T3.SkinnedMesh(r.geo, this.mat); m.castShadow = m.receiveShadow = true; m.boundingSphere = new T3.Sphere(new T3.Vector3(0, .35 * r.escala, 0), 1.15 * r.escala); this.dentro.add(m); m.bind(new T3.Skeleton(r.orden.map(n => this.hue[n]), r.inv), new T3.Matrix4()); m.onBeforeRender = (rd, sc, cam) => { if (!cam.isPerspectiveCamera) return; this._visto = this._n || 0; _w5.setFromMatrixPosition(this.objeto.matrixWorld); this._dc = cam.getWorldPosition(_lodV.v || (_lodV.v = new T3.Vector3())).distanceTo(_w5); }; this.peina(g);
     }
     this.marcha = new Marcha(this.hue, r, tipo, 1 + this.sem * 9); this.p_ = { position: new T3.Vector3(), quaternion: this.objeto.quaternion }; this.e_ = {}; this.animar({ vel: 0, accion: g ? 'idle' : 'encamada' }, 0);
   }
@@ -734,6 +737,8 @@ class Bicho {
   crecer(edad) { if (this.tipo !== 'galgo') return; if (this.pelo) { this.pelo.liberar(); this.pelo = null; } this.edad = lim(edad, 0, 1); this.dentro.remove(this.hue.cuerpo); if (this.malla.isSkinnedMesh) { this.dentro.remove(this.malla); this.malla.skeleton.dispose(); } else this.hue.cuerpo.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.monta_(); }
   // La marcha trabaja en la talla del adulto: se escalan espacio y tiempo (un perro pequeño da los pasos más cortos y más vivos)
   animar(estado, dt) {
+    this._n = (this._n || 0) + 1; if (this._visto !== undefined && !this.op.sinLod) { const fuera = this._n - this._visto > 2, d = this._dc || 0, paso = fuera ? 6 : d > LOD.medio ? 3 : d > LOD.cerca ? 2 : 1; this._acu = (this._acu || 0) + (dt || 0); const somb = !fuera && d < LOD.sombra; if (this.malla.castShadow !== somb) this.malla.castShadow = somb;
+      if (paso > 1 && (this._n % paso) && this._acu < .1) { this.marcha.ev.length = 0; return; } dt = Math.min(this._acu, .1); this._acu = 0; this.marcha.barato = paso > 1; } else this.marcha.barato = false;
     const k = this.k, t = Math.sqrt(k), e = Object.assign(this.e_, estado || {}), m = this.marcha; for (const c in e) if (!estado || !(c in estado)) e[c] = undefined; if (Math.abs(k - 1) > 1e-4) { e.vel = (e.vel || 0) / t; e.giro = (e.giro || 0) * t; if (e.H) { const H = estado.H; e.H = (x, z) => H(x * k, z * k) / k; } if (e.tipoSuelo) { const S = estado.tipoSuelo; e.tipoSuelo = (x, z) => S(x * k, z * k); } if (e.dueno) e.dueno = { x: e.dueno.x / k, z: e.dueno.z / k }; }
     if (e.animo !== undefined) this.animo = e.animo; m.kt = t; m.kr = k; this.p_.position.copy(this.objeto.position).multiplyScalar(1 / k); m.actualizar(this.p_, this.dentro, e, (dt || 0) / t); for (const v of m.ev) v.pos.multiplyScalar(k); if (this.alEvento) for (const v of m.ev) this.alEvento(v, this);
     if (this.pelo) { // aire de la carrera, polvo y barro que se pegan en las patas y se van al sacudirse
