@@ -288,7 +288,7 @@ const NIVEL = c => { const n = typeof c === 'string' ? { baja: 0, media: 1, alta
 // ================= trozos de sombreador =================
 const F = v => { const s = (+v).toFixed(5); return v < 0 ? '(' + s + ')' : s }, V3 = a => `vec3(${a.map(F).join()})`;
 const ORO = [.40, .318, .198], TIE = [.185, .130, .084], VER = [.088, .128, .042], HIE = [.285, .225, .125], CAM = [.33, .262, .18];
-const GL_COL = `const vec3 ORO=${V3(ORO)},TIE=${V3(TIE)},VER=${V3(VER)},HIE=${V3(HIE)},CAM=${V3(CAM)},ZZ=0.;
+const GL_COL = `const vec3 ORO=${V3(ORO)},TIE=${V3(TIE)},VER=${V3(VER)},HIE=${V3(HIE)},CAM=${V3(CAM)},ZZ=vec3(0.);
 uniform vec3 uSol;
 #define SOL uSol
 #define SOLH normalize(vec3(uSol.x,0.,uSol.z))
@@ -714,7 +714,7 @@ function corteza(THREE) { // relieve de corteza en gris
 // ================= el campo =================
 export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, onProgreso } = {}) {
   const T00 = performance.now(), tiempos = {}, hito = n => { tiempos[n] = Math.round(performance.now() - T00) };
-  SEM = (typeof semilla === 'string' ? [...semilla].reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0) | 0, 7) : semilla) | 0; const SEMI = SEM;
+  Object.assign(SOL, SOL0); SEM = (typeof semilla === 'string' ? [...semilla].reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0) | 0, 7) : semilla) | 0; const SEMI = SEM;
   const M = hacerMapa(), PB = poblar(M), { H, donde } = M, grupo = new THREE.Group(), des = []; grupo.name = 'campo'; scene.add(grupo); hito('mapa');
   const attr = renderer.getContext().getContextAttributes(), a2c = !!(attr && attr.antialias), cap = renderer.capabilities; let nq = NIVEL(calidad), Q = CALIDAD[nq];
   const enMonte = (x, z) => { for (const p of PB.perdederos) if (p.tipo !== 'linde' && Math.hypot(p.x - x, p.z - z) < p.r) return true; return false };
@@ -995,7 +995,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     nq = NIVEL(n); Q = CALIDAD[nq]; UL.arbol.value.fromArray(Q.arbol); UL.mata.value.fromArray(Q.mata); MAT.arbol.uFijo.value = MAT.mata.uFijo.value = Q.sombraF; calHierba(); sx = 1e9; sucio = true;
     sol.shadow.mapSize.set(Q.mapa, Q.mapa >> 1); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null } return nq;
   }
-  U.uBk.value = corteza(THREE); des.push(U.uBk.value); ponCalidad(nq); hito('montado');
+  U.uBk.value = corteza(THREE); des.push(U.uBk.value); ponCalidad(nq); ponSol([SOL0.x, SOL0.y, SOL0.z], false); hito('montado');
 
   // ---------- recursos ----------
   const img = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(n)); i.src = BASE + n }), av = f => onProgreso && onProgreso(f), pausa = () => new Promise(r => setTimeout(r, 0)); let env = null, vivo = true;

@@ -10,6 +10,7 @@ const P = new URLSearchParams(location.search), V = P.get('v') || 'libre', num =
 const renderer = new THREE.WebGLRenderer({ antialias: P.get('aa') !== '0', powerPreference: 'high-performance', preserveDrawingBuffer: true }); renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(1); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1; document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(num('fov', 65), innerWidth / innerHeight, .08, 4500); camera.rotation.order = 'YXZ';
 const t0 = performance.now(), campo = crearCampo(THREE, { scene, renderer, calidad: num('q', 1), semilla: num('s', 1) }), tSinc = performance.now() - t0;
+if (P.has('hora')) campo.hora(num('hora', 9.75));
 const { H, Hd } = campo, pon = (x, z, yaw, pit, h) => { camera.position.set(x, Hd(x, z) + h, z); camera.rotation.set(pit, yaw, 0) }, mira = (x, z, h, tx, tz, ty) => { camera.position.set(x, Hd(x, z) + h, z); camera.lookAt(tx, H(tx, tz) + ty, tz) };
 const S = campo.dirSol, per = t => campo.perdederos.find(p => p.clase === t), cerca = (l, x, z) => [...l].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
 const parc = t => campo.parcelas.filter(p => p.tipo === t && Math.max(Math.abs(p.x), Math.abs(p.z)) < 560 && campo.tipoSuelo(p.x, p.z) === t)[num('n', 0)];
