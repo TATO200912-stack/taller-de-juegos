@@ -18,7 +18,7 @@ const MP = 1000, MM = 2 * L / MP;                            // mapa de parcelas
 const LEJ = 3300, FP = 1024;                                 // terreno lejano y su mapa de color
 const TIPOS = ['rastrojo', 'barbecho', 'siembra', 'linde'];
 const SURCO = .8, ASURCO = .068, HILERA = .36, HSIEMBRA = .3; // separación y media altura de los surcos; hileras de rastrojo y de siembra
-const ELS = 10 * Math.PI / 180, SOL = { x: .80 * Math.cos(ELS), y: Math.sin(ELS), z: .60 * Math.cos(ELS) }; // el mismo sol del cielo horneado
+const ELS = 10 * Math.PI / 180, SOL0 = { x: .80 * Math.cos(ELS), y: Math.sin(ELS), z: .60 * Math.cos(ELS) }, SOL = { ...SOL0 }; // SOL0: el sol del cielo horneado; SOL cambia con campo.hora()
 const CERRO = { x: 300, z: -1130 }, PUEBLO = { x: -1010, z: -430 };
 
 // ================= mapa: relieve, parcelas, caminos, arroyo =================
@@ -288,7 +288,10 @@ const NIVEL = c => { const n = typeof c === 'string' ? { baja: 0, media: 1, alta
 // ================= trozos de sombreador =================
 const F = v => { const s = (+v).toFixed(5); return v < 0 ? '(' + s + ')' : s }, V3 = a => `vec3(${a.map(F).join()})`;
 const ORO = [.40, .318, .198], TIE = [.185, .130, .084], VER = [.088, .128, .042], HIE = [.285, .225, .125], CAM = [.33, .262, .18];
-const GL_COL = `const vec3 ORO=${V3(ORO)},TIE=${V3(TIE)},VER=${V3(VER)},HIE=${V3(HIE)},CAM=${V3(CAM)},SOL=${V3([SOL.x, SOL.y, SOL.z])},SOLH=normalize(vec3(SOL.x,0.,SOL.z));
+const GL_COL = `const vec3 ORO=${V3(ORO)},TIE=${V3(TIE)},VER=${V3(VER)},HIE=${V3(HIE)},CAM=${V3(CAM)},ZZ=0.;
+uniform vec3 uSol;
+#define SOL uSol
+#define SOLH normalize(vec3(uSol.x,0.,uSol.z))
 const float SURCO=${F(SURCO)},ASUR=${F(ASURCO)},HIL=${F(HILERA)},HSI=${F(HSIEMBRA)},DPI=6.2831853;
 vec3 invierno(vec3 c,float k){ float l=dot(c,vec3(.3,.55,.15)); return mix(vec3(l),c,1.-k)*vec3(.98,.985,1.03); }
 vec3 tonoP(float T,float ti){ float f=fract(ti*5.37); return T==0.?mix(vec3(1.10,1.06,1.),vec3(.80,.69,.54),f):T==1.?mix(vec3(1.40,1.,.76),vec3(.74,.76,.80),f):T==2.?mix(vec3(.72,.90,.72),vec3(1.28,1.16,.84),f):vec3(1.); }`;
@@ -303,12 +306,15 @@ function ponerNiebla(THREE, y0) {
  varying vec3 vNie; uniform vec3 fogColor;
 #ifdef FOG_EXP2
  uniform float fogDensity;
+#define SOLNIE solDeNiebla()
+ vec3 solDeNiebla(){ float a=floor(fogDensity/8.),g=fogDensity-a*8.-4.,e=a*.1*.01745329; return vec3(cos(g)*cos(e),sin(e),sin(g)*cos(e)); }
 #else
  uniform float fogNear,fogFar;
+#define SOLNIE vec3(.788,.174,.591)
 #endif
 ${GL_NIE}
  float nieblaF(vec3 v){ float d=length(v),y=cameraPosition.y-${F(y0)},q=v.y/4.; float baja=exp(-max(y,0.)/4.)*(abs(q)>.001?(1.-exp(-clamp(q,-30.,30.)))/q:1.);
-  return 1.-exp(-pow(d/2100.,1.35)-max(d-14.,0.)*.0085*min(baja,3.)); }
+  return 1.-exp(-pow(d/2500.,1.35)-max(d-14.,0.)*.0072*min(baja,3.)); }
 #endif`;
   C.fog_fragment = `#ifdef USE_FOG
  {vec3 cn=nieblaC(normalize(vNie));
@@ -318,7 +324,15 @@ ${GL_NIE}
  cn=linearToOutputTexel(vec4(cn,1.)).rgb; gl_FragColor.rgb=mix(gl_FragColor.rgb,cn,nieblaF(vNie));}
 #endif`;
 }
-const GL_NIE = `vec3 nieblaC(vec3 d){ float k=.5+.5*dot(normalize(d.xz+1e-5),vec2(${F(SOL.x / Math.hypot(SOL.x, SOL.z))},${F(SOL.z / Math.hypot(SOL.x, SOL.z))})); float k2=k*k; return vec3(.44,.54,.70)+vec3(.36,.19,.0)*k2+vec3(.95,.50,.08)*k2*k2*k2; }`;
+const GL_NIE = `vec3 nieblaC(vec3 d){ vec3 so=SOLNIE; float k=.5+.5*dot(normalize(d.xz+1e-5),normalize(so.xz+1e-5)),k2=k*k,w=clamp(1.+(.174-so.y)*2.6,.45,1.3); return vec3(.44,.54,.70)+(vec3(.36,.19,.0)*k2+vec3(.66,.34,.05)*k2*k2*k2)*w; }`;
+// nubes de invierno: bancos de estratocúmulos grises con el borde encendido del lado del sol (cielo y reflejos)
+const GL_NUBES = `uniform float uCob,uAz;
+float rsN(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(uN0,(i+f+.5)/256.,0.).r; }
+float fbmN(vec2 p){ return rsN(p)*.5+rsN(p*2.02+17.3)*.25+rsN(p*4.07+31.7)*.125+rsN(p*8.13+7.1)*.07+rsN(p*16.3+3.9)*.055; }
+vec4 nubesC(vec3 d,vec3 nb){ if(d.y<=0.)return vec4(nb,0.); vec2 cp=d.xz/(d.y+.06)*.42+vec2(uTn*.006,uTn*.0025),sd=normalize(SOL.xz+1e-5); vec2 wq=vec2(fbmN(cp*.6+3.),fbmN(cp*.6+11.)); float n=fbmN(cp+wq*.9)+.16*(fbmN(cp*4.7+wq*2.)-.5),cov=uCob+.08*(rsN(cp*.09)-.5);
+ float dn=smoothstep(cov,cov+.075,n)*smoothstep(0.,.05,d.y),n2=fbmN(cp+wq*.9+sd*.18),lu=clamp(.5+(n-n2)*4.5,0.,1.),as2=max(dot(d,SOL),0.),al=smoothstep(.05,.4,SOL.y);
+ vec3 cl=mix(nb*vec3(.50,.53,.60),nb*vec3(1.10,1.04,.98)+mix(vec3(.30,.18,.06),vec3(.2,.19,.17),al)*pow(as2,5.),lu*lu); cl*=1.-.42*smoothstep(cov+.05,cov+.32,n);
+ cl+=mix(vec3(1.,.72,.38),vec3(1.,.95,.88),al)*pow(as2,14.)*(1.-smoothstep(cov,cov+.12,n))*2.5; cl=mix(cl,nb,.7*exp(-d.y*7.)); return vec4(cl,dn); }`;
 // sol, luz del cielo (armónicos) y sombra; para los materiales propios
 const GL_SOMV = `
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS>0
@@ -373,6 +387,8 @@ varying float vIx;
 ${GL_LUZ}
 ${GL_MAPA}
 uniform highp sampler2DArray uCo,uNo; uniform sampler2D tF; uniform vec4 uZona; uniform float uListo,uRad;
+${GL_NUBES}
+vec3 cieloR(vec3 R){ vec3 nb=nieblaC(R),c=mix(vec3(.30,.42,.62),nb,exp(-R.y*4.)); vec4 nu=nubesC(R,nb); return mix(c,nu.rgb,nu.a*.9); }
 const mat2 RO=mat2(.819,.574,-.574,.819);
 vec4 capa(float l,vec2 p,float e,vec2 gx,vec2 gy,float mz,out vec3 n){ vec2 a=p/e,b=RO*p/(e*3.1)+.37; vec3 na=textureGrad(uNo,vec3(a,l),gx/e,gy/e).xyz,nb=textureGrad(uNo,vec3(b,l),RO*gx/(e*3.1),RO*gy/(e*3.1)).xyz; vec3 ca=textureGrad(uCo,vec3(a,l),gx/e,gy/e).rgb,cb=textureGrad(uCo,vec3(b,l),RO*gx/(e*3.1),RO*gy/(e*3.1)).rgb;
  vec2 q=nb.xy*2.-1.; q=vec2(q.x*RO[0][0]-q.y*RO[0][1],q.x*RO[0][1]+q.y*RO[0][0]); n=vec3(mix(na.xy*2.-1.,q,mz),mix(na.z,nb.z,mz)); return vec4(mix(ca,cb,mz),1.); }
@@ -414,7 +430,7 @@ void main(){
  N=normalize(N+vec3(nt.x,0.,-nt.y)*mix(.95,.18,lej));
  float ndl=max(dot(N,SOL),0.),sh=sombraSol(1.-som*.85)*propia; ndl=mix(ndl,luzTallo(V)*(.7+.6*nt.z),fv);
  sh*=nube(P,dis); vec3 sal=col*(uSolC*ndl*sh+irr(N)*ao);
- if(hielo>.01){ vec3 Nh=normalize(vN+vec3(nt.x,0.,-nt.y)*.05),R=reflect(V,Nh); R.y=abs(R.y); float fr=.05+.95*pow(1.-max(dot(-V,Nh),0.),5.),gr=smoothstep(.03,.0,abs(r3.g-.5))*.5+.25*n3; vec3 ch=mix(col*.35*(uSolC*.17*sh+irr(N)),vec3(.62,.68,.74)*(uSolC*.17*sh+irr(N)),gr)+mix(vec3(.30,.42,.62),nieblaC(R),exp(-R.y*4.))*fr+uSolC*pow(max(dot(R,SOL),0.),300.)*3.*sh; sal=mix(sal,ch,hielo); }
+ if(hielo>.01){ vec3 Nh=normalize(vN+vec3(nt.x,0.,-nt.y)*.05),R=reflect(V,Nh); R.y=abs(R.y); float fr=.05+.95*pow(1.-max(dot(-V,Nh),0.),5.),gr=smoothstep(.03,.0,abs(r3.g-.5))*.5+.25*n3; vec3 ch=mix(col*.35*(uSolC*.17*sh+irr(N)),vec3(.62,.68,.74)*(uSolC*.17*sh+irr(N)),gr)+cieloR(R)*fr+uSolC*pow(max(dot(R,SOL),0.),300.)*3.*sh; sal=mix(sal,ch,hielo); }
  gl_FragColor=vec4(sal,1.);
  ${GL_FIN}
 }`;
@@ -523,20 +539,20 @@ uniform highp sampler2DArray uCo,uNo; void main(){ vec3 N=normalize(vN),c=vC; fl
 const VS_CIELO = 'varying vec3 vD; void main(){ vD=position; gl_Position=(projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.)).xyww; }';
 const FS_CIELO = `#include <common>
 ${GL_COL}
-varying vec3 vD; uniform sampler2D tC,uN0; uniform float uListo,uTn,uCob; ${GL_NIE}
+varying vec3 vD; uniform sampler2D tC,uN0; uniform float uListo,uTn;
+#define SOLNIE SOL
+${GL_NIE}
+${GL_NUBES}
 float rs(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(uN0,(i+f+.5)/256.,0.).r; }
 float fbm(vec2 p){ return rs(p)*.5+rs(p*2.02+17.3)*.25+rs(p*4.07+31.7)*.125+rs(p*8.13+7.1)*.07+rs(p*16.3+3.9)*.055; }
 float cres(vec2 a,float s){ return rs(a*s+40.)*.5+rs(a*s*2.7+9.)*.27+rs(a*s*7.1+70.)*.14+rs(a*s*19.+20.)*.06+rs(a*s*47.)*.03; }
-void main(){ vec3 d=normalize(vD); float e=asin(clamp(d.y,0.,1.))*57.29578; vec3 q=textureLod(tC,vec2(atan(d.z,d.x)/6.2831853+.5,sqrt(e/90.)),0.).rgb; q=pow(q,vec3(2.2)); vec3 c=q/max(1.-q,.02); c=mix(vec3(.12,.24,.46),c,uListo); vec3 nb=nieblaC(d);
+void main(){ vec3 d=normalize(vD); float e=asin(clamp(d.y,0.,1.))*57.29578; vec3 q=textureLod(tC,vec2(fract((atan(d.z,d.x)-uAz)/6.2831853+.5),sqrt(e/90.)),0.).rgb; q=pow(q,vec3(2.2)); vec3 c=q/max(1.-q,.02); c=mix(vec3(.12,.24,.46),c,uListo); vec3 nb=nieblaC(d);
  c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,.88); float as=.5+.5*dot(normalize(d.xz+1e-5),normalize(SOL.xz)); c*=mix(vec3(1.),vec3(1.14,.98,.78),as*as*exp(-max(d.y,0.)*2.2)); c=mix(c,nb,.55*exp(-max(d.y,0.)*5.)+.45*exp(-max(d.y,0.)*24.)); if(d.y<0.)c=nb; float dn=0.;
  // nubes de invierno: bancos de estratocúmulos grises con el borde encendido del lado del sol
- if(d.y>0.){ vec2 cp=d.xz/(d.y+.06)*.42+vec2(uTn*.006,uTn*.0025),sd=normalize(SOL.xz); vec2 wq=vec2(fbm(cp*.6+3.),fbm(cp*.6+11.)); float n=fbm(cp+wq*.9)+.16*(fbm(cp*4.7+wq*2.)-.5),cov=uCob+.08*(rs(cp*.09)-.5);
-  dn=smoothstep(cov,cov+.075,n)*smoothstep(0.,.05,d.y); float n2=fbm(cp+wq*.9+sd*.18),lu=clamp(.5+(n-n2)*4.5,0.,1.),as2=max(dot(d,SOL),0.);
-  vec3 cl=mix(nb*vec3(.50,.53,.60),nb*vec3(1.10,1.04,.98)+vec3(.30,.18,.06)*pow(as2,5.),lu*lu); cl*=1.-.42*smoothstep(cov+.05,cov+.32,n);
-  cl+=vec3(1.,.72,.38)*pow(as2,14.)*(1.-smoothstep(cov,cov+.12,n))*2.5; cl=mix(cl,nb,.7*exp(-d.y*7.)); c=mix(c,cl,dn*.96); }
+ if(d.y>0.){ vec4 nu=nubesC(d,nb); dn=nu.a; c=mix(c,nu.rgb,dn*.96); }
  { vec2 a=normalize(d.xz+1e-5); float tr=1.-.6*pow(max(dot(a,normalize(SOL.xz)),0.),3.),h1=.012+.092*smoothstep(.34,.80,cres(a,2.2)),h2=.006+.056*smoothstep(.3,.8,cres(a+5.,3.4)),w=fwidth(d.y)*1.2+1e-5;
   float nieve=smoothstep(.048,.066,d.y+(rs(a*90.)-.5)*.018)*(.55+.45*step(.45,rs(a*60.+d.y*300.))); vec3 le=mix(mix(nb,vec3(.27,.36,.55),.52*tr),vec3(.92,.88,.90),nieve*.5*tr); c=mix(c,mix(nb,le,smoothstep(0.,.024,d.y)),smoothstep(-w,w,h1-d.y)); c=mix(c,mix(nb,mix(nb,vec3(.20,.29,.43),.6*tr),smoothstep(-.004,.02,d.y)),smoothstep(-w,w,h2-d.y)*step(0.,d.y)); }
- float s=dot(d,${V3([SOL.x, SOL.y, SOL.z])}); c+=vec3(1.,.50,.14)*(pow(max(s,0.),5.)*.28+pow(max(s,0.),30.)*.5)*(1.-.5*dn); c+=vec3(1.,.9,.7)*(smoothstep(.99985,.99995,s)*18.+pow(max(s,0.),900.)*1.2)*(1.-.85*dn);
+ float s=dot(d,SOL); c+=vec3(1.,.50,.14)*(pow(max(s,0.),5.)*.28+pow(max(s,0.),30.)*.5)*(1.-.5*dn); c+=vec3(1.,.9,.7)*(smoothstep(.99985,.99995,s)*18.+pow(max(s,0.),900.)*1.2)*(1.-.85*dn);
  gl_FragColor=vec4(c+(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5)/160.*c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -714,14 +730,15 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     for (const p of PB.perdederos) { const d = Math.hypot(p.x - x, p.z - z); if (d < p.r + 4) mb = Math.max(mb, 1 - sst(p.r * (p.clase === 'monte' ? .9 : p.clase === 'cañaveral' ? .75 : p.clase === 'vivar' ? .3 : .45), p.clase === 'vivar' ? p.r * .75 : p.r + (p.clase === 'monte' ? 4 : 1), d)) }
     DA[k] = lim(Math.min(q.d, Math.max(0, ar - 3.4)) * 20, 0, 255); DA[k + 1] = lim(Math.round(q.c * 10 + 127), 0, 255); DA[k + 2] = 255 * mb; ID[k] = q.h.tipo; ID[k + 1] = q.h.aq; ID[k + 2] = q.h.tinte; ID[k + 3] = q.h.idx;
   });
-  { // sombras largas de árboles y edificios: se ven a cualquier distancia sin mapa de sombras
-    const cot = Math.hypot(SOL.x, SOL.z) / SOL.y, dx = -.8, dz = -.6, som = (x, z, h0, h1, R, f) => {
+  function sombrasLargas() { // sombras largas de árboles y edificios: se ven a cualquier distancia sin mapa de sombras
+    for (let k = 3; k < DA.length; k += 4) DA[k] = 0; const hz = Math.hypot(SOL.x, SOL.z), cot = Math.min(19, hz / Math.max(SOL.y, .05)), dx = -SOL.x / hz, dz = -SOL.z / hz, som = (x, z, h0, h1, R, f) => {
       const m = (h0 + h1) / 2 * cot, a = (h1 - h0) / 2 * cot + R * .4, cx = x + dx * m, cz = z + dz * m, b = Math.max(a, R) * 1.25 + 2;
       for (let j = Math.max(0, Math.floor((cz - b + L) / MM)); j <= Math.min(MP - 1, (cz + b + L) / MM); j++) for (let i = Math.max(0, Math.floor((cx - b + L) / MM)); i <= Math.min(MP - 1, (cx + b + L) / MM); i++) { const px = (i + .5) * MM - L - cx, pz = (j + .5) * MM - L - cz, u = (px * dx + pz * dz) / a, w = (px * dz - pz * dx) / R, d = Math.sqrt(u * u + w * w); if (d < 1.25) { const k = (j * MP + i) * 4 + 3; DA[k] = 255 - (255 - DA[k]) * (1 - f * (1 - sst(.62, 1.2, d))) } }
     };
     for (const p of PB.plantas) { if (Math.max(Math.abs(p.x), Math.abs(p.z)) > L + 60) continue; const s = p.s; if (p.e === 'encina') som(p.x, p.z, 1.9 * s, 5.3 * s, 2.7 * s, .92); else if (p.e === 'chopo') som(p.x, p.z, 0, 12 * s, .9 * s, .38); else if (p.e === 'almendro') som(p.x, p.z, .8 * s, 3.4 * s, 1.5 * s, .36); else som(p.x, p.z, 0, 1.3 * p.sy, .95 * s, .55) }
     const c = PB.cosas; for (const m of c.majanos) som(m.x, m.z, 0, m.h, m.r, .8); for (const p of c.pacas) som(p.x, p.z, 0, 1.15, .75, .85); if (c.palomar) som(c.palomar.x, c.palomar.z, 0, 6.6, 4.2, .95); if (c.nave) som(c.nave.x, c.nave.z, 0, 5.4, 9, .95);
   }
+  sombrasLargas();
   const FA = new Uint8Array(FP * FP * 4), pal = [ORO, TIE, VER], s8 = v => 255 * Math.pow(lim(v, 0, 1), 1 / 2.2);
   M.recorrer(FP, -LEJ, 2 * LEJ / FP, (i, j, x, z, q) => {
     const k = (j * FP + i) * 4, t = q.h.tipo, f = .78 + .4 * q.h.tinte / 255, c = Math.abs(q.c) < 4 ? CAM : q.d < 4 ? HIE.map(e => e * .8) : pal[t].map((e, i) => e * f * tonoJS(t, q.h.tinte / 255)[i]); for (let e = 0; e < 3; e++) FA[k + e] = s8(c[e]); FA[k + 3] = 255 * [.95, 0, .6][t];
@@ -736,7 +753,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   const U = {
     tD: { value: dat(DA, MP, MP) }, tI: { value: dat(ID, MP, MP, { n: 1 }) }, uR: { value: tR }, uN0: { value: tR }, tH: { value: dat(M.HH, NT + 1, NT + 1, { n: 1, f: THREE.RedFormat, t: THREE.FloatType }) }, tF: { value: tF },
     uCo: { value: capas(liso(l => [...COL0[l].map(s8), 255]), 4, 8, 1) }, uNo: { value: capas(liso(() => [128, 128, 150, 255]), 4, 8) }, uPl: { value: gris }, uPn: { value: dat(new Uint8Array([128, 128, 255, 255]), 1, 1) }, uBk: { value: null }, tC: { value: gris }, uListo: { value: 0 },
-    uSH: { value: vec([[.45, .54, .66], [.10, .15, .24], [.07, .05, .02], [.10, .07, .03], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]) }, uSolC: { value: new THREE.Vector3(4.1, 3.075, 2.01) }, uZona: { value: new THREE.Vector4(1e6, 0, 30, 0) }, uT: RELOJ, uTn: RELOJ, uRad: { value: 50 }, uCob: { value: .43 }, uCam: { value: new THREE.Vector3() }, uCam2: { value: new THREE.Vector2() }, uZoom: { value: 1 }, uPis: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1e6, 0, 0, .7)) },
+    uSH: { value: vec([[.45, .54, .66], [.10, .15, .24], [.07, .05, .02], [.10, .07, .03], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]) }, uSolC: { value: new THREE.Vector3(4.1, 3.075, 2.01) }, uZona: { value: new THREE.Vector4(1e6, 0, 30, 0) }, uT: RELOJ, uTn: RELOJ, uRad: { value: 50 }, uCob: { value: .43 }, uAz: { value: 0 }, uSol: { value: new THREE.Vector3(SOL.x, SOL.y, SOL.z) }, uCam: { value: new THREE.Vector3() }, uCam2: { value: new THREE.Vector2() }, uZoom: { value: 1 }, uPis: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1e6, 0, 0, .7)) },
   };
   const UL = { arbol: { value: new THREE.Vector4() }, mata: { value: new THREE.Vector4() } };
 
@@ -942,7 +959,22 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
       for (let c = 0; c < 2; c++) { const m = e.mesh[c], n = nb[c]; m.count = n; m.visible = n > 0; m.userData.sombra = ns[c]; m.castShadow = ns[c] > 0 && (e.tipo === 'arbol' || Q.sombraMata); if (n) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, n * 3); m.instanceColor.needsUpdate = true } }
     }
   }
-  const ex = new THREE.Vector3(-SOL.z, 0, SOL.x).normalize(), ey = new THREE.Vector3(SOL.x, SOL.y, SOL.z).cross(ex).normalize(), tg = new THREE.Vector3();
+  const ex = new THREE.Vector3(), ey = new THREE.Vector3(), tg = new THREE.Vector3(), dirSol = new THREE.Vector3(), AZ0 = Math.atan2(SOL0.z, SOL0.x);
+  // hora del día: sol = { alt (grados), az, dir:[x,y,z] } (norte -Z, este +X), p. ej. solDeInvierno(h) de graficos.js. Mueve el sol, su color, las sombras, el cielo y la bruma; nada del juego cambia
+  const TSOL = [[2, [1, .5, .25], 2.3], [5, [1, .62, .36], 3.2], [10, [1, .75, .49], 4.1], [18, [1, .83, .63], 4.5], [30, [1, .9, .75], 4.8]];
+  function ponSol(d, repinta) {
+    let l = Math.hypot(d[0], d[1], d[2]) || 1, y = Math.max(.035, d[1] / l), hz = Math.hypot(d[0], d[2]) / l || 1; SOL.x = d[0] / l / hz * Math.sqrt(1 - y * y); SOL.z = d[2] / l / hz * Math.sqrt(1 - y * y); SOL.y = y;
+    U.uSol.value.set(SOL.x, SOL.y, SOL.z); dirSol.set(SOL.x, SOL.y, SOL.z); ex.set(-SOL.z, 0, SOL.x).normalize(); ey.set(SOL.x, SOL.y, SOL.z).cross(ex).normalize();
+    const az = Math.atan2(SOL.z, SOL.x), alt = Math.asin(SOL.y) * 180 / Math.PI; U.uAz.value = az - AZ0; scene.fog.density = 8 * Math.round(alt * 10) + az + 4;
+    let i = 0; while (i < TSOL.length - 2 && alt > TSOL[i + 1][0]) i++; const a = TSOL[i], b = TSOL[i + 1], k = lim((alt - a[0]) / (b[0] - a[0]), 0, 1), c = a[1].map((v, j) => v + (b[1][j] - v) * k), n = a[2] + (b[2] - a[2]) * k;
+    sol.color.setRGB(c[0], c[1], c[2]); sol.intensity = n * Math.PI; U.uSolC.value.set(c[0] * n, c[1] * n, c[2] * n);
+    const sc = sol.shadow.camera, e = lim(SOL.y / .174, 1, 2); sc.top = 16 * e; sc.bottom = -16 * e; sc.updateProjectionMatrix(); sx = 1e9; sucio = true;
+    if (repinta) { sombrasLargas(); U.tD.value.needsUpdate = true }
+  }
+  function hora(h, s) {
+    let d = s && (s.dir || (s.isVector3 && [s.x, s.y, s.z])); if (!d && typeof h === 'number') { const r = Math.PI / 180, de = -23.44 * r, f = 40.4 * r, H = (h - 13.2) * 15 * r, sa = Math.sin(f) * Math.sin(de) + Math.cos(f) * Math.cos(de) * Math.cos(H), al = Math.asin(sa); let az = Math.acos(lim((Math.sin(de) - sa * Math.sin(f)) / (Math.cos(al) * Math.cos(f)), -1, 1)); if (H > 0) az = 2 * Math.PI - az; const fi = az - Math.PI / 2; d = [Math.cos(al) * Math.cos(fi), sa, Math.cos(al) * Math.sin(fi)] }
+    if (!d) d = [SOL0.x, SOL0.y, SOL0.z]; ponSol(d, true); return { x: SOL.x, y: SOL.y, z: SOL.z };
+  }
   function actualizar(dt, t, camara) {
     if (t && t.isCamera) { camara = t; t = dt; dt = 0 } if (!camara) return; U.uT.value = t; if (po.m.visible && t > po.t) po.m.visible = false;
     camara.updateWorldMatrix(true, false); camara.matrixWorld.decompose(p1, q1, e1); if (camara.far < 4200) { camara.far = 4200; camara.updateProjectionMatrix() }
@@ -987,5 +1019,5 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     } catch (e) { console.warn('Campo: compilación', e) } hito('listo'); av(1); return true;
   })();
   function liberar() { vivo = false; scene.remove(grupo); if (env) { if (scene.environment === env.texture) scene.environment = null; env.dispose() } scene.fog = nieblaAntes; for (const e of ESP) for (const m of e.mesh) m.dispose(); if (impo) impo.dispose(); if (sol.shadow.map) sol.shadow.map.dispose(); for (const d of des) d.dispose() }
-  return { H: Hf, Hd, tipoSuelo, obstaculos: PB.obstaculos, perdederos: PB.perdederos, camas: PB.camas, limite: LIMITE, sol, dirSol: new THREE.Vector3(SOL.x, SOL.y, SOL.z), actualizar, calidad: ponCalidad, liberar, listo, polvo, pisadas, aves, grupo, tiempos, cosas: PB.cosas, parcelas: M.hojas.filter(h => h.R < 900).map(h => ({ x: h.cx, z: h.cz, tipo: TIPOS[h.tipo], ang: h.ang })) };
+  return { H: Hf, Hd, tipoSuelo, obstaculos: PB.obstaculos, perdederos: PB.perdederos, camas: PB.camas, limite: LIMITE, sol, dirSol, hora, actualizar, calidad: ponCalidad, liberar, listo, polvo, pisadas, aves, grupo, tiempos, cosas: PB.cosas, parcelas: M.hojas.filter(h => h.R < 900).map(h => ({ x: h.cx, z: h.cz, tipo: TIPOS[h.tipo], ang: h.ang })) };
 }
