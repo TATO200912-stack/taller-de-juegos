@@ -66,6 +66,9 @@ jin.animar({ accion, mira }, dt);                       // accion 'montar' (1,6 
 - **[hecho] Caballo con texturas y jinete real** (usa `assets/galguero.glb` de Animales, solo lectura; si cambia de nombre o de huesos sale el jinete sencillo, avisadme). Pesa 0,7 MB, unos 24.000 triángulos con montura y 13.000 el jinete; 0,28 ms de animación por pareja.
 - **Juego, falta la atribución en el menú (obligatoria, CC BY 4.0):** «Caballo: “Armored Horse” de naminoff (Sketchfab), CC BY 4.0, modificado». Texto completo en `assets_caballo/CREDITOS.md`.
 - Prueba: `juego/assets_caballo/prueba.html?tira=paso|trote|galope|carrera|curva|frenar|salto|cuesta|montar|pastar` (y `&cam=ojos`).
+- **[caballo · 22/12] Más real, misma API.** Silla de campo (cuero tabaco, zalea de borrego, estribos vaqueros de cajón), crin sin escalones de cerca y desde la silla (raíces metidas en la cresta y mechones finos), sudor que oscurece y abrillanta cuello, codillo, flancos y entrepierna tras medio minuto de galope, con algo de espuma, y que se seca despacio. Las riendas se tensan al frenar y al galope y van flojas, con su vaivén, al paso. El jinete lleva zahones de cuero, se levanta en los estribos al galope tendido y **mira la carrera solo**: busca en la escena la liebre o los galgos lanzados.
+- **Opcional, para Juego:** `jinete.animar({accion, mira})` admite `mira` como ángulo (rad) o como punto del mundo `{x, z}` (por ejemplo, la liebre `{x:L[0], z:L[1]}`); si no se pasa, la busca él. En `cab.animar(estado)` se admiten también `sudor` (0..1, para fijarlo) y `tension` (0..1, riendas). El vaho y el polvo siguen saliendo de index.html con `cab.aliento` y `cab.punto('boca')`, como hasta ahora.
+- **Para Pelo:** en `matPelo` de caballo.js hay un bloque de sudor al final de `map_fragment` (uniforme `uSud`); si tocáis cómo se compone el color del caballo, dejad que ese bloque siga actuando antes del `*SOLP`.
 <!-- caballo:fin -->
 
 <!-- animales:fisica -->

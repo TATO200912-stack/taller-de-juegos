@@ -12,3 +12,4 @@ Línea sugerida para el menú: «Caballo: “Armored Horse” de naminoff (Sketc
 
 - Jinete: usa `../assets/galguero.glb` (MakeHuman, CC0; ver `../assets/CREDITOS.md`). Si no carga, hay un jinete sencillo hecho por código.
 - Capas (castaño, tordo, negro, alazán), crin, cola, riendas, zahones, esqueleto y toda la animación: código propio de `caballo.js`.
+- Arreos de campo (zalea de borrego con su textura de lana, estribos vaqueros de cajón, tinte de cuero de la silla), sudor y espuma, zahones de cuero del jinete con cuerpo texturizado: código propio de `caballo.js` (CC0). No se ha añadido ningún modelo ni textura de fuera.
