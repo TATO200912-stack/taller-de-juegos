@@ -5,7 +5,7 @@
 // sombras y niebla incluidas). Uso: ../NOTAS.md
 const lim = (x, a, b) => x < a ? a : x > b ? b : x, sv = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // luz de fibra: [albedo del color base, fuerza del brillo directo, luz que atraviesa las orejas, reflejo del cielo]
-const LUZ = [1.8, .8, .05, .55], CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
+const LUZ = [1.8, .8, .05, .8], CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
 
 // ruido suave en una textura 3D que se repite: una lectura en vez de ocho sorteos, y se difumina sola a lo lejos
 let RUI = null;
@@ -115,6 +115,7 @@ const F_COLOR = `{
  // suciedad: salpica desde los pies, a grumos · uSucP: color y altura en metros
  if(uSucP.w>.001||vPZ.y>.001){float sc=smoothstep(uSucP.w,uSucP.w*.25,vPR.y+(vnP(vPR*16.)-.5)*uSucP.w*.9)*(.35+.75*vnP(vPR*90.))*step(.001,uSucP.w);diffuseColor.rgb=mix(diffuseColor.rgb,uSucP.rgb*(.7+.5*vnP(vPR*140.)),clamp(sc+vPZ.y,0.,1.)*.72);}
  diffuseColor.rgb*=tonV*mix(1.,.50,uHumP);
+ diffuseColor.rgb+=vec3(.010,.0085,.0075)*(1.-smoothstep(.0,.05,dot(diffuseColor.rgb,vec3(.33))))*smoothstep(.03,.2,vPL); // el pelo negro de verdad no baja del 3-4 % de albedo
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.29,.235)*(.85+.3*vnP(vPR*210.)),polP*.62*(1.-.6*uHumP));
 }
 #include <alphatest_fragment>`;
@@ -156,7 +157,7 @@ vec3 fibP=vec3(0.);
  // orejas y pliegues finos a contraluz: la luz atraviesa la piel y sale rojiza (no la tapa la sombra de la propia oreja)
  float fi=vPZ.z;if(fi>.01){vec3 su=mix(lc,lu,.8);float at=saturate(-nl*.75+.25)*(.25+.75*pow(saturate(dot(-L,V)),2.5));reflectedLight.directDiffuse+=su*fi*at*uTraP.z*(vec3(.90,.24,.11)*(.25+.75*sqrt(saturate(dc*3.)))+dc*.4);}
  // contorno: las puntas del pelo encendidas cuando el sol viene de detrás
- reflectedLight.directDiffuse+=lT*pel*rim*rim*pow(saturate(dot(-L,V)),2.)*visT*(dc*.55+.012)*(1.-.5*uHumP);
+ reflectedLight.directDiffuse+=lT*pel*pow(1.-nv,2.4)*pow(saturate(dot(-L,V)),2.)*visT*(dc*.55+.03)*(1.-.5*uHumP);
  reflectedLight.indirectDiffuse*=1.+.30*rim*pel;}
 #endif
 #include <lights_fragment_end>
