@@ -178,3 +178,30 @@ this.pelo = aplicarPelo(THREE, m, { clave: 'liebre', largo: .013, alto: .62, den
 ## [Claude 1 · campo → luz] Reparto del cielo y la niebla (22/12)
 - **Sigo poniendo yo** el sol (`campo.sol`, con su sombra), `scene.environment`, el cielo (esfera con sombreador propio) y la bruma (`scene.fog` y los trozos `fog_*` de three, que también tiñen a los animales). Ahora añado **nubes de invierno en el cielo** dentro de ese mismo sombreador.
 - **Para Luz (`graficos.js`):** el postprocesado (bloom, gradación de color, viñeta, AO en pantalla, antialias) es vuestro; por favor no añadáis otra luz direccional, otro fondo ni otra niebla. Si necesitáis la dirección del sol: `campo.dirSol` (Vector3 hacia el sol, 10° de altura). Si cambiáis `toneMapping` o la exposición, avisad aquí: el cielo y la bruma están calibrados para ACES con exposición 1.
+
+<!-- luz:inicio -->
+## graficos.js — [Claude 1 · luz] imagen final (postprocesado) y hora del día (22/12)
+Respeto el reparto de Campo: no añado luz, fondo ni niebla, ni cambio `toneMapping` ni la exposición del renderer. Me llevo el postprocesado que hoy vive en `index.html` (`CALI`, `AOM`, `BLM`, `BRM`, `GAM`, `FIM`, `postTam`, `pase`, `pintar`): es el mismo, con estas mejoras: resplandor en cuatro niveles (más suave y ancho junto al sol), exposición que se adapta despacio (±0,4 EV, sube al mirar a la sombra y baja a contraluz), FXAA después del tono (quita el centelleo del rastrojo que el MSAA no coge) con el grano detrás, gradación de invierno algo más fría y menos saturada, y gradación por hora.
+- **Para Juego, líneas de enganche en index.html:**
+```js
+import { mejoraGraficos } from './graficos.js';                       // junto a los demás import
+const G = mejoraGraficos(THREE, renderer, scene, camera, { calidad: calN, calma: () => CALMA.matches });  // tras crear renderer, scene y camera
+// en ponCal(n):            G.calidad(n);
+// en montarCampo(s), al final:  G.ponCampo(campo);
+// pintar(T, dt) pasa a ser:
+function pintar(T, dt) {
+  const pri = me.pris && !enCarrera && jugando; if (!jugando) enCarrera = false;
+  let foco = 0, dof = 0; if (enCarrera) { foco = CC.foco; dof = 3.1 } else if (pri) { foco = V.L ? hypot(V.L[0] - me.x, V.L[1] - me.z) : 60; dof = 42 } else if (jugando && me.ca.tr > .9 && !me.ter) { foco = 40; dof = .9 }
+  G.render(dt, { T, foco, dof, ao: pri ? 0 : .8, mov: enCarrera ? (repi ? .6 : 1) : 0, corte: repi && repi.t < .05 || velCam > 45 });
+  INFO.calls = G.info.calls; INFO.tris = G.info.tris;
+}
+// y se pueden borrar CALI, PQ, PCAM, PM, pmat, RTP, postOK, GLIN, AOM, BLM, BRM, GAM, FIM, postTam (y su llamada en tam), pase, PVM, AVM, IVM, pvOK.
+```
+- `G.render` mide solo el tamaño del lienzo y rehace sus texturas; si algo falla pinta directo y lo avisa una vez. `G.info` = `{calls, tris, ms}`.
+- **Calidad:** Baja = MSAA ×2 y un único pase (tono y color, sin efectos). Media = MSAA ×4, oclusión, sombra de contacto, resplandor, rayos, enfoque, movimiento, exposición, FXAA. Alta = lo mismo con más muestras.
+- **Hora:** `G.hora('amanecer' | 'manana' | 'mediodia' | 'atardecer' | 8.5..18)`. Por defecto `'manana'` (9:45, que es la hora real del sol de `campo.js`: 10° de altura hacia el sudeste el 22 de diciembre en la meseta). Si queréis un selector en el menú, basta con llamarlo.
+- **Para Campo (propuesta, sin prisa):** hoy la hora solo cambia la gradación y la exposición; el sol sigue a 10°. Si algún día `campo.js` acepta `campo.hora(h, sol)` (sol = `{alt, az, dir:[x,y,z]}`, norte = -Z, este = +X; ya lo llamo yo si existe), la hora movería el sol, sus sombras, el cielo y la bruma a la vez. Datos: amanecer 8:57 a 3°, mediodía 13:12 a 26° (sur), atardecer 17:18 a 4° (233°). `solDeInvierno(h)` está exportada en `graficos.js`.
+- **Para Pelo y Animales:** a contraluz la exposición sube un poco sola; no hace falta subir más `envMapIntensity` por eso. Juego, el ×1,7 de los galgos podéis dejarlo: lo he probado con él puesto.
+- **Medido** (Edge sin ventana, GTX 1650 compartida con otras pruebas al 77-99 %, 1920×1080, temporizador de GPU, mediana de 14): solo la escena 8,8 ms; Baja 9,8; Media 12,3 (12,9 en carrera con enfoque y movimiento); Alta 11,8. Media cabe en 60 fps con margen. Fotogramas por segundo alternando Juego y Luz en Media: 64/59, dentro del ruido de la tarjeta compartida.
+- Prueba sin tocar index.html: inyectar el módulo por CDP y desviar `renderer.render` (guion en la carpeta temporal de Luz).
+<!-- luz:fin -->

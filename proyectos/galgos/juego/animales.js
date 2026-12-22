@@ -64,7 +64,7 @@ const POSTURA = {
     idle: { dy: -.040, cab: -.13, flex: .55, pz: .062, at: -.50, resp: .8, ore: .75 },
     alerta: { dy: -.018, cab: -.42, flex: .35, pz: .055, at: -.48, cu: -.10, ca: .30, resp: .6, ore: 1 },
     encamada: { dy: -.126, cab: .0, flex: .22, mz: .046, am: -1.45, pz: .085, at: -.56, px: .016, cu: .50, ca: -.42, ore: -1, resp: .35 },
-    galopar: { ore: -.25, resp: 1 }, quiebro: { dy: -.045, cab: -.05, flex: .30, mz: .03, pz: .05, mx: .025, px: .040, ore: -.5, resp: 1 }, saltar: { ore: -.6 }, saltoLateral: { ore: -.6 }, amago: { dy: -.030, flex: .25, mx: .02, px: .03, ore: -.4, resp: 1 }, tumbado: { ore: -.5, resp: .1, cu: .15 }, caer: { ore: -.5 }, sacudirse: { dy: -.04, cab: -.13, flex: .5, pz: .06, at: -.5, ore: .3 }, olfatear: { dy: -.045, cab: .02, flex: .45, pz: .06, at: -.5, cu: .55, ca: .1, ore: .5, resp: 1 },
+    galopar: { ore: -.45, resp: 1 }, quiebro: { dy: -.045, cab: -.05, flex: .30, mz: .03, pz: .05, mx: .025, px: .040, ore: -.5, resp: 1 }, saltar: { ore: -.6 }, saltoLateral: { ore: -.6 }, amago: { dy: -.030, flex: .25, mx: .02, px: .03, ore: -.4, resp: 1 }, tumbado: { ore: -.5, resp: .1, cu: .15 }, caer: { ore: -.5 }, sacudirse: { dy: -.04, cab: -.13, flex: .5, pz: .06, at: -.5, ore: .3 }, olfatear: { dy: -.045, cab: .02, flex: .45, pz: .06, at: -.5, cu: .55, ca: .1, ore: .5, resp: 1 },
   },
 };
 
