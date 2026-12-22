@@ -257,7 +257,7 @@ let _txPelo = null;
 function texMechon() {
   if (_txPelo) return _txPelo; const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'), W = 256; let k = 5; const r = () => azar(k += 1.37); x.lineCap = 'round';
   x.fillStyle = 'rgba(200,200,200,.008)'; x.fillRect(0, 0, 1024, 1024);
-  for (let m = 0; m < 4; m++) for (let i = 0; i < 62; i++) { const x0 = m * W + 16 + r() * (W - 32), ce = m * W + W / 2 + (r() - .5) * 90, y0 = -4 + r() * r() * 150, l = 380 + Math.sqrt(r()) * 610, g = 70 + r() * 185 | 0, a = 2 + r() * 4.5, cu = (r() - .5) * 70, N = 26; let px = x0, py = y0; for (let j = 1; j <= N; j++) { const s = j / N, y = y0 + s * l, q = lim(mez(x0, ce, s * s * .8) + Math.sin(s * 5 + i) * cu * s * .5, m * W + 6, m * W + W - 6); x.strokeStyle = `rgba(${g},${g},${g},${1 - .35 * s})`; x.lineWidth = Math.max(.9, a * (1 - s * .85)); x.beginPath(); x.moveTo(px, py); x.lineTo(q, y); x.stroke(); px = q; py = y; } }
+  for (let m = 0; m < 4; m++) for (let i = 0; i < 62; i++) { const x0 = m * W + 16 + r() * (W - 32), ce = m * W + W / 2 + (r() - .5) * 90, y0 = -4 + Math.pow(r(), 1.6) * 330, l = 380 + Math.sqrt(r()) * 610, g = 70 + r() * 185 | 0, a = 2 + r() * 4.5, cu = (r() - .5) * 70, N = 26; let px = x0, py = y0; for (let j = 1; j <= N; j++) { const s = j / N, y = y0 + s * l, q = lim(mez(x0, ce, s * s * .8) + Math.sin(s * 5 + i) * cu * s * .5, m * W + 6, m * W + W - 6); x.strokeStyle = `rgba(${g},${g},${g},${1 - .35 * s})`; x.lineWidth = Math.max(.9, a * (1 - s * .85)); x.beginPath(); x.moveTo(px, py); x.lineTo(q, y); x.stroke(); px = q; py = y; } }
   _txPelo = new T.CanvasTexture(c); _txPelo.colorSpace = T.SRGBColorSpace; _txPelo.anisotropy = 8; return _txPelo;
 }
 function matCrin(u) {
@@ -304,7 +304,7 @@ function geoPelo(capa, sem) {
   for (const [lado, n, lg, ga] of [[-1, 150, 1, 1], [1, 84, .55, .75], [-1, 170, .42, .42], [1, 140, .30, .42]]) for (let i = 0; i < n; i++) { // las dos últimas: mechones finos y cortos por encima, que de cerca dan pelo y no tablillas
     const f = lim((i + r() * 1.5) / n, .025, 1), y = en(f, 0), z = en(f, 1), capa2 = r(), la = (.17 + .12 * Math.sin(f * 2.7) + r() * .10) * lg * (1 - .35 * capa2), pts = [], hw = mez(.105, .072, f), cae = -.03 + r() * .16, gro = capa2, w = pc(z), on = (r() - .5) * .03, fo = r() * 6.28;
     // la raíz va metida en la cresta y con su anchura a lo largo de ella: así el borde de arriba sigue la curva del cuello y no hace escalones
-    const ty = en(Math.min(1, f + .02), 0) - en(Math.max(0, f - .02), 0), tz = en(Math.min(1, f + .02), 1) - en(Math.max(0, f - .02), 1), tl = Math.hypot(ty, tz) || 1, hun = -.006 - .010 * r();
+    const ty = en(Math.min(1, f + .02), 0) - en(Math.max(0, f - .02), 0), tz = en(Math.min(1, f + .02), 1) - en(Math.max(0, f - .02), 1), tl = Math.hypot(ty, tz) || 1, hun = -.012 - .014 * r();
     for (let j = 0; j < 7; j++) { const s = j / 6, d = s ** 1.5 * la, yy = y + (j ? .003 + .008 * suave(.75, .95, f) : hun) + (.004 + .008 * r()) * Math.sin(Math.min(1, s * 5) * Math.PI / 2) - d * .96, zz = z + cae * d + .012 * s + on * Math.sin(s * 4 + fo) * s, x = lado * (Math.max(hw * (1 - Math.exp(-d / .055)) * .8, hwn(yy, zz), hwn(yy - .022, zz), hwn(yy - .05, zz) * .93) + .008 + (.004 + .020 * s) * gro); pts.push(m3(j ? x : -lado * .006, yy, zz)); }
     tira(pts, (.040 + r() * .026) * ga, [0, ty / tl, tz / tl], (p, e, s) => [lado * (.80 + .1 * e), .55 - .3 * s, .45 * e + .1], () => w, .1 + .8 * r() * r());
   }

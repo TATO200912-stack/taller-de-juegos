@@ -5,7 +5,7 @@
 // sombras y niebla incluidas). Uso: ../NOTAS.md
 const lim = (x, a, b) => x < a ? a : x > b ? b : x, sv = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // luz de fibra: [albedo del color base, fuerza del brillo directo, luz que atraviesa las orejas, reflejo del cielo]
-const LUZ = [1.8, .55, .05, 1.6], CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
+const LUZ = [1.8, .55, .05, 1.0], CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
 
 // ruido suave en una textura 3D que se repite: una lectura en vez de ocho sorteos, y se difumina sola a lo lejos
 let RUI = null;
@@ -19,8 +19,8 @@ function grosor(P, N, n) {
   const C = .02, R2 = .022 * .022, M = new Map(), F = new Float32Array(n), X = new Float32Array(n * 6); for (let i = 0; i < n; i++) { X[i * 6] = P.getX(i); X[i * 6 + 1] = P.getY(i); X[i * 6 + 2] = P.getZ(i); let a = N.getX(i), b = N.getY(i), c = N.getZ(i); const l = Math.hypot(a, b, c) || 1; X[i * 6 + 3] = a / l; X[i * 6 + 4] = b / l; X[i * 6 + 5] = c / l; const k = Math.floor(X[i * 6] / C) + ',' + Math.floor(X[i * 6 + 1] / C) + ',' + Math.floor(X[i * 6 + 2] / C); let v = M.get(k); if (!v) M.set(k, v = []); v.push(i); }
   for (let i = 0; i < n; i++) {
     const x = X[i * 6], y = X[i * 6 + 1], z = X[i * 6 + 2], a = X[i * 6 + 3], b = X[i * 6 + 4], c = X[i * 6 + 5], gx = Math.floor(x / C), gy = Math.floor(y / C), gz = Math.floor(z / C); let m = R2;
-    for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (let w = -1; w <= 1; w++) { const L = M.get((gx + u) + ',' + (gy + v) + ',' + (gz + w)); if (L) for (const j of L) { const dx = X[j * 6] - x, dy = X[j * 6 + 1] - y, dz = X[j * 6 + 2] - z; if (a * X[j * 6 + 3] + b * X[j * 6 + 4] + c * X[j * 6 + 5] > -.4 || dx * a + dy * b + dz * c > 0) continue; const d = dx * dx + dy * dy + dz * dz; if (d < m) m = d; } }
-    F[i] = sv(.016, .004, Math.sqrt(m));
+    for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (let w = -1; w <= 1; w++) { const L = M.get((gx + u) + ',' + (gy + v) + ',' + (gz + w)); if (L) for (const j of L) { const dx = X[j * 6] - x, dy = X[j * 6 + 1] - y, dz = X[j * 6 + 2] - z; if (a * X[j * 6 + 3] + b * X[j * 6 + 4] + c * X[j * 6 + 5] > -.6) continue; const d = dx * dx + dy * dy + dz * dz, e = -(dx * a + dy * b + dz * c); if (e < 0 || e * e < .6 * d) continue; if (d < m) m = d; } }
+    F[i] = sv(.011, .0035, Math.sqrt(m)); // solo cuenta la cara de enfrente y de cara: en los huecos (corvejón, axila) no
   }
   // suaviza con los vecinos de la misma cara para que no salgan manchas sueltas
   const S = new Float32Array(n); for (let i = 0; i < n; i++) { const x = X[i * 6], y = X[i * 6 + 1], z = X[i * 6 + 2], L = M.get(Math.floor(x / C) + ',' + Math.floor(y / C) + ',' + Math.floor(z / C)); let s = 0, k = 0; for (const j of L) { if ((X[j * 6] - x) ** 2 + (X[j * 6 + 1] - y) ** 2 + (X[j * 6 + 2] - z) ** 2 < 1e-4) { s += F[j]; k++; } } S[i] = s / k; }
@@ -40,7 +40,7 @@ export function peinaMalla(THREE, geo, o = {}) {
     for (const w of o.remolinos || []) { e.set(p.x - Math.sign(p.x || 1) * Math.abs(w.p[0]), p.y - w.p[1], p.z - w.p[2]); const r = e.length(); if (r < w.r) { const k = sv(w.r, 0, r) * (w.k ?? .8); e.addScaledVector(nr, -e.dot(nr)).normalize(); t.crossVectors(nr, e).multiplyScalar(w.giro ?? .9); d.normalize().multiplyScalar(1 - k).addScaledVector(e, k).addScaledVector(t, k); } }
     d.addScaledVector(nr, -d.dot(nr)); if (d.lengthSq() < 1e-6) d.set(0, -1, 0).addScaledVector(nr, nr.y); d.normalize();
     let L = o.largoEn ? o.largoEn(p, nr) : 1 - .45 * pata - .45 * sv(zC, zC + la * .06, p.z); if (zo) L *= sv(.12, .06, zo.getW(i)) * sv(.6, .2, zo.getY(i)); // animales.js: sin pelo en ojos, collar, lengua, uñas y trufa
-    const z = o.pielEn ? o.pielEn(p, nr) : [0, 0]; A.set([d.x, d.y, d.z, Math.max(0, L)], i * 4); B.set([z[0] || 0, z[1] || 0, G[i], 0], i * 4);
+    const z = o.pielEn ? o.pielEn(p, nr) : [0, 0]; A.set([d.x, d.y, d.z, Math.max(0, L)], i * 4); B.set([z[0] || 0, z[1] || 0, G[i] * (zo ? sv(.12, .04, zo.getW(i)) * sv(.45, .2, zo.getY(i)) : 1) * (o.finoEn ? o.finoEn(p, nr) : 1), 0], i * 4);
   }
   c = { id: o.clave, peine: new THREE.BufferAttribute(A, 4), piel: new THREE.BufferAttribute(B, 4) }; CACHE.set(geo, c); return c;
 }
@@ -145,16 +145,16 @@ vec3 fibP=vec3(0.);
  float MR=exp(-(tH-aR)*(tH-aR)/(2.*bR*bR))/(bR*2.5066),MTT=exp(-(tH+aR*.5)*(tH+aR*.5)/(.5*bR*bR))/(bR*1.2533),MTRT=exp(-(tH+aR*1.5)*(tH+aR*1.5)/(8.*bR*bR))/(bR*5.0133);
  float fR=.046+.954*pow(1.-cD*cH,5.),fT=(1.-fR)*(1.-fR);vec3 aT=exp(-sa*(2./cD));
  float NTT=exp(-(3.1416-ph)*(3.1416-ph)/.30);
- float vis=smoothstep(-.12,.30,nl),rim=pow(1.-nv,1.6),visT=smoothstep(-.45,.10,nl);
+ float vis=smoothstep(-.12,.30,nl),rim=pow(1.-nv,1.6),visT=smoothstep(-.45,.10,nl);vec3 lT=mix(lc,lu,rim*.85); // en el contorno el pelo asoma por fuera de la sombra del cuerpo
  vec3 R=vec3(MR*.25*cH*fR),TRT=MTRT*.9*fT*fR*aT*aT*step(.5,uCalP)*4.,TT=MTT*NTT*fT*aT;
- fibP=lc*cI*uTraP.y*(vis*(R*uBriP*(1.+1.6*uHumP)+TRT*uBriP)*(1.-.75*polP)+visT*TT*(.12+rim*.88)*(1.+polP));
+ fibP=cI*uTraP.y*(lc*vis*(R*uBriP*(1.+1.6*uHumP)+TRT*uBriP)*(1.-.75*polP)*(.75+.5*hsP(floor(vPR*900.)))+lT*visT*TT*(.12+rim*.88)*(1.+polP));
  reflectedLight.directSpecular=mix(reflectedLight.directSpecular,fibP,pel);
  // terminador suave y algo cálido: la luz se cuela entre el pelo y bajo la piel antes de la sombra
  float wr=saturate((nl+.38)/1.38)-saturate(nl);reflectedLight.directDiffuse+=lc*dc*wr*pel*vec3(.55,.42,.32);
  // orejas y pliegues finos a contraluz: la luz atraviesa la piel y sale rojiza (no la tapa la sombra de la propia oreja)
  float fi=vPZ.z;if(fi>.01){vec3 su=mix(lc,lu,.8);float at=saturate(-nl*.75+.25)*(.25+.75*pow(saturate(dot(-L,V)),2.5));reflectedLight.directDiffuse+=su*fi*at*uTraP.z*(vec3(.90,.24,.11)*(.25+.75*sqrt(saturate(dc*3.)))+dc*.4);}
  // contorno: las puntas del pelo encendidas cuando el sol viene de detrás
- reflectedLight.directDiffuse+=lc*pel*rim*rim*pow(saturate(dot(-L,V)),2.)*visT*(dc*.55+.012)*(1.-.5*uHumP);
+ reflectedLight.directDiffuse+=lT*pel*rim*rim*pow(saturate(dot(-L,V)),2.)*visT*(dc*.55+.012)*(1.-.5*uHumP);
  reflectedLight.indirectDiffuse*=1.+.30*rim*pel;}
 #endif
 #include <lights_fragment_end>
@@ -163,7 +163,7 @@ vec3 fibP=vec3(0.);
 {float pel=smoothstep(.03,.25,vPL);if(pel>.01){vec3 V=normalize(vViewPosition),T=vPV-normal*dot(vPV,normal);T=dot(T,T)>1e-8?normalize(T):vec3(1.,0.,0.);float nv=saturate(dot(normal,V));
  vec3 R0=reflect(-V,normal);float tr=dot(R0,T);vec3 Rp=R0-T*tr,Rx=cross(T,Rp);float rg=mix(.62,.38,saturate(uBriP))*mix(1.,.6,uHumP)+.25*polP;
  vec3 e=vec3(0.);float pe=0.;for(int i=-1;i<=1;i++){if(i!=0&&uCalP<.5)continue;float a=float(i)*.62;vec3 r=normalize(T*tr+cos(a)*Rp+sin(a)*Rx);float w=saturate(dot(r,normal)*3.+.2)*(i==0?1.2:1.);e+=w*textureCubeUV(envMap,inverseTransformDirection(r,viewMatrix),rg).rgb;pe+=w;}
- e*=envMapIntensity/max(pe,.2);float fr=.046+.954*pow(1.-nv,5.);
+ e*=envMapIntensity/max(pe,.2)*(.70+.6*saturate(tonP));float fr=.046+.954*pow(1.-nv,5.);
  reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,e*fr*uTraP.w*(.45+uBriP)*(1.+1.5*uHumP)*(1.-.8*polP),pel);}}
 #endif`;
 
