@@ -5,7 +5,7 @@
 // sombras y niebla incluidas). Uso: ../NOTAS.md
 const lim = (x, a, b) => x < a ? a : x > b ? b : x, sv = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // luz de fibra: [albedo del color base, fuerza del brillo directo, luz que atraviesa las orejas, reflejo del cielo]
-const LUZ = [1.8, .6, .05, .42], CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
+const LUZ = [1.8, .6, .05, .55], CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
 
 // ruido suave en una textura 3D que se repite: una lectura en vez de ocho sorteos, y se difumina sola a lo lejos
 let RUI = null;
@@ -171,7 +171,7 @@ vec3 fibP=vec3(0.);
   r=normalize(T*tr+.814*Rp-.581*Rx);w=saturate(dot(r,normal)*3.+.2);e+=w*textureCubeUV(envMap,inverseTransformDirection(r,viewMatrix),rg).rgb;pe+=w;} // giro de 0,62 rad a cada lado del mechón
 #endif
  e*=envMapIntensity/max(pe,.2)*(.70+.6*saturate(tonP));float fr=.046+.954*pow(1.-nv,5.);
- reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,e*fr*uTraP.w*(.45+uBriP)*(1.+.5*(1.-smoothstep(.0,.08,dot(diffuseColor.rgb,vec3(.33)))))*(1.+.6*uHumP)*(1.-.8*polP),pel);}}
+ reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,min(e,vec3(2.5))*fr*uTraP.w*(.45+min(uBriP,1.))*(.25+1.25*(1.-smoothstep(.0,.08,dot(diffuseColor.rgb,vec3(.33))))) /* en un pelaje claro el cielo apenas se nota; en el negro es casi todo lo que se ve */*(1.+.6*uHumP)*(1.-.8*polP),pel);}}
 #endif`;
 
 /**
