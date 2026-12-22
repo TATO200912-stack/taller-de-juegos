@@ -92,7 +92,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,t
 .ap{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.ap button{min-height:36px;padding:4px 10px;font-size:14px}.ap .se[aria-pressed=true]{background:var(--anil);color:#fff}.ap span{color:var(--gris);font-size:14px}
 .cu{display:flex;gap:16px;font-size:14px;margin:6px 0 0}.cu>div{display:flex;flex-direction:column;gap:6px;justify-content:space-around}.cu small{color:var(--gris)}.cu span{display:flex;flex-direction:column;border:1.5px solid #cfc6b0;padding:2px 8px}.cu span.ya{border-color:var(--alm)}.cu i{font-style:normal}.cu i.g{font-weight:800}.cu i.p{color:#9b927e;text-decoration:line-through}
 #mar{position:absolute;left:50%;top:78px;transform:translateX(-50%);display:flex;gap:4px;font-weight:800;font-size:17px}#mar span{padding:4px 12px;min-width:130px;text-align:center}#mar .r{background:rgba(200,55,31,.85)}#mar .b{background:rgba(241,237,226,.88);color:var(--tin);text-shadow:none}#mar small{display:block;font-weight:600;font-size:13px}
-.jz{display:grid;grid-template-columns:1fr 1fr;gap:12px}.jz>div{border-top:6px solid #c8371f;padding-top:4px}.jz>.b{border-color:#d8d2c0}.jz b{font-size:17px}.jz small{display:block;color:var(--gris)}.jz td{font-size:13px;padding:3px 0}
+.pn{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-weight:700}.pn i{width:26px;height:18px;border:1px solid #999}.jz{display:grid;grid-template-columns:1fr 1fr;gap:12px}.jz>div{border-top:6px solid #c8371f;padding-top:4px}.jz>.b{border-color:#d8d2c0}.jz b{font-size:17px}.jz small{display:block;color:var(--gris)}.jz td{font-size:13px;padding:3px 0}
 #tab{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--cal);color:var(--tin);text-shadow:none;padding:14px 24px;min-width:min(480px,90vw);border-bottom:12px solid var(--anil)}
 #velo{position:fixed;inset:0;background:#e9e1cd;opacity:0;pointer-events:none;z-index:9;transition:opacity .35s}
 #cine{position:absolute;inset:0;box-shadow:inset 0 8vh 0 #17130c,inset 0 -8vh 0 #17130c}#cine span{position:absolute;left:0;right:0;bottom:2.2vh;text-align:center;font-weight:700}
@@ -126,7 +126,7 @@ body.tac #tecl{display:none}body.tac #fic{right:auto;left:12px;top:70px;transfor
     <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
     <div id="st" role="status"></div><div id="rec"></div>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 22-12, 11:42</small></div>
+  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 22-12, 11:47</small></div>
 </div></div>
 
 <div id="hud" hidden>
@@ -552,7 +552,7 @@ function terminarComp(f){const C=G.C,K=G.comp,c=compCruce(),J0=juez(C),idx=[c[K.
   for(const p of Object.values(G.P))if(p.ap&&J0.valida&&!J0.empate){p.pts+=p.ap.l===J0.gan?p.ap.c:-p.ap.c;p.ap=null}else p.ap=null;
   const pos=g>=0?[c[0],c[1]].indexOf(c[g]):-1;avanzaComp(g);
   idx.forEach((ii,k)=>{const q=K.ins[ii];if(q.due&&String(q.id).match(/^\d/))aUno(q.due,{t:'cria',id:q.id,gano:J0.gan===k,puntos:J0.pts[k],cob:C.fin&&C.fin.t==='cobro'&&C.fin.d===C.dd[k],kmh:round(C.sc[k].vm*3.6)})});
-  G.res={t:'res',comp:{nom:nm,due:idx.map(i=>K.ins[i].nomD),pts:J0.pts,det:J0.det,valida:J0.valida,gan:J0.gan,empate:J0.empate},ti,d:[],cob:C.fin&&C.fin.t==='cobro',rep:J0.valida};G.ph='final';G.tl=9;G.duen='juez';sucio();emite(tabla());emite(G.res)}
+  G.res={t:'res',comp:{panuelo:J0.panuelo,nom:nm,due:idx.map(i=>K.ins[i].nomD),pts:J0.pts,det:J0.det,valida:J0.valida,gan:J0.gan,empate:J0.empate},ti,d:[],cob:C.fin&&C.fin.t==='cobro',rep:J0.valida};G.ph='final';G.tl=9;G.duen='juez';sucio();emite(tabla());emite(G.res)}
 function terminar(f){if(f.t==='larga'&&G.modo==='cuadrilla'&&!G.ree&&G.L&&rnd()<.55){const L=G.L,p=G.P[G.turno]||humanos()[0];let c=null;for(let i=0;i<30&&!c&&p;i++){const a=atan2(L.x-p.x,L.z-p.z)+rr(-.5,.5),d=hypot(L.x-p.x,L.z-p.z)+rr(25,55),x=p.x+sin(a)*d,z=p.z+cos(a)*d;if(valeCama(x,z))c={x,z}}if(c){G.ree=1;G.Q=[nuevaLiebre(c)];G.L=null;G.C=null;G.ph='mano';G.tm=max(G.tm,40);G.pis=max(G.pis,1);G.zo=null;sucio();emite({t:'reencama',x:round(c.x),z:round(c.z)});return}}
   if(G.modo==='comp'&&G.C&&G.C.sc)return terminarComp(f);
 
@@ -812,7 +812,7 @@ function hud(dt){
   // marcador del juez en directo
   {const K=J.comp,c=K&&K.rondas[K.ronda]&&K.rondas[K.ronda][K.ic],v=!!(c&&(ph==='carrera')&&V.S);ver('mar',v);if(v){const a=K.ins[c[K.rojo]],b=K.ins[c[1-K.rojo]];html('mar',`<span class="r">${esc(a.n)}<small>${V.S[0][0]} q · ${V.S[0][1]} %</small></span><span class="b">${esc(b.n)}<small>${V.S[1][0]} q · ${V.S[1][1]} %</small></span>`)}}
   // ficha de la carrera
-  ver('fic',!!res&&resT>.7&&(ph==='final'||ph==='vuelta')&&!repi);if(res&&res.comp){const q=res.comp;html('fic',`<h3>${esc(res.ti)}</h3><div class="jz">${[0,1].map(k=>`<div class="${k?'b':'r'}"><b>${esc(q.nom[k])}</b><small>${esc(q.due[k])}</small><table>${q.det[k].map(a=>`<tr><td>${esc(a[0])}</td><td class="n">${a[1]}</td></tr>`).join('')}<tr><td>Puntos del juez</td><td class="n">${q.pts[k]}</td></tr></table></div>`).join('')}</div>`)}else if(res)html('fic',`<h3>${esc(res.ti)}</h3><table>${res.d.map(a=>`<tr><td>${esc(a[0])}</td><td class="n">${typeof a[1]==='number'?(a[1]>0?'+':'')+a[1]:esc(a[1])}</td></tr>`).join('')}${res.meca?'':`<tr><td>${res.rec?'Tu mejor carrera':'Total'}</td><td class="n">${res.tot}</td></tr>`}</table>`);
+  ver('fic',!!res&&resT>.7&&(ph==='final'||ph==='vuelta')&&!repi);if(res&&res.comp){const q=res.comp;html('fic',`<h3>${esc(res.ti)}</h3><p class="pn"><i style="background:${{rojo:'#c8371f',blanco:'#f4f1e8',verde:'#4f8a3c',amarillo:'#e2b23a'}[q.panuelo]||'#ccc'}"></i>El juez saca el pañuelo ${q.panuelo||''}</p><div class="jz">${[0,1].map(k=>`<div class="${k?'b':'r'}"><b>${esc(q.nom[k])}</b><small>${esc(q.due[k])}</small><table>${q.det[k].map(a=>`<tr><td>${esc(a[0])}</td><td class="n">${a[1]}</td></tr>`).join('')}<tr><td>Puntos del juez</td><td class="n">${q.pts[k]}</td></tr></table></div>`).join('')}</div>`)}else if(res)html('fic',`<h3>${esc(res.ti)}</h3><table>${res.d.map(a=>`<tr><td>${esc(a[0])}</td><td class="n">${typeof a[1]==='number'?(a[1]>0?'+':'')+a[1]:esc(a[1])}</td></tr>`).join('')}${res.meca?'':`<tr><td>${res.rec?'Tu mejor carrera':'Total'}</td><td class="n">${res.tot}</td></tr>`}</table>`);
   // elegir collera
   const cmp=J.modo==='comp'&&(J.comp||ph==='sala');ver('cmp',!!cmp&&(ph==='forma'||ph==='sala')&&!!yo);if(cmp&&yo&&(ph==='forma'||ph==='sala'))fichaComp(yo,ph);
   ver('col',ph==='forma'&&!!yo&&!cmp);if(ph==='forma'&&yo){const lej=min(999,...W.act.map(p=>hypot(p.x-me.x,p.z-me.z))),k=JSON.stringify([yo.sel,yo.fo,yo.agua,yo.listo,V.tu,monta(),Math.ceil(V.tl)]);if(k!==colDib){colDib=k;const li=Object.values(J.d).filter(p=>!p.ia);
