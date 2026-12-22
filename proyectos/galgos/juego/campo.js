@@ -402,7 +402,7 @@ void main(){
    vec3 so=capa(0.,P,1.7,gx,gy,mz*.7+lej*.25,nt).rgb*vec3(.74,.82,.90); nt.xy*=.7; float kr=1.-smoothstep(.2,.6,fu/HSI),b=.5-.5*cos(u/HSI*DPI),man=.62+.76*smoothstep(.2,.8,n1*.5+n2*.5),p=abs(abs(fract(u/14.)-.5)-.066),rod=smoothstep(.016,.007,p)*(1.-smoothstep(.12,.4,fu/14.)); b=pow(b,2.5);
    vec3 ve=VER*(.8+.5*ti)*(.75+.5*n3); float cob=mix(.40+.34*(1.-abs(V.y)),b*mix(.34,.7,smoothstep(8.,30.,dis))*(.4+.8*r3.g),kr)*man; cob=mix(cob*.8,cob*1.15,rel)*(1.-rod*.85); so*=1.-rod*(.2+.3*step(.5,fract(v*2.7+p*32.))*(1.-smoothstep(5.,22.,dis))); hielo=rod*smoothstep(.70,.78,ruS(P/1.7)*.8+n2*.2); col=mix(so*mix(1.,.82,b*kr),ve,clamp(cob,0.,.92)); fv=clamp(cob,0.,1.)*.85; esc=.55;
   }else{ col=capa(3.,P,1.9,gx,gy,mz,nt).rgb; fv=.4; esc=.4; }
-  col*=tonoP(T,ti); if(T==0.)col=invierno(col,.28);
+  col*=tonoP(T,ti); if(T==0.)col=invierno(col,.28); else if(T==1.)col=invierno(col,.16);
   float wl=max(1.-smoothstep(.75,1.75,d+(n3-.5)*1.3),smoothstep(.35,.65,D.b+(n3-.5)*.5)); 
   if(wl>.003){ vec3 n4; vec3 q=capa(3.,P,1.9,gx,gy,mz,n4).rgb*mix(vec3(1.),vec3(.8,.92,.62),n2*.7); q=mix(q,HIE*(.7+.5*n3),lej*.7); col=mix(col,q,wl); nt=mix(nt,n4,wl); fv=mix(fv,.35+.5*lej,wl); ao=mix(ao,.85,wl); propia=mix(propia,1.,wl); esc=mix(esc,.5,wl); }
   float ac=abs(c),wc=1.-smoothstep(1.75,2.35,ac+(n3-.5)*.7);
@@ -446,7 +446,7 @@ void main(){
  ivec2 ce=ivec2(gl_InstanceID%uN,gl_InstanceID/uN); vec2 cel=uC0+vec2(ce); ivec2 q=ivec2(mod(cel,256.)); vec4 h=texelFetch(uR,q,0),h2=texelFetch(uR,(q+ivec2(57,113))%256,0);
  vec2 p=(cel+h.xy)*uG.x; float di=distance(p,uCam2),k=1.-smoothstep(0.,.14,di/uG.y-mix(.36,.86,h2.x)); float k0=k; if(uG.z>0.)k*=smoothstep(0.,.2,di/uG.z-mix(.3,.8,h2.y));
  gl_Position=vec4(2.,2.,2.,1.); if(k0<=.02||max(abs(p.x),abs(p.y))>${F(L - 2)})return;
- vec4 D=mapaD(p); float d=D.r*12.75,c=(D.g*255.-127.)/10.; bool li=d<1.25+(h.z-.5)*.9||D.b>.5; if(abs(c)<2.3+(h.z-.5)*.5)li=abs(c)<.34&&h.z<.7; bool sec=uG.w<.5&&abs(c)>2.6&&(li?h.z>.955:h.z>.993);
+ vec4 D=mapaD(p); float d=D.r*12.75,c=(D.g*255.-127.)/10.; bool li=d<1.25+(h.z-.5)*.9||D.b>.5; if(abs(c)<2.3+(h.z-.5)*.5)li=abs(c)<.34&&h.z<.7; bool sec=uG.w<.5&&abs(c)>2.6&&(li?h.z>.915:h.z>.993);
 #ifdef BRIZNAS
  if(sec)return;
 #endif
@@ -499,7 +499,7 @@ void main(){ ivec2 ce=ivec2(gl_InstanceID%uN,gl_InstanceID/uN); vec2 cel=uC0+vec
  float k=1.-smoothstep(.7,1.,distance(p,uCam2)/uG.y+h2.x*.25); gl_Position=vec4(2.,2.,2.,1.); if(k<=.02)return; vec4 D=mapaD(p),I=mapaI(p); float d=D.r*12.75,c=(D.g*255.-127.)/10.,s; bool ba=I.r==1.&&d>1.6;
  if(ba)s=.012+.036*h.z*h.z*h.z; else if(abs(c)<2.6){ if(h2.w>.3||abs(abs(c)-.8)<.3)return; s=.012+.022*h.z*h.z; } else if(I.r==2.){ if(h2.w>.35)return; s=.008+.016*h.z*h.z; } else { if(h2.w>.14)return; s=.012+.055*h.z*h.z*h.z; }
  float an=I.g/256.*PI; vec2 n=vec2(-sin(an),cos(an)); float y=alt(p)+(ba?lomo(dot(p,n)):0.),g=h.w*DPI; vec3 b=position*(.72+.56*fract(sin(dot(position,vec3(12.9,78.2,37.7))+h.w*40.)*437.5)); b*=vec3(1.,.72,.8+.4*h2.y); vec2 cs=vec2(cos(g),sin(g)); b.xz=vec2(b.x*cs.x-b.z*cs.y,b.x*cs.y+b.z*cs.x); vec3 m=normalize(mix(normal,position,.75)); m.xz=vec2(m.x*cs.x-m.z*cs.y,m.x*cs.y+m.z*cs.x);
- vec3 wp=vec3(p.x,y+s*.25*k,p.y)+b*s*k,nw=normalize(m); vW=wp; vN=nw; vC=(ba||I.r==2.?TIE*vec3(1.2,1.05,.9):vec3(.27,.225,.165))*(.7+.6*h2.z); vS=D.a; vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mvPosition; ${GL_SOMV}
+ vec3 wp=vec3(p.x,y+s*.25*k,p.y)+b*s*k,nw=normalize(m); vW=wp; vN=nw; vC=(ba||I.r==2.?TIE*vec3(1.1,1.02,.94):vec3(.27,.225,.165))*(.7+.6*h2.z); vS=D.a; vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mvPosition; ${GL_SOMV}
 #include <fog_vertex>
 }`;
 const FS_TERRON = `#include <common>

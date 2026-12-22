@@ -386,9 +386,16 @@ function hazCaballo(piezas, tex, { capa = 'castano', semilla = 1, montura = true
   objeto.updateMatrixWorld(true);
   const esq = new T.Skeleton(lista, NOMBRES.map(n => new T.Matrix4().makeTranslation(-M.J[n].x, -M.J[n].y, -M.J[n].z))), mats = [], geos = [], uCrin = { a: { value: M.crin }, b: { value: M.crinB }, t: { value: new T.Vector2() } };
   const pon = (g, m) => { const s = new T.SkinnedMesh(g, m); s.bind(esq, new T.Matrix4()); s.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.1); s.boundingBox = new T.Box3(new T.Vector3(-1, 0, -2), new T.Vector3(1, 2.6, 2)); s.castShadow = s.receiveShadow = true; mats.push(m); objeto.add(s); return s; };
-  const std = (color, rough, t) => new T.MeshStandardMaterial({ color: col(t ? 0xffffff : color).multiplyScalar(SOLC), roughness: t ? 1 : rough, side: T.DoubleSide, ...(t ? { map: t.map, normalMap: t.normal, roughnessMap: t.orm, metalnessMap: t.orm, metalness: 1 } : {}) });
+  const std = (color, rough, t, tinte = 0xffffff) => new T.MeshStandardMaterial({ color: col(t ? tinte : color).multiplyScalar(SOLC), roughness: t ? 1 : rough, side: T.DoubleSide, ...(t ? { map: t.map, normalMap: t.normal, roughnessMap: t.orm, metalnessMap: t.orm, metalness: 1 } : {}) });
   const cuerpo = pon(piezas.cuerpo, matPelo(capa, tex?.cuerpo, semilla, M)); const gp = geoPelo(c, semilla); geos.push(gp); { const mp = pon(gp, matCrin(uCrin)); mp.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: texMechon(), alphaTest: .4, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 300 }); mats.push(mp.customDepthMaterial); } const arreo = [];
-  if (montura) arreo.push(pon(piezas.silla, std(CUERO, .55, tex?.silla)), pon(piezas.manta, tex?.manta ? tex.manta(manta) : std(manta, .95)), pon(piezas.arnes, std(CUERO, .6, tex?.arnes)), pon(piezas.estribos, std(0x3a2618, .5, tex?.arnes)));
+  if (montura) {
+    // silla de campo: cuero color tabaco, zalea de borrego encima y estribos vaqueros de cajón
+    arreo.push(pon(piezas.silla, std(CUERO, .55, tex?.silla, 0xf2b98a)), pon(piezas.manta, tex?.manta ? tex.manta(manta) : std(manta, .95)), pon(piezas.arnes, std(CUERO, .6, tex?.arnes, 0xe8b088)), pon(piezas.estribos, std(0x3a2618, .5, tex?.arnes)));
+    const lana = col(0xd8c6a2).multiplyScalar(SOLC * (.85 + .3 * azar(semilla * 3.3))), zm = new T.MeshStandardMaterial({ color: lana, map: texLana(), bumpMap: texLana(), bumpScale: 2.2, roughness: 1, vertexColors: true, side: T.DoubleSide }); zm.envMapIntensity = .7;
+    arreo.push(pon(geoZalea(piezas.silla), zm));
+    const hierro = new T.MeshStandardMaterial({ color: col(0x3b332c).multiplyScalar(SOLC), metalness: .55, roughness: .58 }); mats.push(hierro);
+    for (const [L, s] of [['I', 1], ['D', -1]]) { const e = new T.Mesh(geoCajon(), hierro); e.position.set(...m3(.268 * s, -.198, -.18)).sub(M.J['est' + L]); e.position.y -= .012; e.castShadow = true; B['est' + L].add(e); arreo.push(e); }
+  }
   const pelo = peloDe(cuerpo, piezas, montura, capa, calidad), velo = V3();
   // riendas: dos correas del bocado a la mano, con su comba
   const gr = new T.BufferGeometry(), pr = new Float32Array(2 * (NR + 1) * 9), ir = []; for (let l = 0; l < 2; l++) for (let i = 0; i < NR; i++) for (let j = 0; j < 3; j++) { const o = (l * (NR + 1) + i) * 3, a = o + j, b = o + (j + 1) % 3; ir.push(a, b, a + 3, b, b + 3, a + 3); }
