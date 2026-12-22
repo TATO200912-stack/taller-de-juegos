@@ -13,9 +13,22 @@ function ruido3(THREE) {
   RUI = new THREE.Data3DTexture(d, n, n, n); RUI.format = THREE.RedFormat; RUI.wrapS = RUI.wrapT = RUI.wrapR = THREE.RepeatWrapping; RUI.magFilter = THREE.LinearFilter; RUI.minFilter = THREE.LinearFilter; RUI.unpackAlignment = 1; RUI.needsUpdate = true; return RUI;
 }
 
+// ---- grosor: cuánto hay hasta la cara de enfrente (1 = lámina de pocos milímetros, como una oreja). Rejilla de 2 cm
+function grosor(P, N, n) {
+  const C = .02, R2 = .022 * .022, M = new Map(), F = new Float32Array(n), X = new Float32Array(n * 6); for (let i = 0; i < n; i++) { X[i * 6] = P.getX(i); X[i * 6 + 1] = P.getY(i); X[i * 6 + 2] = P.getZ(i); let a = N.getX(i), b = N.getY(i), c = N.getZ(i); const l = Math.hypot(a, b, c) || 1; X[i * 6 + 3] = a / l; X[i * 6 + 4] = b / l; X[i * 6 + 5] = c / l; const k = Math.floor(X[i * 6] / C) + ',' + Math.floor(X[i * 6 + 1] / C) + ',' + Math.floor(X[i * 6 + 2] / C); let v = M.get(k); if (!v) M.set(k, v = []); v.push(i); }
+  for (let i = 0; i < n; i++) {
+    const x = X[i * 6], y = X[i * 6 + 1], z = X[i * 6 + 2], a = X[i * 6 + 3], b = X[i * 6 + 4], c = X[i * 6 + 5], gx = Math.floor(x / C), gy = Math.floor(y / C), gz = Math.floor(z / C); let m = R2;
+    for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (let w = -1; w <= 1; w++) { const L = M.get((gx + u) + ',' + (gy + v) + ',' + (gz + w)); if (L) for (const j of L) { const dx = X[j * 6] - x, dy = X[j * 6 + 1] - y, dz = X[j * 6 + 2] - z; if (a * X[j * 6 + 3] + b * X[j * 6 + 4] + c * X[j * 6 + 5] > -.4 || dx * a + dy * b + dz * c > 0) continue; const d = dx * dx + dy * dy + dz * dz; if (d < m) m = d; } }
+    F[i] = sv(.016, .004, Math.sqrt(m));
+  }
+  // suaviza con los vecinos de la misma cara para que no salgan manchas sueltas
+  const S = new Float32Array(n); for (let i = 0; i < n; i++) { const x = X[i * 6], y = X[i * 6 + 1], z = X[i * 6 + 2], L = M.get(Math.floor(x / C) + ',' + Math.floor(y / C) + ',' + Math.floor(z / C)); let s = 0, k = 0; for (const j of L) { if ((X[j * 6] - x) ** 2 + (X[j * 6 + 1] - y) ** 2 + (X[j * 6 + 2] - z) ** 2 < 1e-4) { s += F[j]; k++; } } S[i] = s / k; }
+  return S;
+}
+
 // ---- campo de peinado: hacia dónde cae el pelo en cada vértice (tangente en reposo) y cuánto mide (1 = `largo`)
 export function peinaMalla(THREE, geo, o = {}) {
-  let c = CACHE.get(geo); if (c && c.id === o.clave) return c; const zo = geo.attributes._ra, P = geo.attributes._p0 || geo.attributes.position, N = geo.attributes.normal, n = P.count, A = new Float32Array(n * 4), B = new Float32Array(n * 2);
+  let c = CACHE.get(geo); if (c && c.id === o.clave) return c; const zo = geo.attributes._ra, P = geo.attributes._p0 || geo.attributes.position, N = geo.attributes.normal, n = P.count, A = new Float32Array(n * 4), B = new Float32Array(n * 4), G = grosor(P, N, n);
   let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) { const q = [P.getX(i), P.getY(i), P.getZ(i)]; for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], q[k]); b[k] = Math.max(b[k], q[k]); } }
   const al = b[1] - a[1], la = b[2] - a[2], yP = o.patas ?? a[1] + al * .42, zC = o.cabeza ?? a[2] + la * .80, d = new THREE.Vector3(), t = new THREE.Vector3(), nr = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
@@ -26,9 +39,9 @@ export function peinaMalla(THREE, geo, o = {}) {
     for (const w of o.remolinos || []) { e.set(p.x - Math.sign(p.x || 1) * Math.abs(w.p[0]), p.y - w.p[1], p.z - w.p[2]); const r = e.length(); if (r < w.r) { const k = sv(w.r, 0, r) * (w.k ?? .8); e.addScaledVector(nr, -e.dot(nr)).normalize(); t.crossVectors(nr, e).multiplyScalar(w.giro ?? .9); d.normalize().multiplyScalar(1 - k).addScaledVector(e, k).addScaledVector(t, k); } }
     d.addScaledVector(nr, -d.dot(nr)); if (d.lengthSq() < 1e-6) d.set(0, -1, 0).addScaledVector(nr, nr.y); d.normalize();
     let L = o.largoEn ? o.largoEn(p, nr) : 1 - .45 * pata - .45 * sv(zC, zC + la * .06, p.z); if (zo) L *= sv(.12, .06, zo.getW(i)) * sv(.6, .2, zo.getY(i)); // animales.js: sin pelo en ojos, collar, lengua, uñas y trufa
-    const z = o.pielEn ? o.pielEn(p, nr) : [0, 0]; A.set([d.x, d.y, d.z, Math.max(0, L)], i * 4); B.set(z, i * 2);
+    const z = o.pielEn ? o.pielEn(p, nr) : [0, 0]; A.set([d.x, d.y, d.z, Math.max(0, L)], i * 4); B.set([z[0] || 0, z[1] || 0, G[i], 0], i * 4);
   }
-  c = { id: o.clave, peine: new THREE.BufferAttribute(A, 4), piel: new THREE.BufferAttribute(B, 2) }; CACHE.set(geo, c); return c;
+  c = { id: o.clave, peine: new THREE.BufferAttribute(A, 4), piel: new THREE.BufferAttribute(B, 4) }; CACHE.set(geo, c); return c;
 }
 
 // la alfa solo decide qué muestras se pintan: la del lienzo solo puede subir (si no, se transparentaría la página)

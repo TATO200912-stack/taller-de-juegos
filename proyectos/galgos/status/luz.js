@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["luz"]={"nombre":"Luz","estado":"trabajando","tarea":"Imagen final: postprocesado y hora del día en graficos.js","progreso":30,"log":["Empiezo: leo contrato, notas y la imagen actual","Campo se queda sol, cielo y bruma; yo el postprocesado","graficos.js escrito: resplandor, exposición, FXAA, gradación por hora"],"t":1797934682495};

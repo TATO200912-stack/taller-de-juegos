@@ -339,6 +339,46 @@ function peloDe(malla, piezas, montura, capa, calidad) {
     pielEn(p, n) { const pata = suave(.98, .80, p.y) * suave(.15, .35, p.y), cara = suave(1.12, 1.25, p.z) * suave(1.80, 1.70, p.y), ij = suave(.75, .9, p.y) * suave(1.08, .95, p.y) * suave(.12, .2, Math.abs(p.x)) * suave(-.55, -.3, p.z) * suave(.15, 0, p.z), esp = suave(1.25, 1.05, p.y) * suave(.85, 1, p.y) * suave(.15, .3, p.z) * suave(.6, .45, p.z); return [Math.min(1, pata * .75 + cara * .8 + ij * .5 + esp * .55), 0]; } });
 }
 
+// ---- arreos de campo: zalea de borrego sobre el asiento y estribos vaqueros de cajón
+let _txLana = null;
+function texLana() { // rizos de lana: manchitas claras con su sombra, en mosaico
+  if (_txLana) return _txLana; const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); let k = 3; const r = () => azar(k += 1.13);
+  x.fillStyle = '#8d7f68'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 1400; i++) { const px = r() * 256, py = r() * 256, ra = 3 + r() * 6, g = 150 + r() * 90 | 0; for (const [dx, dy] of [[0, 0], [256, 0], [-256, 0], [0, 256], [0, -256]]) { const gr = x.createRadialGradient(px + dx - ra * .3, py + dy - ra * .3, 0, px + dx, py + dy, ra); gr.addColorStop(0, `rgba(${g},${g - 8},${g - 22},.95)`); gr.addColorStop(.7, `rgba(${g - 40},${g - 50},${g - 70},.6)`); gr.addColorStop(1, 'rgba(60,50,40,0)'); x.fillStyle = gr; x.beginPath(); x.arc(px + dx, py + dy, ra, 0, TAU); x.fill(); } }
+  _txLana = new T.CanvasTexture(c); _txLana.wrapS = _txLana.wrapT = T.RepeatWrapping; _txLana.repeat.set(3, 3); _txLana.colorSpace = T.SRGBColorSpace; _txLana.anisotropy = 4; return _txLana;
+}
+const _zalea = new WeakMap();
+function geoZalea(silla) { // sigue la forma del asiento (mapa de alturas de la propia silla) y cae un poco por los lados
+  if (_zalea.has(silla)) return _zalea.get(silla);
+  const P = silla.attributes.position, ix = silla.index, NX = 40, NZ = 60, X0 = -.32, X1 = .32; silla.computeBoundingBox(); const bb = silla.boundingBox, Z0 = bb.min.z, Z1 = bb.max.z, top = new Float32Array(NX * NZ).fill(-9), a = V3(), b = V3(), c = V3(), q = V3();
+  const celda = (x, z) => [lim(Math.round((x - X0) / (X1 - X0) * (NX - 1)), 0, NX - 1), lim(Math.round((z - Z0) / (Z1 - Z0) * (NZ - 1)), 0, NZ - 1)];
+  for (let i = 0; i < ix.count; i += 3) { a.fromBufferAttribute(P, ix.getX(i)); b.fromBufferAttribute(P, ix.getX(i + 1)); c.fromBufferAttribute(P, ix.getX(i + 2)); const m = Math.min(10, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / .008)); for (let u = 0; u <= m; u++) for (let v = 0; v <= m - u; v++) { q.set(0, 0, 0).addScaledVector(a, u / m).addScaledVector(b, v / m).addScaledVector(c, (m - u - v) / m); const [gx, gz] = celda(q.x, q.z), k = gz * NX + gx; if (q.y > top[k]) top[k] = q.y; } }
+  for (let pasada = 0; pasada < 6; pasada++) for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) { const k = z * NX + x; if (top[k] > -9) continue; let s = 0, n = 0; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, zz = z + dz; if (xx >= 0 && xx < NX && zz >= 0 && zz < NZ && top[zz * NX + xx] > -9) { s += top[zz * NX + xx]; n++; } } if (n) top[k] = s / n - .01; }
+  const alt = (x, z) => { const fx = lim((x - X0) / (X1 - X0) * (NX - 1), 0, NX - 1.001), fz = lim((z - Z0) / (Z1 - Z0) * (NZ - 1), 0, NZ - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, g = (x, z) => top[z * NX + x]; return mez(mez(g(i, j), g(i + 1, j), u), mez(g(i, j + 1), g(i + 1, j + 1), u), v); };
+  // el asiento: lo más bajo de la línea central entre el borrén y la perilla
+  let zs = 0, ys = 9; for (let z = Z0 + .1; z < Z1 - .1; z += .01) { const y = alt(0, z); if (y < ys) { ys = y; zs = z; } }
+  let zt = zs, zd = zs; while (zt > Z0 + .02 && alt(0, zt) < ys + .045) zt -= .01; while (zd < Z1 - .02 && alt(0, zd) < ys + .035) zd += .01;
+  const nu = 22, nv = 26, Pz = [], U = [], I = [], C = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const u = i / nu, v = j / nv, ru = azar(i * 7.1 + 3), rv = azar(j * 3.7 + 11), hw = .205 + .018 * Math.sin(v * 9.4) + .014 * rv, z = mez(zt - .015 - .012 * ru, zd + .02 + .012 * azar(i * 2.3), v), x = (u - .5) * 2 * hw, ax = Math.abs(x);
+    let y = Math.max(alt(x, z), ys - .02 - .5 * Math.max(0, ax - .12)) + .016; const borde = Math.min(u, 1 - u, v, 1 - v) * nu; y -= .010 * Math.max(0, 1 - borde) + .02 * suave(.13, .21, ax);
+    y += (azar(i * 13.1 + j * 7.7) - .5) * .004; Pz.push(x, y, z); U.push(u * 2.2, v * 2.2); const s = .8 + .25 * azar(i * 5.3 + j * 1.9); C.push(s, s, s);
+    if (i < nu && j < nv) { const o = j * (nu + 1) + i; I.push(o, o + nu + 1, o + 1, o + 1, o + nu + 1, o + nu + 2); }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(Pz, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
+  const n = Pz.length / 3; g.setAttribute('skinIndex', new T.Uint16BufferAttribute(new Uint16Array(n * 4).fill(0).map((_, k) => k % 4 ? 0 : IDX.cuerpo), 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(new Float32Array(n * 4).map((_, k) => k % 4 ? 0 : 1), 4));
+  _zalea.set(silla, g); return g;
+}
+let _cajon = null;
+function geoCajon() { // estribo vaquero: suelo ancho, dos costados de chapa y el frente cerrado; el pie entra por detrás. Origen en la pisada
+  if (_cajon) return _cajon; const gs = [], L = .25, W = .135, Hf = .17, z0 = -.09, z1 = z0 + L;
+  const lado = s => { const sh = new T.Shape(); sh.moveTo(z0, 0); sh.lineTo(z1, 0); sh.quadraticCurveTo(z1 + .012, Hf * .7, z1 - .03, Hf); sh.lineTo(.02, Hf + .05); sh.quadraticCurveTo(-.03, Hf * .55, z0, .035); sh.lineTo(z0, 0); const g = new T.ExtrudeGeometry(sh, { depth: .008, bevelEnabled: true, bevelThickness: .003, bevelSize: .003, bevelSegments: 1, curveSegments: 6 }); g.rotateY(-Math.PI / 2); g.translate(s * W / 2 + (s > 0 ? .004 : -.004), 0, 0); return g; };
+  gs.push(lado(1), lado(-1)); const su = new T.BoxGeometry(W + .01, .012, L); su.translate(0, -.004, z0 + L / 2); gs.push(su);
+  const fr = new T.BoxGeometry(W + .01, Hf * .95, .01); fr.rotateX(.12); fr.translate(0, Hf * .47, z1 - .012); gs.push(fr); const ar = new T.TorusGeometry(.03, .008, 6, 12, Math.PI); ar.translate(0, Hf + .045, .02); gs.push(ar);
+  const P = [], N = [], I = []; let o = 0; for (const g0 of gs) { const g = g0.index ? g0.toNonIndexed() : g0; const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); I.push(o + i); } o += p.count; g0.dispose(); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I); return _cajon = g;
+}
+
 function hazCaballo(piezas, tex, { capa = 'castano', semilla = 1, montura = true, manta = 0x7a2a1e, calidad = 1 } = {}) {
   if (!CAPAS[capa]) capa = NCAPAS[Math.abs(Math.floor(semilla)) % 4];
   const c = CAPAS[capa], objeto = new T.Group(), M = new Motor(semilla), B = {}, lista = []; objeto.name = 'caballo';
