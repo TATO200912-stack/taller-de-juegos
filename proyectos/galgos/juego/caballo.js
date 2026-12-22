@@ -495,11 +495,34 @@ function preparaPersona(g) {
   for (const n of ['cadera', 'esp1', 'esp2', 'cuello', 'cabeza', 'clavI', 'brazoI', 'anteI', 'giroI', 'manoI', 'd3aI', 'musloI', 'piernaI', 'pieI', 'puntaI', 'manoD', 'pieD']) if (!J[n]) throw new Error('hueso ' + n);
   const loc = {}; for (const n of orden) loc[n] = padre[n] ? J[n].clone().sub(J[padre[n]]) : J[n].clone(); return { J, padre, orden, loc, inv: sk.boneInverses, mallas: mallas.map(m => [m.geometry, m.material]) };
 }
+// zahones de cuero sobre el pantalón: muslo y pierna, abiertos por detrás. Se ajustan a la malla del pantalón (radio por sectores)
+function geoZahones(r) {
+  if (r.zah) return r.zah; const pts = []; for (const [g, m] of r.mallas) { if (/ojos|gorra/.test(m.name || '')) continue; const p = g.attributes.position; for (let i = 0; i < p.count; i++) pts.push(p.getX(i), p.getY(i), p.getZ(i)); }
+  const P = [], C = [], SI = [], SW = [], I = [], S = 16, NA = 14, D = V3(), F = V3(), X = V3(), c0 = V3(), v = V3(), cc = col(0xffffff), cs = col(0x5a3a22);
+  const pieza = (A, B, t0, t1, hu, hu2, nr) => {
+    D.subVectors(B, A); const len = D.length(); D.divideScalar(len); F.set(0, 0, 1).addScaledVector(D, -D.z).normalize(); X.crossVectors(D, F).normalize(); const b0 = P.length / 3, sx = Math.sign(A.x) || 1;
+    for (let i = 0; i <= nr; i++) {
+      const t = mez(t0, t1, i / nr); c0.copy(A).addScaledVector(D, t * len); const R = new Float32Array(S); let suma = 0, n = 0;
+      for (let k = 0; k < pts.length; k += 3) { v.set(pts[k] - c0.x, pts[k + 1] - c0.y, pts[k + 2] - c0.z); const ax = v.dot(D); if (Math.abs(ax) > .03 || (pts[k] * sx) < .01) continue; v.addScaledVector(D, -ax); const d = v.length(); if (d > .16) continue; const an = Math.atan2(v.dot(X), v.dot(F)), si = ((an / TAU + 1) * S | 0) % S; if (d > R[si]) R[si] = d; }
+      for (const x of R) if (x) { suma += x; n++; } const med = n ? suma / n : .07; for (let k = 0; k < S; k++) if (!R[k]) R[k] = med;
+      for (let j = 0; j <= NA; j++) {
+        const an = (j / NA - .5) * TAU * .80 + sx * .25, f = (an / TAU + 1) * S, k0 = Math.floor(f) % S, k1 = (k0 + 1) % S, rr = mez(R[k0], R[k1], f - Math.floor(f)) + .011 + .004 * Math.sin(j * 1.7 + i);
+        P.push(c0.x + (F.x * Math.cos(an) + X.x * Math.sin(an)) * rr, c0.y + (F.y * Math.cos(an) + X.y * Math.sin(an)) * rr, c0.z + (F.z * Math.cos(an) + X.z * Math.sin(an)) * rr);
+        const borde = j < 1 || j > NA - 1 || i === nr, q = borde ? cs : cc, ru = .9 + .18 * azar(i * 3.1 + j * 7.3); C.push(q.r * ru, q.g * ru, q.b * ru); const w = hu2 >= 0 && i === nr ? .5 : 1; SI.push(hu, Math.max(0, hu2), 0, 0); SW.push(w, 1 - w, 0, 0);
+        if (i < nr && j < NA) { const o = b0 + i * (NA + 1) + j; I.push(o, o + 1, o + NA + 1, o + 1, o + NA + 2, o + NA + 1); }
+      }
+    }
+  };
+  const ix = n => r.orden.indexOf(n);
+  for (const L of ['I', 'D']) { pieza(r.J['muslo' + L], r.J['pierna' + L], .10, 1.03, ix('muslo' + L), ix('pierna' + L), 9); pieza(r.J['pierna' + L], r.J['pie' + L], -.03, .97, ix('pierna' + L), -1, 8); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(SW, 4)); g.setIndex(I); g.computeVertexNormals(); return r.zah = g;
+}
 class Persona {
   constructor(r, color, semilla) {
     this.r = r; this.q = {}; this.p = {}; this.h = {}; for (const n of r.orden) { this.q[n] = Q4(); this.p[n] = r.J[n].clone(); const b = new T.Bone(); b.name = n; b.position.copy(r.loc[n]); this.h[n] = b; if (r.padre[n]) this.h[r.padre[n]].add(b); }
     this.raiz = this.h[r.orden[0]]; this.sk = new T.Skeleton(r.orden.map(n => this.h[n]), r.inv); this.mats = []; this.mallas = []; const c = col(color);
     for (const [g, m0] of r.mallas) { const m = m0.clone(); if (m.name === 'ropa') m.color.set(0xffffff).lerp(c, .28).multiplyScalar(.72); if (m.name === 'gorra') m.color.setHSL(.09 + azar(semilla) * .05, .14, .40 + azar(semilla + 3) * .16); this.mats.push(m); const s = new T.SkinnedMesh(g, m); s.castShadow = s.receiveShadow = true; s.boundingSphere = new T.Sphere(V3(), 1.8); s.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1.2, 1)); s.bind(this.sk, new T.Matrix4()); this.mallas.push(s); }
+    { const zm = new T.MeshStandardMaterial({ color: col([0x9a6438, 0x7c4c2a, 0xa8744a, 0x6a4026][Math.abs(semilla | 0) % 4]).multiplyScalar(.78), vertexColors: true, roughness: .72, side: T.DoubleSide }); zm.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{vec3 q=vViewPosition;}'); }; this.mats.push(zm); try { const z = new T.SkinnedMesh(geoZahones(r), zm); z.castShadow = z.receiveShadow = true; z.boundingSphere = new T.Sphere(V3(), 1.8); z.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1.2, 1)); z.bind(this.sk, new T.Matrix4()); this.mallas.push(z); } catch (e) { console.warn('caballo: sin zahones', e); } }
     this.pan = new T.Mesh(new T.TorusGeometry(.078, .017, 8, 20), new T.MeshStandardMaterial({ color: c, roughness: .85 })); this.pan.rotation.x = Math.PI / 2 - .35; this.pan.position.set(0, -.028, .004); this.pan.scale.set(1, 1.12, 1.5); this.h.cuello.add(this.pan); this.mats.push(this.pan.material);
     this.mano = {}; const J = r.J; for (const L of ['I', 'D']) { const m = J['mano' + L], f = J['d3a' + L].clone().sub(m).normalize(), pl = V3().crossVectors(J['d2a' + L].clone().sub(m), J['d5a' + L].clone().sub(m)).normalize(); if (pl.y > 0) pl.negate(); pl.addScaledVector(f, -pl.dot(f)).normalize(); const ejes = {};
       for (let d = 1; d < 6; d++) for (const k of 'abc') { const n = `d${d}${k}${L}`, v = k === 'c' ? r.loc[n].clone() : r.loc[`d${d}${k === 'a' ? 'b' : 'c'}${L}`].clone(); v.normalize(); ejes[n] = V3().crossVectors(v, d === 1 ? J['d4a' + L].clone().sub(J[n]).addScaledVector(pl, .05).normalize() : pl).normalize(); }
