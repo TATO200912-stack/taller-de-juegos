@@ -179,6 +179,9 @@ vec3 fibP=vec3(0.);
  * largo: metros · alto: cuánto se levanta de la piel (0-1; 0,3 pegado, 0,8 mullido) · densidad: mechones por milímetro (0,8 normal)
  * brillo 0-1,5 · humedad 0-1 · suciedad: altura en metros · barro: color · calidad 0-2
  * direccion(p, normal, d), largoEn(p, normal), pielEn(p, normal)->[venas, mugre], remolinos: [{ p:[x,y,z], r, giro }], patas, cabeza: peinado por zonas
+ * moteado 0-1 (pelo anillado con punta negra; la liebre lo trae a 0,9) · polvo 0-1 · finoEn(p, normal)->0..1 (deja o quita la luz que atraviesa
+ * las partes finas, que se calculan solas) · luz: [albedo, brillo de fibra, orejas, cielo] · clave 'liebre...': pelo 1,3 veces más largo
+ * salvo largoFijo: true. Métodos extra: polvo(n). suciedad(h) también deja un velo de polvo.
  */
 export function aplicarPelo(THREE, malla, o = {}) {
   const liebre = /^liebre/.test(o.clave || ''), { alto = .35, densidad = .8, brillo = .8, humedad = 0, suciedad = 0, barro = 0x5a4330, calidad = 1, moteado = liebre ? .9 : 0, polvo = 0 } = o, largo = (o.largo ?? .005) * (liebre && !o.largoFijo ? 1.3 : 1), base = malla.material, geo = malla.geometry; if (o.clave === undefined) o.clave = 'pelo' + (++ID);
