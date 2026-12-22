@@ -275,7 +275,7 @@ class Marcha {
     const pa = c.del ? q.tor2 : q.pelvis, o = c.del ? 1 : 0, sg = c.del ? 1 : -1, vs = [c.v01, c.v12, c.v23]; for (let i = 0; i < n.length; i++) _W[i].copy(q[n[i]]);
     for (let i = 0; i < n.length; i++) {
       _q2.copy(i ? _W[i - 1] : pa).invert().multiply(_W[i]); _q3.copy(c.L0[i]).slerp(_q2, e); const k = i - o;
-      if (k === 0) { _q3.multiply(_q4.setFromAxisAngle(_X, c.fl[0] * bu + .10 * sigue - alcance)); if (!c.del && gal > .3) _q3.multiply(_q4.setFromAxisAngle(_Zz, (c.L === 'I' ? 1 : -1) * .20 * gal * campana(c.s, .5))); } // al galope el pie pasa por fuera de las manos else if (k === 3) _q3.multiply(_q4.setFromAxisAngle(_X, c.fl[3] * bt + .70 * sigue));
+      if (k === 0) { _q3.multiply(_q4.setFromAxisAngle(_X, c.fl[0] * bu + .10 * sigue - alcance)); if (!c.del && gal > .3) _q3.multiply(_q4.setFromAxisAngle(_Zz, (c.L === 'I' ? 1 : -1) * .20 * gal * campana(c.s, .5))); /* al galope el pie pasa por fuera de las manos */ } else if (k === 3) _q3.multiply(_q4.setFromAxisAngle(_X, c.fl[3] * bt + .70 * sigue));
       else if (k > 0) { // codo, babilla, muñeca y corvejón: hacia su ángulo de flexión, nunca más allá de lo que dobla la articulación
         const a = vs[k - 1], b = _a.copy(vs[k]).applyQuaternion(_q3), f = Math.atan2(a.y * b.z - a.z * b.y, a.y * b.y + a.z * b.z), meta = (k === 1 ? -sg : sg) * (Math.PI - c.fl[k]); _q3.multiply(_q4.setFromAxisAngle(_X, (meta - f) * bu)); }
       q[n[i]].copy(i ? q[n[i - 1]] : pa).multiply(_q3);
