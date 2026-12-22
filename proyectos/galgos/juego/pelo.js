@@ -167,7 +167,8 @@ vec3 fibP=vec3(0.);
  vec3 R0=reflect(-V,normal);float tr=dot(R0,T);vec3 Rp=R0-T*tr,Rx=cross(T,Rp);float rg=mix(.62,.38,saturate(uBriP))*mix(1.,.6,uHumP)+.25*polP;
  vec3 e=textureCubeUV(envMap,inverseTransformDirection(R0,viewMatrix),rg).rgb*1.2;float pe=1.2;
 #ifndef PELO_CAPA
- if(uCalP>1.5){for(int i=0;i<2;i++){float a=float(i*2-1)*.62;vec3 r=normalize(T*tr+cos(a)*Rp+sin(a)*Rx);float w=saturate(dot(r,normal)*3.+.2);e+=w*textureCubeUV(envMap,inverseTransformDirection(r,viewMatrix),rg).rgb;pe+=w;}}
+ if(uCalP>1.5){vec3 r=normalize(T*tr+.814*Rp+.581*Rx);float w=saturate(dot(r,normal)*3.+.2);e+=w*textureCubeUV(envMap,inverseTransformDirection(r,viewMatrix),rg).rgb;pe+=w;
+  r=normalize(T*tr+.814*Rp-.581*Rx);w=saturate(dot(r,normal)*3.+.2);e+=w*textureCubeUV(envMap,inverseTransformDirection(r,viewMatrix),rg).rgb;pe+=w;} // giro de 0,62 rad a cada lado del mechón
 #endif
  e*=envMapIntensity/max(pe,.2)*(.70+.6*saturate(tonP));float fr=.046+.954*pow(1.-nv,5.);
  reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,e*fr*uTraP.w*(.45+uBriP)*(1.+.5*(1.-smoothstep(.0,.08,dot(diffuseColor.rgb,vec3(.33)))))*(1.+.6*uHumP)*(1.-.8*polP),pel);}}
