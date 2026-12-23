@@ -117,7 +117,7 @@ class Motor {
     const sube = lim(this.H ? this.vy * .14 : Math.cos(lim((this.tAcc - .15) / .5, 0, 1) * Math.PI) * .5, -.5, .5); this.sube = (this.sube || 0) + (sube - (this.sube || 0)) * ex(0, 10);
     // --- andadura
     const marcha = v > .22 || (this.anda && v > .12); let g = v < 2.3 ? 0 : v < 5 ? 1 : 2; if (acc === 'paso' && v < 2.8) g = 0; if (acc === 'trote' && v > 1.3 && v < 6.2) g = 1; if (acc === 'galope' && v > 2.8) g = 2; if (this.g === 2 && g === 1 && v > 4.4) g = 2; if (this.g === 1 && g === 0 && v > 2) g = 1; this.g = g;
-    const ws = this.w; for (let i = 0; i < 3; i++) ws[i] += ((i === g ? 1 : 0) - ws[i]) * (this.ini ? 1 : ex(0, 3.2)); // cambio de aire en unos tres trancos, sin saltos const sw = ws[0] + ws[1] + ws[2], A = [ANDAR[0](Math.min(v, 2.8)), ANDAR[1](lim(v, 1, 6.2)), ANDAR[2](Math.max(v, 2.8))], P = this.P || (this.P = { alza: [0, 0], casco: [0, 0] });
+    const ws = this.w; for (let i = 0; i < 3; i++) ws[i] += ((i === g ? 1 : 0) - ws[i]) * (this.ini ? 1 : ex(0, 3.2)); /* cambio de aire en unos tres trancos, sin saltos */ const sw = ws[0] + ws[1] + ws[2], A = [ANDAR[0](Math.min(v, 2.8)), ANDAR[1](lim(v, 1, 6.2)), ANDAR[2](Math.max(v, 2.8))], P = this.P || (this.P = { alza: [0, 0], casco: [0, 0] });
     for (const k of NUM) { P[k] = 0; for (let i = 0; i < 3; i++) P[k] += A[i][k] * ws[i] / sw; } for (const k of PAR) for (let j = 0; j < 2; j++) { P[k][j] = 0; for (let i = 0; i < 3; i++) P[k][j] += A[i][k][j] * ws[i] / sw; }
     if (this.aire < .2 && g !== 2 || this.g2t === undefined) { if (this.giro > .12) this.mano = 1; else if (this.giro < -.12) this.mano = -1; this.g2t = 0; } else { const quiere = this.giro > .22 ? 1 : this.giro < -.22 ? -1 : this.mano; this.g2t = quiere !== this.mano ? this.g2t + dt : 0; if (this.g2t > .35 && frac(this.fase) > .72) { this.mano = quiere; this.g2t = 0; } }
     const tq = A[g].toques, to = g === 2 && this.mano < 0 ? [tq[1], tq[0], tq[3], tq[2]] : tq, D = P.D, f = marcha ? v / P.L : 0; this.f = f;
@@ -395,7 +395,9 @@ function geoCajon() { // estribo vaquero: suelo ancho, dos costados de chapa y e
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I); return _cajon = g;
 }
 
-function hazCaballo(piezas, tex, { capa = 'castano', semilla = 1, montura = true, manta = 0x7a2a1e, calidad = 1 } = {}) {
+const SILLAS = ['vaquera', 'campera', 'vaquera'], MANTAS = [0x7a2a1e, 0x2f4a33, 0x2b3a5a, 0x7a5a22, 0x4a4440, 0x5a1e2e];
+function hazCaballo(piezas, tex, { capa = 'castano', semilla = 1, montura = true, manta, silla, calidad = 1 } = {}) {
+  const sg = Math.abs(Math.floor(semilla)); if (manta === undefined) manta = MANTAS[(sg * 7 + 3) % MANTAS.length]; if (!SILLAS.includes(silla)) silla = SILLAS[(sg * 5 + 1) % SILLAS.length];
   if (!CAPAS[capa]) capa = NCAPAS[Math.abs(Math.floor(semilla)) % NCAPAS.length];
   const c = CAPAS[capa], objeto = new T.Group(), M = new Motor(semilla), B = {}, lista = []; objeto.name = 'caballo';
   for (const n of NOMBRES) { const b = new T.Bone(); b.name = n; b.position.copy(M.loc[n]); B[n] = b; lista.push(b); const p = HUESOS[n][0]; (p ? B[p] : objeto).add(b); }
@@ -406,11 +408,11 @@ function hazCaballo(piezas, tex, { capa = 'castano', semilla = 1, montura = true
   const cuerpo = pon(piezas.cuerpo, matPelo(capa, tex?.cuerpo, semilla, M)); const gp = geoPelo(c, semilla); geos.push(gp); { const mp = pon(gp, matCrin(uCrin)); mp.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: texMechon(), alphaTest: .4, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 300 }); mats.push(mp.customDepthMaterial); } const arreo = [];
   if (montura) {
     // silla de campo: cuero color tabaco, zalea de borrego encima y estribos vaqueros de cajón
-    arreo.push(pon(piezas.silla, std(CUERO, .55, tex?.silla, 0xf2b98a)), pon(piezas.manta, tex?.manta ? tex.manta(manta) : std(manta, .95)), pon(piezas.arnes, std(CUERO, .6, tex?.arnes, 0xe8b088)), pon(piezas.estribos, std(0x3a2618, .5, tex?.arnes)));
+    arreo.push(pon(piezas.silla, std(CUERO, .55, tex?.silla, silla === 'campera' ? 0xb88866 : 0xf2b98a)), pon(piezas.manta, tex?.manta ? tex.manta(manta) : std(manta, .95)), pon(piezas.arnes, std(CUERO, .6, tex?.arnes, 0xe8b088)), pon(piezas.estribos, std(0x3a2618, .5, tex?.arnes)));
     const lana = col([0xeee2c8, 0xd9c19a, 0xe6d6b4, 0x9c7a55][Math.abs(semilla | 0) % 4]).multiplyScalar(SOLC * 1.25), zm = new T.MeshStandardMaterial({ color: lana, map: texLana(), bumpMap: texLana(), bumpScale: 2.2, roughness: 1, vertexColors: true, side: T.DoubleSide }); zm.envMapIntensity = .7;
-    arreo.push(pon(geoZalea(piezas.silla), zm));
+    if (silla === 'vaquera') arreo.push(pon(geoZalea(piezas.silla), zm)); else mats.push(zm);
     const hierro = new T.MeshStandardMaterial({ color: col(0x3b332c).multiplyScalar(SOLC), metalness: .55, roughness: .58 }); mats.push(hierro);
-    for (const [L, s] of [['I', 1], ['D', -1]]) { const e = new T.Mesh(geoCajon(), hierro); e.position.set(...m3(.268 * s, -.198, -.18)).sub(M.J['est' + L]); e.position.y -= .012; e.castShadow = true; B['est' + L].add(e); arreo.push(e); }
+    if (silla === 'vaquera') for (const [L, s] of [['I', 1], ['D', -1]]) { const e = new T.Mesh(geoCajon(), hierro); e.position.set(...m3(.268 * s, -.198, -.18)).sub(M.J['est' + L]); e.position.y -= .012; e.castShadow = true; B['est' + L].add(e); arreo.push(e); }
   }
   const pelo = peloDe(cuerpo, piezas, montura, capa, calidad), velo = V3();
   // riendas: dos correas del bocado a la mano, con su comba
@@ -432,7 +434,7 @@ function hazCaballo(piezas, tex, { capa = 'castano', semilla = 1, montura = true
     }
     po.needsUpdate = n.needsUpdate = true;
   }
-  const api = { objeto, asiento, cabeza, ojos, balanceo, motor: M, eventos: [], huesos: B, capa, jinete: null, INFO, tiendeRiendas, pelo, get aliento() { return Math.max(0, M.soplo); }, calidad(n) { pelo.nivel(n); },
+  const api = { objeto, asiento, cabeza, ojos, balanceo, motor: M, eventos: [], silla, huesos: B, capa, jinete: null, INFO, tiendeRiendas, pelo, get aliento() { return Math.max(0, M.soplo); }, calidad(n) { pelo.nivel(n); },
     animar(est = {}, dt = 1 / 60) {
       M.monta = !!api.jinete; api.eventos.length = 0; M.ev = api.eventos; M.actualizar(objeto, est, dt); { const W = M.w, sw = W[0] + W[1] + W[2] || 1, tt = est.tension != null ? lim(+est.tension || 0, 0, 1) : Math.max(lim(M.sienta * 1.4, 0, 1), M.amp * (W[0] * .15 + W[1] * .45 + W[2] * .72) / sw); M.ten = (M.ten || 0) + (tt - (M.ten || 0)) * (1 - Math.exp(-dt * 6)); } M.aplica(B); objeto.updateMatrixWorld(true); M.viva.set(M.barriga, M.soplo); M.sud.set(M.sudor || 0, M.espuma || 0); uCrin.t.value.set(M.t % 1e3, M.v); pelo.actualizar(dt, est.viento || null, velo.set(M.sy * M.v, 0, M.cy * M.v)); if (riendas.visible && !api.jinete) tiendeRiendas(); // con jinete las tiende él, cuando ya ha puesto las manos
       // balanceo suave para la primera persona: un tercio del movimiento real del dorso y sin tirones (cero con movimiento reducido)

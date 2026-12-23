@@ -106,9 +106,9 @@ function poblar(M) {
   const enP = (x, z, m) => perdederos.some(p => Math.hypot(p.x - x, p.z - z) < p.r + m);
   for (const p of perdederos) {
     if (['viña', 'olivar', 'chopera', 'girasol'].includes(p.clase)) { // plantíos en marco: cepas, olivos, chopos o tallos secos de girasol
-      const an = donde(p.x, p.z).h.ang, ca = Math.cos(an), sa = Math.sin(an), [e1, e2] = { viña: [2.6, 2.6], olivar: [7.5, 7.5], chopera: [5, 5], girasol: [2.4, .9] }[p.clase];
+      const an = donde(p.x, p.z).h.ang, ca = Math.cos(an), sa = Math.sin(an), [e1, e2] = { viña: [2.6, 2.6], olivar: [7.5, 7.5], chopera: [5, 5], girasol: [1.8, .75] }[p.clase];
       for (let u = -p.r; u <= p.r; u += e1) for (let v = -p.r; v <= p.r; v += e2) { const k = u * u + v * v, x = p.x + u * ca - v * sa, z = p.z + u * sa + v * ca; if (k > p.r * p.r * (.9 + .2 * vn(x / 9, z / 9)) || Math.abs(donde(x, z).c) < 4 || r() < .05) continue;
-        if (p.clase === 'viña') pon('cepa', x + (r() - .5) * .2, z + (r() - .5) * .2, .42 + r() * .1, .5 + r() * .12); else if (p.clase === 'olivar') pon('olivo', x + (r() - .5) * .5, z + (r() - .5) * .5, .62 + r() * .2, .5 + r() * .14); else if (p.clase === 'chopera') pon('chopo', x + (r() - .5) * .6, z + (r() - .5) * .6, .75 + r() * .3); else if (r() < .3) pon('girasol', x + (r() - .5) * .3, z + (r() - .5) * .3, .2 + r() * .08, .26 + r() * .1) }
+        if (p.clase === 'viña') pon('cepa', x + (r() - .5) * .2, z + (r() - .5) * .2, .42 + r() * .1, .5 + r() * .12); else if (p.clase === 'olivar') pon('olivo', x + (r() - .5) * .5, z + (r() - .5) * .5, .62 + r() * .2, .5 + r() * .14); else if (p.clase === 'chopera') pon('chopo', x + (r() - .5) * .6, z + (r() - .5) * .6, .75 + r() * .3); else if (r() < .7) pon('girasol', x + (r() - .5) * .2, z + (r() - .5) * .1, .9 + r() * .25, .85 + r() * .3, { ry: -an + (r() - .5) * .12 })}
     }
     if (p.clase === 'monte') { const n = Math.round(p.r * p.r * .27); for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * p.r * .98, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d * .85, k = r(); if (k < .1) pon('chaparro', x, z, .42 + r() * .22, .34 + r() * .2); else pon(k < .38 ? 'lentisco' : k < .58 ? 'retama' : k < .8 ? 'jara' : 'romero', x, z, .8 + r() * .6) } for (let i = 0; i < 2; i++) { const a = r() * 6.28; pon('encina', p.x + Math.cos(a) * p.r * .5, p.z + Math.sin(a) * p.r * .5, .8 + r() * .35) } }
     if (p.tipo === 'linde') { const [x1, z1] = linde(p.x + 6, p.z + 6), l = Math.hypot(x1 - p.x, z1 - p.z) || 1, dx = (x1 - p.x) / l, dz = (z1 - p.z) / l; for (let i = -11; i <= 11; i++) { const [x, z] = linde(p.x + dx * i * 1.15, p.z + dz * i * 1.15), k = r(); pon(k < .62 ? 'zarza' : k < .85 ? 'lentisco' : 'retama', x + (r() - .5) * 1.6, z + (r() - .5) * 1.6, .75 + r() * .5); if (i % 5 === 0) pon('almendro', x + (r() - .5), z + (r() - .5), .5 + r() * .25) } }
@@ -277,6 +277,46 @@ const PELADOS = {
   cepa: { tronco: .7, n: 34, lar: .42, tipo: 4, prof: 1, hijas: 2, abre: .8, alza: .55, nudo: .45, sube: .12 },
   almendro: { tronco: 1.15, n: 230, lar: .95, tipo: 4, prof: 2, hijas: 4, abre: .85, alza: .15, nudo: .3, sube: .06 },
 };
+// olivo: dos o tres troncos retorcidos que salen de una cepa ancha y copa abierta, de hoja pequeña
+const NO = 560;
+function olivo(THREE, semilla, cerca) {
+  const r = rng(semilla), G = malla(), aoM = p => lim(1.05 - sst(1.3, 3.1, p[1]) * .55, .3, 1) * (.68 + .32 * sst(0, .45, p[1])), nt = 2 + (r() * 2 | 0), a0 = r() * 6.28, cm = [], tope = [];
+  tubo(G, [[0, -.4, 0], [0, .02, 0], [0, .22, 0]], [.62, .5, .36], cerca ? 12 : 6, 1, aoM, 4); // cepa
+  for (let t = 0; t < nt; t++) {
+    const a = a0 + t / nt * 6.283 + (r() - .5) * .7, inc = .32 + r() * .3, alto = 1.25 + r() * .55, n = cerca ? 9 : 4, fz = r() * 6.28, P = [], R = [];
+    for (let i = 0; i <= n; i++) { const q = i / n, d = inc * q * 1.25; P.push([Math.cos(a) * d + Math.sin(q * 5.2 + fz) * .13 * q, .1 + q * alto, Math.sin(a) * d + Math.cos(q * 4.3 + fz) * .13 * q]); R.push((.27 - .12 * q) * (1 + .2 * Math.sin(q * 11 + t * 3 + fz)) * (nt > 2 ? .85 : 1)) }
+    tubo(G, P, R, cerca ? 9 : 5, 1, aoM, 3); tope.push([P[n], a]);
+  }
+  for (const [b, a] of tope) for (let k = 0; k < 3; k++) {
+    const g = a + (k - 1) * .85 + (r() - .5) * .4, R = .9 + r() * .8, h = 2.35 + r() * .9, c = [Math.cos(g) * R, h, Math.sin(g) * R], m = [(b[0] + c[0]) * .5 + (r() - .5) * .25, (b[1] + c[1]) * .5 + .2, (b[2] + c[2]) * .5 + (r() - .5) * .25];
+    tubo(G, [b, m, c], [.11, .07, .03], cerca ? 6 : 4, 1, aoM, 1); cm.push([c, .62 + r() * .3, .5 + r() * .2]);
+    if (cerca) for (let j = 0; j < 2; j++) { const q = sum(c, [(r() - .5) * 1.1, .2 + r() * .4, (r() - .5) * 1.1]); tubo(G, [m, c, q], [.04, .025, .01], 4, 1, aoM, 1) }
+  }
+  cm.push([[(r() - .5) * .4, 3.35 + r() * .3, (r() - .5) * .4], .85, .55]);
+  cm.forEach(([c, a, b], i) => nucleo(G, c, a * .3, b * .3, CEL.densa, 0, semilla * 17 + i, .45));
+  const q = rng(semilla + 900), cen = [0, 2.7, 0], total = cm.reduce((s, c) => s + c[1] * c[1], 0), n = cerca ? NO : nMedia(NO);
+  for (let k = 0; k < n; k++) {
+    let w = q() * total, i = 0; while (i < cm.length - 1 && (w -= cm[i][1] * cm[i][1]) > 0) i++;
+    const [c, a, b] = cm[i], o = esf(q); if (o[1] < -.6) o[1] *= -.7; const f = .55 + .45 * Math.sqrt(q()), p = [c[0] + o[0] * a * f, c[1] + o[1] * b * f, c[2] + o[2] * a * f];
+    const D = uni(sum(sum([o[0] * .8, o[1] * .5 + .05, o[2] * .8], esf(q), .9), [0, -.18, 0])), S = uni(cruz(D, sum(o, esf(q), .55))), lar = .42 + q() * .26, B = sum(p, D, -lar * .5);
+    const no = uni(sum(sum(o, uni([p[0] - cen[0], (p[1] - cen[1]) * 1.3, p[2] - cen[2]]), 1.1), [0, .3, 0])), rr = Math.hypot(p[0], (p[1] - cen[1]) * 1.6, p[2]) / 2.2, ao = lim((.4 + .6 * sst(.4, 1, rr)) * (.6 + .4 * sst(2.2, 3.4, p[1])), .15, 1);
+    carta(G, B, D, S, lar, lar * .9, q() < .5 ? CEL.encina : CEL.encina2, k / NO, ao, .045, no, q, .1);
+  }
+  return G.cerrar(THREE);
+}
+// girasol cosechado: tallos secos de una fila, unos rectos y otros quebrados, con alguna cabeza caída
+const NGI = 3;
+function girasol(THREE, semilla, cerca) {
+  const r = rng(semilla), G = malla(), ao = p => .5 + .5 * sst(0, .9, p[1]);
+  for (let i = 0; i < 6; i++) {
+    const x = -.85 + i * .34 + (r() - .5) * .1, z = (r() - .5) * .08, h = .55 + r() * .7, ti = (r() - .5) * .5, tz = (r() - .5) * .35, roto = r() < .35, P = [[x, -.05, z]], n = cerca ? 4 : 2;
+    for (let k = 1; k <= n; k++) { const t = k / n; let p = [x + ti * h * t, h * t, z + tz * h * t]; if (roto && t > .6) { const e = (t - .6) * h; p = [x + ti * h * .6 + e * .9, h * .6 + e * -.35, z + tz * h * .6 + e * .2] } P.push(p) }
+    tubo(G, P, P.map((_, k) => (.016 - .007 * k / n) * (1 + r() * .3)), cerca ? 5 : 3, 4, ao, 1, .04);
+    if (r() < .55) { const c = P[n], d = uni([ti * .4 + (r() - .5) * .4, -1.1, tz * .4 + (r() - .5) * .4]), rc = .07 + r() * .05; tubo(G, [sum(c, d, -.03), sum(c, d, .01), sum(c, d, .05)], [.006, rc, .004], cerca ? 9 : 5, 4, ao, 1, .05) }
+  }
+  const q = rng(semilla + 900); for (let k = 0; k < NGI; k++) { const B = [(q() - .5) * 1.6, -.04, (q() - .5) * .3], D = uni([(q() - .5) * .8, .35, (q() - .5) * .8]), S = uni(cruz(D, [0, 1, .2])); carta(G, B, D, S, .35, .45, CEL.rastrojo, k / NGI, .6, .02, [0, 1, 0], q, .05) }
+  return G.cerrar(THREE);
+}
 // mata de cañas: tarjetas casi verticales
 function canas(THREE, semilla, cerca) {
   const G = malla(), q = rng(semilla), N = 26, n = cerca ? N : nMedia(N);
@@ -854,16 +894,16 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   const MAT = { arbol: matPlanta('arbol'), mata: matPlanta('mata') }, ESP = [], porN = {};
   const especie = (nombre, tipo, nc, capCerca, fn) => { const g = [fn(true), fn(false)]; for (const q of g) { q.computeBoundingBox(); des.push(q) } const e = { nombre, tipo, geo: g, nc, items: [], capCerca }, k = nombre.replace(/\d$/, ''); ESP.push(e); (porN[k] = porN[k] || []).push(e) };
   SEM = 0; // la forma de cada especie no depende de la partida
-  [11, 23, 37].forEach((s, i) => especie('encina' + i, 'arbol', NA, 40, q => arbol(THREE, s, false, q))); [51, 57].forEach((s, i) => especie('chopo' + i, 'arbol', PELADOS.chopo.n, 40, q => pelado(THREE, s, PELADOS.chopo, q))); especie('almendro0', 'arbol', PELADOS.almendro.n, 40, q => pelado(THREE, 63, PELADOS.almendro, q));
-  for (const [n, s] of [['jara', 101], ['lentisco', 103], ['zarza', 105], ['retama', 107], ['romero', 109]]) especie(n + '0', 'mata', MATAS[n].n, 160, q => mata(THREE, s, MATAS[n], q)); especie('cana0', 'mata', 26, 160, q => canas(THREE, 111, q)); especie('cepa0', 'mata', PELADOS.cepa.n, 160, q => pelado(THREE, 113, PELADOS.cepa, q)); SEM = SEMI; hito('especies');
-  const NARB = 6, TIN = { olivo: [.66, .70, .56], cepa: [.5, .4, .34], girasol: [.56, .47, .36], encina: [.50, .53, .56], jara: [.72, .66, .58], lentisco: [.62, .64, .56], zarza: [.8, .7, .62], retama: [.66, .62, .5], romero: [.8, .76, .8], chopo: [.5, .46, .42], almendro: [.62, .56, .54], cana: [.86, .8, .72] };
-  for (const p of PB.plantas) { const ch = p.e === 'chaparro', l = porN[{ chaparro: 'encina', olivo: 'encina', girasol: 'cana' }[p.e] || p.e], e = l[Math.floor(p.t * l.length * .999)], t = TIN[p.e] || TIN.encina, g = p.c; e.items.push({ x: p.x, y: H(p.x, p.z) - (ch ? 1.9 * p.sy : .05), z: p.z, ry: p.ry, s: p.s * (ch ? 1.25 : 1), sy: p.sy, c: [g * t[0] * (.94 + p.t * .16), g * t[1], g * t[2] * (1.06 - p.t * .2)] }) }
+  [11, 23].forEach((s, i) => especie('encina' + i, 'arbol', NA, 40, q => arbol(THREE, s, false, q))); [51, 57].forEach((s, i) => especie('chopo' + i, 'arbol', PELADOS.chopo.n, 40, q => pelado(THREE, s, PELADOS.chopo, q))); especie('almendro0', 'arbol', PELADOS.almendro.n, 40, q => pelado(THREE, 63, PELADOS.almendro, q)); especie('olivo0', 'arbol', NO, 40, q => olivo(THREE, 41, q));
+  for (const [n, s] of [['jara', 101], ['lentisco', 103], ['zarza', 105], ['retama', 107], ['romero', 109]]) especie(n + '0', 'mata', MATAS[n].n, 160, q => mata(THREE, s, MATAS[n], q)); especie('cana0', 'mata', 26, 160, q => canas(THREE, 111, q)); especie('cepa0', 'mata', PELADOS.cepa.n, 160, q => pelado(THREE, 113, PELADOS.cepa, q)); especie('girasol0', 'mata', NGI, 700, q => girasol(THREE, 117, q)); SEM = SEMI; hito('especies');
+  const NARB = 6, TIN = { olivo: [.80, .86, .72], cepa: [.5, .4, .34], girasol: [1.25, 1.15, 1.05], encina: [.50, .53, .56], jara: [.72, .66, .58], lentisco: [.62, .64, .56], zarza: [.8, .7, .62], retama: [.66, .62, .5], romero: [.8, .76, .8], chopo: [.5, .46, .42], almendro: [.62, .56, .54], cana: [.86, .8, .72] };
+  for (const p of PB.plantas) { const ch = p.e === 'chaparro', l = porN[{ chaparro: 'encina' }[p.e] || p.e], e = l[Math.floor(p.t * l.length * .999)], t = TIN[p.e] || TIN.encina, g = p.c; e.items.push({ x: p.x, y: H(p.x, p.z) - (ch ? 1.9 * p.sy : .05), z: p.z, ry: p.ry, s: p.s * (ch ? 1.25 : 1), sy: p.sy, c: [g * t[0] * (.94 + p.t * .16), g * t[1], g * t[2] * (1.06 - p.t * .2)] }) }
   const OB = new THREE.Object3D();
   for (const e of ESP) {
     const n = e.n = e.items.length, b = e.geo[0].boundingBox; e.X = new Float32Array(n * 4); e.MT = new Float32Array(n * 16); e.CO = new Float32Array(n * 3); e.alto = b.max.y; e.radio = Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z);
     e.items.forEach((it, i) => { OB.position.set(it.x, it.y, it.z); OB.rotation.set(0, it.ry, 0); OB.scale.set(it.s, it.sy, it.s); OB.updateMatrix(); OB.matrix.toArray(e.MT, i * 16); e.CO.set(it.c, i * 3); e.X.set([it.x, it.y + e.alto * it.sy * .5, it.z, Math.max(e.alto * it.sy * .55, e.radio * it.s)], i * 4) });
     e.mesh = e.geo.map((g, k) => {
-      const cp = Math.max(1, Math.min(n, k ? 420 : e.capCerca)), m = new THREE.InstancedMesh(g, MAT[e.tipo].m, cp); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cp * 3), 3); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+      const cp = Math.max(1, Math.min(n, k ? Math.max(420, e.capCerca) : e.capCerca)), m = new THREE.InstancedMesh(g, MAT[e.tipo].m, cp); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cp * 3), 3); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
       m.count = 0; m.visible = false; m.frustumCulled = false; m.receiveShadow = true; m.customDepthMaterial = MAT[e.tipo].d; m.name = e.nombre + (k ? '-media' : '-cerca'); m.userData.sombra = 0;
       const total = g.index.count, madera = total - (k ? nMedia(e.nc) : e.nc) * 12; // en el mapa de sombras, solo las próximas y parte de los ramilletes, más grandes
       m.onBeforeShadow = () => { m.userData.vis = m.count; m.count = m.userData.sombra; g.setDrawRange(0, Math.min(total, madera + Math.ceil(e.nc * Q.sombraF) * 12)) }; m.onAfterShadow = () => { m.count = m.userData.vis; g.setDrawRange(0, Infinity) }; grupo.add(m); return m;
@@ -893,7 +933,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     });
     renderer.setRenderTarget(ant); renderer.setClearColor(cc, ca); renderer.autoClear = ac; renderer.shadowMap.autoUpdate = sa; mat.dispose();
     const g = new THREE.PlaneGeometry(1, 1), n = ESP.reduce((s, e) => s + e.n, 0), I1 = new Float32Array(n * 4), I2 = new Float32Array(n * 4); g.translate(0, .5, 0); const m = base({ roughness: .9 }), im = new THREE.InstancedMesh(g, m, n), mx = new THREE.Matrix4(); im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); let k = 0;
-    for (const e of ESP) for (let i = 0; i < e.n; i++, k++) { const q = e.MT.subarray(i * 16, i * 16 + 16), s = Math.hypot(q[0], q[2]); mx.makeScale(s, q[5], s).setPosition(q[12], q[13], q[14]); im.setMatrixAt(k, mx); im.instanceColor.array.set(e.CO.subarray(i * 3, i * 3 + 3), k * 3); I1.set([...e.imp, Math.atan2(q[8], q[10])], k * 4); I2.set([...e.quad, (e.tipo === 'arbol' ? 0 : 1) + (/chopo|almendro|cana|cepa/.test(e.nombre) ? 2 : 0)], k * 4) }
+    for (const e of ESP) for (let i = 0; i < e.n; i++, k++) { const q = e.MT.subarray(i * 16, i * 16 + 16), s = Math.hypot(q[0], q[2]); mx.makeScale(s, q[5], s).setPosition(q[12], q[13], q[14]); im.setMatrixAt(k, mx); im.instanceColor.array.set(e.CO.subarray(i * 3, i * 3 + 3), k * 3); I1.set([...e.imp, Math.atan2(q[8], q[10])], k * 4); I2.set([...e.quad, (e.tipo === 'arbol' ? 0 : 1) + (/chopo|almendro|cana|cepa|girasol/.test(e.nombre) ? 2 : 0)], k * 4) }
     g.setAttribute('aI', new THREE.InstancedBufferAttribute(I1, 4)); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(I2, 4));
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U, { uLA: UL.arbol, uLM: UL.mata, tA: { value: RA.texture }, tB: { value: RB.texture } });
