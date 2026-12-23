@@ -206,7 +206,7 @@ export function aplicarPelo(THREE, malla, o = {}) {
       cambia('vertexShader', '#include <common>', '#include <common>\n' + V_COMUN); cambia('vertexShader', '#include <project_vertex>', V_FIN(p0));
       cambia('fragmentShader', '#include <common>', '#include <common>\n' + F_COMUN + F_MECHA); cambia('fragmentShader', '#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + F_CAPA);
       cambia('fragmentShader', '#include <alphatest_fragment>', F_COLOR); cambia('fragmentShader', '#include <clearcoat_normal_fragment_begin>', F_NORMAL); cambia('fragmentShader', '#include <lights_fragment_end>', F_LUZ);
-      cambia('fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\nif(uCapaP>.5)gl_FragColor.a=cobP;else gl_FragColor.rgb=vec3(polP,barP,humP+cicP+escP+uSecP*0.);');
+      cambia('fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\nif(uCapaP>.5)gl_FragColor.a=cobP;else gl_FragColor.rgb=vec3(humP,cicP,escP);');
     }; mat.customProgramCacheKey = () => claveB + '|pelo2' + p0; mat.needsUpdate = true;
   };
   const mc = base.clone(); viste(mc, true); viste(base, false); mc.alphaToCoverage = true; mc.side = base.side; // opaca como la piel (si no, three le da otro programa); el lienzo no tiene alfa
