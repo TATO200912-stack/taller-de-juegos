@@ -450,12 +450,12 @@ ${GL_MAPA}
 uniform highp sampler2DArray uCo,uNo; uniform sampler2D tF; uniform vec4 uZona; uniform float uListo,uRad;
 ${GL_NUBES}
 vec3 cieloR(vec3 R){ vec3 nb=nieblaC(R),c=mix(vec3(.30,.42,.62),nb,exp(-R.y*4.)); vec4 nu=nubesC(R,nb); return mix(c,nu.rgb,nu.a*.9); }
-const mat2 RO=mat2(.819,.574,-.574,.819);
-vec4 capa(float l,vec2 p,float e,vec2 gx,vec2 gy,float mz,out vec3 n){ vec2 a=p/e,b=RO*p/(e*3.1)+.37; vec3 na=textureGrad(uNo,vec3(a,l),gx/e,gy/e).xyz,nb=textureGrad(uNo,vec3(b,l),RO*gx/(e*3.1),RO*gy/(e*3.1)).xyz; vec3 ca=textureGrad(uCo,vec3(a,l),gx/e,gy/e).rgb,cb=textureGrad(uCo,vec3(b,l),RO*gx/(e*3.1),RO*gy/(e*3.1)).rgb;
+const mat2 RO=mat2(.819,.574,-.574,.819); vec2 WARP=vec2(0.); // desplazamiento suave que rompe la repetición de las texturas
+vec4 capa(float l,vec2 p,float e,vec2 gx,vec2 gy,float mz,out vec3 n){ vec2 a=p/e+WARP,b=RO*p/(e*3.1)+.37-WARP*.43; vec3 na=textureGrad(uNo,vec3(a,l),gx/e,gy/e).xyz,nb=textureGrad(uNo,vec3(b,l),RO*gx/(e*3.1),RO*gy/(e*3.1)).xyz; vec3 ca=textureGrad(uCo,vec3(a,l),gx/e,gy/e).rgb,cb=textureGrad(uCo,vec3(b,l),RO*gx/(e*3.1),RO*gy/(e*3.1)).rgb;
  vec2 q=nb.xy*2.-1.; q=vec2(q.x*RO[0][0]-q.y*RO[0][1],q.x*RO[0][1]+q.y*RO[0][0]); n=vec3(mix(na.xy*2.-1.,q,mz),mix(na.z,nb.z,mz)); return vec4(mix(ca,cb,mz),1.); }
 void main(){
  vec3 V=vW-cameraPosition; float dis=length(V); V/=dis; vec2 P=vW.xz,gx=dFdx(P),gy=dFdy(P); vec3 N=normalize(vN); float pie=max(length(gx),length(gy)),lej=smoothstep(12.,70.,dis);
- vec4 r1=texture2D(uR,P/11000.),r2=texture2D(uR,P/1700.+.3),r3=texture2D(uR,P/260.+.7); float n1=r1.r,n2=r2.g,n3=mix(r3.b,.5,smoothstep(20.,120.,dis)),mz=smoothstep(.35,.65,n2)*.8+.1,rel=smoothstep(.22,.92,dis/uRad),hielo=0.;
+ vec4 r1=texture2D(uR,P/11000.),r2=texture2D(uR,P/1700.+.3),r3=texture2D(uR,P/260.+.7); WARP=(r2.ba-.5)*7.+(r1.gb-.5)*23.; float n1=r1.r,n2=r2.g,n3=mix(r3.b,.5,smoothstep(20.,120.,dis)),mz=smoothstep(.35,.65,n2)*.8+.1,rel=smoothstep(.22,.92,dis/uRad),hielo=0.;
  vec3 col,nt=vec3(0.,0.,.6); float fv=0.,som=0.,ao=1.,esc=0.,propia=1.;
  if(max(abs(P.x),abs(P.y))<${F(L)}){
   vec4 D=texture2D(tD,(P+${F(L)})/${F(2 * L)}),I=mapaI(P); float d=D.r*12.75,c=(D.g*255.-127.)/10.,T=I.r,an=I.g/256.*PI,ti=I.b/255.; vec2 t=vec2(cos(an),sin(an)),n=vec2(-t.y,t.x); som=D.a;
@@ -1006,13 +1006,13 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   // ---------- huellas y terrones al pisar ----------
   const NHU = 3000, hu = { i: 0, g: new THREE.InstancedBufferGeometry(), sucio: 0, lo: 1e9, hi: -1 }; {
     const P = [], I = [], n = 4; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { P.push(i / n - .5, 0, j / n - .5); if (i < n && j < n) { const a = j * (n + 1) + i; I.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2) } }
-    hu.g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); hu.g.setIndex(I); hu.A = ['h0', 'h1'].map(k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(NHU * 4), 4); a.setUsage(THREE.DynamicDrawUsage); hu.g.setAttribute(k, a); return a }); hu.g.instanceCount = NHU;
+    hu.g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); hu.g.setIndex(I); hu.A = ['h0', 'h1'].map(k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(NHU * 4), 4); a.setUsage(THREE.DynamicDrawUsage); hu.g.setAttribute(k, a); return a }); hu.g.instanceCount = 0;
     hu.m = malla1(hu.g, sm(VS_HUELLA, FS_HUELLA, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, lights: false }), 'huellas', { frustumCulled: false, renderOrder: 3, receiveShadow: false });
   }
   const TIPOH = { galgo: [0, .085], liebre: [1, .11], caballo: [2, .2], galguero: [3, .3], jinete: [3, .3] };
   function huella(x, z, dir = 0, tipo = 'galgo', fuerza = 1) { // dir: hacia dónde avanza (radianes, x=cos z=sin, o {x,z})
     if (!(Math.abs(x) < L - 2 && Math.abs(z) < L - 2)) return; const a = typeof dir === 'object' && dir ? Math.atan2(dir.z, dir.x) : +dir || 0, t = TIPOH[tipo] || TIPOH.galgo, k = hu.i++ % NHU;
-    hu.A[0].array.set([x, z, a - Math.PI / 2, U.uT.value], k * 4); hu.A[1].array.set([t[0], t[1] * (.92 + Math.random() * .16), 0, lim(.55 + .45 * fuerza, .3, 1.2)], k * 4); hu.lo = Math.min(hu.lo, k); hu.hi = Math.max(hu.hi, k);
+    hu.A[0].array.set([x, z, a - Math.PI / 2, U.uT.value], k * 4); hu.g.instanceCount = Math.min(NHU, hu.i); hu.A[1].array.set([t[0], t[1] * (.92 + Math.random() * .16), 0, lim(.55 + .45 * fuerza, .3, 1.2)], k * 4); hu.lo = Math.min(hu.lo, k); hu.hi = Math.max(hu.hi, k);
   }
   const vd = { x: 0, z: 0 };
   function evento(e, tipo = 'galgo') { // los sucesos de animales.js / caballo.js: apoyo, derrape, caida, recepcion...

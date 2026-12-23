@@ -261,11 +261,10 @@
     bars.forEach((b, k) => {
       const ch = AC[b], t0 = k * comp_, mel = MEL[k], pat = [0, 2, 3, 4, 3, 2], baja = mel ? .7 : 1, hum = () => rr(-.012, .012);
       if (k === 3 || k === 11) rasgueo(L, Rr, sr, t0, ch, .55, { sep: .022, blando: 1 }); else nota(L, Rr, sr, t0 + hum(), ch[0], .8, { blando: 1, pos: .18 });
-      for (let e = 1; e < 6; e++) { const i = Math.min(pat[e], ch.length - 1); nota(L, Rr, sr, t0 + e * neg / 2 + hum(), ch[i] + (ch.length > 5 && pat[e] > 2 ? 0 : 0), (e === 3 ? .38 : .32) * baja * rr(.85, 1.1), { blando: 1, d: 2.2 }) }
-      if (e3(k)) nota(L, Rr, sr, t0 + neg * 2 + hum(), ch[1], .45, { blando: 1 });
+      for (let e = 1; e < 6; e++) { const i = Math.min(pat[e], ch.length - 1); nota(L, Rr, sr, t0 + e * neg / 2 + hum(), ch[i], (e === 3 ? .38 : .32) * baja * rr(.85, 1.1), { blando: 1, d: 2.2 }) }
+      if (k % 2 === 1) nota(L, Rr, sr, t0 + neg * 2 + hum(), ch[1], .45, { blando: 1 });
       if (mel) for (const [bt, m] of mel) nota(L, Rr, sr, t0 + bt * neg + rr(.0, .02), m, .62 * rr(.92, 1.05), { pos: .12, d: 3 });
     });
-    function e3(k) { return k % 2 === 1 }
     const s = Math.round(Lp * sr), m = n - s; for (let i = 0; i < m; i++) { L[i] += L[s + i]; Rr[i] += Rr[s + i] }
     return cuerpo([L.slice(0, s), Rr.slice(0, s)], sr);
   }
@@ -357,7 +356,7 @@
     function suena(buf, p, o) {
       if (!buf) return null; o = o || {}; const bus = o.bus || 'efectos', t = T() + (o.t0 || 0) + .004, rate = o.rate || 1, dur = buf.duration / rate;
       const s = c.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate; const g = c.createGain(); let v = o.v == null ? 1 : o.v, dst;
-      if (p) {
+      if (p || o.em) {
         const em = o.em, G = em ? { x: em.x, y: em.y, z: em.z, d: Math.hypot(em.x - M.oy.x, em.y - M.oy.y, em.z - M.oy.z) } : geo(p, o.alto);
         const k = 1 / (1 + Math.pow(G.d / (o.ref || 14), 1.35)); let F = 1, Go = 1; if (em) { F = em.ocF; Go = em.ocG } else[F, Go] = oclusion(G.x, G.y, G.z);
         v *= k * Go; if (v < .002) return null;
@@ -397,7 +396,7 @@
       aviso() { suena(ab('armonicos'), null, { v: .3 }) },
       boton() { suena(ab('tic'), null, { v: .16, rate: rr(.95, 1.05) }) },
       pisa(p, k, sl, quien, t0) {
-        if (!p) return; quien = quien || 'galgo'; const em = quien === 'humano' ? null : quienEs(p, quien); if (em && Math.hypot(em.x - p.x, em.z - p.z) > 3) { }
+        if (!p) return; quien = quien || 'galgo'; const em = quien === 'humano' ? null : quienEs(p, quien);
         const s = suelo(sl), a = ANIM[quien] ? quien : 'galgo', kk = cl(k == null ? .8 : k, .15, 1.25), base = a === 'liebre' ? .38 : a === 'caballo' ? 1 : .62;
         suena(ab('pisa:' + a + ':' + s), em ? null : p, { em: em || undefined, v: base * kk * VSUELO[s], ref: a === 'caballo' ? 12 : 9, rate: rr(.93, 1.07), t0, seco: 1 });
       },
@@ -455,7 +454,7 @@
       E.tA -= dt; if (E.tA < 0) { E.tA = rr(5, 14); S.alondra(rr(.35, .9)) }
       E.tP -= dt; if (E.tP < 0) { E.tP = rr(16, 40); S.perdiz(rr(.3, .8)) }
       E.tG -= dt; if (E.tG < 0) { E.tG = rr(25, 70); const a = rr(0, TAU), d = rr(80, 220), p = { x: o.x + sin(a) * d, z: o.z + cos(a) * d, y: o.y + rr(20, 50) }; for (let i = 0, m = 1 + R() * 3 | 0; i < m; i++) suena(ab('grajo'), p, { bus: 'ambiente', v: .55, ref: 50, t0: i * rr(.45, .8) }) }
-      E.tL -= dt; if (E.tL < 0) { E.tL = rr(35, 90); const q = M.pueblo(), a = rr(-.6, .6), p = { x: q.x + sin(a) * 200, z: q.z + cos(a) * 200, y: o.y }; for (let i = 0, m = 2 + R() * 6 | 0; i < m; i++) suena(ab('perrolejos'), p, { bus: 'ambiente', v: 2.2, ref: 120, t0: i * rr(.35, .9) + (R() < .2 ? 1 : 0), rate: rr(.97, 1.03) }) }
+      E.tL -= dt; if (E.tL < 0) { E.tL = rr(35, 90); const a = rr(0, TAU), d = rr(350, 700), p = { x: o.x + sin(a) * d, z: o.z + cos(a) * d, y: o.y }; for (let i = 0, m = 2 + R() * 6 | 0; i < m; i++) suena(ab('perrolejos'), p, { bus: 'ambiente', v: 2.2, ref: 120, t0: i * rr(.35, .9) + (R() < .2 ? 1 : 0), rate: rr(.97, 1.03) }) }
       if (!E.rebano) { const a = rr(0, TAU), d = rr(260, 480); E.rebano = { x: o.x + sin(a) * d, z: o.z + cos(a) * d, y: o.y } }
       E.tC -= dt; if (E.tC < 0) { E.tC = rr(40, 100); E.cenc = rr(8, 18); E.rebano.x += rr(-25, 25); E.rebano.z += rr(-25, 25) }
       if (E.cenc > 0) { E.cenc -= dt; E.tCencerro -= dt; if (E.tCencerro < 0) { E.tCencerro = rr(.15, .7); suena(ab('cencerro'), { x: E.rebano.x + rr(-15, 15), z: E.rebano.z + rr(-15, 15), y: E.rebano.y }, { bus: 'ambiente', v: 1.5 * rr(.4, 1), ref: 90, rate: rr(.97, 1.03) }) } }
@@ -512,7 +511,7 @@
   N.campo = w => { W = w; if (M && w) { M.H = typeof w.H === 'function' ? w.H : null; M.obs = Array.isArray(w.obstaculos) ? w.obstaculos.filter(q => q && q.r > 1.5) : null } };
   N.musica = k => { if (!M) N.iniciar(); if (M) try { M.musica(k) } catch (e) { } };
   const listo = () => M && M.c.state === 'running';
-  for (const k of ['suelta', 'golpeTrailla', 'voz', 'salta', 'derrape', 'lance', 'cobro', 'salva', 'aviso', 'boton', 'montar', 'resoplido', 'pisa', 'casco', 'ladrido', 'gemido', 'relincho', 'arranque', 'campana']) N[k] = (...a) => { if (listo()) try { M.S[k](...a) } catch (e) { } };
+  for (const k of ['suelta', 'golpeTrailla', 'voz', 'salta', 'derrape', 'lance', 'cobro', 'salva', 'aviso', 'boton', 'montar', 'resoplido', 'pisa', 'casco', 'ladrido', 'gemido', 'relincho', 'arranque', 'campana', 'jadeo']) N[k] = (...a) => { if (listo()) try { M.S[k](...a) } catch (e) { } };
   N.actualizar = (dt, st) => { if (!listo() || !st) return; try { M.paso(dt, st) } catch (e) { } };
   // fabrica en ratos libres lo que suena enseguida, para que no haya tirones la primera vez
   function precalienta() {
@@ -546,13 +545,13 @@
     const escena = t => {
       const dt = 1 / fps; let suelo = t < 9 ? 'rastrojo' : t < 10.5 ? 'camino' : 'siembra';
       una(t, .2, () => m.musica('menu')); una(t, 7.5, () => m.musica(null));
-      una(t, 4, () => S.campana(2)); una(t, 3, () => S.alondra(.9));
+      una(t, 3, () => S.alondra(.9));
       const pasos = t > 7 && t < 12 ? 1 : 0; if (pasos) { yo.z += 1.3 * dt } if (t > 10.2 && t < 10.3) suelo = 'charco';
       una(t, 11, () => { S.salta({ x: 6, z: yo.z + 14 }); S.voz('eh') }); una(t, 12.2, () => { S.voz('soltador'); S.suelta(); S.voz('anima') });
       // los galgos salen y corren en un arco amplio alrededor del oyente
       if (t > 12.3 && t < 24) { const u = t - 12.3; perros.forEach((p, i) => { const r = 6 + u * 2.2, a = u * .35 + i * .25 - .3, v = Math.min(16, u * 9); const nx = sin(a) * r, nz = yo.z + cos(a) * r; p.v = v; p.x = nx; p.z = nz; p.jad = .2 + u / 20; p.suelo = u > 6 ? 'barbecho' : 'rastrojo';
         // pisadas de galope rotatorio: cuatro apoyos por ciclo
-        const per = 1 / (1.2 + v * .135); fasePie[i] += dt / per; for (const off of [0, .1, .45, .55]) { const prev = (fasePie[i] - dt / per - off + 10) % 1, now = (fasePie[i] - off + 10) % 1; if (now < prev) S.pisa({ x: nx, z: nz }, cl(v / 15, .2, 1), p.suelo, 'galgo', now * per) } }) }
+        const per = 1 / (1.2 + v * .135); fasePie[i] += dt / per; for (const off of [0, .1, .45, .55]) { const prev = (fasePie[i] - dt / per - off + 10) % 1, now = (fasePie[i] - off + 10) % 1; if (now < prev) S.pisa({ x: nx, z: nz }, cl(v / 15, .2, 1), p.suelo, 'galgo', Math.max(0, dt - now * per)) } }) }
       if (t >= 24) perros.forEach(p => { p.v = Math.max(0, p.v - 6 * dt); p.jad = .9 });
       una(t, 17, () => S.derrape({ x: perros[0].x, z: perros[0].z }, 1)); una(t, 20.5, () => S.lance({ x: perros[1].x, z: perros[1].z }, true));
       // a caballo desde los 13 s
@@ -562,7 +561,7 @@
       una(t, 24.2, () => S.cobro()); una(t, 24.9, () => S.voz('celebra')); una(t, 25.6, () => m.musica('victoria'));
       una(t, 26, () => S.ladrido({ x: perros[0].x, z: perros[0].z })); una(t, 27, () => S.arranque({ x: yo.x + 30, z: yo.z + 25 }));
       una(t, 28, () => { m.E.cenc = 6; m.E.tCencerro = 0 }); una(t, 29, () => { m.E.tL = 0 }); una(t, 30.2, () => { m.E.tG = 0 }); una(t, 31.5, () => { cab.mon = false; S.relincho({ x: yo.x + 4, z: yo.z - 3 }) }); una(t, 33, () => S.voz('llama'));
-      m.paso(dt, { x: yo.x, z: yo.z, yaw: yo.yaw, viento: .55, vcam: 0, pasos, suelo, trailla: t < 12.2, sucesos: true, perros: perros.map(p => ({ ...p })), caballo: { ...cab }, hora: 10.98 + t / 3600 * 0 + (t > 5 ? .03 : 0) });
+      m.paso(dt, { x: yo.x, z: yo.z, yaw: yo.yaw, viento: .55, vcam: 0, pasos, suelo, trailla: t < 12.2, sucesos: true, perros: perros.map(p => ({ ...p })), caballo: { ...cab }, hora: t > 5 ? 14.01 : 13.98 });
     };
     m.E.tA = m.E.tP = m.E.tG = m.E.tL = m.E.tC = 1e9; m.E.tRel = 1e9; escena(0);
     for (let f = 1; f < seg * fps; f++) { const tt = f / fps; c.suspend(tt).then(() => { escena(tt); c.resume() }) }
