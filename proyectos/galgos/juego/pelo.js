@@ -219,7 +219,7 @@ export function aplicarPelo(THREE, malla, o = {}) {
   const antes0 = malla.onBeforeRender; malla.onBeforeRender = m.onBeforeRender = (r, _, cam) => {
     const rt = r.getRenderTarget(); if (rt) tam.set(rt.width, rt.height); else r.getDrawingBufferSize(tam); c.copy(m.boundingSphere.center).applyMatrix4(malla.matrixWorld); const e = malla.matrixWorld.elements, esc = Math.hypot(e[0], e[1], e[2]), d = cam.isPerspectiveCamera ? Math.max(.15, c.distanceTo(v.setFromMatrixPosition(cam.matrixWorld)) - m.boundingSphere.radius * esc * .45) : 6, px = cam.projectionMatrix.elements[5] * tam.y / 2 / (cam.isPerspectiveCamera ? d : 1);
     const vis = activo ? sv(.45, 2.4, largo * esc * px * (.7 + .3 * CALIDAD[q].k)) : 0, hp = largo * alto * esc * px * vis, bor = sv(.9, 2.4, hp), n = bor > .004 ? Math.min(CALIDAD[q].n, 1.6 + 1.05 * CALIDAD[q].k * largo * alto * esc * px * Math.sqrt(vis)) : 0; // capas según los píxeles que levanta el pelo
-    U.uVisP.value = vis; U.uBorP.value = bor; U.uNP.value = Math.max(n, 1); g.instanceCount = Math.min(CAPAS_MAX, Math.ceil(n)); m.visible = n > 0 && malla.visible; mc.uniformsNeedUpdate = base.uniformsNeedUpdate = true;
+    U.uVisP.value = vis; U.uBorP.value = bor; U.uNP.value = Math.max(n, 1); g.instanceCount = Math.min(CAPAS_MAX, Math.ceil(n)); m.visible = false; mc.uniformsNeedUpdate = base.uniformsNeedUpdate = true;
   };
   const ponBarro = h => { U.uSucP.value.w = h; U.uPolP.value = Math.max(pol0, polA, sv(.0, .3, h) * .35 * U.uSecP.value); };
   return {

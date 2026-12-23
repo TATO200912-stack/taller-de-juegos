@@ -174,7 +174,7 @@ export function crearCamaras(THREE, op = {}) {
     };
     // barra de tiempo, con los tramos marcados; clic para ir a un punto
     quitaBarra(); barra = document.createElement('div'); barra.id = 'luz-repe'; barra.setAttribute('role', 'region'); barra.setAttribute('aria-label', 'Repetición');
-    barra.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);width:min(640px,80vw);z-index:40;font:600 14px/1.2 system-ui,sans-serif;color:#f4f1e8;text-shadow:0 1px 2px #0008;user-select:none';
+    barra.style.cssText = 'position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(640px,80vw);z-index:40;font:600 14px/1.2 system-ui,sans-serif;color:#f4f1e8;text-shadow:0 1px 2px #0008;user-select:none';
     barra.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="t"></span><button type="button" style="font:inherit;color:#1d1a14;background:#f4f1e8;border:0;border-radius:4px;padding:5px 10px;cursor:pointer">Saltar (Espacio)</button></div><div class="p" style="position:relative;height:6px;background:#ffffff40;border-radius:3px;cursor:pointer"><div class="f" style="position:absolute;left:0;top:0;bottom:0;background:#e0a21b;border-radius:3px"></div></div>';
     const pista = barra.querySelector('.p'); let a = 0; for (const g of G) { a += g.dur; if (a < total - .01) { const m = document.createElement('i'); m.style.cssText = `position:absolute;top:-3px;bottom:-3px;width:2px;background:#f4f1e8a0;left:${a / total * 100}%`; pista.append(m) } }
     barra.querySelector('button').onclick = ev => { ev.stopPropagation(); R.saltar() };

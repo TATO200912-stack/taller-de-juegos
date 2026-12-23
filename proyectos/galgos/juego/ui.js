@@ -110,7 +110,7 @@ export const SECCIONES = [
 export const ACCIONES = [
   ['KeyW', 'Adelante'], ['KeyS', 'Atrás o frenar'], ['KeyA', 'Izquierda'], ['KeyD', 'Derecha'], ['ShiftLeft', 'Correr o galope tendido'],
   ['KeyF', 'Soltar la collera o «Listo»'], ['KeyE', 'Cantar la liebre o animar'], ['KeyR', 'Llamar a los galgos'], ['KeyG', 'Montar, desmontar o llamar al caballo'],
-  ['KeyC', 'Cámara de los galgos'], ['KeyZ', 'Prismáticos (mantener)'], ['KeyV', 'Primera o tercera persona'], ['KeyQ', 'Dar agua'], ['KeyH', 'Mostrar u ocultar marcadores'],
+  ['KeyC', 'Cámara de los galgos'], ['KeyZ', 'Prismáticos (mantener)'], ['KeyV', 'Primera o tercera persona'], ['KeyQ', 'Dar agua'], ['KeyH', 'Mostrar u ocultar marcadores'], ['KeyP', 'Modo foto'],
   ['Tab', 'Tabla de puntos (mantener)'], ['Enter', 'Escribir o pasar deprisa'],
 ];
 let MAPA_TEC = null;
