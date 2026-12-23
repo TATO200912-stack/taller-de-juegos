@@ -195,7 +195,7 @@ vec3 fibP=vec3(0.);
 export function aplicarPelo(THREE, malla, o = {}) {
   const liebre = /^liebre/.test(o.clave || ''), { alto = .35, densidad = .8, brillo = .8, humedad = 0, suciedad = 0, barro = 0x5a4330, calidad = 1, moteado = liebre ? .9 : 0, polvo = 0 } = o, largo = (o.largo ?? .005) * (liebre && !o.largoFijo ? 1.3 : 1), base = malla.material, geo = malla.geometry; if (o.clave === undefined) o.clave = 'pelo' + (++ID);
   const z = peinaMalla(THREE, geo, o), p0 = geo.attributes._p0 ? '_p0' : 'position', bc = new THREE.Color(barro);
-  const CA = [0, 1, 2].map(() => new THREE.Vector4()), CB = [0, 1, 2].map(() => new THREE.Vector4()); cicatrices(geo, z, o.cicatrices | 0, o.semilla ?? 1, CA, CB);
+  const CA = [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)), CB = [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)); // ojo: w = 1 por defecto cicatrices(geo, z, o.cicatrices | 0, o.semilla ?? 1, CA, CB);
   const U = { uVientoP: { value: new THREE.Vector3() }, uNP: { value: 8 }, uAltoP: { value: largo * alto }, uVisP: { value: 0 }, uBorP: { value: 0 }, uTP: { value: 0 }, uBriP: { value: brillo }, uHumP: { value: humedad }, uSucP: { value: new THREE.Vector4(bc.r, bc.g, bc.b, suciedad) }, uCelP: { value: .001 / densidad }, uTumP: { value: Math.sqrt(Math.max(0, 1 - alto * alto)) }, uLarP: { value: largo }, uRuP: { value: ruido3(THREE) }, uAgoP: { value: moteado }, uPolP: { value: polvo }, uCalP: { value: 1 }, uTraP: { value: new THREE.Vector4(...(o.luz || LUZ)) },
     uMojP: { value: 0 }, uSecP: { value: 1 }, uEscP: { value: 0 }, uCicA: { value: CA }, uCicB: { value: CB } };
   geo.setAttribute('peine', z.peine); geo.setAttribute('pielP', z.piel); geo.setAttribute('zonaP', z.zona);
