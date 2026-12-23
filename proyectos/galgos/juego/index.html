@@ -1015,6 +1015,7 @@ function navTeclado(e){const k=e.code,a=document.activeElement,txt=a&&a.tagName=
   if(k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();navUI(k==='ArrowDown'?'ab':'ar');return true}
   if((k==='ArrowLeft'||k==='ArrowRight')&&!txt){e.preventDefault();navUI(k==='ArrowRight'?'de':'iz');return true}
   if((k==='Enter'||k==='Space'||k==='NumpadEnter')&&a&&a.matches&&a.matches('.fa')){e.preventDefault();navUI('ok');return true}
+  if((k==='Enter'||k==='NumpadEnter')&&a&&a.tagName==='BUTTON'&&raizUI()&&raizUI().contains(a)){e.preventDefault();a.click();return true}
   if(k==='Enter'&&txt){e.preventDefault();if(a.id==='sala')$('bJoin').click();else navUI('ab');return true}
   if(k==='Escape'&&!jugando){e.preventDefault();navUI('atras');return true}
   return false}
