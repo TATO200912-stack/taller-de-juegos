@@ -517,7 +517,7 @@ void main(){ gl_Position=vec4(2.,2.,2.,1.); float e=uT-h0.w; if(e<0.||e>240.||h1
  vec2 p=h0.xy+vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca); float di=distance(p,cameraPosition.xz); if(di>90.)return; vec4 D=mapaD(p),I=mapaI(p); float d=D.r*12.75,c=abs((D.g*255.-127.)/10.),y=alt(p),bl;
  if(I.r==1.&&d>1.1){ float an=I.g/256.*PI; vec2 t=vec2(cos(an),sin(an)),n=vec2(-t.y,t.x); float u=dot(p,n),v=dot(p,t),k=smoothstep(1.1,2.4,d)*(1.-smoothstep(uZona.z*.72,uZona.z*.97,distance(p,uZona.xy))); vec4 r=textureLod(uR,vec2(u*.9,v*.55)/64.,0.); y+=(lomo(u)*(.8+.4*r.r)+(r.g-.5)*.045)*k; }
  bl=c<2.3?.75:d<1.25?.3:I.r==1.?1.:I.r==2.?.85:I.r==0.?.35:.5; vA=bl*h1.w*(1.-smoothstep(150.,240.,e))*(1.-smoothstep(60.,90.,di));
- vec4 mvPosition=viewMatrix*vec4(p.x,y+.012,p.y,1.); gl_Position=projectionMatrix*mvPosition;
+ vec4 mvPosition=viewMatrix*vec4(p.x,y+.03,p.y,1.); gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`;
 const FS_HUELLA = `#include <common>
@@ -529,7 +529,7 @@ void main(){ vec2 p=vQ; float m;
  else if(vK<1.5){ m=max(el(p,vec2(0.,.05),vec2(.17,.42)),el(p,vec2(0.,-.33),vec2(.11,.1))*.8); }
  else if(vK<2.5){ float r=length(p*vec2(1.,.92)); m=smoothstep(.07,.0,abs(r-.36))*step(-.18,p.y)+el(p,vec2(0.),vec2(.3,.3))*.35; }
  else { m=max(el(p,vec2(0.,.17),vec2(.17,.28)),el(p,vec2(0.,-.3),vec2(.14,.15))); }
- float a=m*vA*(.38+.4*uEsc+.25*uTie.z); if(a<.01)discard; gl_FragColor=vec4(1.,0.,0.,1.);
+ float a=m*vA*(.38+.4*uEsc+.25*uTie.z); if(a<.01)discard; gl_FragColor=vec4(vec3(.045,.032,.02)*(1.-.5*uTie.z),a);
 #include <fog_fragment>
 }`;
 
