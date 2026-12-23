@@ -253,3 +253,5 @@ body.tac #ayudaNav{display:none}
 @media(max-height:560px){#pared header p{display:none}#mdesc{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 html.calma *,html.calma *::before,html.calma *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+
+#clic{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);z-index:12;padding:.5rem 1rem;border-radius:var(--rad);background:rgba(15,11,6,.62);color:var(--crema);font-weight:700;pointer-events:none;text-shadow:none}
