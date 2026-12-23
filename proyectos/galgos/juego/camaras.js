@@ -113,7 +113,7 @@ export function crearCamaras(THREE, op = {}) {
       const g = atan2(dirM.x, dirM.z) + S.lado * 1.2 + (orb || 0), R = 4.6; dP.set(cd.x + dirM.x * 1.5 + sin(g) * R, 0, cd.z + dirM.z * 1.5 + cos(g) * R); dP.y = H(dP.x, dP.z) + .85 + min(1.5, lugarLibre(dP.x, dP.z) * 1.5);
     }
     const e = encuadra(dP, p, zoom); dT.copy(dP).addScaledVector(dirE, e.dist); S.fovD = e.fov;
-    despeja(dP, dT, p === 'ras' ? .62 : .6);
+    despeja(dP, cd, p === 'ras' ? .62 : .6);   // la vista que importa es la de los galgos
   }
   function siguiente() {
     const prev = S.plano, ops = { lateral: ['ras', 'caballo', 'cerca'], caballo: ['lateral', 'ras'], ras: ['lateral', 'caballo'], cenital: ['lateral', 'cerca'], cerca: ['lateral', 'ras'] }[prev] || ['lateral'];
@@ -145,7 +145,7 @@ export function crearCamaras(THREE, op = {}) {
     else {
       const ref = S.plano === 'ras' ? cero : cd; dP.sub(ref); dT.sub(ref); S.P.sub(S.ref); S.T.sub(S.ref);
       muelle(S.P, dP, S.vP, pl.suave * (R ? 1.6 : 1), dt); muelle(S.T, dT, S.vT, S.plano === 'lateral' ? .25 : .14, dt); S.P.add(ref); S.T.add(ref); S.ref.copy(ref); [S.fov, S.vF] = muelle1(S.fov, fovD, S.vF, .5, dt);
-      despeja(S.P, S.T, S.plano === 'ras' ? .6 : .55);
+      despeja(S.P, cd, S.plano === 'ras' ? .6 : .55);
     }
     camera.position.copy(S.P); camera.up.copy(up); camera.lookAt(S.T);
     if (abs(camera.fov - S.fov) > .01) { camera.fov = S.fov; camera.updateProjectionMatrix() }

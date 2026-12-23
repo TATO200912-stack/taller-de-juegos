@@ -113,17 +113,17 @@ const F_COLOR = `{
  if(uPolP>.001){float pn=vnP(vPR*9.+3.)*.6+vnP(vPR*41.)*.4;polP=uPolP*smoothstep(.22,.62,pn+uPolP*.25)*(.6+.4*vnP(vPR*160.))*(.55+.45*smoothstep(-.3,.7,normalize(vPN).y)+.4*smoothstep(.30,.05,vPR.y))*smoothstep(.03,.2,vPL);polP=clamp(polP,0.,1.);}
  // barro por zonas: sube desde las manos y las patas, salpica el vientre y el pecho; fresco es oscuro y brilla, seco se aclara y se cuartea
  {float h=uSucP.w;if(h>.001){float n1=vnP(vPR*16.),n2=vnP(vPR*90.),ny=normalize(vPN).y;
-   float pa=smoothstep(h,h*.25,vPR.y+(n1-.5)*h*.9),vi=smoothstep(-.30,-.75,ny)*smoothstep(.10,.28,h)*smoothstep(.42,.66,vnP(vPR*38.+5.)+h*.4),sa=smoothstep(.10,.30,h)*smoothstep(.72,.86,vnP(vPR*70.+11.))*smoothstep(h*2.2,h*.8,vPR.y);
-   barP=clamp(max(pa,max(vi*.85,sa))*(.35+.75*n2),0.,1.);}
+   float pa=smoothstep(h,h*.6,vPR.y+(n1-.5)*h*.7),vi=smoothstep(-.30,-.75,ny)*smoothstep(.10,.28,h)*smoothstep(.42,.66,vnP(vPR*38.+5.)+h*.4),sa=smoothstep(.10,.30,h)*smoothstep(.72,.86,vnP(vPR*70.+11.))*smoothstep(h*2.2,h*.8,vPR.y);
+   barP=clamp(max(pa,max(vi*.85,sa))*(.55+.65*n2),0.,1.);}
   barP=max(barP,vPZ.y);
-  if(barP>.001){float n3=vnP(vPR*140.);vec3 bc=uSucP.rgb*(.7+.5*n3);bc=mix(bc*.72,bc*1.5+.012,uSecP*(.55+.45*smoothstep(.35,.6,vnP(vPR*260.))));diffuseColor.rgb=mix(diffuseColor.rgb,bc,barP*.8);}}
+  if(barP>.001){float n3=vnP(vPR*140.);vec3 bc=uSucP.rgb*(.7+.5*n3),bs=mix(bc,vec3(dot(bc,vec3(.33))),.45)*1.7+.012;bc=mix(bc*.62,bs,uSecP*(.55+.45*smoothstep(.35,.6,vnP(vPR*260.))));diffuseColor.rgb=mix(diffuseColor.rgb,bc,barP*.88);}}
  // cicatriz: raya sin pelo, de piel más clara y algo rosada
  diffuseColor.rgb*=mix(tonV,vec3(1.),cicP*.8)*mix(1.,.50,humP);
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.15,.135),cicP*.55);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.17,.155),cicP*.7);
  diffuseColor.rgb+=vec3(.0055,.0048,.0044)*(1.-smoothstep(.0,.05,dot(diffuseColor.rgb,vec3(.33))))*smoothstep(.03,.2,vPL); // el pelo negro de verdad no baja del 3-4 % de albedo
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.185,.165)*(.8+.4*vnP(vPR*210.)),polP*.50*(1.-.6*humP));
  // escarcha en las puntas: blanco azulado que se va con el sol y al mojarse
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.45,.50),escP*.65*(.5+.5*tonP));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.43,.48),escP*.30*smoothstep(.85,1.2,tonP+vnP(vPR*700.)*.4));
 }
 #include <alphatest_fragment>`;
 const F_NORMAL = `#include <clearcoat_normal_fragment_begin>
@@ -254,7 +254,7 @@ function cicatrices(geo, z, n, sem, A, B) {
     const i = Math.floor(rnd() * P.count); if (Pe.getW(i) < .6 || Q.getX(i) > .2 || Pi.getZ(i) > .1) continue;
     const nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i), dx = Pe.getX(i), dy = Pe.getY(i), dz = Pe.getZ(i), bx = ny * dz - nz * dy, by = nz * dx - nx * dz, bz = nx * dy - ny * dx, a = (rnd() - .5) * 2.2, ca = Math.cos(a), sa = Math.sin(a), L = .018 + .04 * rnd();
     const ux = dx * ca + bx * sa, uy = dy * ca + by * sa, uz = dz * ca + bz * sa, x = P.getX(i), y = P.getY(i), zz = P.getZ(i);
-    A[c].set(x - ux * L * .5, y - uy * L * .5, zz - uz * L * .5, .0011 + .0013 * rnd()); B[c].set(x + ux * L * .5, y + uy * L * .5, zz + uz * L * .5, 0); c++;
+    A[c].set(x - ux * L * .5, y - uy * L * .5, zz - uz * L * .5, .0022 + .0018 * rnd()); B[c].set(x + ux * L * .5, y + uy * L * .5, zz + uz * L * .5, 0); c++;
   }
 }
 
