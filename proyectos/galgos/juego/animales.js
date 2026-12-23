@@ -47,23 +47,23 @@ const POSTURA = {
     andar: { resp: .3 }, trotar: { resp: .5 }, galopar: { resp: .6 }, volver: { boca: .20, lengua: .65, resp: 1, cola: .25, cu: .08 },
     atraillado: { cu: -.02, resp: .3, cola: .05 },
     tirar: { dy: -.030, cab: .05, mz: -.05, pz: -.10, cu: .20, ca: -.16, ore: 1, cola: .55, resp: .8, boca: .10 },
-    beber: { dy: -.130, cab: .37, mz: .11, mx: .045, cu: 1.88, ca: .12, boca: .10, lengua: .55, resp: .2, cola: -.03 },
+    beber: { dy: -.090, cab: .40, mz: .03, mx: .05, cu: 1.88, ca: .12, boca: .10, lengua: .55, resp: .2, cola: -.03 },
     jadear: { boca: .34, lengua: 1, resp: 1, cu: .10, ca: -.10, cola: -.02, dy: -.006 },
-    cobrar: { dy: -.06, cab: .22, mz: .13, mx: .035, cu: 1.55, ca: .22, boca: .26, resp: .8, cola: .30 },
+    cobrar: { dy: -.05, cab: .26, mz: .03, mx: .04, cu: 1.55, ca: .22, boca: .26, resp: .8, cola: .30 },
     tumbado: { dy: -.325, cab: -.02, flex: .12, mz: .255, mx: .012, pz: .235, px: .055, cu: -.05, ca: .04, cola: .75, colaL: .35, resp: .3 },
     lanzar: { dy: -.055, cab: .10, cu: .42, ca: -.10, boca: .42, cola: .25, resp: .5 },
     derrapar: { dy: -.075, cab: -.13, flex: .42, mz: .10, pz: .13, mx: .035, px: .040, cu: -.10, ca: .08, cola: .55, resp: .6 },
     sentado: { dy: -.258, cab: -.72, flex: .34, mz: .01, pz: .245, px: .050, cu: -.02, ca: .02, cola: .95, resp: .3 },
     mirar: { cu: -.16, ca: .02, ore: .7, cola: .30, resp: .3 }, acariciar: { dy: -.010, cu: -.04, ca: -.10, ore: -.8, cola: .25, resp: .25, ojo: .72, lad: .10 },
     jugar: { dy: -.135, cab: .37, mz: .245, mx: .035, pz: -.02, cu: -.42, ca: -.10, ore: .7, cola: 1.0, boca: .28, lengua: .4, resp: .9 }, perseguirse: { boca: .24, lengua: .5, resp: .8, ore: .2, cola: .55 },
-    comer: { dy: -.115, cab: .34, mz: .10, mx: .040, cu: 1.86, ca: .14, boca: .10, resp: .3, cola: .10 }, morder: { dy: -.085, cab: .15, mz: .10, pz: -.10, mx: .03, px: .03, cu: .55, ca: -.10, boca: .17, ore: -.4, cola: .55, resp: .9 },
+    comer: { dy: -.080, cab: .38, mz: .03, mx: .045, cu: 1.86, ca: .14, boca: .10, resp: .3, cola: .10 }, morder: { dy: -.085, cab: .15, mz: .10, pz: -.10, mx: .03, px: .03, cu: .55, ca: -.10, boca: .17, ore: -.4, cola: .55, resp: .9 },
     dormir: { flex: 1.72, cu: .10, ca: .30, ovi: 1, ojo: 1, cola: .55, resp: .12, ore: -.2 }, madre: { cu: .22, ca: .02, resp: .3, ore: -.1, ojo: .35, flex: .10 }, mamar: { dy: -.330, flex: .15, mz: .25, pz: .20, px: .06, cu: -.02, ca: -.12, boca: .10, resp: .4, ojo: .85, cola: .55 },
     saltar: { cu: .10, cola: .35, resp: .5 }, caer: { cu: .35, ca: .10, cola: .1, resp: .9 }, sacudirse: { dy: -.012, cu: .20, ca: -.05, mx: .02, px: .02, ore: -.2, resp: .4 },
     rascarse: { dy: -.258, cab: -.72, flex: .34, mz: .01, pz: .245, px: .050, cu: .30, ca: .30, cola: .6, resp: .3, ore: -.4, lad: .16, ojo: .55 },
     bostezo: { cu: -.12, ca: -.30, boca: .58, lengua: 0, ojo: .75, ore: -.6, resp: .2, cola: .05 },
     marcar: { dy: -.012, cab: .04, px: .02, cu: .10, ca: .05, cola: .5, resp: .3 }, marcarH: { dy: -.13, cab: -.30, flex: .22, pz: .15, px: .03, cu: .05, ca: .05, cola: .25, resp: .3 },
     levantarse: { dy: -.13, cab: -.36, flex: .18, pz: .12, px: .02, cu: -.02, ca: .02, cola: .4, resp: .4 },
-    estirarse: { dy: -.095, cab: .21, mz: .11, pz: -.01, cu: -.32, ca: -.12, boca: .30, lengua: .3, cola: .45, resp: .3 }, olfatear: { dy: -.085, cab: .27, mz: .06, mx: .02, cu: 1.80, ca: .10, resp: .9, cola: .15 },
+    estirarse: { dy: -.095, cab: .21, mz: .11, pz: -.01, cu: -.32, ca: -.12, boca: .30, lengua: .3, cola: .45, resp: .3 }, olfatear: { dy: -.060, cab: .30, mz: .02, mx: .02, cu: 1.80, ca: .10, resp: .9, cola: .15 },
   },
   liebre: {
     idle: { dy: -.040, cab: -.13, flex: .55, pz: .062, at: -.50, resp: .8, ore: .75 },
@@ -414,7 +414,8 @@ vec3 pelo(vec3 p,vec4 rb,int t,float s,out float bl){
   gHe=ve(vec3(p.x*640.,p.y*460.+p.z*150.,p.z*105.-p.y*70.),640.)*.6+ve(vec3(p.x*300.,p.y*210.+p.z*70.+5.,p.z*52.-p.y*34.),300.)*.4;
   if(t==0)c=barcino(p,s,rb);else if(t==1){c=mix(vec3(.0100,.0092,.0092),vec3(.026,.019,.015),n*(.5+uTono));c=mix(c,vec3(.046,.026,.016),uTono*.55*smoothstep(.62,.40,p.y)*n);}else c=canela(p,n);
   if(t!=1){ // vientre, garganta y cara interna claros; máscara oscura que se difumina; antifaz, cejas claras y orejas tostadas
-    c=mix(c,vec3(.56,.42,.28),smoothstep(.15,.95,rb.b)*.62*(1.-step(.70,p.y)*smoothstep(.44,.47,p.z)));float mq=mix(.35,1.,fract(s*3.31)),dx=abs(p.x);float cara=step(.76,p.y)*smoothstep(.40,.44,p.z);
+    float ax_=smoothstep(.08,.15,p.z)*smoothstep(.33,.26,p.z)*smoothstep(.28,.35,p.y)*smoothstep(.56,.47,p.y); // axila: sin la mancha clara que parecía un agujero
+    c=mix(c,vec3(.56,.42,.28),smoothstep(.15,.95,rb.b)*.62*(1.-step(.70,p.y)*smoothstep(.44,.47,p.z))*(1.-.85*ax_));float mq=mix(.35,1.,fract(s*3.31)),dx=abs(p.x);float cara=step(.76,p.y)*smoothstep(.40,.44,p.z);
     c=mix(c,vec3(.020,.014,.012),smoothstep(.28,.95,rb.r+(n-.5)*.35+(gHe-.5)*.15)*.86*mq);vec2 oj=vec2((p.z-.482)*.9,p.y-.822);float od=length(oj);c=mix(c,vec3(.030,.020,.016),cara*smoothstep(.026,.013,od)*.75*mq*smoothstep(.012,.022,dx));
     c=mix(c,c*1.35+vec3(.05,.035,.02),cara*smoothstep(.012,.004,length(vec2(p.z-.478,p.y-.846)))*.6);c=mix(c,c*.42,smoothstep(.040,.050,dx)*step(.80,p.y)*step(p.z,.45)*(.45+.4*q));c=mix(c,c*1.16+.012,cara*smoothstep(.80,.775,p.y)*(1.-rb.r)*.6);}
   // blanco: 0 nada · 0,1-0,3 pies, pecho y punta de la cola · 0,45-0,9 berrendo con manchas propias · 1 blanco entero
