@@ -238,6 +238,7 @@ export function aplicarPelo(THREE, malla, o = {}) {
       if (s.charco) U.uMojP.value = Math.max(U.uMojP.value, s.charco * (.07 + .16 * Math.min(vel / 9, 1))); if (s.helada) U.uMojP.value = Math.max(U.uMojP.value, s.helada * .06 * Math.min(vel / 4, 1));
       ponBarro(h0);
     },
+    cicatrices(n, semilla = 1) { CA.forEach(x => x.set(0, 0, 0, 0)); cicatrices(geo, z, n | 0, semilla, CA, CB); }, // 0-3 rayas viejas sin pelo, por semilla
     mojar(h) { U.uMojP.value = Math.max(U.uMojP.value, h); }, // patas mojadas hasta h metros (charco, rocío); se seca solo
     escarcha(n) { U.uEscP.value = lim(n, 0, 1); }, // escarcha en el lomo tras la noche al raso; se funde sola con el movimiento
     sacudir() { polA *= .3; pol0 *= .5; U.uEscP.value = 0; if (U.uSecP.value > .6) h0 *= .55; U.uHumP.value *= .5; ponBarro(h0); },

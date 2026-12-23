@@ -59,7 +59,7 @@ export function crearCamaras(THREE, op = {}) {
     c.multiplyScalar(1 / sw); S.vel = hypot(dirM.x, dirM.z) / pts.length;
     if (S.vel > .5) dirM.normalize(); else dirM.set(sin(pts[0].h), 0, cos(pts[0].h));
     S.rad = 0; for (const p of pts) S.rad = max(S.rad, hypot(p.x - c.x, p.z - c.z));
-    const pg = pts.filter(p => !p.liebre); cd.set(0, 0, 0); for (const p of pg.length ? pg : pts) cd.add(tmp.set(p.x, p.y, p.z)); cd.multiplyScalar(1 / (pg.length || pts.length));
+    const pg = pts.filter(p => !p.liebre); cd.set(0, 0, 0); for (const p of pg.length ? pg : pts) cd.add(tmp.set(p.x, p.y, p.z)); cd.multiplyScalar(1 / (pg.length || pts.length)); S.radD = 0; for (const p of pg) S.radD = max(S.radD, hypot(p.x - cd.x, p.z - cd.z));
     lid.copy(c).addScaledVector(dirM, min(S.vel, 18) * .25); return true;
   }
 
@@ -105,7 +105,7 @@ export function crearCamaras(THREE, op = {}) {
     if (p === 'lateral') { // vehículo que corre en paralelo con teleobjetivo
       dP.copy(c).addScaledVector(dirM, min(S.vel, 18) * .3).addScaledVector(perp(S.lado), 26); dP.y = max(H(dP.x, dP.z) + 2.2, c.y + 1.2);
     } else if (p === 'caballo') { // detrás y algo de lado, a la altura del jinete, con el balanceo del galope
-      S.sacu += dt * (calma() ? 0 : 1); dP.copy(cd).addScaledVector(dirM, -7.5).addScaledVector(perp(1), 1.8); dP.y = H(dP.x, dP.z) + 2.35 + sin(S.sacu * 2 * PI * 1.9) * .05;
+      S.sacu += dt * (calma() ? 0 : 1); dP.copy(cd).addScaledVector(dirM, -7.5 - S.radD * 1.2).addScaledVector(perp(1), 1.8); dP.y = H(dP.x, dP.z) + 2.35 + S.radD * .15 + sin(S.sacu * 2 * PI * 1.9) * .05;
     } else if (p === 'ras') dP.copy(S.ancla);
     else if (p === 'cenital') { dP.copy(cd).addScaledVector(dirM, -3.5).addScaledVector(perp(S.lado), 1.5); dP.y = H(dP.x, dP.z) + 9 }
     else { // persecución cerca, de costado y algo por delante; el ratón la orbita
