@@ -18,6 +18,7 @@
        voz q: 'eh' 'anima' 'llama' 'canta' 'celebra' 'silba' (galguero) · 'soltador' · 'juez' · 'pito' (silbato del juez)
      pisa(pos, fuerza, suelo, quien?)  una pisada (quien 'galgo' por defecto, 'liebre', 'caballo', 'humano')
      casco(pos, fuerza, suelo)       un casco del caballo desde un evento (si llega, se apaga el ritmo interno)
+     cascos(cab.eventos, W.suelo)    todos los eventos 'apoyo'/'recepcion' del caballo de este fotograma
      ladrido(pos) gemido(pos) relincho(pos) resoplido(pos,k) montar() arranque(pos)  (arranque: bando de perdices)
      suelos: 'barbecho' 'siembra' 'rastrojo' 'camino' 'linde' 'charco' (y 'helada'/'agua' como charco)
      medir()                         Promise con pico y RMS de cada sonido (OfflineAudioContext)
@@ -512,6 +513,8 @@
   N.musica = k => { if (!M) N.iniciar(); if (M) try { M.musica(k) } catch (e) { } };
   const listo = () => M && M.c.state === 'running';
   for (const k of ['suelta', 'golpeTrailla', 'voz', 'salta', 'derrape', 'lance', 'cobro', 'salva', 'aviso', 'boton', 'montar', 'resoplido', 'pisa', 'casco', 'ladrido', 'gemido', 'relincho', 'arranque', 'campana', 'jadeo']) N[k] = (...a) => { if (listo()) try { M.S[k](...a) } catch (e) { } };
+  // eventos del caballo (cab.eventos de caballo.js): cada 'apoyo' o 'recepcion' es un casco; al llegar se apaga el ritmo simulado
+  N.cascos = (ev, sueloDe) => { if (!listo() || !ev || !ev.length) return; try { for (const q of ev) { const p = q && q.pos; if (!p || !Number.isFinite(p.x) || (q.tipo !== 'apoyo' && q.tipo !== 'recepcion')) continue; const f = cl((q.fuerza == null ? .7 : q.fuerza) * (q.tipo === 'recepcion' ? 1.2 : 1), .2, 1.2), sl = q.suelo || (sueloDe ? sueloDe(p.x, p.z) : M.cab && M.cab.suelo); M.S.casco(p, f, sl) } } catch (e) { } };
   N.actualizar = (dt, st) => { if (!listo() || !st) return; try { M.paso(dt, st) } catch (e) { } };
   // fabrica en ratos libres lo que suena enseguida, para que no haya tirones la primera vez
   function precalienta() {
