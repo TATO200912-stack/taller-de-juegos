@@ -72,7 +72,7 @@ export function crearCamaras(THREE, op = {}) {
   // encuadre: dirección y campo de visión para que quepan todos; si no caben, solo los galgos; si tampoco, el más cercano
   const dirE = V3();
   function encuadra(P, plano, zoom) {
-    const [fa, fb] = PLANOS[plano].fov, asp = max(.5, camera.aspect || 1.7), marg = calma() ? 1.3 : 1.18, gr = [pts, pts.filter(p => !p.liebre)];
+    const [fa, fb] = PLANOS[plano].fov, asp = max(.5, camera.aspect || 1.7), marg = calma() ? 1.42 : 1.3, gr = [pts, pts.filter(p => !p.liebre)];
     let cerca = null, dm = 1e9; for (const p of pts) { if (p.liebre) continue; const d = hypot(p.x - P.x, p.z - P.z); if (d < dm) { dm = d; cerca = p } } if (cerca) gr.push([cerca]);
     let res = null;
     for (const g of gr) {
@@ -81,7 +81,7 @@ export function crearCamaras(THREE, op = {}) {
       for (const p of g) { const dx = p.x - P.x, dz = p.z - P.z, dh = max(.4, hypot(dx, dz)), ya = an(atan2(dx, dz) - y0), mh = atan(.85 / dh), pa = atan2(p.y - P.y, dh), mv = atan(.5 / dh); a0 = min(a0, ya - mh); a1 = max(a1, ya + mh); b0 = min(b0, pa - mv * .6); b1 = max(b1, pa + mv) }
       const yaw = y0 + (a0 + a1) / 2, pit = (b0 + b1) / 2, hh = (a1 - a0) / 2 * marg, hv = (b1 - b0) / 2 * marg;
       const vf = max(2 * atan(tan(min(hh, 1.4)) / asp), 2 * hv) * 180 / PI * (zoom || 1);
-      res = { yaw, pit, fov: cl(vf, fa, fb * max(1, zoom || 1)), dist: max(dist, 1) }; if (vf <= fb * 1.02) break;
+      res = { yaw, pit, fov: cl(vf, fa, fb * max(1, zoom || 1)), dist: max(dist, 1) }; if (vf <= fb * (g === pts ? .8 : 1.02)) break;  // si para meter la liebre los galgos quedan diminutos, solo los galgos
     }
     dirE.set(sin(res.yaw) * cos(res.pit), sin(res.pit), cos(res.yaw) * cos(res.pit)); return res;
   }
