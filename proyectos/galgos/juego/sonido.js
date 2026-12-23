@@ -138,7 +138,7 @@
     }
     return acaba(suma(n, P), sr, .8);
   }
-  const VSUELO = { rastrojo: .9, barbecho: .85, siembra: .7, camino: 1, linde: .72, charco: .95 };
+  const VSUELO = { rastrojo: .9, barbecho: .85, siembra: .7, camino: 1, linde: .72, charco: .5 };
 
   // ---------------------------------------- animales ----------------------------------------
   function genLadrido(sr, gr) { // gr: 0 galgo, 1 perro grande del pueblo
@@ -397,7 +397,7 @@
       boton() { suena(ab('tic'), null, { v: .4, rate: rr(.95, 1.05) }) },
       pisa(p, k, sl, quien, t0) {
         if (!p) return; quien = quien || 'galgo'; const em = quien === 'humano' ? null : quienEs(p, quien);
-        const s = suelo(sl), a = ANIM[quien] ? quien : 'galgo', kk = cl(k == null ? .8 : k, .15, 1.25), base = a === 'liebre' ? .6 : a === 'caballo' ? 1 : 1;
+        const s = suelo(sl), a = ANIM[quien] ? quien : 'galgo', kk = cl(k == null ? .8 : k, .15, 1.25), base = a === 'liebre' ? .8 : a === 'caballo' ? 1 : 1.5;
         suena(ab('pisa:' + a + ':' + s), em ? null : p, { em: em || undefined, v: base * kk * VSUELO[s], ref: a === 'caballo' ? 12 : 9, rate: rr(.93, 1.07), t0, seco: 1 });
       },
       casco(p, k, sl, t0) { M.tCascoExt = T(); casco(p, k, sl, t0) },

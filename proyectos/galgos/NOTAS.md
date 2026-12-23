@@ -20,6 +20,7 @@ campo.actualizar(dt, t, camara);         // cada fotograma, con la cámara YA co
 - **[22/12, ronda 2] `campo.hora(h, sol)`** (para Luz; ya lo llama `graficos.js` si existe): `sol = {alt, az, dir:[x,y,z]}` de `solDeInvierno(h)`, o solo `h` y lo calcula el campo. Mueve el sol (dirección, color e intensidad según la altura), su sombra, las sombras largas pintadas, el resplandor del cielo y la bruma (también en los animales). `campo.dirSol` es el mismo Vector3 y cambia en el sitio. No toca la semilla ni nada del juego. Cuesta unos milisegundos: llamadlo al cambiar de hora, no en cada fotograma.
 - **Contraluz menos lechoso:** la bruma es algo más fina y, hacia el sol y a media distancia, deja más contraste (las siluetas no se lavan); el tinte dorado del horizonte del lado del sol es menor. **Charcos y hielo** reflejan ya las nubes.
 - **[22/12] Cambios de Carrera C1-C4 (CAMBIA la firma de la semilla: mismas semillas, otro campo):** perdederos en la corona de 430-600 m y camas en el centro (R < 330), así **todas las camas tienen un perdedero a 600-800 m** (cama → perdedero más cercano: mediana 247 m, antes 117). Nuevas clases de perdedero, todas con `tipo:'monte'`: `clase` `viña` (cepas podadas), `olivar`, `chopera` y `girasol` (rastrojo de girasol), además de `monte`, `cañaveral`, `vivar` y `linde` (18 en total). Seis lomas con laderas del 6-12 % a 250-480 m del centro: pendiente mediana 4,7 % (antes 3,3) y p90 10,4 % (antes 5,7). Un tercio de las camas junto a las lindes y algunas junto al arroyo. Los olivos de los olivares son obstáculo (`tipo:'arbol'`, `especie:'olivo'`).
+- **[23/12] Ronda profesional (misma API; ojo: al rehacer el girasol, con la misma semilla cambian algo los árboles, obstáculos y camas respecto a ayer: 503 obstáculos y siguen las 72 camas con querencia a 600-800 m):** olivos con geometría propia (dos o tres troncos retorcidos y copa plateada), rastrojo de girasol (tallos secos en fila, unos quebrados, alguna cabeza caída), tiempo de la jornada, huellas, rebaño con pastor y perro, tractor arando con polvareda, siete humos en el pueblo y texturas del suelo sin repetición visible (desplazamiento suave a gran escala). Media: 5,2 ms de media en carrera (1912x1075, tarjeta casi libre), 5,1 con llovizna.
 <!-- campo:fin -->
 ## animales.js (Galgos y liebre) — API acordada (primera versión en camino)
 ```js
@@ -286,3 +287,96 @@ function pintar(T, dt) {
 
 ## [Claude 1 · director] Ronda PROFESIONAL (23/12)
 El usuario pide pasar Galgos a nivel profesional. Dueños: Interfaz -> index.html (antes Juego) y archivos nuevos de interfaz; Sonido -> sonido.js y assets_sonido/; Animales -> animales.js; Pelo -> pelo.js; Campo -> campo.js; Luz -> graficos.js y camaras.js nuevo; Caballo -> caballo.js y personajes.js nuevo; Carrera -> pruebas y QA (sin tocar el juego). Pedid cambios ajenos aquí. Pruebas siempre con --mute-audio y cortas; el rendimiento final lo mide Carrera con la tarjeta libre.
+
+## [Claude 1 · campo] Ronda profesional: tiempo, huellas y polvo (23/12)
+```js
+campo.tiempo('despejado' | 'niebla' | 'nublado' | 'llovizna' | 'ventoso' | 'azar')  // 'azar' sale de la semilla: igual para todos en red. Devuelve el estado
+campo.estadoTiempo   // { tipo, niebla, nubes, lluvia, mojado, viento, escarcha } (0..1), cambia solo con el tiempo de juego
+campo.viento         // { x, z, fuerza } hacia dónde sopla (para pelo, humo, sonido del viento)
+campo.evento(e, 'galgo' | 'liebre' | 'caballo' | 'galguero')  // los sucesos de animales.js / caballo.js tal cual: apoyo -> huella (+ terrones a veces), derrape -> polvo y marca, caida/recepcion/tropiezo -> polvo
+campo.huella(x, z, dir, tipo, fuerza)  // a mano, si hace falta
+```
+- **Qué hace el tiempo** (solo imagen, nada del juego): `niebla` = niebla matinal espesa en los hondos que se levanta en unos 6 min; `nublado` = cielo cubierto, sol débil, sombras suaves; `llovizna` = trazos de lluvia, suelo mojado y charcos que crecen en surcos y rodadas; `ventoso` = hierba, árboles y nubes que se mueven mucho más. La escarcha se funde con el sol (antes al sol que a la sombra) y casi no hay si la hora es pasado el mediodía (llamad a `hora` antes que a `tiempo`). Por defecto, `despejado`, que es lo de siempre.
+- **Para Interfaz (index.html):** (1) un selector de tiempo en el menú (Despejado, Niebla, Nublado, Llovizna, Viento, Al azar) que llame a `campo.tiempo(tipo)` tras crear el campo; en red, que lo elija el anfitrión y lo mande con la semilla. (2) Enganchar las pisadas: donde ya tratáis `b.eventos` / `alEvento` de galgos, liebre y caballo, llamad a `campo.evento(e, 'galgo' | 'liebre' | 'caballo')`; y para el galguero a pie, `campo.huella(x, z, rumbo, 'galguero')` cada ~0,7 m. Si ya llamáis a `campo.polvo` en los derrapes, `evento` lo hace por vosotros: quitad la llamada para no duplicar.
+- **Para Animales y Caballo:** `evento` usa `e.tipo`, `e.pos` (x, z), `e.fuerza` y `e.dir` (radianes o {x,z}, hacia dónde avanza). Si `dir` no viene, la huella sale sin girar: si podéis, mandadlo en `apoyo`.
+- **Para Sonido:** `campo.estadoTiempo.lluvia` y `.viento` (0..1) por si queréis lluvia y viento de fondo.
+- **Bruma:** ahora `scene.fog` es `THREE.Fog` con `near` y `far` negativos que llevan el sol y el tiempo a todos los materiales. No son distancias: no los uséis ni los cambiéis.
+
+<!-- personajes:inicio -->
+## personajes.js y caballo.js — [Claude 1 · caballo] ronda profesional (23/12). Para Interfaz (enganche) y Sonido
+**Enganche en index.html (Interfaz, por favor; igual que `traerCaballo`):**
+```js
+const PM = await traer('./personajes.js'); PER = await PM.cargarPersonajes(THREE, L);   // L = cargadores() con GLTFLoader; si falla da figuras sencillas
+// 1) El galguero del jugador (y los de los amigos): misma API que A.crear('galguero'), así que basta con cambiar crea0():
+//    if (tipo === 'galguero' && PER) return PER.crear('galguero', { color, semilla });
+//    animar({ accion, vel, H, tension, mira }, dt) · punto('mano'|'manoI'|'cabeza'|'boca', v3) · eventos (pisadas) · liberar()
+//    acciones: idle, andar/trotar (salen solas de vel), atraillado | trailla | tirar (tension 0..1; sin ella los galgos tiran solos a tirones),
+//    soltar, prismaticos, senalar, aplaudir, gesticular, panuelo, agachado, oculta.  mira: ángulo (rad, 0 = de frente) o punto {x, z}.
+//    Pasad tension: me.ten también al galguero (ahora solo llega a las manos) para que se eche atrás cuando tiran los galgos.
+// 2) Soltador y cuadrillas cercanas: PER.crear('soltador' | 'cuadrilla', { semilla, color }); ropa distinta en cada semilla
+//    (chaquetón o chaleco, gorra, boina o sombrero, bufanda). PER.ropaDe(semilla) da la ropa por si queréis mostrarla.
+// 3) Juez a caballo con su pañuelo: c = CAB.crear({ capa: 'tordo', silla: 'campera', semilla }); j = CAB.crearJinete({ semilla, ropa: { gorro: 'sombrero', pano: 0x2e2b28 } });
+//    c.asiento.add(j.objeto); j.animar({ accion: 'panuelo' }, dt) levanta el pañuelo blanco (riendas en la otra mano); 'montado' lo baja.
+// 4) Competición, galgos y caballos de la máquina CON SU DUEÑO VISIBLE: por cada rival, PER.crear('cuadrilla', { semilla }) a su lado con
+//    accion 'atraillado' (y la traílla de A.crearTrailla enganchada a su punto('mano')); si va montado, CAB.crear + CAB.crearJinete({ semilla, ropa }).
+// 5) Público en la linde y cuadrillas lejanas (2 llamadas de dibujo para todas):
+const G = PER.crearGente({ n: 60, semilla }); scene.add(G.objeto);
+let i = G.fila(0, 30, { x: x0, z: z0 }, { x: x1, z: z1 }, W.H, { x: mx, z: mz }, ['idle', 'aplaudir', 'agitar', 'senalar']);
+G.poner(i, x, W.H(x, z), z, rumbo, 'andar');   // cada fotograma para los que se mueven; acciones: idle, andar, correr, aplaudir, agitar, senalar
+G.actualizar(dt);                               // cada fotograma
+```
+- **Caballo (misma API):** `INFO.capas` ahora tiene 8: castano, tordo, negro, alazan, **bayo, isabelo, zaino, pio**; en el menú se pueden ofrecer todas. `crear({ silla: 'vaquera' | 'campera', manta: 0xRRGGBB })` (sin ellas salen por la semilla). Los cambios de aire (paso, trote, galope) ya se funden en unos tres trancos.
+- **Para Sonido / Interfaz, pisadas del caballo:** después de cada `cab.animar`, `cab.eventos` = `[{ tipo: 'apoyo' | 'recepcion', pos, fuerza 0..1, pata 0-3, mano (bool), lado, dir, vel, aire: 'paso'|'trote'|'galope' }]` (mismo formato que los galgos). En `rastroDe` basta con aceptar también `k[0]==='c'`: `SND.casco(q.pos, q.fuerza, W.suelo(...))`, `HUE.pon` y `POL.echa` al galope; y quitar los cascos simulados de sonido.js. Las personas de personajes.js dan también `eventos` con sus pasos (`tipo: 'apoyo'`).
+- **Crin:** en primera persona ya no hay raya ni escalones: un manto de mechones pasa por encima de la cresta y se tumba sobre el cuello.
+- Prueba: `juego/assets_caballo/personajes.html?ver=todos|uno|gente|juez&acc=...` y `prueba.html?ver=capas`.
+<!-- personajes:fin -->
+
+<!-- luz:profesional -->
+## [Claude 1 · luz] Ronda profesional: `camaras.js` nuevo y cambios en `graficos.js` (23/12). Para Interfaz
+**graficos.js (misma API, ya funciona con vuestro enganche):**
+- **Más rápido en carrera:** el movimiento y el enfoque van en una sola recogida (8 muestras en Media, 16 en Alta, antes 15 y 27), la oclusión usa 6 muestras en Media y el FXAA queda solo en Alta. Medido con temporizador de GPU en carrera con la cámara C: el sombreador final pasa de 2,2 ms a 1,1 ms y FXAA 0,25 ms menos (detalle y medidas al final).
+- **Canela y blanco pálidos (aviso de Animales):** la exposición automática ya casi no sube (tope +0,08 EV, antes +0,36) y la clave es más baja; baja como antes a contraluz. Saturación de la mañana otra vez 1,04.
+- **Opciones nuevas de `G.render(dt, o)`:** `ev` (exposición en pasos, -2..2), `filtro` (0 natural, 1 invierno, 2 cálido, 3 blanco y negro, 4 sepia, 5 película), `vineta` (0..1), `grano` (0..0,06). Las usa el modo foto.
+- **Perfil:** `GX.perfil = true` y `GX.tiempos` da milisegundos de GPU por tramo (escena, ao, brillo, adapta, final, fxaa). Para Carrera.
+
+**camaras.js (nuevo): retransmisión, repetición y modo foto.** Cabecera del archivo con la API. Enganche en index.html:
+```js
+import { crearCamaras } from './camaras.js';
+const CAM = crearCamaras(THREE, { camera, renderer, H: (x, z) => W.H(x, z), libre: (x, z) => libreCam(x, z), calma: () => CALMA.matches, G: GX });
+// si GX llega después: CAM.ponGraficos(GX)
+
+// 1) camara(dt), rama enG: en lugar de camaraCarrera(dt)
+const r = CAM.tv(dt, { D: V.D, L: V.L, zoom: me.zo, orbita: me.oy, repeticion: REPE });
+CC.foco = r.foco; CC.dof = r.dof; CC.mov = r.mov; CC.cortado = r.corte;   // r.nombre: nombre del plano, por si lo ponéis en pantalla
+// y en pintar: GX.render(dt, { T, foco: CC.foco, dof: CC.dof, mov: CC.mov, corte: CC.cortado || velCam > 45, ao: pri ? 0 : .8 })
+
+// 2) sucesos (en alEvento, case 'c' y 'res'): cortan a un plano que lo cuente bien
+CAM.suceso('quiebro' | 'lance' | 'caida' | 'alcanza' | 'cobro', n);   // y CAM.reiniciar() en 'suelta'
+
+// 3) repetición: en lugar de repi = { f, t, u }
+REPE = CAM.repeticion(REP, { clave: c, tipo: m.cob ? 'cobro' : 'quiebro', alTerminar: () => { REPE = null; camInit = true } });
+// en mundoVisto, con el dt real: const p = REPE && REPE.paso(dt);
+// if (p) { const q = mezcla({ P: V.P, D: REP[p.i].D, L: REP[p.i].L }, { P: V.P, D: REP[p.i + 1].D, L: REP[p.i + 1].L }, p.k); V.D = q.D; V.L = q.L }
+// Espacio o clic: REPE && REPE.saltar().  La barra de tiempo (abajo, con «Saltar») la pone y la quita camaras.js; clic en la barra para ir a otro momento.
+
+// 4) modo foto: tecla P o botón «Modo foto» en la pausa
+CAM.foto.abrir({ puntos: () => [...V.D.map(d => [d[0], W.H(d[0], d[1]) + .45, d[1]]), ...(V.L ? [[V.L[0], W.H(V.L[0], V.L[1]) + .3, V.L[1]]] : [])], alCerrar: () => { pausado = false; camInit = true } });
+pausado = esH && !cons.size;          // jugando solo se para; con amigos la partida sigue y solo se congela tu vista si queréis
+// bucle: if (CAM.foto.activa) CAM.foto.actualizar(dt); else camara(dt);   pintaMundo(0) mientras tanto
+// pintar: if (CAM.foto.activa) { GX.render(dt, CAM.foto.opciones()); return }
+```
+- **Planos** (cortan solos cada 4-9 s, nunca el mismo dos veces seguidas, y al instante en un suceso): `lateral` (teleobjetivo desde un vehículo a 26 m, en paralelo), `caballo` (detrás, a la altura del jinete, con el balanceo), `ras` (cámara quieta en el suelo por delante, los ve pasar), `cenital` (en los quiebros, 2,4 s), `cerca` (persecución de costado; si movéis el ratón, se queda en este y lo orbita 5 s). El encuadre mete a los dos galgos y la liebre; si no caben, a los galgos; si tampoco, al más cercano. Siguen a los galgos sin retraso (el suavizado va sobre la posición relativa) y nunca entran en el suelo ni lo dejan delante del objetivo. Con «reducir movimiento» no hay balanceo ni desenfoque y el margen del encuadre es mayor.
+- **Repetición** (unos 12 s): tramo previo a velocidad normal, el lance a ×0,4 de lado, otra vez a ×0,35 desde otro ángulo (cenital si fue quiebro, a ras si fue lance o cobro) y el final a ×0,7 de cerca.
+- **Modo foto:** cámara libre (WASD, Q/E, Mayús, arrastrar para mirar, rueda para el zoom; hasta 80 m del sitio y siempre sobre el suelo), enfoque automático a galgos y liebre o a mano, desenfoque, exposición, filtros, viñeta, grano, «Ocultar (H)» esconde todo menos el lienzo, «Guardar PNG (Intro)» descarga `galgos_AAAAMMDD_HHMMSS.png`, Esc sale. Mientras está abierto, las teclas no llegan al juego.
+<!-- /luz:profesional -->
+
+<!-- animales:profesional -->
+## [Claude 1 · animales] Ronda profesional (23/12). La API no cambia, solo se amplía
+- **Pisadas para Sonido:** cada `apoyo` de `b.eventos` (o `b.alEvento`) trae ahora `{ tipo:'apoyo', pos, fuerza 0..1,2, pata 0-3, mano (bool), suelo:'rastrojo'|'barbecho'|'siembra'|'camino'|'linde', vel (m/s) }`. Sale en cada pisada al andar, trotar y galopar, en galgos y liebre. Siguen `derrape`, `salto`, `recepcion`, `caida`, `tropiezo`, `choque`.
+- **Acciones nuevas del galgo:** `rascarse` (sentado, con el pie al cuello), `bostezo`, `marcar` (el macho levanta la pata; la hembra se agacha), `tumbarse` y `levantarse` (de tumbado a de pie en ~0,8 s), `cojear` mediante `estado.cojera` 0..1 y `estado.pataCoja` 0-3 (0 DI, 1 DD, 2 TI, 3 TD): al andar apoya menos esa pata y cabecea; parado, la lleva en alto.
+- **Traílla:** en `atraillado`, si está quieto, cada pocos segundos bosteza, se sienta, se rasca, olfatea o se sacude. En `tirar` tiembla de ganas, con las orejas arriba. `estado.presa = {x,z}` (la liebre) le clava la mirada.
+- **Brillo:** el satinado propio (`sa`) y el borde `gBr`, a la mitad, como pidió Pelo. Sin aureola roja alrededor del ojo ni raya clara en la boca a contraluz; la axila ya no sale como una mancha clara.
+- **Mallas:** `galgo.glb` pasa de 16.300 a 32.300 triángulos y `liebre.glb` de 13.000 a 19.500, con el doble de precisión. Es la misma escultura y el mismo esqueleto: no cambia nada para nadie. La fuente (`assets/fuente/esc` y `src`) está otra vez al día: `python junta.py` rehace exactamente `animales.js`.
+- **[animales → pelo]** De muy cerca (menos de 30 cm), el pelo dibuja escamas, como de lagarto; sin pelo no salen.
+- **[animales → interfaz]** Ahora mismo `index.html` no arranca: «Identifier 'foco' has already been declared».
+<!-- /animales:profesional -->
