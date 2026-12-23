@@ -53,7 +53,7 @@ export const PRESETS = [
 ];
 export const DEF = {
   preset: 1, ...PRESETS[1], fps: 0, auto: 1, verFps: 0,
-  vGeneral: 80, vEfectos: 100, vVoces: 100, vAmbiente: 100, vInterfaz: 70,
+  vGeneral: 80, vMusica: 60, vEfectos: 100, vVoces: 100, vAmbiente: 100,
   subs: 1, sens: 1, sensMando: 1, invY: 0, camGalgos: 1, vibra: 1,
   dalt: 0, texto: 1, hud: 0, calma: 0, teclas: {},
 };
@@ -82,10 +82,10 @@ export const SECCIONES = [
   ] },
   { id: 'sonido', n: 'Sonido', ic: 'sonido', filas: [
     { k: 'vGeneral', n: 'Volumen general', t: 'des' },
-    { k: 'vEfectos', n: 'Efectos (galgos, caballo, suelo)', t: 'des' },
-    { k: 'vVoces', n: 'Voces de los galgueros', t: 'des' },
-    { k: 'vAmbiente', n: 'Ambiente (viento, pájaros)', t: 'des' },
-    { k: 'vInterfaz', n: 'Menús y avisos', t: 'des' },
+    { k: 'vMusica', n: 'Música (guitarra del menú y de la victoria)', t: 'des' },
+    { k: 'vEfectos', n: 'Efectos (galgos, caballo, suelo, avisos)', t: 'des' },
+    { k: 'vVoces', n: 'Voces (galgueros, soltador y juez)', t: 'des' },
+    { k: 'vAmbiente', n: 'Ambiente (viento, pájaros, campanas)', t: 'des' },
     { k: 'subs', n: 'Subtítulos de las voces', t: 'opc', v: [1, 0], e: ['Sí', 'No'] },
   ] },
   { id: 'controles', n: 'Controles', ic: 'mando', filas: [
@@ -141,7 +141,7 @@ export const CONSEJOS = [
 ];
 
 // ---------- subtítulos de las voces ----------
-export const VOCES = { eh: '¡Liebre, liebre!', anima: '¡Vamos, vamos, a por ella!', canta: '¡Ahí está, encamada!', llama: '¡Aquí, aquí! ¡Venid!', silba: '(silba a los galgos)', celebra: '¡Bien, bonitos, bien!' };
+export const VOCES = { eh: '¡Liebre, liebre!', anima: '¡Vamos, vamos, a por ella!', canta: '¡Ahí está, encamada!', llama: '¡Aquí, aquí! ¡Venid!', silba: '(silba a los galgos)', celebra: '¡Bien, bonitos, bien!', soltador: '¡Ahí van! ¡Suelta!', pito: '(pitido del juez)', juez: '¡Carrera! ¡Se acabó!' };
 
 // ---------- tutorial ----------
 // k: condición que comprueba index.html; tx(T) recibe la función que da el nombre de cada tecla

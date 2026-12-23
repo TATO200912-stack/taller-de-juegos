@@ -230,7 +230,7 @@ class Marcha {
   }
   levanta(c) { c.apoyo = false; c.s0.copy(c.pos); c.fi0 = undefined; c.dur = 0; c.fa = 0; this.guarda(c); }
   guarda(c) { c.nb.forEach((n, i) => c.L0[i].copy(this.b[n].quaternion)); }
-  evento(tipo, x, z, fuerza, extra) { if (this.ev.length < 24) { _t.set(x, 0, z); _t.y = this.suelo(x, z); const w = this.aMundo(_t, new T3.Vector3()); w.x -= this.extra.x; w.z -= this.extra.z; this.ev.push({ tipo, pos: w, fuerza, dir: this.yaw, dx: Math.sin(this.yaw), dz: Math.cos(this.yaw), ...extra }); // dir: rumbo en radianes (0 = +Z); dx,dz: vector unitario de la marcha en el mundo } }
+  evento(tipo, x, z, fuerza, extra) { if (this.ev.length < 24) { _t.set(x, 0, z); _t.y = this.suelo(x, z); const w = this.aMundo(_t, new T3.Vector3()); w.x -= this.extra.x; w.z -= this.extra.z; this.ev.push({ tipo, pos: w, fuerza, dir: this.yaw, dx: Math.sin(this.yaw), dz: Math.cos(this.yaw), ...extra }); /* dir: rumbo en radianes (0 = +Z); dx,dz: vector unitario de la marcha en el mundo */ } }
   // Agarre: la curva y la frenada piden una aceleración; el suelo da como mucho mu·g. Lo que falta son los pies, que patinan hacia fuera (o hacia delante al frenar).
   patinazo(acc, dt, marcha) {
     const F = this.f, v = this.v, ax = v * (this.wR || 0), az = this.acel, a = Math.hypot(ax, az), mx = this.mu * G; let sx = F.sx || 0, sz = F.sz || 0; const s0 = Math.hypot(sx, sz);

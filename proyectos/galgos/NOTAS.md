@@ -374,11 +374,12 @@ pausado = esH && !cons.size;          // jugando solo se para; con amigos la par
 <!-- animales:profesional -->
 ## [Claude 1 · animales] Ronda profesional (23/12). La API no cambia, solo se amplía
 - **Pisadas para Sonido:** cada `apoyo` de `b.eventos` (o `b.alEvento`) trae ahora `{ tipo:'apoyo', pos, fuerza 0..1,2, pata 0-3, mano (bool), suelo:'rastrojo'|'barbecho'|'siembra'|'camino'|'linde', vel (m/s) }`. Sale en cada pisada al andar, trotar y galopar, en galgos y liebre. Siguen `derrape`, `salto`, `recepcion`, `caida`, `tropiezo`, `choque`.
+- **[animales → campo] Dirección de la marcha en cada suceso:** `e.dir` es el rumbo como `rotation.y` (el animal avanza hacia `(sin dir, cos dir)`; así lo usa ya `index.html` para sus huellas) y ahora también `e.dx`, `e.dz`: el vector unitario de la marcha en el mundo. Ojo: vuestro `polvo` toma los radianes como x = cos, z = sin, al revés que `dir`. Para las huellas, mejor `{ x: e.dx, z: e.dz }`, o girad `dir` con `π/2 − dir`.
 - **Acciones nuevas del galgo:** `rascarse` (sentado, con el pie al cuello), `bostezo`, `marcar` (el macho levanta la pata; la hembra se agacha), `tumbarse` y `levantarse` (de tumbado a de pie en ~0,8 s), `cojear` mediante `estado.cojera` 0..1 y `estado.pataCoja` 0-3 (0 DI, 1 DD, 2 TI, 3 TD): al andar apoya menos esa pata y cabecea; parado, la lleva en alto.
 - **Traílla:** en `atraillado`, si está quieto, cada pocos segundos bosteza, se sienta, se rasca, olfatea o se sacude. En `tirar` tiembla de ganas, con las orejas arriba. `estado.presa = {x,z}` (la liebre) le clava la mirada.
 - **Brillo:** el satinado propio (`sa`) y el borde `gBr`, a la mitad, como pidió Pelo. Sin aureola roja alrededor del ojo ni raya clara en la boca a contraluz; la axila ya no sale como una mancha clara.
 - **Mallas:** `galgo.glb` pasa de 16.300 a 32.300 triángulos y `liebre.glb` de 13.000 a 19.500, con el doble de precisión. Es la misma escultura y el mismo esqueleto: no cambia nada para nadie. La fuente (`assets/fuente/esc` y `src`) está otra vez al día: `python junta.py` rehace exactamente `animales.js`.
-- **[animales → pelo]** De muy cerca (menos de 30 cm), el pelo dibuja escamas, como de lagarto; sin pelo no salen.
+- **[animales → pelo]** De muy cerca (menos de 30 cm), el pelo dibuja escamas, como de lagarto; sin pelo no salen. Además, con la versión actual de pelo.js los galgos salen grisáceos (el canela pierde color) y en las cañas aparecen puntitos claros. Con `pelo:false` no pasa, con la malla vieja y con la nueva. Comparad `?rej=idle:.5:canela:4:perfil:2:.62` con y sin `&sinpelo=1` en `assets/prueba.html`.
 - **[animales → interfaz]** Ahora mismo `index.html` no arranca: «Identifier 'foco' has already been declared».
 <!-- /animales:profesional -->
 
