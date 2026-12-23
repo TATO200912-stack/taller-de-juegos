@@ -143,8 +143,8 @@ class Marcha {
     const fat = lim(est.fatiga || 0, 0, 1);
     // una pata con su propia postura: rascarse (pie izquierdo al cuello), marcar (macho, pie derecho en alto) o la pata coja en alto, parado
     this.coj = galgo ? lim(est.cojera || 0, 0, 1) : 0; this.pc = est.pataCoja === undefined ? 0 : lim(est.pataCoja | 0, 0, 3); { let ov = null; const sw = Math.sin(this.t * 44);
-      if (galgo && acc === 'rascarse' && this.tAcc > .55) { ov = []; ov[2] = [0, 1.0 + .20 * sw, .95, 1.0, .5, .28]; }
-      else if (galgo && acc === 'marcar' && this.tAcc > .4) { ov = []; ov[3] = [0, .15, 1.35, 1.5, .35, .95]; }
+      if (galgo && acc === 'rascarse' && this.tAcc > .55) { ov = []; ov[2] = [0, -1.9 + .18 * sw, .80, 1.1, .5, .16]; }
+      else if (galgo && acc === 'marcar' && this.tAcc > .4) { ov = []; ov[3] = [0, .25, 1.45, 1.6, .35, .55]; }
       else if (this.coj > .45 && v < .2) { ov = []; ov[this.pc] = this.pc < 2 ? [0, .30, 1.45, 1.6, .5, 0] : [0, .25, 1.3, 1.35, .4, 0]; }
       this.patOv = ov; }
     // caída: se vence de manos, rueda sobre el lomo y se levanta; todo con tope de giro y articulaciones dentro de sus límites
@@ -305,7 +305,7 @@ class Marcha {
     const q = this.q, n = c.nb, o = c.del ? 1 : 0, sg = c.del ? 1 : -1, v = [c.v01, c.v12, c.v23], raizL = c.del ? q.tor2 : q.pelvis, B = c.del ? [0, 1.0, .82, 1.5, .3] : [0, -1.12, .82, .98, .1]; let dob = Math.max(0, (c.dob || 0) - (c.dentro_ ? .006 : .05));
     for (let it = 0; it < 5; it++) { // si la pata se metería en tierra, se dobla y se abre hacia fuera hasta caber
       const ab = c.s * .85 * suave(.35, 1, dob) - (c.s > 0 ? .46 * suave(.2, 1, this.f.dor || 0) : 0) + (c.s < 0 ? .34 * (this.tipo === 'galgo' ? this.f.echado || 0 : 0) : 0), dq = Math.min(1, dob * 1.6); let pa = raizL; if (o) { q[n[0]].copy(pa).multiply(_q4.setFromAxisAngle(_X, lim(c.art[0] * (1 - dq), -.46, .42))); pa = q[n[0]]; }
-      for (let k = 0; k < 4; k++) { const Ak = mezcla(c.art[k + 1], B[k + 1], dq); let g; if (k === 0) g = lim(Ak, -1.15, 1.0); else if (k === 3) g = lim(Ak, -.35, 1.4); else { const a = v[k - 1], b = v[k], f0 = Math.atan2(a.y * b.z - a.z * b.y, a.y * b.y + a.z * b.z), t = lim(Ak, k === 1 ? .78 : .62, k === 1 ? 2.75 : 3.05); g = (k === 1 ? -sg : sg) * (Math.PI - t) - f0; } const Q = q[n[k + o]].copy(pa); const ab2 = ab + (c.abx || 0) * (c.L === 'I' ? 1 : -1); if (k === 0 && ab2) Q.multiply(_q3.setFromAxisAngle(_Zz, ab2)); Q.multiply(_q4.setFromAxisAngle(_X, g)); pa = Q; }
+      for (let k = 0; k < 4; k++) { const Ak = mezcla(c.art[k + 1], B[k + 1], dq); let g; if (k === 0) g = lim(Ak, c.rapida ? -2.1 : -1.15, 1.0); else if (k === 3) g = lim(Ak, -.35, 1.4); else { const a = v[k - 1], b = v[k], f0 = Math.atan2(a.y * b.z - a.z * b.y, a.y * b.y + a.z * b.z), t = lim(Ak, k === 1 ? .78 : .62, k === 1 ? 2.75 : 3.05); g = (k === 1 ? -sg : sg) * (Math.PI - t) - f0; } const Q = q[n[k + o]].copy(pa); const ab2 = ab + (c.abx || 0) * (c.L === 'I' ? 1 : -1); if (k === 0 && ab2) Q.multiply(_q3.setFromAxisAngle(_Zz, ab2)); Q.multiply(_q4.setFromAxisAngle(_X, g)); pa = Q; }
       this.punta(c, c.pos); let y = c.pos.y - this.suelo(c.pos.x, c.pos.z); _p.copy(c.pos); _p.addScaledVector(_a.copy(c.vp).applyQuaternion(q[n[3 + o]]), -1).addScaledVector(_a.copy(c.v23).applyQuaternion(q[n[2 + o]]), -1); y = Math.min(y, _p.y - .012 - this.suelo(_p.x, _p.z)); if (y > (c.dentro_ ? -.022 : -.004) || dob >= 1) break; dob = Math.min(1, dob + (c.dentro_ ? .02 : .06 + lim(-y * 2.2, 0, .3))); if (c.dentro_) break; }
     c.dob = dob;
   }

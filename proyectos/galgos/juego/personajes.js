@@ -102,7 +102,6 @@ function hazPrismaticos() {
 // ===================== PERSONA =====================
 // tipos: galguero (jugador), soltador, juez (a pie), cuadrilla, publico. Todos con la misma API que el galguero de animales.js
 const ACCIONES = ['idle', 'andar', 'trotar', 'correr', 'atraillado', 'trailla', 'tirar', 'soltar', 'prismaticos', 'senalar', 'aplaudir', 'gesticular', 'panuelo', 'mirar', 'agachado', 'montado', 'oculta'];
-const _w = [V3, V3, V3, V3, V3, V3, V3, V3].map(f => null);
 class Humano {
   constructor(r, tipo, op = {}) {
     this.tipo = tipo; this.r = r; this.sem = op.semilla === undefined ? 1 : op.semilla; this.objeto = new T.Group(); this.objeto.name = tipo === 'galguero' ? 'galguero' : 'persona';
@@ -117,7 +116,7 @@ class Humano {
     this.pri = hazPrismaticos(); this.c.h.cabeza.add(this.pri.o); this.pri.o.position.set(0, .045, .135); this.pri.o.visible = false;
     this.S = {}; this.t = azar(this.sem) * 9; this.fase = azar(this.sem + 1); this.yaw = null; this.pos = V3(); this.extra = V3(); this.acc = ''; this.tAcc = 9; this.ini = true; this.eventos = [];
     this.pies = ['I', 'D'].map((L, i) => ({ L, s: i ? -1 : 1, x: r.J['pie' + L].x * .78, y: r.J['pie' + L].y, z: r.J['pie' + L].z - .01, ancla: V3(), pos: V3(), s0: V3(), apoyo: true, t: 0, cab: 0, c0: 0, fi0: undefined }));
-    this.tmp = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(() => V3()); this.qp = Q4(); this.eu = new T.Euler(); this.animar({}, 0);
+    this.tmp = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(() => V3()); this.qp = Q4(); this.eu = new T.Euler(); this.animar({}, 0);
   }
   sg(k, v, dt, w) { const S = this.S, a = 1 - Math.exp(-dt * w); return S[k] = S[k] === undefined || dt === 0 ? v : S[k] + (v - S[k]) * a; }
   sg3(k, v, dt, w) { const S = this.S; if (!S[k] || dt === 0) S[k] = v.clone(); else S[k].lerp(v, 1 - Math.exp(-dt * w)); return S[k]; }
@@ -145,7 +144,7 @@ class Humano {
     firme = sg('firme', firme + p.y / k, 14) - p.y / k; if (Math.abs(firme) > .35) { firme = 0; this.S.firme = p.y / k; }
     P.cadera.copy(J.cadera); P.cadera.x = lado; P.cadera.y += firme - .018 + am * (.018 * paso2 - .012 - .05 * corre) - aga * .38 - mon * .1 - ten * .03 - tir * .02; P.cadera.z += .04 * corre - ten * .06 - tir * .03 - aga * .03;
     const resp = Math.sin(t * (1.4 + 1.8 * corre)) * .014, inc = .03 + .16 * corre + .30 * aga - ten * .12 - tir * .05 + ges * .03 * Math.sin(t * 2.1), gtr = -.10 * am * Math.cos(TAU * F);
-    c.gira('cadera', inc * .5, gtr + mira * .08 + ten * .25, .035 * am * Math.sin(TAU * F) - apoyoPie * .03); Q.cadera.copy(c.q.cadera); P.cadera.copy(P.cadera);
+    Q.cadera.setFromEuler(this.eu.set(inc * .5, gtr + mira * .08 + ten * .25, .035 * am * Math.sin(TAU * F) - apoyoPie * .03, 'YXZ'));
     c.gira('esp1', inc * .35 + resp * .4, -gtr * .7 + mira * .10 - ten * .12, -apoyoPie * .02); c.gira('esp2', inc * .25 - resp + apl * .05, -gtr * .5 + mira * .14 - ten * .08 + sen * mira * .15, -.02 * am * Math.sin(TAU * F));
     c.gira('cuello', -.06 - inc * .3 - aga * .15 + pris * .02, mira * .30, 0); c.gira('cabeza', .02 - inc * .35 + .10 * tra * (1 - pris) - aga * .12 + ges * .06 * Math.sin(t * 3.3) + pris * .10 - pan * .15 + Math.sin(t * .7 + this.sem) * .02 * (1 - am), mira * .36 - (sen > .3 ? 0 : 0), ges * .05 * Math.sin(t * 1.7));
     // ---- piernas: pies anclados al suelo mientras pisan
@@ -188,7 +187,7 @@ class Humano {
       // agachado: mano izquierda en la rodilla
       if (L === 'I') mezcla(aga, .16, .62, .30, 0, -.6, 1, -1, 0, 0, .5, -1, -.5, .5);
       ya.y += firme; const Wv = this.sg3('w' + L, ya, dt, 13), Fv = this.sg3('f' + L, fd, dt, 12), Pv = this.sg3('p' + L, pl, dt, 12), Ov = this.sg3('o' + L, po, dt, 12), C = sg('ci' + L, ci, 14), I = ind === undefined ? undefined : sg('in' + L, ind, 14);
-      c.brazo(L, s, this.tmp[7].copy(Wv), this.tmp[8].copy(Ov), C, this.tmp[9].copy(Fv), V3().copy(Pv), I);
+      c.brazo(L, s, this.tmp[7].copy(Wv), this.tmp[8].copy(Ov), C, this.tmp[9].copy(Fv), this.tmp[10].copy(Pv), I);
     }
     this.pan.o.visible = pan > .3; this.pan.u.uT.value = t; this.pan.u.uA.value = .4 + .6 * pan; this.pri.o.visible = pris > .75;
     c.aplica(); this.ini = false; return this;

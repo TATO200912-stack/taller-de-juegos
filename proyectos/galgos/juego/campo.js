@@ -364,8 +364,8 @@ function ponerNiebla(THREE, y0) {
 #define TIEN tiempoN()
 #endif
 ${GL_NIE}
- float nieblaF(vec3 v){ vec2 tn=TIEN; float d=length(v),hn=4.+16.*tn.x,y=cameraPosition.y-${F(y0)},q=v.y/hn; float baja=exp(-max(y,0.)/hn)*(abs(q)>.001?(1.-exp(-clamp(q,-30.,30.)))/q:1.);
-  float k=max(dot(normalize(v.xz+1e-5),normalize(SOLNIE.xz+1e-5)),0.),m=1.-.32*k*k*k*k*(1.-smoothstep(350.,1800.,d))*(1.-tn.x); return 1.-exp(-(pow(d/2500.,1.35)*(1.+14.*tn.x+1.5*tn.y)+max(d-14.,0.)*.0072*(1.+.8*tn.x)*min(baja,3.))*m); }
+ float nieblaF(vec3 v){ vec2 tn=TIEN; float d=length(v),hn=4.+30.*tn.x,y=cameraPosition.y-${F(y0)},q=v.y/hn; float baja=exp(-max(y,0.)/hn)*(abs(q)>.001?(1.-exp(-clamp(q,-30.,30.)))/q:1.);
+  float k=max(dot(normalize(v.xz+1e-5),normalize(SOLNIE.xz+1e-5)),0.),m=1.-.32*k*k*k*k*(1.-smoothstep(350.,1800.,d))*(1.-tn.x); return 1.-exp(-(pow(d/2500.,1.35)*(1.+38.*tn.x+1.5*tn.y)+max(d-14.,0.)*.0072*(1.+2.*tn.x)*min(baja,3.))*m); }
 #endif`;
   C.fog_fragment = `#ifdef USE_FOG
  {vec3 cn=nieblaC(normalize(vNie));
@@ -485,7 +485,7 @@ void main(){
   float ac=abs(c),wc=1.-smoothstep(1.75,2.35,ac+(n3-.5)*.7);
   if(wc>.003){ vec3 n4; vec3 q=capa(2.,P,2.1,gx,gy,mz,n4).rgb*(.86+.22*n2); float rr=exp(-pow((ac-.8)/.24,2.)),ce=1.-smoothstep(.12,.42,ac+(n3-.5)*.5); q*=1.-.24*rr; q=mix(q,HIE*vec3(.62,.72,.5)*(.8+.5*n3),ce*.65); n4.xy*=1.-.6*rr; col=mix(col,q,wc); nt=mix(nt,n4,wc); fv=mix(fv,ce*.3,wc); ao=mix(ao,1.-.12*rr,wc); propia=mix(propia,1.,wc); esc=mix(esc,.12+.3*ce,wc); hielo=max(hielo,wc*smoothstep(.25,.6,rr)*smoothstep(.62-.22*uTie.z,.72-.22*uTie.z,ruS(P/2.7+30.)*.7+n2*.3)); }
  }else{ vec4 q=texture2D(tF,(P+${F(LEJ)})/${F(2 * LEJ)}); col=q.rgb*(.86+.28*n2); fv=q.a*.95; float md=smoothstep(.10,.3,1.-N.y); col=mix(col,vec3(.25,.20,.13)*(.8+.4*n2),md); }
- col*=(.86+.28*n1)*(1.-.34*uTie.z); ao*=mix(.62+.48*nt.z,1.,lej);
+ col*=(.86+.28*n1)*(1.-.24*uTie.z); ao*=mix(.62+.48*nt.z,1.,lej);
  // escarcha: aguanta donde no ha dado el sol y en los hondos
  float he=smoothstep(.4,1.05,esc*.7+som*.38+(r3.b-.5)*.3+(n2-.5)*.22+(nt.z-.5)*1.1)*(1.-.5*lej)*clamp(uEsc*1.6-(1.-som)*.6,0.,1.)*(1.-uTie.z); col=mix(col,vec3(.42,.43,.44),he*.5);
  N=normalize(N+vec3(nt.x,0.,-nt.y)*mix(.95,.18,lej));
@@ -609,11 +609,12 @@ float rs(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(uN0,
 float fbm(vec2 p){ return rs(p)*.5+rs(p*2.02+17.3)*.25+rs(p*4.07+31.7)*.125+rs(p*8.13+7.1)*.07+rs(p*16.3+3.9)*.055; }
 float cres(vec2 a,float s){ return rs(a*s+40.)*.5+rs(a*s*2.7+9.)*.27+rs(a*s*7.1+70.)*.14+rs(a*s*19.+20.)*.06+rs(a*s*47.)*.03; }
 void main(){ vec3 d=normalize(vD); float e=asin(clamp(d.y,0.,1.))*57.29578,ea=asin(SOL.y)*57.29578-10.,ca=dot(normalize(d.xz+1e-5),normalize(SOL.xz+1e-5)),w=pow(max(ca,0.),3.)*(1.-smoothstep(ea+30.,ea+60.,e)); float e2=clamp(e-ea*w,0.,90.); vec3 q=textureLod(tC,vec2(fract((atan(d.z,d.x)-uAz)/6.2831853+.5),sqrt(e2/90.)),0.).rgb; q=pow(q,vec3(2.2)); vec3 c=q/max(1.-q,.02); c=mix(vec3(.12,.24,.46),c,uListo); vec3 nb=nieblaC(d);
- c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,.88); float as=.5+.5*dot(normalize(d.xz+1e-5),normalize(SOL.xz)); c*=mix(vec3(1.),vec3(1.14,.98,.78),as*as*exp(-max(d.y,0.)*2.2)); c=mix(c,nb,.55*exp(-max(d.y,0.)*5.)+.45*exp(-max(d.y,0.)*24.)); if(d.y<0.)c=nb; c=mix(c,mix(nb,vec3(.36,.40,.46),smoothstep(0.,.55,d.y)),uTie.y*.85); c=mix(c,nb,uTie.x*exp(-max(d.y,0.)*2.5)*.92); float dn=0.;
+ c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,.88); float as=.5+.5*dot(normalize(d.xz+1e-5),normalize(SOL.xz)); c*=mix(vec3(1.),vec3(1.14,.98,.78),as*as*exp(-max(d.y,0.)*2.2)); c=mix(c,nb,.55*exp(-max(d.y,0.)*5.)+.45*exp(-max(d.y,0.)*24.)); if(d.y<0.)c=nb; float dn=0.;
  // nubes de invierno: bancos de estratocúmulos grises con el borde encendido del lado del sol
  if(d.y>0.){ vec4 nu=nubesC(d,nb); dn=nu.a; c=mix(c,nu.rgb,dn*.96); }
  { vec2 a=normalize(d.xz+1e-5); float tr=1.-.6*pow(max(dot(a,normalize(SOL.xz)),0.),3.),h1=.012+.092*smoothstep(.34,.80,cres(a,2.2)),h2=.006+.056*smoothstep(.3,.8,cres(a+5.,3.4)),w=fwidth(d.y)*1.2+1e-5;
   float nieve=smoothstep(.048,.066,d.y+(rs(a*90.)-.5)*.018)*(.55+.45*step(.45,rs(a*60.+d.y*300.))); vec3 le=mix(mix(nb,vec3(.27,.36,.55),.52*tr),vec3(.92,.88,.90),nieve*.5*tr); c=mix(c,mix(nb,le,smoothstep(0.,.024,d.y)),smoothstep(-w,w,h1-d.y)); c=mix(c,mix(nb,mix(nb,vec3(.20,.29,.43),.6*tr),smoothstep(-.004,.02,d.y)),smoothstep(-w,w,h2-d.y)*step(0.,d.y)); }
+ c=mix(c,mix(nb,vec3(.40,.44,.50),smoothstep(0.,.55,d.y)),uTie.y*.8); c=mix(c,nb,uTie.x*exp(-max(d.y,0.)*2.)*.95);
  float s=dot(d,SOL),cub=(1.-uTie.y*.9)*(1.-.7*uTie.x); dn=max(dn,1.-cub); c+=vec3(1.,.50,.14)*(pow(max(s,0.),5.)*.28+pow(max(s,0.),30.)*.5)*(1.-.5*dn); c+=vec3(1.,.9,.7)*(smoothstep(.99985,.99995,s)*18.+pow(max(s,0.),900.)*1.2)*(1.-.85*dn);
  gl_FragColor=vec4(c+(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5)/160.*c,1.);
  #include <tonemapping_fragment>
@@ -1010,7 +1011,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     const n = 2600, g = new THREE.InstancedBufferGeometry(), a = new Float32Array(n * 4), r = rng(1234); for (let i = 0; i < n * 4; i++) a[i] = r(); g.setAttribute('position', tar.attributes.position); g.setIndex([0, 1, 2, 2, 1, 3]); g.setAttribute('aL', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
     lluvia = malla1(g, sm(`attribute vec4 aL; uniform float uT,uLlu; uniform vec4 uTie; varying float vA; void main(){ vec3 c=cameraPosition,vel=vec3(.9,-6.5,.5)*vec3(uTie.w,1.,uTie.w)+vec3(0.,-aL.w*1.5,0.); vec3 p=aL.xyz*30.+vel*uT; p=mod(p-c+15.,30.)+c-15.; vec3 V=normalize(c-p),s=normalize(cross(normalize(vel),V));
       vec3 wp=p+s*position.x*.007+normalize(vel)*(position.y-.5)*.42; vA=smoothstep(15.,3.,distance(p,c))*smoothstep(.6,1.5,distance(p,c))*uLlu*step(aL.w,.25+.75*uLlu); gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.); }`,
-      'varying float vA; void main(){ gl_FragColor=vec4(.72,.75,.8,.22*vA); }', { transparent: true, depthWrite: false, lights: false, fog: false, side: THREE.DoubleSide }), 'llovizna', { frustumCulled: false, renderOrder: 9, visible: false, receiveShadow: false });
+      'varying float vA; void main(){ gl_FragColor=vec4(.72,.75,.8,.3*vA); }', { transparent: true, depthWrite: false, lights: false, fog: false, side: THREE.DoubleSide }), 'llovizna', { frustumCulled: false, renderOrder: 9, visible: false, receiveShadow: false });
   }
   // ---------- cada fotograma ----------
   const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), cam2 = new THREE.PerspectiveCamera(), p0 = new THREE.Vector3(1e9, 0, 0), q0 = new THREE.Quaternion(), p1 = new THREE.Vector3(), q1 = new THREE.Quaternion(), e1 = new THREE.Vector3(), sp = new THREE.Sphere(), fw = new THREE.Vector3(), nb = [0, 0], ns = [0, 0]; let z0 = 0, sucio = true, fx = 0, fz = -1;
@@ -1041,9 +1042,9 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   }
   // ---------- tiempo de la jornada: solo imagen ----------
   const TIEMPOS = { despejado: { N: 0, D: 0, L: 0, W: .3, E: 1 }, niebla: { N: 1, D: .12, L: 0, W: .08, E: .9, lev: 1 }, nublado: { N: .12, D: .85, L: 0, W: .45, E: .25 }, llovizna: { N: .3, D: 1, L: 1, W: .5, E: 0 }, ventoso: { N: 0, D: .3, L: 0, W: 1, E: .4 } };
-  const SB = { c: [1, .75, .49], n: 4.1 }, TI = { tipo: 'despejado', o: TIEMPOS.despejado, N: 0, D: 0, L: 0, M: 0, W: .3, E: 1, ta: 0 }, viento = { x: .871, z: .49, fuerza: .3 }; let horaH = 9.75;
+  const SB = { c: [1, .75, .49], n: 4.1 }, TI = { tipo: 'despejado', o: TIEMPOS.despejado, N: 0, D: 0, L: 0, M: 0, W: .3, E: 1, ta: 0 }, viento = { x: .871, z: .49, fuerza: .3 }; let horaH = 9.75, SH0 = null;
   function aplicaTiempo() {
-    U.uTie.value.set(TI.N, TI.D, TI.M, TI.W); U.uEsc.value = TI.E; U.uLlu.value = TI.L; U.uCob.value = .43 - .55 * TI.D; viento.fuerza = TI.W; if (scene.fog && scene.fog.isFog) scene.fog.far = -(1 + Math.round(TI.N * 100) + 1000 * Math.round(TI.D * 100));
+    U.uTie.value.set(TI.N, TI.D, TI.M, TI.W); if (!SH0) SH0 = U.uSH.value.map(v => v.clone()); { const k = 1 + .55 * TI.D + .25 * TI.N; U.uSH.value.forEach((v, i) => v.copy(SH0[i]).multiplyScalar(k)) } U.uEsc.value = TI.E; U.uLlu.value = TI.L; U.uCob.value = .43 - .55 * TI.D; viento.fuerza = TI.W; if (scene.fog && scene.fog.isFog) scene.fog.far = -(1 + Math.round(TI.N * 100) + 1000 * Math.round(TI.D * 100));
     const k = (1 - .82 * TI.D) * (1 - .55 * TI.N), c = SB.c, n = SB.n * k; sol.intensity = n * Math.PI; U.uSolC.value.set(c[0] * n, c[1] * n, c[2] * n); if (lluvia) lluvia.visible = TI.L > 0;
   }
   function tiempo(tipo) {
@@ -1094,7 +1095,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
       const h16 = new Uint16Array(eb), te = new THREE.DataTexture(h16, 256, 128, THREE.RGBAFormat, THREE.HalfFloatType); te.mapping = THREE.EquirectangularReflectionMapping; te.minFilter = te.magFilter = THREE.LinearFilter; te.needsUpdate = true; const pg = new THREE.PMREMGenerator(renderer); env = pg.fromEquirectangular(te); pg.dispose(); te.dispose(); scene.environment = env.texture;
       const c = Array.from({ length: 9 }, () => [0, 0, 0]), fh = THREE.DataUtils.fromHalfFloat;
       for (let j = 0; j < 128; j += 2) for (let i = 0; i < 256; i += 2) { const el = ((j + 1) / 128 - .5) * Math.PI, az = ((i + 1) / 256 - .5) * 2 * Math.PI, w = Math.cos(el) * (Math.PI / 64) * (Math.PI / 64), X = Math.cos(el) * Math.cos(az), Y = Math.sin(el), Z = Math.cos(el) * Math.sin(az), b = [.282095, .488603 * Y, .488603 * Z, .488603 * X, 1.092548 * X * Y, 1.092548 * Y * Z, .315392 * (3 * Z * Z - 1), 1.092548 * X * Z, .546274 * (X * X - Y * Y)]; for (let q = 0; q < 3; q++) { const v = fh(h16[(j * 256 + i) * 4 + q]) * w; for (let k = 0; k < 9; k++) c[k][q] += v * b[k] } }
-      const a = [1, 2 / 3, 2 / 3, 2 / 3, .25, .25, .25, .25, .25], y = [.282095, .488603, .488603, .488603, 1.092548, 1.092548, .315392, 1.092548, .546274]; c.forEach((v, k) => U.uSH.value[k].set(...v.map(e => e * a[k] * y[k])));
+      const a = [1, 2 / 3, 2 / 3, 2 / 3, .25, .25, .25, .25, .25], y = [.282095, .488603, .488603, .488603, 1.092548, 1.092548, .315392, 1.092548, .546274]; c.forEach((v, k) => U.uSH.value[k].set(...v.map(e => e * a[k] * y[k]))); SH0 = null; aplicaTiempo();
       U.uCo.value = A; U.uNo.value = B; U.uPl.value = f1; U.uPn.value = f2; U.tC.value = cie; for (const t of [A, B, f1, f2, cie]) { renderer.initTexture(t); await pausa(); if (!vivo) return false } U.uListo.value = 1; hito('texturas'); av(.8);
     } catch (e) { console.warn('Campo: falta algún recurso (' + e.message + '); sigo con colores lisos') }
     if (!vivo) return false; try { impostores() } catch (e) { console.warn('Campo: sin árboles lejanos', e) } hito('impostores'); await pausa(); if (!vivo) return false;
