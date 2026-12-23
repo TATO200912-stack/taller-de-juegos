@@ -37,7 +37,7 @@ export function tinteRopa(THREE, m, ropa) {
   m.color.set(0xffffff); m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float zona;varying float vZo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvZo=zona;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vZo;uniform vec3 uTr,uMa,uPa;').replace('#include <map_fragment>', `#include <map_fragment>
-{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 t=vZo>1.5?uPa:vZo>.5?uMa:uTr;float k=smoothstep(.05,.45,l);diffuseColor.rgb=mix(diffuseColor.rgb*.5,t*(.35+1.5*l),.9)*(.85+.3*k);}`);
+{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 t=vZo>1.5?uPa:vZo>.5?uMa:uTr;float k=smoothstep(.05,.45,l);diffuseColor.rgb=mix(diffuseColor.rgb*.6,t*(.55+2.4*l),.88)*(.85+.3*k);}`);
   }; m.customProgramCacheKey = () => 'ropaZonas'; m.needsUpdate = true; return m;
 }
 // sombreros, boina, bufanda: piezas sueltas colgadas de los huesos. caja: la de la gorra original (cabeza)
