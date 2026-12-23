@@ -251,7 +251,7 @@ export function aplicarPelo(THREE, malla, o = {}) {
 function cicatrices(geo, z, n, sem, A, B) {
   if (!n) return; const P = geo.attributes._p0 || geo.attributes.position, N = geo.attributes.normal, Pe = z.peine, Q = z.zona, Pi = z.piel; let k = (sem * 2654435761 >>> 0) || 1; const rnd = () => (k = (k * 1103515245 + 12345) >>> 0) / 4294967296;
   for (let c = 0, t = 0; c < Math.min(n, 3) && t < 400; t++) {
-    const i = Math.floor(rnd() * P.count); if (Pe.getW(i) < .6 || Q.getX(i) > .2 || Pi.getZ(i) > .1) continue;
+    const i = Math.floor(rnd() * P.count); if (Pe.getW(i) < .6 || Q.getX(i) > .2 || Pi.getZ(i) > .1 || Math.abs(N.getX(i)) < .55) continue; // en los costados, donde se ven
     const nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i), dx = Pe.getX(i), dy = Pe.getY(i), dz = Pe.getZ(i), bx = ny * dz - nz * dy, by = nz * dx - nx * dz, bz = nx * dy - ny * dx, a = (rnd() - .5) * 2.2, ca = Math.cos(a), sa = Math.sin(a), L = .018 + .04 * rnd();
     const ux = dx * ca + bx * sa, uy = dy * ca + by * sa, uz = dz * ca + bz * sa, x = P.getX(i), y = P.getY(i), zz = P.getZ(i);
     A[c].set(x - ux * L * .5, y - uy * L * .5, zz - uz * L * .5, .0022 + .0018 * rnd()); B[c].set(x + ux * L * .5, y + uy * L * .5, zz + uz * L * .5, 0); c++;
