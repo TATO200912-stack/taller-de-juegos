@@ -514,7 +514,7 @@ function reposoEdad(r, edad, hembra, ind) { // ind: rasgos propios de cada perro
     if (wt > .01 && c.barr > 0) { const b = enTabla(VIENTRE, p.z), q = lim((.655 - p.y) / Math.max(.655 - b, .05), 0, 1.05), z = suave(-.30, -.14, p.z) * suave(.17, .08, p.z), baja = Math.max(0, b - .405) + .022; wt = wt * wt * (3 - 2 * wt); o.y -= wt * z * q * q * baja * c.barr; o.x *= 1 + wt * z * suave(.1, .6, q) * .42 * c.barr; }
     if (wt > .01 && p.y < .60) o.y -= wt * (c.pecho - 1) * (.60 - p.y) * suave(-.08, .08, p.z);
     // pecho de galgo: quilla honda y estrecha (no de tonel) y el esternón menos saliente por delante
-    if (wt > .01) { const w3 = wt * wt * (3 - 2 * wt), zq = suave(-.20, -.06, p.z) * suave(.36, .26, p.z), hq = suave(.60, .38, p.y); o.x *= 1 - .13 * w3 * zq * hq * (1 - .5 * c.barr); o.z -= .011 * w3 * suave(.22, .31, p.z) * suave(.58, .42, p.y); }
+    if (wt > .01) { const w3 = wt * wt * (3 - 2 * wt), zq = suave(-.20, -.06, p.z) * suave(.40, .30, p.z), hq = suave(.60, .36, p.y); o.x *= 1 - .22 * w3 * zq * hq * (1 - .5 * c.barr); o.z -= .011 * w3 * suave(.22, .31, p.z) * suave(.58, .42, p.y); }
     return o; };
   const cero = new T3.Vector3(), J1 = {}; for (const n in J0) J1[n] = previa(J0[n], 0, CABEZA.has(n) ? 1 : 0, new T3.Vector3());
   const hijoDe = { esc: 'hum', hum: 'rad', rad: 'car', car: 'ded', fem: 'tib', tib: 'met', met: 'dedp' }, S = {}, seg = {};
