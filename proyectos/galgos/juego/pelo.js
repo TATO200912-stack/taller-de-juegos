@@ -206,7 +206,7 @@ export function aplicarPelo(THREE, malla, o = {}) {
       cambia('vertexShader', '#include <common>', '#include <common>\n' + V_COMUN); cambia('vertexShader', '#include <project_vertex>', V_FIN(p0));
       cambia('fragmentShader', '#include <common>', '#include <common>\n' + F_COMUN + F_MECHA); cambia('fragmentShader', '#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + F_CAPA);
       cambia('fragmentShader', '#include <alphatest_fragment>', F_COLOR); cambia('fragmentShader', '#include <clearcoat_normal_fragment_begin>', F_NORMAL); cambia('fragmentShader', '#include <lights_fragment_end>', F_LUZ);
-      cambia('fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\nif(uCapaP>.5)gl_FragColor.a=cobP;');
+      cambia('fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\nif(uCapaP>.5)gl_FragColor.a=cobP;else gl_FragColor.rgb=vec3(polP,barP,humP+cicP+escP+uSecP*0.);');
     }; mat.customProgramCacheKey = () => claveB + '|pelo2' + p0; mat.needsUpdate = true;
   };
   const mc = base.clone(); viste(mc, true); viste(base, false); mc.alphaToCoverage = true; mc.side = base.side; // opaca como la piel (si no, three le da otro programa); el lienzo no tiene alfa
@@ -219,7 +219,7 @@ export function aplicarPelo(THREE, malla, o = {}) {
   const antes0 = malla.onBeforeRender; malla.onBeforeRender = m.onBeforeRender = (r, _, cam) => {
     const rt = r.getRenderTarget(); if (rt) tam.set(rt.width, rt.height); else r.getDrawingBufferSize(tam); c.copy(m.boundingSphere.center).applyMatrix4(malla.matrixWorld); const e = malla.matrixWorld.elements, esc = Math.hypot(e[0], e[1], e[2]), d = cam.isPerspectiveCamera ? Math.max(.15, c.distanceTo(v.setFromMatrixPosition(cam.matrixWorld)) - m.boundingSphere.radius * esc * .45) : 6, px = cam.projectionMatrix.elements[5] * tam.y / 2 / (cam.isPerspectiveCamera ? d : 1);
     const vis = activo ? sv(.45, 2.4, largo * esc * px * (.7 + .3 * CALIDAD[q].k)) : 0, hp = largo * alto * esc * px * vis, bor = sv(.9, 2.4, hp), n = bor > .004 ? Math.min(CALIDAD[q].n, 1.6 + 1.05 * CALIDAD[q].k * largo * alto * esc * px * Math.sqrt(vis)) : 0; // capas según los píxeles que levanta el pelo
-    U.uVisP.value = vis; U.uBorP.value = bor; U.uNP.value = Math.max(n, 1); g.instanceCount = Math.min(CAPAS_MAX, Math.ceil(n)); m.visible = false; mc.uniformsNeedUpdate = base.uniformsNeedUpdate = true;
+    U.uVisP.value = vis; U.uBorP.value = bor; U.uNP.value = Math.max(n, 1); g.instanceCount = Math.min(CAPAS_MAX, Math.ceil(n)); m.visible = n > 0 && malla.visible; mc.uniformsNeedUpdate = base.uniformsNeedUpdate = true;
   };
   const ponBarro = h => { U.uSucP.value.w = h; U.uPolP.value = Math.max(pol0, polA, sv(.0, .3, h) * .35 * U.uSecP.value); };
   return {

@@ -481,7 +481,7 @@ reflectedLight.indirectSpecular*=1.-gSE;reflectedLight.directDiffuse*=1.-gCav*.9
 {vec3 L_=directLight.direction,V_=normalize(vViewPosition);
  if(gOre>.01){float at=saturate(dot(-L_,normal)*.9+.15)*(.35+.65*pow(saturate(dot(-L_,V_)),2.));reflectedLight.directDiffuse+=directLight.color*gOre*at*vec3(.018,.0052,.003)*(.35+diffuseColor.rgb*1.6);} // oreja fina: la luz la atraviesa
  ${liebre ? '' : 'if(vA.a<.12&&vA.g<.5){vec3 H_=normalize(L_+V_);float sa=pow(saturate(dot(normal,H_)),20.);reflectedLight.directSpecular+=directLight.color*saturate(dot(normal,L_))*sa*.017*(.45+1.1*gHe);}'}
- if(vA.a>.12&&vA.a<.37){reflectedLight.indirectSpecular*=1.5;reflectedLight.directSpecular+=directLight.color*pow(saturate(dot(reflect(-V_,normal),L_)),220.)*1.6;vec3 R_=reflect(-V_,normal);float ci=smoothstep(.0,.55,(inverseTransformDirection(R_,viewMatrix)).y);reflectedLight.indirectSpecular+=vec3(.05,.065,.085)*ci*(.25+.75*pow(1.-saturate(dot(normal,V_)),2.));}
+ if(vA.a>.12&&vA.a<.37){reflectedLight.indirectSpecular*=1.1;reflectedLight.directSpecular+=directLight.color*pow(saturate(dot(reflect(-V_,normal),L_)),220.)*.9;vec3 R_=reflect(-V_,normal);float ci=smoothstep(.0,.55,(inverseTransformDirection(R_,viewMatrix)).y);reflectedLight.indirectSpecular+=vec3(.05,.065,.085)*ci*(.25+.75*pow(1.-saturate(dot(normal,V_)),2.));}
 }
 #endif
 #include <lights_fragment_end>`)
@@ -495,7 +495,7 @@ float fr=1.-saturate(dot(normal,normalize(vViewPosition)));diffuseColor.rgb*=1.+
 // ===================== EDAD, SEXO Y GENES =====================
 // edad: 0 = cachorro de 8 semanas · 0,15 = 4 meses · 0,35 = joven de 8 meses · 0,5 = adulto · 0,8 = empieza a encanecer · 1 = veterano
 const EDADES = [0, .15, .35, .5, 1];
-const CRECE = { cabW: [.70, .82, .95, 1, 1.02], cabL: [.66, .80, .93, 1, 1], hoc: [.60, .77, .96, 1, 1], domo: [.30, .10, 0, 0, 0], ojo: [1.20, 1.06, .95, .93, .91], cueL: [.42, .55, .90, 1, 1], cueW: [.47, .62, .84, 1, 1.04], troL: [.385, .57, .90, 1, 1], troW: [.455, .60, .83, 1, 1.04], barr: [.85, .45, 0, 0, .24], patL: [.42, .60, .97, 1, .99], patW: [.70, .80, .91, 1, .97], pieW: [.80, .86, 1, 1, 1], orS: [.64, .86, 1.07, 1, 1], colL: [.36, .56, .95, 1, 1] };
+const CRECE = { cabW: [.60, .76, .93, 1, 1.02], cabL: [.62, .78, .93, 1, 1], hoc: [.74, .85, .97, 1, 1], domo: [.12, .04, 0, 0, 0], ojo: [1.0, .97, .95, .93, .91], cueL: [.42, .55, .90, 1, 1], cueW: [.47, .62, .84, 1, 1.04], troL: [.385, .57, .90, 1, 1], troW: [.455, .60, .83, 1, 1.04], barr: [.85, .45, 0, 0, .24], patL: [.42, .60, .97, 1, .99], patW: [.56, .70, .88, 1, .97], pieW: [.64, .76, .94, 1, 1], orS: [.60, .84, 1.05, 1, 1], colL: [.36, .56, .95, 1, 1] };
 const crece = (k, e) => { const T = CRECE[k]; let i = 0; while (i < 3 && e > EDADES[i + 1]) i++; const t = lim((e - EDADES[i]) / (EDADES[i + 1] - EDADES[i]), 0, 1); return mezcla(T[i], T[i + 1], t * t * (3 - 2 * t) * .4 + t * .6); };
 const VIENTRE = [[-.36, .53], [-.28, .52], [-.21, .528], [-.14, .54], [-.07, .522], [0, .47], [.06, .412], [.12, .366], [.18, .345], [.30, .42]];
 const enTabla = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return mezcla(T[i - 1][1], T[i][1], (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T[T.length - 1][1]; };
