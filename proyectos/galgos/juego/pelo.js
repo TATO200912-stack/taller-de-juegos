@@ -178,7 +178,7 @@ vec3 fibP=vec3(0.);
 {float pel=smoothstep(.03,.25,vPL)*(1.-.75*barP)*(1.-cicP);if(pel>.01){vec3 V=normalize(vViewPosition),T=vPV-normal*dot(vPV,normal);T=dot(T,T)>1e-8?normalize(T):vec3(1.,0.,0.);float nv=saturate(dot(normal,V));
  vec3 R0=reflect(-V,normal);float tr=dot(R0,T);vec3 Rp=R0-T*tr,Rx=cross(T,Rp);float rg=mix(.62,.38,saturate(uBriP))*mix(1.,.6,humP)+.25*polP;
  vec3 e=textureCubeUV(envMap,inverseTransformDirection(R0,viewMatrix),rg).rgb*1.2;float pe=1.2;
- rg+=.08*(1.-step(1.5,uCalP))*0.; // una sola lectura: el reparto a lo largo del mechón lo da la rugosidad
+
  e*=envMapIntensity/max(pe,.2)*(.70+.6*saturate(tonP));float fr=.046+.954*pow(1.-nv,5.);
  reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,min(e,vec3(2.5))*fr*uTraP.w*(.45+min(uBriP,1.))*(.10+1.40*(1.-smoothstep(.0,.06,dot(diffuseColor.rgb,vec3(.33))))) /* en un pelaje claro el cielo apenas se nota; en el negro es casi todo lo que se ve */*(1.+.6*humP)*(1.-.8*polP),pel);}}
 #endif`;
