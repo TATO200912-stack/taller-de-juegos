@@ -11,6 +11,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: P.get('aa') !== '0', power
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(num('fov', 65), innerWidth / innerHeight, .08, 4500); camera.rotation.order = 'YXZ';
 const t0 = performance.now(), campo = crearCampo(THREE, { scene, renderer, calidad: num('q', 1), semilla: num('s', 1) }), tSinc = performance.now() - t0;
 if (P.has('hora')) campo.hora(num('hora', 9.75));
+if (P.has('tiempo')) campo.tiempo(P.get('tiempo'));
 const { H, Hd } = campo, pon = (x, z, yaw, pit, h) => { camera.position.set(x, Hd(x, z) + h, z); camera.rotation.set(pit, yaw, 0) }, mira = (x, z, h, tx, tz, ty) => { camera.position.set(x, Hd(x, z) + h, z); camera.lookAt(tx, H(tx, tz) + ty, tz) };
 const S = campo.dirSol, per = t => campo.perdederos.find(p => p.clase === t), cerca = (l, x, z) => [...l].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
 const parc = t => campo.parcelas.filter(p => p.tipo === t && Math.max(Math.abs(p.x), Math.abs(p.z)) < 560 && campo.tipoSuelo(p.x, p.z) === t)[num('n', 0)];
@@ -27,7 +28,7 @@ function vista() {
   else if (V === 'olivar') { const o = campo.cosas.olivares[num('n', 0)], g = Math.atan2(o.z, o.x); console.log('CAMPO olivares', JSON.stringify(campo.cosas.olivares.map(o => [o.x | 0, o.z | 0]))); pon(o.x * num('f', .8), o.z * num('f', .8), Math.atan2(-Math.cos(g), -Math.sin(g)) * 0 - g - Math.PI / 2, -.03, num('h', 2)); camera.lookAt(o.x, H(Math.max(-690, Math.min(690, o.x)), Math.max(-690, Math.min(690, o.z))) + 2, o.z) } else if (V === 'pueblo') { pon(-600, -300, 0, 0, num('h', 3)); camera.lookAt(-1290, 40, -560) } else if (V === 'molinos') { pon(300, -600, 0, 0, num('h', 3)); camera.lookAt(330, 45, -1500) } else if (V === 'arroyo') alrededor(per('cañaveral'), d || 60, num('h', 3), 1, .7);
   else if (V === 'contraluz') pon(num('x', 0), num('z', 0), Math.atan2(-S.x, -S.z) + a, -.02, h); else if (V === 'polvo') { const p = parc(P.get('t') || 'barbecho'); pon(p.x, p.z, a, -.12, .8) } else pon(num('x', 0), num('z', 0), a, -.05, num('h', 1.68));
 }
-vista(); let T = num('t', 3); let ult = performance.now();
+vista(); if (P.has('avance')) for (let i = 0; i < num('avance', 0) * 10; i++) campo.actualizar(.1, i * .1, camera); let T = num('t', 3); let ult = performance.now();
 const pinta = t => { campo.actualizar(1 / 60, t, camera); renderer.info.autoReset = false; renderer.info.reset(); renderer.render(scene, camera); return renderer.info.render };
 await campo.listo; const tTot = performance.now() - t0; console.log('CAMPO', V, 'síncrono', Math.round(tSinc), 'ms · listo', Math.round(tTot), 'ms', JSON.stringify(campo.tiempos));
 if (P.has('numeros')) { // altura exacta contra la malla y repetición con la misma semilla
