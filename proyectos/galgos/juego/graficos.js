@@ -29,7 +29,7 @@ export function solDeInvierno(h, lat = 40.4) {
 // 'manana' es la luz con la que está calibrado el campo (algo más fría y menos saturada que antes: invierno).
 const TONOS = [
   { h: 8.95, exp: 1.04, wb: [1.07, .965, .93], sat: .98, som: [.012, .007, .030], luz: [.034, .012, -.010], cur: .14, vin: .32 },
-  { h: 9.75, exp: 1.0, wb: [.985, 1, 1.015], sat: 1.0, som: [.004, .007, .022], luz: [.020, .008, -.014], cur: .16, vin: .30 },
+  { h: 9.75, exp: 1.0, wb: [.985, 1, 1.015], sat: 1.04, som: [.004, .007, .022], luz: [.020, .008, -.014], cur: .16, vin: .30 },
   { h: 13.2, exp: .96, wb: [.96, 1, 1.05], sat: .92, som: [.003, .008, .022], luz: [.010, .008, .000], cur: .20, vin: .26 },
   { h: 17.3, exp: 1.06, wb: [1.13, .955, .85], sat: 1.06, som: [.018, .005, .034], luz: [.040, .010, -.028], cur: .18, vin: .34 },
 ];
@@ -41,9 +41,9 @@ function tonoDe(h) {
 }
 
 const CAL = [
-  { msaa: 2, ao: 0, dof: 0, mov: 0, brillo: 0, fxaa: 0, adapta: 0, rayos: 0 },   // Baja: solo tono y color
-  { msaa: 4, ao: 8, dof: 10, mov: 5, brillo: 1, fxaa: 1, adapta: 1, rayos: 1 },  // Media
-  { msaa: 4, ao: 12, dof: 20, mov: 7, brillo: 1, fxaa: 1, adapta: 1, rayos: 1 }, // Alta
+  { msaa: 2, ao: 0, ng: 0, brillo: 0, fxaa: 0, adapta: 0, rayos: 0 },   // Baja: solo tono y color
+  { msaa: 4, ao: 6, ng: 8, brillo: 1, fxaa: 0, adapta: 1, rayos: 1 },   // Media
+  { msaa: 4, ao: 12, ng: 16, brillo: 1, fxaa: 1, adapta: 1, rayos: 1 }, // Alta
 ];
 
 const VS = 'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -58,7 +58,7 @@ const FS_AO = `uniform sampler2D tD;uniform vec2 px,tn;uniform vec3 sol;varying 
   vec3 dx=abs(r.z)<abs(l.z)?r:l,dy=abs(u.z)<abs(d.z)?u:d;vec3 n=normalize(cross(dx,dy));
   float R=z<1.2?.05:.42,sr=min(R/(z*tn.y)*.5,.11);float a=ign(gl_FragCoord.xy)*6.2831853,o=0.;
   for(int i=0;i<NS;i++){float k=(float(i)+.5)/float(NS);float t=a+float(i)*2.3999632;vec2 q=vU+vec2(cos(t)*tn.y/tn.x,sin(t))*sr*sqrt(k);vec3 v=P(q)-p;float D=length(v);o+=max(dot(v/max(D,1e-4),n)-.12-.0012*z,0.)*smoothstep(R*1.8,0.,D);}
-  float cs=0.;if(z<34.&&dot(n,sol)>.02){float pa=(.05+z*.0035);vec3 q=p+n*(.012+z*.0012);for(int i=0;i<8;i++){q+=sol*pa*(i==0?.35+fract(a):1.);vec2 w=q.xy/(-q.z)/tn*.5+.5;if(w.x<0.||w.x>1.||w.y<0.||w.y>1.)break;float dz=-q.z-lin(texture2D(tD,w).x);if(dz>.012+z*.0015&&dz<.30){cs=1.-float(i)/9.;break;}}cs*=smoothstep(34.,18.,z);}
+  float cs=0.;if(z<34.&&dot(n,sol)>.02){float pa=(.05+z*.0035)*8./float(NC);vec3 q=p+n*(.012+z*.0012);for(int i=0;i<NC;i++){q+=sol*pa*(i==0?.35+fract(a):1.);vec2 w=q.xy/(-q.z)/tn*.5+.5;if(w.x<0.||w.x>1.||w.y<0.||w.y>1.)break;float dz=-q.z-lin(texture2D(tD,w).x);if(dz>.012+z*.0015&&dz<.30){cs=1.-float(i)/float(NC+1);break;}}cs*=smoothstep(34.,18.,z);}
   gl_FragColor=vec4(clamp(1.-o*2.7/float(NS),0.,1.)*(1.-.42*cs),z,0.,1.);}`;
 // desenfoque que respeta los bordes de profundidad
 const FS_AOB = 'uniform sampler2D t;uniform vec2 d;varying vec2 vU;void main(){vec2 c=texture2D(t,vU).xy;float s=c.x,w=1.;for(int i=-3;i<=3;i++){if(i==0)continue;vec2 q=texture2D(t,vU+d*float(i)).xy;float k=exp(-float(i*i)*.14)*max(0.,1.-abs(q.y-c.y)/(.12+c.y*.025));s+=q.x*k;w+=k;}gl_FragColor=vec4(s/w,c.y,0.,1.);}';
@@ -81,19 +81,21 @@ const FS_MEDIA = `uniform sampler2D t;uniform sampler2D tP;uniform float k;varyi
  void main(){vec2 s=vec2(0.);for(int i=0;i<32;i++)for(int j=0;j<18;j++)s+=texelFetch(t,ivec2(i,j),0).xy;float m=s.x/max(s.y,1e-4);float p=texelFetch(tP,ivec2(0),0).x;
   gl_FragColor=vec4(mix(p,m,k),0.,0.,1.);}`;
 // composición final: movimiento, enfoque, oclusión, rayos, resplandor; tono ACES (el mismo de three), sRGB y gradación
-const FS_FIN = `uniform vec3 so,wb,som,luz;uniform sampler2D tC,tA,tB,tD,tE;uniform float ao,dof,foc,mov,T,expo,clave,sat,cur,vin,adapta,brillo,grano;uniform vec2 px;uniform mat4 re;varying vec2 vU;${GLIN}${RUIDO}
+const FS_FIN = `uniform vec3 so,wb,som,luz;uniform sampler2D tC,tA,tB,tD,tE;uniform float ao,dof,foc,mov,T,expo,clave,sat,cur,vin,adapta,brillo,grano,filtro;uniform vec2 px;uniform mat4 re;varying vec2 vU;${GLIN}${RUIDO}
  float coc(float z){return clamp((abs(1./z-1./foc)-.012)*dof,0.,1.);}
  vec3 cru(vec2 u){vec3 c=min(max(texture2D(tC,u).rgb,vec3(0.)),vec3(40.));if(!(c.r+c.g+c.b>=0.))c=vec3(.2);return c;}
  vec3 RRT(vec3 v){vec3 a=v*(v+.0245786)-.000090537;vec3 b=v*(.983729*v+.4329510)+.238081;return a/b;}
  vec3 aces(vec3 c){const mat3 I=mat3(vec3(.59719,.07600,.02840),vec3(.35458,.90834,.13383),vec3(.04823,.01566,.83777));const mat3 O=mat3(vec3(1.60475,-.10208,-.00327),vec3(-.53108,1.10813,-.07276),vec3(-.07367,-.00605,1.07602));return clamp(O*RRT(I*(c/.6)),0.,1.);}
  vec3 srgb(vec3 c){return mix(pow(c,vec3(1./2.4))*1.055-.055,c*12.92,vec3(lessThanEqual(c,vec3(.0031308))));}
  void main(){float d0=texture2D(tD,vU).x,z=lin(d0);vec3 c=cru(vU);float rn=ign(gl_FragCoord.xy);
-#if NM>0
-  // movimiento: solo el que produce la cámara; lo que va a la distancia de enfoque (los galgos) queda nítido
-  if(mov>0.){vec4 p=re*vec4(vU*2.-1.,d0*2.-1.,1.);vec2 v=(vU-(p.xy/p.w*.5+.5))*mov;float l=length(v/px);v*=min(1.,22./max(l,1e-3))*smoothstep(.10,.55,abs(z-foc)/foc);if(length(v/px)>1.){vec3 s=c;float w=1.;for(int i=0;i<NM;i++){vec2 u=vU+v*((float(i)+rn)/float(NM)-.5);float zz=lin(texture2D(tD,u).x),k=smoothstep(.06,.4,abs(zz-foc)/foc)+.02;s+=cru(u)*k;w+=k;}c=s/w;}}
-#endif
-#if ND>0
-  if(dof>0.){float r=coc(z)*min(11.,.0085/px.y);if(r>.7){vec3 s=c;float w=1.;for(int i=0;i<ND;i++){float t=float(i)*2.3999632+rn*6.28,q=sqrt((float(i)+.5)/float(ND))*r;vec2 u=vU+vec2(cos(t),sin(t))*q*px;float zz=lin(texture2D(tD,u).x),k=zz<z*.92?coc(zz):1.;k+=.01;s+=cru(u)*k;w+=k;}c=s/w;}}
+#if NG>0
+  // movimiento (solo el de la cámara; lo que va a la distancia de enfoque queda nítido) y enfoque, en una sola recogida
+  vec2 v=vec2(0.);float r=0.;
+  if(mov>0.){vec4 p=re*vec4(vU*2.-1.,d0*2.-1.,1.);v=(vU-(p.xy/p.w*.5+.5))*mov;float l=length(v/px);v*=min(1.,22./max(l,1e-3))*smoothstep(.10,.55,abs(z-foc)/foc);if(length(v/px)<=1.)v=vec2(0.);}
+  if(dof>0.){r=coc(z)*min(11.,.0085/px.y);if(r<=.7)r=0.;}
+  bool hm=dot(v,v)>0.;
+  if(r>0.||hm){vec3 s=c;float w=1.;for(int i=0;i<NG;i++){float fi=(float(i)+rn)/float(NG),t=float(i)*2.3999632+rn*6.28;vec2 u=vU+v*(fi-.5)+vec2(cos(t),sin(t))*sqrt(fi)*r*px;float zz=lin(texture2D(tD,u).x);
+    float k=(r>0.?(zz<z*.92?coc(zz):1.):1.)*(hm?smoothstep(.06,.4,abs(zz-foc)/foc)+.02:1.)+.01;s+=cru(u)*k;w+=k;}c=s/w;}
 #endif
 #if AO>0
   if(ao>0.){vec2 a=texture2D(tA,vU).xy;float k=mix(1.,a.x,ao*smoothstep(115.,35.,a.y));c*=mix(vec3(k),vec3(1.),.25*(1.-k)*vec3(1.,.55,.25));}
@@ -106,11 +108,17 @@ const FS_FIN = `uniform vec3 so,wb,som,luz;uniform sampler2D tC,tA,tB,tD,tE;unif
 #endif
   float E=expo;
 #if ADAPTA>0
-  E*=clamp(pow(clave/exp(texelFetch(tE,ivec2(0),0).x),.42),.80,1.28);
+  E*=clamp(pow(clave/exp(texelFetch(tE,ivec2(0),0).x),.42),.78,1.06);
 #endif
   c=srgb(aces(c*wb*E));
   float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,sat);
   c+=mix(som,luz,smoothstep(.06,.75,l));c=mix(c,c*c*(3.-2.*c),cur);
+  if(filtro>.5){float y=dot(c,vec3(.299,.587,.114));
+   if(filtro<1.5){c=mix(vec3(y),c,.78)*vec3(.93,1.,1.08)+vec3(-.01,0.,.02)*(1.-y);}                       // invierno
+   else if(filtro<2.5){c=mix(vec3(y),c*vec3(1.08,1.,.86),1.08);}                                          // cálido
+   else if(filtro<3.5){float b=dot(c,vec3(.45,.4,.15));c=vec3(mix(b,b*b*(3.-2.*b),.35));}                 // blanco y negro
+   else if(filtro<4.5){float b=dot(c,vec3(.35,.5,.15));c=vec3(b)*vec3(1.07,.96,.78)+vec3(.03,.02,0.);}    // sepia
+   else{c=mix(vec3(y),c*.92+.04,.85)+vec3(-.012,.004,.016)*(1.-y)+vec3(.02,.008,-.02)*y;}}                // película
   vec2 q=vU-.5;c*=1.-dot(q,q)*vin;
   c+=(fract(sin(dot(gl_FragCoord.xy+T,vec2(12.9898,78.233)))*43758.5453)-.5)*grano;
   gl_FragColor=vec4(clamp(c,0.,1.),1.);}`;
@@ -127,12 +135,12 @@ export function mejoraGraficos(THREE, renderer, scene, camera, op = {}) {
   const un = v => ({ value: v }), V2 = () => new THREE.Vector2();
   const pmat = (u, f, d = {}) => new THREE.ShaderMaterial({ uniforms: u, defines: d, vertexShader: VS, fragmentShader: f, depthTest: false, depthWrite: false, toneMapped: false, glslVersion: null });
   const PQ = new THREE.Scene(), PCAM = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), PM = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); PM.frustumCulled = false; PQ.add(PM);
-  const AO = pmat({ tD: un(null), px: un(V2()), tn: un(V2()), cn: un(.05), cf: un(2600), sol: un(new THREE.Vector3(0, 1, 0)) }, FS_AO, { NS: 8 });
+  const AO = pmat({ tD: un(null), px: un(V2()), tn: un(V2()), cn: un(.05), cf: un(2600), sol: un(new THREE.Vector3(0, 1, 0)) }, FS_AO, { NS: 8, NC: 8 });
   const AOB = pmat({ t: un(null), d: un(V2()) }, FS_AOB);
   const BAJA = pmat({ t: un(null), px: un(V2()), um: un(0) }, FS_BAJA), SUBE = pmat({ t: un(null), tH: un(null), px: un(V2()), r: un(1) }, FS_SUBE);
   const LUM = pmat({ t: un(null), px: un(V2()) }, FS_LUM), MED = pmat({ t: un(null), tP: un(null), k: un(1) }, FS_MEDIA);
   const FIN = pmat({ tC: un(null), tA: un(null), tB: un(null), tD: un(null), tE: un(null), ao: un(.8), dof: un(0), foc: un(6), mov: un(0), re: un(new THREE.Matrix4()), px: un(V2()), cn: un(.05), cf: un(2600), T: un(0), so: un(new THREE.Vector3()),
-    expo: un(1), clave: un(.235), wb: un(new THREE.Vector3(1, 1, 1)), sat: un(1.05), som: un(new THREE.Vector3()), luz: un(new THREE.Vector3()), cur: un(.16), vin: un(.3), brillo: un(.10), grano: un(0) }, FS_FIN, { ND: 0, NM: 0, AO: 0, RAYOS: 0, BRILLO: 0, ADAPTA: 0 });
+    expo: un(1), clave: un(.215), wb: un(new THREE.Vector3(1, 1, 1)), sat: un(1.05), som: un(new THREE.Vector3()), luz: un(new THREE.Vector3()), cur: un(.16), vin: un(.3), brillo: un(.10), grano: un(0), filtro: un(0) }, FS_FIN, { NG: 0, AO: 0, RAYOS: 0, BRILLO: 0, ADAPTA: 0 });
   const FX = pmat({ t: un(null), px: un(V2()), T: un(0) }, FS_FXAA);
   const MATS = [AO, AOB, BAJA, SUBE, LUM, MED, FIN, FX];
 
@@ -161,7 +169,7 @@ export function mejoraGraficos(THREE, renderer, scene, camera, op = {}) {
     if (Q.brillo) { const s = [4, 8, 16, 32]; s.forEach((d, i) => { R['b' + i] = mk(w / d, h / d) }); R.u2 = mk(w / 16, h / 16); R.u1 = mk(w / 8, h / 8); R.u0 = mk(w / 4, h / 4) }
     if (Q.adapta) { const nn = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }; R.l = mk(32, 18, nn); R.e0 = mk(1, 1, nn); R.e1 = mk(1, 1, nn); ad = 0; primera = true }
     if (Q.fxaa) R.f = new THREE.WebGLRenderTarget(w, h, { type: THREE.UnsignedByteType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-    const D = FIN.defines; D.ND = Q.dof; D.NM = Q.mov; D.AO = Q.ao ? 1 : 0; D.RAYOS = Q.rayos; D.BRILLO = Q.brillo; D.ADAPTA = Q.adapta; FIN.needsUpdate = true; AO.defines.NS = Q.ao || 4; AO.needsUpdate = true;
+    const D = FIN.defines; D.NG = Q.ng; D.AO = Q.ao ? 1 : 0; D.RAYOS = Q.rayos; D.BRILLO = Q.brillo; D.ADAPTA = Q.adapta; FIN.needsUpdate = true; AO.defines.NS = Q.ao || 4; AO.defines.NC = Q.ao > 8 ? 8 : 6; AO.needsUpdate = true;
     pvOK = false;
   }
   const pase = (m, rt) => { PM.material = m; renderer.setRenderTarget(rt); renderer.render(PQ, PCAM) };
@@ -197,11 +205,11 @@ export function mejoraGraficos(THREE, renderer, scene, camera, op = {}) {
       }
       const f = FIN.uniforms, lento = !!op.calma && op.calma();
       AVM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); f.re.value.multiplyMatrices(PVM, IVM.copy(AVM).invert());
-      const mv = Q.mov && !lento && pvOK && !o.corte ? (o.mov || 0) : 0; f.mov.value = mv ? .42 * mv * Math.min(1.6, .0167 / Math.max(dt, .004)) : 0; PVM.copy(AVM); pvOK = (o.mov || 0) > 0;
-      const foc = Q.dof && !lento ? (o.foco || 0) : 0; f.dof.value = foc ? (o.dof ?? 3.1) : 0; f.foc.value = Math.max(foc || 18, 1);
+      const mv = Q.ng && !lento && pvOK && !o.corte ? (o.mov || 0) : 0; f.mov.value = mv ? .42 * mv * Math.min(1.6, .0167 / Math.max(dt, .004)) : 0; PVM.copy(AVM); pvOK = (o.mov || 0) > 0;
+      const foc = Q.ng && !lento ? (o.foco || 0) : 0; f.dof.value = foc ? (o.dof ?? 3.1) : 0; f.foc.value = Math.max(foc || 18, 1);
       f.tC.value = R.c.texture; f.tA.value = R.a ? R.a.texture : null; f.tB.value = R.u0 ? R.u0.texture : null; f.tD.value = D; f.ao.value = Q.ao ? (o.ao ?? .8) : 0; f.px.value.set(1 / w, 1 / h); f.cn.value = camera.near; f.cf.value = camera.far;
-      const T = (o.T ?? performance.now() / 1000) % 10; f.T.value = T; f.grano.value = Q.fxaa ? 0 : .010; f.brillo.value = .10;
-      f.expo.value = (renderer.toneMappingExposure || 1) * (G.tono ? G.tono.exp : 1) * (G.exposicion || 1);
+      const T = (o.T ?? performance.now() / 1000) % 10; f.T.value = T; f.grano.value = o.grano ?? (Q.fxaa ? 0 : .010); f.brillo.value = .10; f.filtro.value = o.filtro || 0; f.vin.value = o.vineta ?? (G.tono ? G.tono.vin : .3);
+      f.expo.value = (renderer.toneMappingExposure || 1) * (G.tono ? G.tono.exp : 1) * (G.exposicion || 1) * Math.pow(2, o.ev || 0);
       { const s = f.so.value; s.z = 0; if (cs && Q.rayos) { v3.copy(cs).multiplyScalar(500).add(camera.position).project(camera); const e = Math.max(Math.abs(v3.x), Math.abs(v3.y)); if (v3.z < 1 && e < 1.7) s.set(v3.x * .5 + .5, v3.y * .5 + .5, .34 * Math.max(0, Math.min(1, (1.7 - e) / .7))) } }
       tramo('final'); if (Q.fxaa) { pase(FIN, R.f); tramo('fxaa'); FX.uniforms.t.value = R.f.texture; FX.uniforms.px.value.set(1 / w, 1 / h); FX.uniforms.T.value = T; pase(FX, null) } else pase(FIN, null); tramo(null);
     } catch (e) { tramo(null); console.warn('graficos: sin postprocesado', e); vale = false; soltar(); renderer.setRenderTarget(null) }

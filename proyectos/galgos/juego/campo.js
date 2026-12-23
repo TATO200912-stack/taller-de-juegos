@@ -309,10 +309,10 @@ const NGI = 3;
 function girasol(THREE, semilla, cerca) {
   const r = rng(semilla), G = malla(), ao = p => .5 + .5 * sst(0, .9, p[1]);
   for (let i = 0; i < 6; i++) {
-    const x = -.85 + i * .34 + (r() - .5) * .1, z = (r() - .5) * .08, h = .55 + r() * .7, ti = (r() - .5) * .5, tz = (r() - .5) * .35, roto = r() < .35, P = [[x, -.05, z]], n = cerca ? 4 : 2;
+    const x = -.85 + i * .34 + (r() - .5) * .1, z = (r() - .5) * .08, h = .3 + r() * .5, ti = (r() - .5) * .5, tz = (r() - .5) * .35, roto = r() < .35, P = [[x, -.05, z]], n = cerca ? 4 : 2;
     for (let k = 1; k <= n; k++) { const t = k / n; let p = [x + ti * h * t, h * t, z + tz * h * t]; if (roto && t > .6) { const e = (t - .6) * h; p = [x + ti * h * .6 + e * .9, h * .6 + e * -.35, z + tz * h * .6 + e * .2] } P.push(p) }
     tubo(G, P, P.map((_, k) => (.011 - .005 * k / n) * (1 + r() * .3)), cerca ? 5 : 3, 4, ao, 1, .04);
-    if (r() < .4) { const c = P[n], d = uni([ti * .3 + (r() - .5) * .3, -1.6, tz * .3 + (r() - .5) * .3]), rc = .045 + r() * .035; tubo(G, [sum(c, d, -.015), sum(c, d, .012), sum(c, d, .035)], [.006, rc, .004], cerca ? 9 : 5, 4, ao, 1, .05) }
+    if (h > .62 && r() < .5) { const c = P[n], d = uni([ti * .3 + (r() - .5) * .3, -1.6, tz * .3 + (r() - .5) * .3]), rc = .045 + r() * .035; tubo(G, [sum(c, d, -.015), sum(c, d, .012), sum(c, d, .035)], [.006, rc, .004], cerca ? 9 : 5, 4, ao, 1, .05) }
   }
   const q = rng(semilla + 900); for (let k = 0; k < NGI; k++) { const B = [(q() - .5) * 1.6, -.04, (q() - .5) * .3], D = uni([(q() - .5) * .8, .35, (q() - .5) * .8]), S = uni(cruz(D, [0, 1, .2])); carta(G, B, D, S, .22, .3, CEL.rastrojo, k / NGI, .45, .02, [0, 1, 0], q, .05) }
   return G.cerrar(THREE);
