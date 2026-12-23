@@ -36,7 +36,7 @@ export function crearCamaras(THREE, op = {}) {
 
   // ---------- estado de la cámara de televisión ----------
   const S = {
-    plano: 'caballo', t: 0, durar: 4, ult: '', ultCenital: -99, reloj: 0, lado: 1, ancla: V3(), anclaOK: false, nuevo: true, man: 0, orb0: 0,
+    plano: 'caballo', ladoC: 1, t: 0, durar: 4, ult: '', ultCenital: -99, reloj: 0, lado: 1, ancla: V3(), anclaOK: false, nuevo: true, man: 0, orb0: 0,
     P: V3(), T: V3(), vP: V3(), vT: V3(), ref: V3(), fov: 40, vF: 0, sacu: 0, pend: null,
   };
   const cero = V3(), c = V3(), cd = V3(), dirM = V3(), lid = V3(), tmp = V3(), dP = V3(), dT = V3(), up = new THREE.Vector3(0, 1, 0);
@@ -57,7 +57,8 @@ export function crearCamaras(THREE, op = {}) {
     if (!pts.length) return false;
     let sw = 0; c.set(0, 0, 0); dirM.set(0, 0, 0); for (const p of pts) { c.x += p.x * p.w; c.y += p.y * p.w; c.z += p.z * p.w; sw += p.w; dirM.x += sin(p.h) * p.v; dirM.z += cos(p.h) * p.v }
     c.multiplyScalar(1 / sw); S.vel = hypot(dirM.x, dirM.z) / pts.length;
-    if (S.vel > .5) dirM.normalize(); else dirM.set(sin(pts[0].h), 0, cos(pts[0].h));
+    const lb = pts.find(p => p.liebre), lejos = lb && hypot(lb.x - c.x, lb.z - c.z) > 3;
+    if (S.vel > 3 || (S.vel > .5 && !lejos)) dirM.normalize(); else if (lejos) { let gx = 0, gz = 0, n = 0; for (const p of pts) if (!p.liebre) { gx += p.x; gz += p.z; n++ } dirM.set(lb.x - gx / max(n, 1), 0, lb.z - gz / max(n, 1)).normalize() } else dirM.set(sin(pts[0].h), 0, cos(pts[0].h));  // en la salida, hacia la liebre
     S.rad = 0; for (const p of pts) S.rad = max(S.rad, hypot(p.x - c.x, p.z - c.z));
     const pg = pts.filter(p => !p.liebre); cd.set(0, 0, 0); for (const p of pg.length ? pg : pts) cd.add(tmp.set(p.x, p.y, p.z)); cd.multiplyScalar(1 / (pg.length || pts.length)); S.radD = 0; for (const p of pg) S.radD = max(S.radD, hypot(p.x - cd.x, p.z - cd.z));
     lid.copy(c).addScaledVector(dirM, min(S.vel, 18) * .25); return true;
@@ -103,13 +104,13 @@ export function crearCamaras(THREE, op = {}) {
   function deseo(dt, zoom, orb) {
     const p = S.plano;
     if (p === 'lateral') { // vehículo que corre en paralelo con teleobjetivo
-      dP.copy(c).addScaledVector(dirM, min(S.vel, 18) * .3).addScaledVector(perp(S.lado), 26); dP.y = max(H(dP.x, dP.z) + 2.2, c.y + 1.2);
+      dP.copy(c).addScaledVector(dirM, min(S.vel, 18) * .3).addScaledVector(perp(S.lado), 26); dP.y = max(H(dP.x, dP.z) + 2.2, c.y + 1.2) + min(4, lugarLibre(dP.x, dP.z) * 3);
     } else if (p === 'caballo') { // detrás y algo de lado, a la altura del jinete, con el balanceo del galope
-      S.sacu += dt * (calma() ? 0 : 1); dP.copy(cd).addScaledVector(dirM, -7.5 - S.radD * 1.2).addScaledVector(perp(1), 1.8); dP.y = H(dP.x, dP.z) + 2.35 + S.radD * .15 + sin(S.sacu * 2 * PI * 1.9) * .05;
+      S.sacu += dt * (calma() ? 0 : 1); const pc = s => dP.copy(cd).addScaledVector(dirM, -7.5 - S.radD * 1.2).addScaledVector(perp(s), 1.8); pc(S.ladoC); if (lugarLibre(dP.x, dP.z) > 0) { S.ladoC = -S.ladoC; pc(S.ladoC) } dP.y = H(dP.x, dP.z) + 2.35 + S.radD * .15 + sin(S.sacu * 2 * PI * 1.9) * .05;
     } else if (p === 'ras') dP.copy(S.ancla);
     else if (p === 'cenital') { dP.copy(cd).addScaledVector(dirM, -3.5).addScaledVector(perp(S.lado), 1.5); dP.y = H(dP.x, dP.z) + 9 }
     else { // persecución cerca, de costado y algo por delante; el ratón la orbita
-      const g = atan2(dirM.x, dirM.z) + S.lado * 1.2 + (orb || 0), R = 4.6; dP.set(cd.x + dirM.x * 1.5 + sin(g) * R, 0, cd.z + dirM.z * 1.5 + cos(g) * R); dP.y = H(dP.x, dP.z) + .85;
+      const g = atan2(dirM.x, dirM.z) + S.lado * 1.2 + (orb || 0), R = 4.6; dP.set(cd.x + dirM.x * 1.5 + sin(g) * R, 0, cd.z + dirM.z * 1.5 + cos(g) * R); dP.y = H(dP.x, dP.z) + .85 + min(1.5, lugarLibre(dP.x, dP.z) * 1.5);
     }
     const e = encuadra(dP, p, zoom); dT.copy(dP).addScaledVector(dirE, e.dist); S.fovD = e.fov;
     despeja(dP, dT, p === 'ras' ? .62 : .6);
@@ -120,7 +121,7 @@ export function crearCamaras(THREE, op = {}) {
   }
   function plano_vale() {
     if (S.plano === 'ras') { const ad = (c.x - S.ancla.x) * dirM.x + (c.z - S.ancla.z) * dirM.z, d = hypot(c.x - S.ancla.x, c.z - S.ancla.z); return ad < 9 && d < 48 }
-    if (S.plano === 'lateral') return hypot(S.P.x - c.x, S.P.z - c.z) < 60;
+    if (S.plano === 'lateral') { if (hypot(S.P.x - c.x, S.P.z - c.z) > 60) return false; if (S.t > 1.5) for (const t of [.3, .55, .8]) if (lugarLibre(le(S.P.x, cd.x, t), le(S.P.z, cd.z, t)) > .4) return false }  // un árbol tapa: corte
     return true;
   }
 
