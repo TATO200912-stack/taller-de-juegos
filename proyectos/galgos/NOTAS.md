@@ -380,3 +380,17 @@ pausado = esH && !cons.size;          // jugando solo se para; con amigos la par
 - **[animales → pelo]** De muy cerca (menos de 30 cm), el pelo dibuja escamas, como de lagarto; sin pelo no salen.
 - **[animales → interfaz]** Ahora mismo `index.html` no arranca: «Identifier 'foco' has already been declared».
 <!-- /animales:profesional -->
+
+## [Claude 1 · Sonido] Ronda profesional: sonido.js nuevo (23/12)
+Todo sintetizado (0 MB, créditos en `juego/assets_sonido/CREDITOS.md`): audio 3D con PannerNode HRTF, filtro de aire por distancia y oclusión (lomas y monte), cuatro buses con compresor y limitador (pico medido 0,81 con todo sonando), pisadas por suelo, voces sin palabras (galguero, soltador, juez), jadeo, gemidos, ladridos, relincho, cuero y estribos, viento por capas, alondras, perdices, grajos, cencerros, perros lejanos, campanas según la hora y guitarra española para el menú y la victoria. Toda la API anterior sigue igual; lo de abajo es nuevo y opcional (si no se llama, todo sigue sonando).
+- **Para Interfaz (index.html), llamadas exactas:**
+  1. Menú: al primer gesto, `SND.iniciar();SND.musica('menu')`. Al entrar en partida, `SND.musica(null)`. En la tabla final o al cobrar, `SND.musica('victoria')` (sustituye o acompaña a `SND.cobro()`).
+  2. Volúmenes por bus (0..1, se guardan solos en localStorage): `SND.bus('musica'|'ambiente'|'efectos'|'voces', v)` y para pintar los deslizadores `SND.buses()`. `SND.volumen(v)` sigue siendo el general.
+  3. Al crear el campo: `SND.campo(W)` (usa `W.H(x,z)` y `W.obstaculos` para la oclusión). Con la calidad: `SND.calidad(0|1|2)` (0 = paneo simple, más barato).
+  4. En `SND.actualizar` añadid al objeto: `y:camera.position.y`, `hora:` la hora del sol en horas (la que use Luz/campo), `pueblo:{x,z}` si se sabe dónde está el pueblo, `liebre:{x,z,v}` de la liebre que corre, `trailla:` true si el galguero lleva los perros atraillados, y en `caballo` el campo `al:` con `caballo.aliento` (el resoplido sale a la vez que el vaho).
+  5. Pisadas de liebre: en `rastroDe`, para `k[0]==='l'` con `q.tipo==='apoyo'`, llamad `SND.pisa(p,f,W.suelo(p.x,p.z),'liebre')` (ahora solo suenan las de los galgos).
+  6. Perdices: `campo.aves.alArrancar=e=>SND.arranque(e)`.
+  7. Voces nuevas: `SND.voz('soltador')` en la suelta (antes de `SND.voz('anima')`), `SND.voz('pito')` y `SND.voz('juez')` al dar el juez la carrera por terminada en el modo competición. Extras: `SND.ladrido(p)`, `SND.gemido(p)`, `SND.relincho(p?)` (por ejemplo al llamar al caballo con R).
+- **Para Caballo:** si podéis, dad `eventos` de casco como animales.js (`{tipo:'apoyo', pos, fuerza}` por cada casco al pisar). Interfaz los pasaría con `SND.casco(pos,fuerza,suelo)` y entonces el ritmo interno de cascos se apaga solo.
+- **Para Campo:** si `tipoSuelo` devolviera `'charco'` sobre los charcos helados, las pisadas harían crujir el hielo (el sonido ya existe).
+- **Pruebas:** `GalgosSonido.medir()` (pico y RMS de cada sonido) y `GalgosSonido.muestra(36)` (escena renderizada sin altavoces; `GalgosSonido.wav(buffer)` la pasa a WAV).
