@@ -76,7 +76,7 @@ const mat3 GIRP=mat3(.7071,.4082,.5774,-.7071,.4082,.5774,0.,-.8165,.5774); // l
 // ruido arrastrado a lo largo del pelo: vetas finas que siguen el peinado
 float vetaP(vec3 p,vec3 t,float f){t*=1.1/f;p=GIRP*p;t=GIRP*t;return (vnP((p-t*1.6)*f)+vnP((p-t*.55)*f)+vnP((p+t*.55)*f)+vnP((p+t*1.6)*f))*.25;}
 // mechón: una raya corta a lo largo del pelo, no un disco (de muy cerca los discos parecen escamas)
-vec3 mechonP(vec3 q,vec3 n,vec3 t){vec3 i=floor(q),h=hs3P(i),r=fract(q)-.5-(h-.5)*.45;r-=n*dot(r,n);r-=t*dot(r,t)*.80;return vec3(length(r),.45+.55*h.x,h.y);}
+vec3 mechonP(vec3 q,vec3 n,vec3 t){vec3 i=floor(q),h=hs3P(i),r=fract(q)-.5-(h-.5)*.45;r-=n*dot(r,n);t=normalize(t+(h.zxy-.5)*.55);r-=t*dot(r,t)*.80;return vec3(length(r),.45+.55*h.x,h.y);}
 // color de una hebra a la altura h: la de la liebre va anillada (base gris, banda clara, punta negra) y no todas igual
 vec3 hebraP(float h,float r){vec3 c=vec3((.66+.62*h)*(.80+.40*r));if(uAgoP<.01)return c;
  float pu=smoothstep(.70,.80,h)*step(.25,r),ba=smoothstep(.36,.48,h)*(1.-pu);vec3 a=mix(vec3(.70,.70,.73),vec3(1.34,1.20,.98),ba)*(.80+.40*r);a=mix(a,vec3(.13,.11,.10),pu*(.60+.40*step(.70,r)));return mix(c,a,uAgoP);}
