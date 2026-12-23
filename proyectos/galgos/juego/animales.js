@@ -453,7 +453,7 @@ if(zo<.12){
   ${liebre ? '' : `float su_=surcos(p,vNR)*(1.-uCria)*(.75+.35*min(vMus,1.5));cc*=1.-.20*su_;gAlt-=.0026*su_;float cos_=smoothstep(-.10,-.02,p.z)*smoothstep(.15,.08,p.z)*smoothstep(.36,.44,p.y)*smoothstep(.65,.58,p.y)*(1.-uCria)*(1.-.4*uCana);gAlt+=.0006*cos_*sin((p.z+p.y*.42)*TAU_/.030);cc*=1.+.03*cos_*sin((p.z+p.y*.42)*TAU_/.030);`}
   float ne=vA.g,ro=vA.b${liebre ? '' : '*(1.-step(.845,p.y)*step(p.z,.44))'};cc=mix(cc,mix(vec3(.30,.125,.095),vec3(.42,.20,.16),bl),ro*.75);cc=mix(cc,vec3(.0085,.0075,.0075),ne);gRug=mix(.70,${liebre ? '.34' : 'p.z>.585?.40:.66'},smoothstep(.6,1.,ne));if(ne>.8)gAlt+=(vn(p*900.)-.5)*.0004*det;
   if(ro>.75&&vB.a<.01&&p.z>.45){float ab_=smoothstep(.02,.16,uBoca);cc=mix(vec3(.016,.010,.009),vec3(.20,.045,.040),ab_);gRug=mix(.85,.25,ab_);gBr=0.;}
-  gBr=(1.-${liebre ? '.5' : '.7'}*uPelo)*(1.-ne)*${liebre ? '.55' : '.24'};cc*=mix(.42,1.,pow(vA.r,1.+vMus*.8));cc*=SOL_PIEL; // el sol del campo es unas cuatro veces una luz de estudio (juego)
+  gBr=(1.-${liebre ? '.5' : '.7'}*uPelo)*(1.-ne)*${liebre ? '.55' : '.12'};cc*=mix(.42,1.,pow(vA.r,1.+vMus*.8));cc*=SOL_PIEL; // el sol del campo es unas cuatro veces una luz de estudio (juego)
 }else if(zo<.37){ // ojo
   float k=vB.r;float ir=smoothstep(${liebre ? '.55,.60' : '.72,.76'},k),pu=smoothstep(${liebre ? '.80,.84' : '.885,.905'},k);cc=mix(vec3(.030,.018,.014),${liebre ? 'vec3(.115,.048,.012)' : 'mix(vec3(.15,.068,.022),vec3(.060,.028,.012),fract(uSem*4.7))*(.70+.55*smoothstep(.76,.9,k))'}*(.6+.8*vn(p*1500.)),ir);cc=mix(cc,vec3(.002),pu);gRug=.06;${liebre ? 'if(p.y>mix(.93,.835,uOjo)+(p.z-.47)*(-.31)){cc=vec3(.030,.020,.016);gRug=.6;}' : '{vec3 d_=p-vec3(0.,.842,.385);float u_=dot(d_,vec3(0.,-.300,.954)),v_=dot(d_,vec3(0.,.954,.300)),cu_=(u_-.094)*(u_-.094);float sup=mix(.0172-14.*cu_,.0040,uOjo),inf=.0072+9.*cu_;float lid=max(smoothstep(sup-.0006,sup+.0006,v_),smoothstep(inf+.0006,inf-.0006,v_));cc=mix(cc,vec3(.026,.017,.014),lid);gRug=mix(gRug,.62,lid);}'}
 }else if(zo<.62){ // collar ancho de cuero, con ribete
@@ -465,7 +465,7 @@ diffuseColor.rgb=cc;`)
 #if NUM_DIR_LIGHTS>0
 {vec3 L_=directLight.direction,V_=normalize(vViewPosition);
  if(gOre>.01){float at=saturate(dot(-L_,normal)*.9+.15)*(.35+.65*pow(saturate(dot(-L_,V_)),2.));reflectedLight.directDiffuse+=directLight.color*gOre*at*vec3(.018,.0052,.003)*(.35+diffuseColor.rgb*1.6);} // oreja fina: la luz la atraviesa
- ${liebre ? '' : 'if(vA.a<.12&&vA.g<.5){vec3 H_=normalize(L_+V_);float sa=pow(saturate(dot(normal,H_)),20.);reflectedLight.directSpecular+=directLight.color*saturate(dot(normal,L_))*sa*.034*(.45+1.1*gHe);}'}
+ ${liebre ? '' : 'if(vA.a<.12&&vA.g<.5){vec3 H_=normalize(L_+V_);float sa=pow(saturate(dot(normal,H_)),20.);reflectedLight.directSpecular+=directLight.color*saturate(dot(normal,L_))*sa*.017*(.45+1.1*gHe);}'}
  if(vA.a>.12&&vA.a<.37){reflectedLight.indirectSpecular*=1.5;reflectedLight.directSpecular+=directLight.color*pow(saturate(dot(reflect(-V_,normal),L_)),220.)*1.6;vec3 R_=reflect(-V_,normal);float ci=smoothstep(.0,.55,(inverseTransformDirection(R_,viewMatrix)).y);reflectedLight.indirectSpecular+=vec3(.05,.065,.085)*ci*(.25+.75*pow(1.-saturate(dot(normal,V_)),2.));}
 }
 #endif

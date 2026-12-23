@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["interfaz"]={"nombre":"Interfaz","estado":"trabajando","tarea":"Ronda profesional: menús, tutorial, ajustes, carga, pausa, resultados y HUD","progreso":3,"log":["Empiezo: leo contrato, notas e index.html"],"t":1798057290000};
