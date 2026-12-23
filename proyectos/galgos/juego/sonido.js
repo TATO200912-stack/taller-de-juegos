@@ -379,39 +379,39 @@
     }
     const S = M.S = {
       suelta() { suena(ab('suelta'), null, { v: .9 }) },
-      golpeTrailla() { suena(ab('trailla'), null, { v: .7, rate: rr(.92, 1.08) }) },
+      golpeTrailla() { suena(ab('trailla'), null, { v: 1.3, rate: rr(.92, 1.08) }) },
       voz(q, p) {
         if (q === 'silba') return suena(ab('silba'), p, { bus: 'voces', v: .5, ref: 40 });
         if (q === 'pito') return suena(ab('pito'), p || { x: M.oy.x + 40, z: M.oy.z + 25 }, { bus: 'voces', v: .7, ref: 45, alto: 1.2 });
         const papel = q === 'soltador' ? 'soltador' : q === 'juez' ? 'juez' : 'galguero', gq = papel === 'galguero' ? q : q;
         const d = genGrito(M.sr, gq, papel), bf = unico(d);
         if (!p && papel !== 'galguero') p = papel === 'juez' ? { x: M.oy.x + 35, z: M.oy.z + 30 } : { x: M.oy.x - M.oy.fx * 4 + M.oy.fz * 3, z: M.oy.z - M.oy.fz * 4 - M.oy.fx * 3 };
-        return suena(bf, p, { bus: 'voces', v: p ? .95 : .62, ref: 30, alto: p ? 1.3 : 0 });
+        return suena(bf, p, { bus: 'voces', v: p ? .95 : .5, ref: 30, alto: p ? 1.3 : 0 });
       },
       salta(p) { suena(ab('salta'), p, { v: .9, ref: 22 }); M.ansia(.25) },
       derrape(p, f) { suena(ab('derrape'), p, { v: .75 * (f || 1), ref: 16, rate: rr(.9, 1.1) }) },
       lance(p, ok) { suena(ab('lance'), p, { v: .85, ref: 18 }); if (ok) suena(ab('ganido'), p, { v: .25, ref: 14, t0: .25 }) },
       cobro() { suena(ab('cobro'), null, { bus: 'efectos', v: .36 }) },
       salva() { suena(ab('salva'), null, { bus: 'efectos', v: .32 }) },
-      aviso() { suena(ab('armonicos'), null, { v: .3 }) },
-      boton() { suena(ab('tic'), null, { v: .16, rate: rr(.95, 1.05) }) },
+      aviso() { suena(ab('armonicos'), null, { v: .45 }) },
+      boton() { suena(ab('tic'), null, { v: .4, rate: rr(.95, 1.05) }) },
       pisa(p, k, sl, quien, t0) {
         if (!p) return; quien = quien || 'galgo'; const em = quien === 'humano' ? null : quienEs(p, quien);
-        const s = suelo(sl), a = ANIM[quien] ? quien : 'galgo', kk = cl(k == null ? .8 : k, .15, 1.25), base = a === 'liebre' ? .38 : a === 'caballo' ? 1 : .62;
+        const s = suelo(sl), a = ANIM[quien] ? quien : 'galgo', kk = cl(k == null ? .8 : k, .15, 1.25), base = a === 'liebre' ? .6 : a === 'caballo' ? 1 : 1;
         suena(ab('pisa:' + a + ':' + s), em ? null : p, { em: em || undefined, v: base * kk * VSUELO[s], ref: a === 'caballo' ? 12 : 9, rate: rr(.93, 1.07), t0, seco: 1 });
       },
       casco(p, k, sl, t0) { M.tCascoExt = T(); casco(p, k, sl, t0) },
-      jadeo(p, k, fu) { suena(ab(fu ? 'jadeoF' : 'jadeo'), p, { v: .34 * k, ref: 7, rate: rr(.94, 1.06), em: p && p.em }) },
+      jadeo(p, k, fu) { suena(ab(fu ? 'jadeoF' : 'jadeo'), p, { v: .5 * k, ref: 7, rate: rr(.94, 1.06), em: p && p.em }) },
       ladrido(p, k) { suena(ab('ladrido'), p, { v: .8 * (k || 1), ref: 30, rate: rr(.95, 1.05) }) },
-      gemido(p, k) { suena(ab('gemido'), p, { v: .4 * (k || 1), ref: 12, rate: rr(.95, 1.05) }) },
-      relincho(p) { suena(ab('relincho'), p || M.cab, { v: .8, ref: 35, alto: .9 }) },
+      gemido(p, k) { suena(ab('gemido'), p, { v: .22 * (k || 1), ref: 12, rate: rr(.95, 1.05) }) },
+      relincho(p) { suena(ab('relincho'), p || M.cab, { v: .55, ref: 35, alto: .9 }) },
       resoplido(p, k) { suena(ab('resoplido'), p || M.cab, { v: .55 * (k == null ? 1 : k), ref: 10, alto: .8 }) },
       montar() { suena(ab('montar'), null, { v: .7 }) },
       arranque(p) { const q = p && Number.isFinite(p.x) ? p : { x: M.oy.x + rr(-60, 60), z: M.oy.z + rr(-60, 60) }; suena(ab('arranque'), q, { bus: 'ambiente', v: 1, ref: 30 }); suena(ab('perdiz'), { x: q.x + 6, z: q.z + 4, y: q.y }, { bus: 'ambiente', v: .5, ref: 40, t0: .5 }) },
       campana(n, ch) { const p = M.pueblo(); for (let i = 0; i < (n || 1); i++) suena(ab(ch ? 'campanilla' : 'campana'), p, { bus: 'ambiente', v: 1.6, ref: 400, t0: i * 2.6, alto: 25 }) },
       // compatibilidad con la versión anterior
       zancada(p, v, sl) { const k = cl(v / 16, .25, 1); S.pisa(p, k, sl, 'galgo'); S.pisa(p, k * .9, sl, 'galgo', .055) },
-      paso(sl, r) { suena(ab('pisa:humano:' + suelo(sl)), null, { v: .42 * r * VSUELO[suelo(sl)], rate: rr(.93, 1.07) }) },
+      paso(sl, r) { suena(ab('pisa:humano:' + suelo(sl)), null, { v: .62 * r * VSUELO[suelo(sl)], rate: rr(.93, 1.07) }) },
       alondra(k) { const a = rr(0, TAU), d = rr(35, 90); suena(ab('alondra'), { x: M.oy.x + sin(a) * d, z: M.oy.z + cos(a) * d, y: M.oy.y + rr(15, 35) }, { bus: 'ambiente', v: .5 * k, ref: 45 }) },
       perdiz(k) { const a = rr(0, TAU), d = rr(60, 180); suena(ab('perdiz'), { x: M.oy.x + sin(a) * d, z: M.oy.z + cos(a) * d }, { bus: 'ambiente', v: .9 * k, ref: 50 }) }
     };
@@ -422,7 +422,7 @@
     M.casco = casco;
     M.pueblo = () => { const q = M.pue || { x: 1400, z: -900 }; return { x: q.x, z: q.z, y: M.oy.y + 30 } };
     // ansia: los galgos atraillados ven la liebre y gimen
-    M.ansia = k => { M.perros.forEach((q, i) => { if (q.v < 3 && R() < .8) { suena(ab('gemido'), null, { em: M.clave('perro' + i), v: .32, t0: rr(.1, .5) + k }); if (R() < .4) suena(ab('ganido'), null, { em: M.clave('perro' + i), v: .3, t0: rr(.7, 1.1) }) } }) };
+    M.ansia = k => { M.perros.forEach((q, i) => { if (q.v < 3 && R() < .8) { suena(ab('gemido'), null, { em: M.clave('perro' + i), v: .2, t0: rr(.1, .5) + k }); if (R() < .4) suena(ab('ganido'), null, { em: M.clave('perro' + i), v: .3, t0: rr(.7, 1.1) }) } }) };
 
     // ---------- capas continuas de ambiente ----------
     function capa(bf, tipo, f0, Q, bus) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = bf; s.loop = true; f.type = tipo; f.frequency.value = f0; f.Q.value = Q; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(M.bus[bus || 'ambiente']); s.start(0, R() * 3); return { f, g } }
@@ -446,7 +446,7 @@
       // viento por capas: brisa y aire según el viento y las rachas; en los oídos según la velocidad
       E.raT -= dt; if (E.raT < 0) { E.raT = rr(1.5, 5); E.raN = rr(-.45, .55) } E.ra += (E.raN - E.ra) * (1 - ex(-dt / 1.6));
       const w = cl(st.viento == null ? .4 : st.viento, 0, 1), ra = E.ra, vel = M.cab && M.cab.mon ? M.cab.v : (st.vcam || 0), vc = cl(vel / 16, 0, 1.15);
-      M.brisa.g.gain.setTargetAtTime(.16 + .26 * w * (1 + ra), t, .4); M.brisa.f.frequency.setTargetAtTime(320 + 160 * w + 120 * ra, t, .5);
+      M.brisa.g.gain.setTargetAtTime(.12 + .2 * w * (1 + ra), t, .4); M.brisa.f.frequency.setTargetAtTime(320 + 160 * w + 120 * ra, t, .5);
       M.aire.g.gain.setTargetAtTime(.02 + .05 * w * (1 + ra * 1.5), t, .5); M.hierba.g.gain.setTargetAtTime(.004 + .022 * w * cl(1 + ra * 2, 0, 2), t, .3);
       M.silbo.g.gain.setTargetAtTime(.002 + .01 * w * cl(ra * 2 + .3, 0, 1.6), t, .6); M.silbo.f.frequency.setTargetAtTime(620 + 300 * ra, t, .8);
       M.carr.g.gain.setTargetAtTime(.14 * vc * vc, t, .15); M.carr.f.frequency.setTargetAtTime(380 + 600 * vc, t, .2); M.golpe.g.gain.setTargetAtTime(.35 * vc * vc * (.7 + .3 * R()), t, .08);
@@ -479,7 +479,7 @@
       M.perros.forEach((p, i) => {
         const f = E.fase[i] || (E.fase[i] = { z: 0, j: R() }), em = M.clave('perro' + i);
         if (p.v > 2 && !st.sucesos) { f.z += dt * (1.2 + p.v * .135); if (f.z > 1) { f.z %= 1; const k = cl(p.v / 16, .25, 1), s = suelo(p.suelo); suena(ab('pisa:galgo:' + s), null, { em, v: .62 * k * VSUELO[s], seco: 1 }); suena(ab('pisa:galgo:' + s), null, { em, v: .55 * k * VSUELO[s], t0: .055, seco: 1 }) } }
-        if (p.jad > .15) { f.j += dt * (2 + p.jad * 1.6); if (f.j > 1) { f.j = 0; suena(ab(p.jad > .6 ? 'jadeoF' : 'jadeo'), null, { em, v: .3 * (.4 + p.jad * .6), rate: rr(.94, 1.06) }) } }
+        if (p.jad > .15) { f.j += dt * (2 + p.jad * 1.6); if (f.j > 1) { f.j = 0; suena(ab(p.jad > .6 ? 'jadeoF' : 'jadeo'), null, { em, v: .45 * (.4 + p.jad * .6), rate: rr(.94, 1.06) }) } }
       });
     };
     // ---------- música ----------

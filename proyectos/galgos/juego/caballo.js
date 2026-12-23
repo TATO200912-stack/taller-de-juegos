@@ -325,6 +325,13 @@ function geoPelo(capa, sem) {
     for (let j = 0; j < 7; j++) { const s = j / 6, d = s ** 1.5 * la, yy = y + (j ? .003 + .008 * suave(.75, .95, f) : hun) + (.004 + .008 * r()) * Math.sin(Math.min(1, s * 5) * Math.PI / 2) - d * .96, zz = z + cae * d + .012 * s + on * Math.sin(s * 4 + fo) * s, x = lado * (Math.max(hw * (1 - Math.exp(-d / .055)) * .8, hwn(yy, zz), hwn(yy - .022, zz), hwn(yy - .05, zz) * .93) + .008 + (.004 + .020 * s) * gro); pts.push(m3(j ? x : -lado * .006, yy, zz)); }
     const tw = (r() - .5) * .6, ct = Math.cos(tw), stw = Math.sin(tw); tira(pts, (.040 + r() * .026) * ga, [lado * stw, ct * ty / tl, ct * tz / tl], /* cada mechón algo girado: desde la silla no se ven tablillas paralelas */ (p, e, s) => [lado * (.80 + .1 * e), .55 - .3 * s, .45 * e + .1], () => w, .1 + .8 * r() * r());
   }
+  // manto de la cresta: mechones anchos que nacen al otro lado, pasan por encima y se tumban sobre el cuello.
+  // Desde la silla se ve pelo corrido, sin raya en medio ni los cantos de los mechones de debajo
+  for (const [lado, n] of [[-1, 150], [1, 70]]) for (let i = 0; i < n; i++) {
+    const f = lim((i + r()) / n, .03, .99), y = en(f, 0), z = en(f, 1), ty = en(Math.min(1, f + .02), 0) - en(Math.max(0, f - .02), 0), tz = en(Math.min(1, f + .02), 1) - en(Math.max(0, f - .02), 1), tl = Math.hypot(ty, tz) || 1, la = (lado < 0 ? .13 : .07) + r() * .05, pts = [], w = pc(z), x0 = -lado * (.012 + .012 * r());
+    for (let j = 0; j < 7; j++) { const s = j / 6, d = s * la, yy = y + .009 * (1 - s) * (1 - s) + .004 - d * .9, zz = z + .01 * s, wd = Math.max(hwn(yy, zz), hwn(yy - .02, zz), .012) + .007 + .004 * s; pts.push(m3(mez(x0, lado * wd, suave(0, .45, s)), yy, zz)); }
+    tira(pts, .055 + r() * .03, [0, ty / tl, tz / tl], (p, e, s) => [lado * (.55 + .1 * e) * suave(0, .4, s), .85 - .5 * s, .3 * e], () => w, .1 + .6 * r() * r(), 1.1);
+  }
   for (let i = 0; i < 26; i++) { const x0 = ((i + r()) / 26 - .5) * .075, la = .13 + r() * .13, cx = (r() - .5) * .05, pts = [], g2 = r() * .012; for (let j = 0; j < 7; j++) { const s = j / 6; pts.push(m3(x0 * (1 + s * .5) + cx * s * s, .824 - la * s * .92 + .015 * Math.sin(s * 3.1), .718 + la * s * .72 + .018 + g2 + .024 * Math.sin(s * 3.1))); } tira(pts, .024 + r() * .014, [1, 0, .1], (p, e) => [.4 * e, .4, .85], () => [IDX.cabeza, 0, 0], .15 + .7 * r() * r()); }
   const eje = [[.375, -.93], [.33, -.985], [.25, -1.02], [.11, -1.045], [-.05, -1.055], [-.21, -1.06], [-.40, -1.065], [-.56, -1.07]], cq = ['pelvis', 'col1', 'col2', 'col3', 'col4', 'col5'], yq = [.40, .30, .17, .03, -.12, -.28];
   for (let i = 0; i < 150; i++) {
