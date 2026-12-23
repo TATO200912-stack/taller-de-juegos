@@ -804,7 +804,17 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   const M = hacerMapa(), PB = poblar(M), { H, donde } = M, grupo = new THREE.Group(), des = []; grupo.name = 'campo'; scene.add(grupo); hito('mapa');
   const attr = renderer.getContext().getContextAttributes(), a2c = !!(attr && attr.antialias), cap = renderer.capabilities; let nq = NIVEL(calidad), Q = CALIDAD[nq];
   const enMonte = (x, z) => { for (const p of PB.perdederos) if (p.tipo !== 'linde' && Math.hypot(p.x - x, p.z - z) < p.r) return true; return false };
-  function tipoSuelo(x, z) { SEM = SEMI; const q = donde(x, z); if (Math.abs(q.c) < 2.25) return 'camino'; if (q.d < 1.25 || M.dArroyo(x, z) < 5 || enMonte(x, z)) return 'linde'; return TIPOS[q.h.tipo] }
+  function tipoSuelo(x, z, detalle) { SEM = SEMI; const q = donde(x, z); if (detalle && charco(x, z) > .5) return 'charco'; if (Math.abs(q.c) < 2.25) return 'camino'; if (q.d < 1.25 || M.dArroyo(x, z) < 5 || enMonte(x, z)) return 'linde'; return TIPOS[q.h.tipo] }
+  // ¿hay charco (helado o de agua) en x,z? 0..1, con el mismo ruido que pinta el suelo (para el sonido de las pisadas)
+  const bil = (A, u, v, c) => { const x0 = Math.floor(u), y0 = Math.floor(v), fx = u - x0, fy = v - y0, g = (i, j) => A[(((j & 255) * 256) + (i & 255)) * 4 + c] / 255; return (g(x0, y0) * (1 - fx) + g(x0 + 1, y0) * fx) * (1 - fy) + (g(x0, y0 + 1) * (1 - fx) + g(x0 + 1, y0 + 1) * fx) * fy };
+  const ruJ = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j; return bil(RU, i + f * f * (3 - 2 * f), j + g * g * (3 - 2 * g), 0) };
+  function charco(x, z) {
+    if (!(Math.abs(x) < L && Math.abs(z) < L)) return 0; SEM = SEMI; const q = donde(x, z), n2 = bil(RU, (x / 1700 + .3) * 256 - .5, (z / 1700 + .3) * 256 - .5, 1), M = U.uTie.value.z, ac = Math.abs(q.c); let h = 0;
+    if (ac < 2.4) { const rr = Math.exp(-(((ac - .8) / .24) ** 2)), wc = 1 - sst(1.75, 2.35, ac); h = wc * sst(.25, .6, rr) * sst(.62 - .22 * M, .72 - .22 * M, ruJ(x / 2.7 + 30, z / 2.7 + 30) * .7 + n2 * .3) }
+    else if (q.d > 1.25 && q.h.tipo === 2) { const u = -x * Math.sin(q.h.aq / 256 * Math.PI) + z * Math.cos(q.h.aq / 256 * Math.PI), p = Math.abs(Math.abs(((u / 14) % 1 + 1) % 1 - .5) - .066); h = sst(.016, .007, p) * sst(.70 - .2 * M, .78 - .2 * M, ruJ(x / 1.7, z / 1.7) * .8 + n2 * .2) }
+    else if (q.d > 1.25 && q.h.tipo === 1 && M > 0) { const u = -x * q.h.sin + z * q.h.cos, hh = lomoJS(u); h = M * sst(-ASURCO * .3, -ASURCO * .85, hh) * sst(.62, .5, ruJ(x / 3.1 + 9, z / 3.1 + 9) * .7 + n2 * .3 - M * .22) }
+    return h;
+  }
   const Hf = (x, z) => { SEM = SEMI; return H(x, z) };
   const Hd = (x, z) => { SEM = SEMI; const q = donde(x, z), y = H(x, z); if (q.h.tipo !== 1) return y; const k = sst(1.1, 2.4, Math.min(q.d, M.dArroyo(x, z) - 3.4)); return k ? y + lomoJS(z * q.h.cos - x * q.h.sin) * k : y };
 
@@ -1180,5 +1190,5 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     } catch (e) { console.warn('Campo: compilación', e) } hito('listo'); av(1); return true;
   })();
   function liberar() { vivo = false; scene.remove(grupo); if (env) { if (scene.environment === env.texture) scene.environment = null; env.dispose() } scene.fog = nieblaAntes; for (const e of ESP) for (const m of e.mesh) m.dispose(); if (impo) impo.dispose(); if (sol.shadow.map) sol.shadow.map.dispose(); for (const d of des) d.dispose() }
-  return { H: Hf, Hd, tipoSuelo, obstaculos: PB.obstaculos, perdederos: PB.perdederos, camas: PB.camas, limite: LIMITE, sol, dirSol, hora, tiempo, get estadoTiempo() { return estadoTiempo() }, viento, actualizar, calidad: ponCalidad, liberar, listo, polvo, pisadas, huella, evento, aves, vida: { rebano: vida.base, tractor: vida.tractor }, grupo, tiempos, cosas: PB.cosas, parcelas: M.hojas.filter(h => h.R < 900).map(h => ({ x: h.cx, z: h.cz, tipo: TIPOS[h.tipo], ang: h.ang })) };
+  return { H: Hf, Hd, tipoSuelo, charco, obstaculos: PB.obstaculos, perdederos: PB.perdederos, camas: PB.camas, limite: LIMITE, sol, dirSol, hora, tiempo, get estadoTiempo() { return estadoTiempo() }, viento, actualizar, calidad: ponCalidad, liberar, listo, polvo, pisadas, huella, evento, aves, vida: { rebano: vida.base, tractor: vida.tractor }, grupo, tiempos, cosas: PB.cosas, parcelas: M.hojas.filter(h => h.R < 900).map(h => ({ x: h.cx, z: h.cz, tipo: TIPOS[h.tipo], ang: h.ang })) };
 }
