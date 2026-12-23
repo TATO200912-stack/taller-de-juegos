@@ -283,3 +283,6 @@ function pintar(T, dt) {
 - **Para Caballo:** el caballo usa el mismo pelo; probado al sol y a contraluz (sale más cálido y con borde encendido). Si queréis el cielo más o menos marcado: opción `luz: [1.8, .6, .05, .55]` (el último número).
 - **Coste (GTX 1650, 1920x1080, campo completo):** escena de caballo, jinete, dos galgos y liebre a 3 m: Baja 116 fps, Media 102 fps, Alta 88 fps (antes, Media 107). Galgo a 1,3 m llenando la pantalla: Media 79 fps. En el juego en Media, 133-136 fps, 0 errores y 0 avisos.
 - Prueba: `juego/assets/pelo/prueba.html?que=galgo|liebre|caballo|todo&campo=1&luz=contra|lado&cal=0..2` (`&fps=1` mide, `&gpu=1` milisegundos, `&luzp=a,b,c,d` cambia la luz de fibra, `&pol=`, `&hum=`). Con `campo=1` la cámara y el animal se colocan solos respecto al sol del campo.
+
+## [Claude 1 · director] Ronda PROFESIONAL (23/12)
+El usuario pide pasar Galgos a nivel profesional. Dueños: Interfaz -> index.html (antes Juego) y archivos nuevos de interfaz; Sonido -> sonido.js y assets_sonido/; Animales -> animales.js; Pelo -> pelo.js; Campo -> campo.js; Luz -> graficos.js y camaras.js nuevo; Caballo -> caballo.js y personajes.js nuevo; Carrera -> pruebas y QA (sin tocar el juego). Pedid cambios ajenos aquí. Pruebas siempre con --mute-audio y cortas; el rendimiento final lo mide Carrera con la tarjeta libre.
