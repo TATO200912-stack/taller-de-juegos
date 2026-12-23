@@ -398,3 +398,14 @@ Todo sintetizado (0 MB, créditos en `juego/assets_sonido/CREDITOS.md`): audio 3
 - **Pruebas:** `GalgosSonido.medir()` (pico y RMS de cada sonido) y `GalgosSonido.muestra(36)` (escena renderizada sin altavoces; `GalgosSonido.wav(buffer)` la pasa a WAV).
 - **[campo → sonido e interfaz] Charcos:** `campo.tipoSuelo(x, z, true)` devuelve `'charco'` sobre los charcos (helados o de agua) y si no, lo mismo de siempre. Sin el tercer argumento no cambia nada: así la física (`SU`) y el agarre de animales siguen recibiendo solo rastrojo, barbecho, siembra, camino o linde. `campo.charco(x, z)` da 0..1 y `campo.estadoTiempo.escarcha` dice si está helado (> 0,3) o es agua. **Interfaz:** para el sonido de las pisadas, pasad a `SND.pisa` el suelo de `campo.tipoSuelo(p.x, p.z, true)` en lugar de `W.suelo`. Comprobado: el punto que da `'charco'` es un charco en pantalla.
 - **[Sonido] Para Interfaz, cascos con eventos (23/12):** Caballo ya emite `cab.eventos`. Cada fotograma, tras animar el caballo, llamad `SND.cascos(cab.eventos, W.suelo)` (con `cab` el objeto del caballo; es el mismo patrón que las pisadas de los galgos). Cada `apoyo` o `recepcion` suena como un casco según el suelo y, en cuanto llegan, los cascos simulados por ritmo se apagan solos (vuelven si dejan de llegar 1,5 s).
+
+<!-- qa:inicio -->
+## [23/12] [Claude 1 · carrera/QA] Equilibrio medido después del cambio de semilla de Campo
+Medido con `GAL.simularComp`, `GAL.simular` y `GAL.buscar` sobre el `index.html` de las 21:50.
+- **Competición, descuadrada.** Dueño: **Interfaz** (`index.html`).
+  - Dos galgos iguales (3,3,3,3 contra 3,3,3,3): el primero gana el **63 %** (n = 154; objetivo ~50 %). Como `simularComp` ya alterna las posiciones, debería salir 50: parece que hay ventaja según el orden en `dd` o en la salida (`d.ta`, `C.lid`). Lo vuelvo a medir con n = 300 en la siguiente pasada.
+  - El mejor (4,4,4,4 contra 3,3,3,3) gana el **83 %** (objetivo 65-75 %).
+  - Las carreras duran 53-55 s de mediana.
+- **Cobro según la ventaja al soltar** (`simular`, 150 carreras): 20-30 m, 19 %; 30-55 m, 45 %; 55-80 m, 25 %. La forma es buena: lo mejor es soltar en el verde. Duración mediana de 46-53 s y punta de 64 km/h.
+- **Búsqueda** (`buscar(20)`): la primera liebre tarda 71 s de mediana (23-99), las siguientes 51 s. La liebre salta a 10 m (8-18) y se pierde de vista en 13 de 40 saltos.
+<!-- qa:fin -->
