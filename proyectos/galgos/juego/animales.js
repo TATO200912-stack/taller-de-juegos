@@ -146,7 +146,7 @@ class Marcha {
     if (F.trop > 0) { F.trop -= dt; const u = 1 - F.trop / .42; morro += .22 * F.ftrop * campana(u, .35); hund = 0; F.hundido += .055 * E * F.ftrop * campana(u, .4); }
     const marcha = v > (galgo ? .12 : .10) && floja < .25 && !(F.dor > .3);
     // agarre: lo que pide la maniobra frente a lo que da el suelo
-    const tS = est.suelo || (est.tipoSuelo ? est.tipoSuelo(this.pos.x, this.pos.z) : 'rastrojo'); this.mu = (AGARRE[tS] || .9) * (galgo ? AGARRE_G / G : 2.2); this.patinazo(acc, dt, marcha);
+    const tS = est.suelo || (est.tipoSuelo ? est.tipoSuelo(this.pos.x, this.pos.z) : 'rastrojo'); this.tS = tS; this.mu = (AGARRE[tS] || .9) * (galgo ? AGARRE_G / G : 2.2); this.patinazo(acc, dt, marcha);
     if (F.res > .15 && marcha) { F.tev -= dt; if (F.tev <= 0) { F.tev = .11; const c = this.patas.filter(q => q.apoyo).sort((a, b) => (this.fz[b.i] || 0) - (this.fz[a.i] || 0))[0] || this.patas[2]; this.evento('derrape', c.pos.x, c.pos.z, F.res, { suelo: tS }); } if (F.res > 1.05 && v > 10 && this.t > (this.tPie || 0)) { this.tPie = this.t + 1.6; this.tropieza(F.res); } }
     // muelles del cuerpo: peso, golpes laterales, balanceo, grupa que se cruza y piel suelta
     const mu_ = (a, b, k, z, t0, w = h) => { const n = Math.ceil(dt / .009) || 1, e = dt / n; for (let i = 0; i < n; i++) { F[b] += ((t0 - F[a]) * k - F[b] * z) * e; F[a] += F[b] * e; } };
@@ -235,7 +235,7 @@ class Marcha {
   golpe(dx, dz, fuerza) { // empujón en coordenadas del mundo: el cuerpo acusa el golpe y se recompone solo
     const f = lim(fuerza, 0, 1.5), l = Math.hypot(dx, dz) || 1, x = (dx * this.cy - dz * this.sy) / l; this.f.vx += x * f * .9 * this.E; this.f.vr += -x * f * 3.2; this.f.vy -= f * .35 * this.E; if (this.f.enf <= 0) { this.evento('choque', x * -.12, .1, f); this.f.enf = .5; } if (f > .8 && this.v > 5) this.tropieza(f); }
   tropieza(f) { if (this.f.trop <= 0 && !this.f.cae) { this.f.trop = .42; this.f.ftrop = lim(f, .3, 1.3); this.evento('tropiezo', 0, .25 * this.E, f); } }
-  pisa(c) { if (!this.ini && this.amp > .3) { const k = lim(this.v / 15, .1, 1.2); this.f.vy -= .07 * k * this.E; this['mus' + (c.del ? 'D' : 'T')] = (this['mus' + (c.del ? 'D' : 'T')] || 0) + k; this.evento('apoyo', c.pos.x, c.pos.z, k, { pata: c.i }); } c.apoyo = true; c.espera = false; c.fi0 = undefined; c.dur = 0; c.pos.y = this.suelo(c.pos.x, c.pos.z); this.aMundo(c.pos, c.ancla); c.st = Math.atan2(this.suelo(c.pos.x, c.pos.z + .06) - this.suelo(c.pos.x, c.pos.z - .06), .12); }
+  pisa(c) { if (!this.ini && this.amp > .3) { const k = lim(this.v / 15, .1, 1.2); this.f.vy -= .07 * k * this.E; this['mus' + (c.del ? 'D' : 'T')] = (this['mus' + (c.del ? 'D' : 'T')] || 0) + k; this.evento('apoyo', c.pos.x, c.pos.z, k, { pata: c.i, mano: c.del, suelo: this.tS || 'rastrojo', vel: this.v * (this.kt || 1) }); } c.apoyo = true; c.espera = false; c.fi0 = undefined; c.dur = 0; c.pos.y = this.suelo(c.pos.x, c.pos.z); this.aMundo(c.pos, c.ancla); c.st = Math.atan2(this.suelo(c.pos.x, c.pos.z + .06) - this.suelo(c.pos.x, c.pos.z - .06), .12); }
 
   piernas(P, duty, Tc, dt, marcha, aire, tuck, S, acc) {
     const galgo = this.tipo === 'galgo', v = this.v, E = this.E, k45 = 1 - Math.exp(-dt * 45); let enAlto = 0; for (const c of this.patas) if (!c.apoyo) enAlto++;
