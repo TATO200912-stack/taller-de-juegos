@@ -117,7 +117,7 @@ class Motor {
     const sube = lim(this.H ? this.vy * .14 : Math.cos(lim((this.tAcc - .15) / .5, 0, 1) * Math.PI) * .5, -.5, .5); this.sube = (this.sube || 0) + (sube - (this.sube || 0)) * ex(0, 10);
     // --- andadura
     const marcha = v > .22 || (this.anda && v > .12); let g = v < 2.3 ? 0 : v < 5 ? 1 : 2; if (acc === 'paso' && v < 2.8) g = 0; if (acc === 'trote' && v > 1.3 && v < 6.2) g = 1; if (acc === 'galope' && v > 2.8) g = 2; if (this.g === 2 && g === 1 && v > 4.4) g = 2; if (this.g === 1 && g === 0 && v > 2) g = 1; this.g = g;
-    const ws = this.w; for (let i = 0; i < 3; i++) ws[i] += ((i === g ? 1 : 0) - ws[i]) * (this.ini ? 1 : ex(0, 6)); const sw = ws[0] + ws[1] + ws[2], A = [ANDAR[0](Math.min(v, 2.8)), ANDAR[1](lim(v, 1, 6.2)), ANDAR[2](Math.max(v, 2.8))], P = this.P || (this.P = { alza: [0, 0], casco: [0, 0] });
+    const ws = this.w; for (let i = 0; i < 3; i++) ws[i] += ((i === g ? 1 : 0) - ws[i]) * (this.ini ? 1 : ex(0, 3.2)); // cambio de aire en unos tres trancos, sin saltos const sw = ws[0] + ws[1] + ws[2], A = [ANDAR[0](Math.min(v, 2.8)), ANDAR[1](lim(v, 1, 6.2)), ANDAR[2](Math.max(v, 2.8))], P = this.P || (this.P = { alza: [0, 0], casco: [0, 0] });
     for (const k of NUM) { P[k] = 0; for (let i = 0; i < 3; i++) P[k] += A[i][k] * ws[i] / sw; } for (const k of PAR) for (let j = 0; j < 2; j++) { P[k][j] = 0; for (let i = 0; i < 3; i++) P[k][j] += A[i][k][j] * ws[i] / sw; }
     if (this.aire < .2 && g !== 2 || this.g2t === undefined) { if (this.giro > .12) this.mano = 1; else if (this.giro < -.12) this.mano = -1; this.g2t = 0; } else { const quiere = this.giro > .22 ? 1 : this.giro < -.22 ? -1 : this.mano; this.g2t = quiere !== this.mano ? this.g2t + dt : 0; if (this.g2t > .35 && frac(this.fase) > .72) { this.mano = quiere; this.g2t = 0; } }
     const tq = A[g].toques, to = g === 2 && this.mano < 0 ? [tq[1], tq[0], tq[3], tq[2]] : tq, D = P.D, f = marcha ? v / P.L : 0; this.f = f;
@@ -164,9 +164,9 @@ class Motor {
         const su = this.sube, ob = fin.set(casaX * .8, this.J[c.n[4]].y - c.hc, c.casa.z); if (c.del) { ob.z += mez(.38, .12, suave(-.2, .3, su)); ob.y = mez(.10, .58, suave(-.35, .1, su)); } else { ob.z += mez(.28, -.42, suave(-.25, .35, su)); ob.y = mez(.52, .16, suave(-.15, .35, su)); }
         c.pos.lerp(ob, ex(0, 14)); c.h += ((c.del ? mez(.1, 1.7, suave(-.35, .1, su)) : 1.1) - c.h) * ex(0, 12); c.hp = c.h * .8; c.rod = c.del ? mez(.1, 2, suave(-.3, .1, su)) : 0; c.apoyo = false; c.ini.copy(c.pos); c.u0 = 0; c.carga = 0; c.vuelo = true; this.pata(c, ex); continue;
       }
-      if (c.vuelo) { c.vuelo = false; c.pos.y = this.suelo(c.pos.x, c.pos.z); this.aMundo(c.pos, c.ancla); c.apoyo = true; c.h *= .3; c.libre = .12; } if (c.libre > 0) c.libre -= dt;
+      if (c.vuelo) { c.vuelo = false; this.pisa(c, .9, 'recepcion'); c.pos.y = this.suelo(c.pos.x, c.pos.z); this.aMundo(c.pos, c.ancla); c.apoyo = true; c.h *= .3; c.libre = .12; } if (c.libre > 0) c.libre -= dt;
       if (marcha) {
-        c.paso = -1; if (enApoyo || c.libre > 0) { if (!c.apoyo) { c.apoyo = true; const go = Math.min(1, v / 12); this.carneV[c.i] -= .10 + .42 * go; this.barrigaV -= .05 + .16 * go; this.pesoV -= .02 + .10 * go; c.pos.y = this.suelo(c.pos.x, c.pos.z); this.aMundo(c.pos, c.ancla); } } else if (c.apoyo) { c.apoyo = false; this.carneV[c.i] += .05 + .012 * v; c.ini.copy(c.pos); c.hi = c.h; c.s0 = s; }
+        c.paso = -1; if (enApoyo || c.libre > 0) { if (!c.apoyo) { c.apoyo = true; const go = Math.min(1, v / 12); this.pisa(c, .2 + .8 * go, c.vuelo0 ? 'recepcion' : 'apoyo'); c.vuelo0 = false; this.carneV[c.i] -= .10 + .42 * go; this.barrigaV -= .05 + .16 * go; this.pesoV -= .02 + .10 * go; c.pos.y = this.suelo(c.pos.x, c.pos.z); this.aMundo(c.pos, c.ancla); } } else if (c.apoyo) { c.apoyo = false; this.carneV[c.i] += .05 + .012 * v; c.ini.copy(c.pos); c.hi = c.h; c.s0 = s; }
         if (c.apoyo) {
           this.aMarco(c.ancla, c.pos); const r = lim(s / D, 0, 1); c.carga = Math.sin(Math.PI * lim(r * 1.02, 0, 1)) ** .7; c.h += (.62 * suave(.74, 1, r) * (.5 + .5 * lim(v / 6, 0, 1)) - c.h) * ex(0, 40); c.hp = c.h * .5; c.rod = .07; c.u = 0;
         } else {
@@ -177,7 +177,7 @@ class Motor {
       } else { // parado: si un casco ha quedado lejos de su sitio, da un paso corto
         fin.set(c.casa.x + peso * .3, 0, c.casa.z + (pas > .5 && c.del ? (c.i ? .16 : -.10) : 0) + si * .2); if (!c.apoyo && c.paso < 0) { c.paso = 0; c.ini.copy(c.pos); c.pasoY = c.pos.y - this.suelo(c.pos.x, c.pos.z); } if (c.paso < 0) this.aMarco(c.ancla, c.pos);
         const lej = Math.hypot(c.pos.x - fin.x, c.pos.z - fin.z); if (c.paso < 0 && lej > .09 && libre < 0 && c.apoyo) { c.paso = 0; c.pasoY = 0; c.ini.copy(c.pos); libre = c.i; c.apoyo = false; }
-        if (c.paso >= 0) { c.paso += dt / .42; const u = Math.min(1, c.paso); c.pos.x = mez(c.ini.x, fin.x, suave(0, 1, u)); c.pos.z = mez(c.ini.z, fin.z, suave(0, 1, u)); c.pos.y = this.suelo(c.pos.x, c.pos.z) + .07 * Math.sin(Math.PI * u) + (c.pasoY || 0) * (1 - suave(0, .8, u)); c.h = mez(c.h, .55 * Math.sin(Math.PI * u), .4); c.rod = .07 + .55 * Math.sin(Math.PI * u); c.apoyo = false; if (u >= 1) { c.paso = -1; c.apoyo = true; this.aMundo(c.pos, c.ancla); } }
+        if (c.paso >= 0) { c.paso += dt / .42; const u = Math.min(1, c.paso); c.pos.x = mez(c.ini.x, fin.x, suave(0, 1, u)); c.pos.z = mez(c.ini.z, fin.z, suave(0, 1, u)); c.pos.y = this.suelo(c.pos.x, c.pos.z) + .07 * Math.sin(Math.PI * u) + (c.pasoY || 0) * (1 - suave(0, .8, u)); c.h = mez(c.h, .55 * Math.sin(Math.PI * u), .4); c.rod = .07 + .55 * Math.sin(Math.PI * u); c.apoyo = false; if (u >= 1) { c.paso = -1; c.apoyo = true; this.aMundo(c.pos, c.ancla); this.pisa(c, .12, 'apoyo'); } }
         else { c.h += (0 - c.h) * ex(0, 10); c.rod = .07; } c.hp = c.h * .5; c.carga += (.35 - c.carga) * ex(0, 8);
       }
       this.pata(c, ex);
@@ -186,6 +186,8 @@ class Motor {
     this.ini = false;
   }
 
+  // pisada: la recoge animar() en api.eventos (mismo formato que los galgos) para el sonido, las huellas y el polvo
+  pisa(c, f, tipo) { if (!this.ev || this.ini) return; const w = this.aMundo(c.pos, V3()); w.y = this.H ? this.H(w.x, w.z) : w.y - c.hc; this.ev.push({ tipo, pos: w, fuerza: lim(f, 0, 1), pata: c.i, mano: c.del, lado: c.L === 'I' ? 1 : -1, dir: Math.atan2(this.sy, this.cy), vel: this.v, aire: ['paso', 'trote', 'galope'][this.g] }); }
   // una pata: del casco hacia arriba (casco, cuartilla) y del cuerpo hacia abajo (dos segmentos que cierran en el menudillo)
   pata(c, ex) {
     const q = this.q, p = this.p, L = c.L, X1 = this.X1 || (this.X1 = Q4()), ej = this.ej || (this.ej = new T.Vector3(1, 0, 0)), ez = this.ez || (this.ez = new T.Vector3(0, 0, 1)), rx = (o, a) => o.setFromAxisAngle(ej, a), [a, b, m, cu] = c.l, [ra, rb, rm, rc] = c.r, pend = c.apoyo ? this.pend : 0;

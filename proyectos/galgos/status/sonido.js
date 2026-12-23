@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["sonido"]={"nombre":"Sonido","estado":"trabajando","tarea":"Ronda profesional: audio 3D, ambiente de invierno, pisadas, voces y música","progreso":5,"log":["Empiezo: leo contrato, notas y sonido.js"],"t":1798057312854};
