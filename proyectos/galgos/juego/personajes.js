@@ -89,10 +89,12 @@ class Cuerpo {
 // ===================== OBJETOS DE MANO =====================
 export function panuelo(THREE) { T = T || THREE; return hazPanuelo(); }
 function hazPanuelo() { // pañuelo blanco del juez: tela de 40 cm que ondea con el aire y el brazo
-  const g = new T.PlaneGeometry(.36, .36, 6, 6); g.translate(.18, -.18, 0); const m = new T.MeshStandardMaterial({ color: col(0xf2efe6).multiplyScalar(SOL * 1.15), roughness: .9, side: T.DoubleSide }), u = { uT: { value: 0 }, uA: { value: 1 } };
+  const g = new T.PlaneGeometry(.30, .30, 6, 6); g.translate(-.15, -.15, 0); const m = new T.MeshStandardMaterial({ color: col(0xf2efe6).multiplyScalar(SOL * 1.15), roughness: .9, side: T.DoubleSide }), u = { uT: { value: 0 }, uA: { value: 1 } };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT,uA;').replace('#include <begin_vertex>', `#include <begin_vertex>
 {float d=length(position.xy)*2.6;transformed.z+=sin(uT*9.+position.x*14.-position.y*6.)*.05*d*uA;transformed.y-=d*d*.06*(1.-.6*uA);transformed.x+=sin(uT*7.+position.y*11.)*.02*d*uA;}`); };
-  m.customProgramCacheKey = () => 'panuelo'; const o = new T.Mesh(g, m); o.castShadow = true; return { o, u, liberar() { g.dispose(); m.dispose(); } };
+  m.customProgramCacheKey = () => 'panuelo'; const o = new T.Mesh(g, m); o.castShadow = true; const qa = Q4(), qb = Q4(), Y = V3(0, 1, 0);
+  // cuelga de la mano hacia fuera y abajo, siempre derecho en el mundo (no gira con la muñeca): de lado y hacia atrás, sin tapar la cara
+  return { o, u, orienta(cuerpo) { if (!o.visible || !o.parent) return; cuerpo.updateMatrixWorld(true); o.parent.getWorldQuaternion(qa).invert(); cuerpo.getWorldQuaternion(qb); qb.multiply(qa.clone().setFromAxisAngle(Y, -.5)); o.parent.getWorldQuaternion(qa).invert(); o.quaternion.copy(qa.multiply(qb)); }, liberar() { g.dispose(); m.dispose(); } };
 }
 function hazPrismaticos() {
   const m = new T.MeshStandardMaterial({ color: col(0x1d1c1a).multiplyScalar(SOL), roughness: .5, metalness: .3 }), o = new T.Group(), gs = [];
@@ -191,7 +193,7 @@ class Humano {
       c.brazo(L, s, this.tmp[7].copy(Wv), this.tmp[8].copy(Ov), C, this.tmp[9].copy(Fv), this.tmp[10].copy(Pv), I);
     }
     this.pan.o.visible = pan > .3; this.pan.u.uT.value = t; this.pan.u.uA.value = .4 + .6 * pan; this.pri.o.visible = pris > .75;
-    c.aplica(); this.ini = false; return this;
+    c.aplica(); this.pan.orienta(this.objeto); this.ini = false; return this;
   }
   punto(cual, v) { v = v || V3(); this.objeto.updateMatrixWorld(true); const c = this.c; if (cual === 'cabeza') return v.set(0, .09, .05).applyMatrix4(c.h.cabeza.matrixWorld); if (cual === 'boca') return v.set(0, .02, .11).applyMatrix4(c.h.cabeza.matrixWorld); const L = cual === 'manoI' ? 'I' : 'D'; return v.copy(c.mano[L].puno).applyMatrix4(c.h['mano' + L].matrixWorld); }
   calidad() { }

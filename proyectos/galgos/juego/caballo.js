@@ -609,7 +609,7 @@ function hazJinete({ color = 0x3f5a3a, semilla = 1, ropa: ropaOp } = {}) {
         for (let l = 0; l < 2; l++) { const L = l ? 'D' : 'I', s = l ? -1 : 1; per.fija('clav' + L); Q['clav' + L].copy(q.pec).multiply(X(tm, .05, -.10 * s, -.10 * s)); f.copy(metas[l]); f.x -= .012 * s; f.y -= .002; f.z += .06; per.brazo(L, s, f, e.set(.55 * s, -.75, -.60), st.mon < .6 ? .35 : .92); f.copy(pies[l]); per.pierna(L, f, e.set(.46 * s, .12 - (l ? arco : 0), .86), q['tob' + L]); } per.aplica();
       }
       for (const n of JN) { const pd = JH[n][0]; if (pd) B[n].quaternion.copy(qa.copy(q[pd]).invert()).multiply(q[n]); else { B[n].quaternion.copy(q[n]); B[n].position.copy(p[n]); } }
-      objeto.updateMatrixWorld(true); if (cb) cb.tiendeRiendas(); return api;
+      objeto.updateMatrixWorld(true); if (pnl) pnl.orienta(cb ? cb.objeto : objeto); if (cb) cb.tiendeRiendas(); return api;
     },
     punto(n, v) { return n === 'cabeza' ? v.set(0, .09, .09).applyMatrix4((per ? per.h.cabeza : B.cab).matrixWorld) : B.manI.getWorldPosition(v); },
     liberar() { if (st.cab?.jinete === api) st.cab.jinete = null; objeto.removeFromParent(); if (vest) { vest.mats.forEach(m => m.dispose()); vest.geos.forEach(g => g.dispose()); } if (pnl) pnl.liberar(); ms.forEach(m => m.geometry.dispose()); if (per) { per.mats.forEach(m => m.dispose()); per.pan.geometry.dispose(); per.sk.dispose(); } mat.dispose(); esq.dispose(); } };

@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["carrera"]={"nombre":"Carrera","estado":"trabajando","tarea":"Calidad y pruebas","progreso":5,"log":["Ronda profesional: preparo la bateria de pruebas automaticas"],"t":1798057248289};
+window.TALLER=window.TALLER||{};TALLER["carrera"]={"nombre":"Carrera","estado":"trabajando","tarea":"Calidad y pruebas","progreso":15,"log":["Ronda profesional: preparo la bateria de pruebas automaticas","Bateria de 14 pruebas escrita (menu, criadero, partida, competicion, en linea...)","Ajustando la bateria con las primeras pasadas"],"t":1798057932076};
