@@ -139,6 +139,18 @@ export function mejoraGraficos(THREE, renderer, scene, camera, op = {}) {
   let n = Math.max(0, Math.min(2, op.calidad | 0)), Q = CAL[n], campo = op.campo || null, R = {}, ancho = 0, alto = 0, vale = true, primera = true, horaH = HORAS.manana, ad = 0;
   const PVM = new THREE.Matrix4(), AVM = new THREE.Matrix4(), IVM = new THREE.Matrix4(), v3 = new THREE.Vector3(), tamV = V2(); let pvOK = false;
   const info = { calls: 0, tris: 0, ms: 0 };
+  // perfil de GPU opcional (G.perfil = true): milisegundos por tramo en G.tiempos, media móvil
+  const gl = renderer.getContext(); let XT = null, qAct = null; const qPend = [], tiempos = {};
+  function tramo(nom) {
+    if (!G.perfil) return; if (XT === null) XT = gl.getExtension('EXT_disjoint_timer_query_webgl2') || false; if (!XT) return;
+    if (qAct) { gl.endQuery(XT.TIME_ELAPSED_EXT); qPend.push(qAct); qAct = null }
+    if (nom) { const q = gl.createQuery(); gl.beginQuery(XT.TIME_ELAPSED_EXT, q); qAct = { q, nom } }
+  }
+  function leeTramos() {
+    if (!XT) return; const fallo = gl.getParameter(XT.GPU_DISJOINT_EXT);
+    while (qPend.length && gl.getQueryParameter(qPend[0].q, gl.QUERY_RESULT_AVAILABLE)) { const { q, nom } = qPend.shift(); if (!fallo) { const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; tiempos[nom] = tiempos[nom] == null ? ms : tiempos[nom] * .9 + ms * .1 } gl.deleteQuery(q) }
+    if (qPend.length > 60) for (const x of qPend.splice(0, 30)) gl.deleteQuery(x.q);
+  }
 
   function soltar() { for (const k in R) { R[k].depthTexture && R[k].depthTexture.dispose(); R[k].dispose(); delete R[k] } }
   function montar() {
@@ -169,17 +181,17 @@ export function mejoraGraficos(THREE, renderer, scene, camera, op = {}) {
     try {
       renderer.getDrawingBufferSize(tamV); if (!R.c || tamV.x !== ancho || tamV.y !== alto) montar();
       const w = ancho, h = alto, D = R.c.depthTexture, ty = Math.tan(camera.fov * Math.PI / 360), cs = campo && campo.dirSol;
-      renderer.setRenderTarget(R.c); renderer.render(scene, camera); cuenta();
+      leeTramos(); tramo('escena'); renderer.setRenderTarget(R.c); renderer.render(scene, camera); cuenta(); tramo('ao');
       if (Q.ao && (o.ao ?? .8) > 0) {
         const u = AO.uniforms; u.tD.value = D; u.px.value.set(1 / w, 1 / h); u.tn.value.set(ty * camera.aspect, ty); u.cn.value = camera.near; u.cf.value = camera.far; if (cs) u.sol.value.copy(cs).transformDirection(camera.matrixWorldInverse);
         pase(AO, R.a); AOB.uniforms.t.value = R.a.texture; AOB.uniforms.d.value.set(2 / w, 0); pase(AOB, R.b); AOB.uniforms.t.value = R.b.texture; AOB.uniforms.d.value.set(0, 2 / h); pase(AOB, R.a);
       }
-      if (Q.brillo) {
+      tramo('brillo'); if (Q.brillo) {
         let src = R.c; for (let i = 0; i < 4; i++) { const dst = R['b' + i], b = BAJA.uniforms; b.t.value = src.texture; b.px.value.set(1 / src.width, 1 / src.height); b.um.value = i ? 0 : 1.6; pase(BAJA, dst); src = dst }
         const sube = (lo, hi, dst) => { const s = SUBE.uniforms; s.t.value = lo.texture; s.tH.value = hi.texture; s.px.value.set(1 / lo.width, 1 / lo.height); s.r.value = .9; pase(SUBE, dst) };
         sube(R.b3, R.b2, R.u2); sube(R.u2, R.b1, R.u1); sube(R.u1, R.b0, R.u0);
       }
-      if (Q.adapta) {
+      tramo('adapta'); if (Q.adapta) {
         LUM.uniforms.t.value = R.c.texture; LUM.uniforms.px.value.set(1 / w * 8, 1 / h * 8); pase(LUM, R.l);
         const [p, q] = ad ? [R.e1, R.e0] : [R.e0, R.e1]; ad ^= 1; MED.uniforms.t.value = R.l.texture; MED.uniforms.tP.value = p.texture; MED.uniforms.k.value = primera ? 1 : 1 - Math.exp(-Math.min(dt, .1) * 1.6); primera = false; pase(MED, q); FIN.uniforms.tE.value = q.texture;
       }
@@ -191,13 +203,13 @@ export function mejoraGraficos(THREE, renderer, scene, camera, op = {}) {
       const T = (o.T ?? performance.now() / 1000) % 10; f.T.value = T; f.grano.value = Q.fxaa ? 0 : .010; f.brillo.value = .10;
       f.expo.value = (renderer.toneMappingExposure || 1) * (G.tono ? G.tono.exp : 1) * (G.exposicion || 1);
       { const s = f.so.value; s.z = 0; if (cs && Q.rayos) { v3.copy(cs).multiplyScalar(500).add(camera.position).project(camera); const e = Math.max(Math.abs(v3.x), Math.abs(v3.y)); if (v3.z < 1 && e < 1.7) s.set(v3.x * .5 + .5, v3.y * .5 + .5, .34 * Math.max(0, Math.min(1, (1.7 - e) / .7))) } }
-      if (Q.fxaa) { pase(FIN, R.f); FX.uniforms.t.value = R.f.texture; FX.uniforms.px.value.set(1 / w, 1 / h); FX.uniforms.T.value = T; pase(FX, null) } else pase(FIN, null);
-    } catch (e) { console.warn('graficos: sin postprocesado', e); vale = false; soltar(); renderer.setRenderTarget(null) }
+      tramo('final'); if (Q.fxaa) { pase(FIN, R.f); tramo('fxaa'); FX.uniforms.t.value = R.f.texture; FX.uniforms.px.value.set(1 / w, 1 / h); FX.uniforms.T.value = T; pase(FX, null) } else pase(FIN, null); tramo(null);
+    } catch (e) { tramo(null); console.warn('graficos: sin postprocesado', e); vale = false; soltar(); renderer.setRenderTarget(null) }
     inf.autoReset = true; info.ms = performance.now() - t0;
   }
 
   const G = {
-    render, info, HORAS, solDeInvierno, tono: null, exposicion: 1,
+    render, info, tiempos, perfil: false, HORAS, solDeInvierno, tono: null, exposicion: 1,
     calidad(k) { n = Math.max(0, Math.min(2, k | 0)); Q = CAL[n]; ancho = 0; return n },
     ponCampo(c) { campo = c; ponHora(horaH) },
     hora: ponHora, get horaActual() { return horaH },
