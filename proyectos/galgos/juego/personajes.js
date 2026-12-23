@@ -26,8 +26,8 @@ export function ropaDe(semilla = 1, base = {}) {
   return Object.assign({ capa: r(1) < .72 ? 'chaqueton' : 'chaleco', pano: pick(PANOS, 2), pantalon: pick(PANTALON, 3), camisa: pick(CAMISA, 4), gorro: ['gorra', 'boina', 'sombrero', 'gorra', 'boina', 'nada'][Math.floor(r(5) * 6)], fieltro: pick([0x2a2622, 0x3a3630, 0x4a3a2a, 0x22252a], 6), bufanda: r(7) < .55 ? pick(LANAS, 8) : null, piel: r(9), canas: r(10) }, base);
 }
 // zonas de la malla de ropa según el hueso que la mueve: 0 tronco, 1 mangas, 2 piernas
-export function zonasRopa(g, orden) {
-  if (g.attributes.zona) return; const si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = si.count, z = new Float32Array(n);
+export function zonasRopa(g, orden, THREE) {
+  T = T || THREE; if (g.attributes.zona) return; const si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = si.count, z = new Float32Array(n);
   for (let i = 0; i < n; i++) { let b = 0, w = -1; for (let k = 0; k < 4; k++) { const x = sw.getComponent(i, k); if (x > w) { w = x; b = si.getComponent(i, k); } } const nm = orden[b] || ''; z[i] = /^(brazo|ante|giro|mano|d\d)/.test(nm) ? 1 : /^(muslo|pierna|pie|punta)/.test(nm) ? 2 : 0; }
   g.setAttribute('zona', new T.BufferAttribute(z, 1));
 }

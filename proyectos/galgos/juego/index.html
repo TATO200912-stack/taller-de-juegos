@@ -796,18 +796,24 @@ function tecla(c){
   else if(c==='KeyV'){me.ter=!me.ter;me.cam='ojo'}
   else if(/^Digit[1-5]$/.test(c))manda({t:'o',a:'sel',i:+c[5]-1});
 }
-const bloq=()=>!$('pau').hidden||!$('fin').hidden||!$('ayu').hidden||!$('roto').hidden||!$('chat').hidden;
+const bloq=()=>OVS.some(i=>!$(i).hidden)||!$('chat').hidden;
 function candar(){if(document.body.classList.contains('tac'))return;try{const p=$('cv').requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}
-function pausa(v){if(!jugando)return;ver('pau',v);pausado=v&&esH&&!cons.size;$('paut').textContent=sala?`Código de la sala: ${sala}. Pásaselo a tus amigos. La partida sigue mientras tanto.`:'La partida te espera.';if(v){for(const k in TE)TE[k]=0;document.exitPointerLock&&document.pointerLockElement&&document.exitPointerLock()}else candar()}
-addEventListener('keydown',e=>{if(!jugando)return;if(!$('chat').hidden){if(e.code==='Escape')$('chat').hidden=true;return}
-  if(e.code==='F3'){e.preventDefault();$('fps').hidden=!$('fps').hidden;return}if(e.code==='Escape'){if(!$('ayu').hidden)$('ayu').hidden=true;else if($('fin').hidden)pausa($('pau').hidden);return}
-  if(e.code==='Tab'){e.preventDefault();if(!bloq())tablaVer(true);return}if(bloq()||e.repeat)return;if(e.target.tagName==='BUTTON')e.target.blur();
-  if(e.code==='Enter'){e.preventDefault();if(rapidoVale())rapido=!rapido;else if(sala){$('chat').hidden=false;$('chat').value='';$('chat').focus();for(const k in TE)TE[k]=0}return}
-  if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.code==='Space'&&repi){repi=null;camInit=true;return}TE[e.code]=1;tecla(e.code)});
-addEventListener('keyup',e=>{TE[e.code]=0;if(e.code==='Tab')tablaVer(false)});addEventListener('blur',()=>{for(const k in TE)TE[k]=0});
+function pausa(v){if(!jugando)return;if(!v&&['aju','ayu','conf'].some(i=>!$(i).hidden))return;ver('pau',v);pausado=v&&esH&&!cons.size;const solo=esH&&!cons.size&&!sala;
+  $('paut').textContent=sala?`Código de la sala: ${sala}. Pásaselo a tus amigos. La partida sigue mientras tanto.`:pausado?'La partida está parada. Te espera.':'La partida te espera.';ver('pauS',!!sala);
+  pon('bSalT',solo&&G&&G.modo==='cuadrilla'?'Guardar y salir al menú':esH&&cons.size?'Cerrar la cuadrilla y salir':'Salir al menú');
+  if(v){for(const k in TE)TE[k]=0;me.pris=false;document.exitPointerLock&&document.pointerLockElement&&document.exitPointerLock();enfoca($('pau'))}else candar()}
+function tEscape(){const top=dialogoArriba();if(top&&!['pau','fin','roto'].includes(top.id))cierraOv(top);else if($('fin').hidden&&$('roto').hidden)pausa($('pau').hidden)}
+addEventListener('keydown',e=>{if(espTecla){e.preventDefault();e.stopPropagation();capturaTecla(e.code);return}modoEntrada('tec');
+  if((!jugando||bloq())&&$('chat').hidden&&!(CRIA&&CRIA.abierto&&!dialogoArriba())&&navTeclado(e))return;if(!jugando)return;
+  if(!$('chat').hidden){if(e.code==='Escape')$('chat').hidden=true;return}
+  if(e.code==='F3'){e.preventDefault();AJS.verFps=$('fps').hidden?1:0;guardaA();$('fps').hidden=!AJS.verFps;return}if(e.code==='Escape'){e.preventDefault();tEscape();return}
+  const c=logica(e.code);if(c==='Tab'){e.preventDefault();if(!bloq())tablaVer(true);return}if(bloq()||e.repeat)return;if(e.target.tagName==='BUTTON')e.target.blur();
+  if(c==='Enter'){e.preventDefault();if(rapidoVale())rapido=!rapido;else if(sala){$('chat').hidden=false;$('chat').value='';$('chat').focus();for(const k in TE)TE[k]=0}return}
+  if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.code==='Space'&&repi){repi=null;camInit=true;return}if(!c)return;TE[c]=1;if(c==='KeyZ'){me.pris=true;return}if(c==='KeyH'){cambiaHud();return}tecla(c)});
+addEventListener('keyup',e=>{const c=logica(e.code);TE[e.code]=0;if(c)TE[c]=0;if(c==='Tab')tablaVer(false);if(c==='KeyZ')me.pris=false});addEventListener('blur',()=>{for(const k in TE)TE[k]=0;me.pris=false});
 $('chat').onkeydown=e=>{if(e.key==='Enter'){const m=$('chat').value.trim();if(m)manda({t:'o',a:'chat',m});$('chat').hidden=true;e.stopPropagation();e.preventDefault();candar()}};
 document.addEventListener('pointerlockchange',()=>{const v=document.pointerLockElement===$('cv');if(candado&&!v&&jugando&&!bloq()&&V.ph!=='fin')pausa(true);candado=v});
-function mira(dx,dy,k=1){const s=.0021*(me.pris?.22:1)*k;if(me.cam==='galgos'&&V.D.length&&V.ph!=='vuelta'){me.oy=an(me.oy-dx*s);me.op=cl(me.op+dy*s*.5,-.1,1)}else{me.yaw=an(me.yaw-dx*s);me.pit=cl(me.pit-dy*s,me.ca.tr>.5&&!me.ter?-.42:-1.2,1)}}
+function mira(dx,dy,k=1,pad){const s=.0021*(me.pris?.22:1)*k*(pad?AJS.sensMando:AJS.sens);if(AJS.invY)dy=-dy;if(me.cam==='galgos'&&V.D.length&&V.ph!=='vuelta'){me.oy=an(me.oy-dx*s);me.op=cl(me.op+dy*s*.5,-.1,1)}else{me.yaw=an(me.yaw-dx*s);me.pit=cl(me.pit-dy*s,me.ca.tr>.5&&!me.ter?-.42:-1.2,1)}}
 $('cv').addEventListener('mousedown',e=>{if(!jugando||bloq())return;if(repi&&e.button===0){repi=null;camInit=true;return}if(!candado&&e.button===0&&V.ph!=='forma')candar();if(e.button===2)me.pris=true});addEventListener('mouseup',e=>{if(e.button===2)me.pris=false});addEventListener('contextmenu',e=>{if(jugando)e.preventDefault()});
 addEventListener('mousemove',e=>{if(jugando&&(candado||e.buttons&1)&&!bloq())mira(e.movementX,e.movementY)});
 addEventListener('wheel',e=>{if(jugando&&me.cam==='galgos')me.zo=cl(me.zo*(e.deltaY>0?1.1:.9),.6,2.4)},{passive:true});
@@ -816,17 +822,8 @@ let dedoM=null;addEventListener('touchstart',()=>{if(!document.body.classList.co
 {const p=$('pal'),i=p.firstElementChild,mv=e=>{const r=p.getBoundingClientRect(),x=cl((e.clientX-r.x-64)/46,-1,1),y=cl((e.clientY-r.y-64)/46,-1,1);me.tac.x=x;me.tac.y=-y;i.style.transform=`translate(${x*40}px,${y*40}px)`},fin=()=>{me.tac.x=me.tac.y=0;i.style.transform=''};p.onpointerdown=e=>{p.setPointerCapture(e.pointerId);mv(e)};p.onpointermove=e=>{if(p.hasPointerCapture(e.pointerId))mv(e)};p.onpointerup=p.onpointercancel=fin;
  document.querySelectorAll('#tac button[data-t]').forEach(b=>b.onclick=()=>b.dataset.t==='Escape'?pausa(true):tecla(b.dataset.t));{const p=$('tPris');p.onpointerdown=()=>{me.pris=true};p.onpointerup=p.onpointercancel=p.onpointerleave=()=>{me.pris=false}}const c=$('cv');c.addEventListener('touchstart',e=>{dedoM=e.changedTouches[0]},{passive:true});c.addEventListener('touchmove',e=>{const t=e.changedTouches[0];if(dedoM&&jugando)mira(t.clientX-dedoM.clientX,t.clientY-dedoM.clientY,2.2);dedoM=t},{passive:true})}
 // mando: palancas, A suelta, B voz, X llama, Y cámara, gatillo izquierdo prismáticos
-const botA={};let mandoP=false;function mando(dt){const g=[...(navigator.getGamepads?.()||[])].find(q=>q&&q.connected);if(!g)return[0,0,0];const z=v=>abs(v||0)<.16?0:v,B=i=>g.buttons[i]&&g.buttons[i].pressed;const ap=J.modo==='comp'&&V.ph==='forma';for(const[i,k]of[[0,'KeyF'],[1,'KeyE'],[2,'KeyR'],[3,'KeyC'],[12,'KeyG'],[14,'Digit1'],[13,'Digit2'],[15,'Digit3'],[4,'KeyQ'],[5,'KeyV'],[9,'Escape']]){const v=B(i);if(v&&!botA[i]&&(!bloq()||k==='Escape')){if(k==='Escape')pausa($('pau').hidden);else if(ap&&(i===14||i===15))manda({t:'o',a:'apuesta',c:25,l:i===14?0:1});else tecla(k)}botA[i]=v}tablaVer(!!B(8)&&!bloq())
-  const p=B(6);if(p!==mandoP){me.pris=p;mandoP=p}mira(z(g.axes[2])*dt*1100,z(g.axes[3])*dt*800);return[z(g.axes[0]),-z(g.axes[1]),B(10)||B(7)?1:0]}
-// con mando, en el menú y en las ventanas: la cruceta mueve el foco, A pulsa y B cierra
-const padA={};function padUI(){const g=[...(navigator.getGamepads?.()||[])].find(q=>q&&q.connected);if(!g)return;const B=i=>!!(g.buttons[i]&&g.buttons[i].pressed),ax=g.axes||[],pul=(i,v)=>{const r=v&&!padA[i];padA[i]=v;return r};
-  const ovs=[...document.querySelectorAll('.ov:not([hidden])')],raiz=ovs.length?ovs[ovs.length-1]:CRIA&&CRIA.abierto?document.body:!$('menu').hidden?$('pared'):jugando&&!$('col').hidden?$('col'):jugando&&!$('cmp').hidden?$('cmp'):null;if(!raiz)return;
-  const L=[...raiz.querySelectorAll('button,input')].filter(b=>b.offsetParent&&!b.disabled&&!(raiz===document.body&&b.closest('#menu,#hud,#tac'))),i=L.indexOf(document.activeElement);
-  // arriba y abajo saltan de fila; izquierda y derecha se mueven dentro de la fila
-  const gr=e=>e.closest('.sel,.fila,.ap,.ff,#zoc,#cols,#colp')||e,F=[];for(const e of L){const g=gr(e);if(!F.length||F[F.length-1].g!==g)F.push({g,l:[e]});else F[F.length-1].l.push(e)}const fi=F.findIndex(f=>f.l.includes(document.activeElement));
-  const ab=pul(13,B(13)||ax[1]>.6),ar=pul(12,B(12)||ax[1]<-.6),de=pul(15,B(15)||ax[0]>.6),iz=pul(14,B(14)||ax[0]<-.6);
-  if(ab||ar){const f=F[fi<0?0:(fi+(ab?1:F.length-1))%F.length];if(f){const sel=f.l.find(b=>b.getAttribute('aria-pressed')==='true');(sel||f.l[0]).focus()}}else if((de||iz)&&fi>=0){const l=F[fi].l,k=l.indexOf(document.activeElement);l[(k+(de?1:l.length-1))%l.length].focus()}else if((de||iz)&&fi<0&&F[0])F[0].l[0].focus()
-  if(pul(0,B(0))){(document.activeElement&&L.includes(document.activeElement)?document.activeElement:L[0])?.click()}if(pul(1,B(1))){const c=raiz.querySelector('[data-cierra]');if(c)c.click();else if(!$('pau').hidden)pausa(false)}}
+const botA={};let mandoP=false;function mando(dt){const g=[...(navigator.getGamepads?.()||[])].find(q=>q&&q.connected);if(!g)return[0,0,0];const z=v=>abs(v||0)<.16?0:v,B=i=>g.buttons[i]&&g.buttons[i].pressed;const ap=J.modo==='comp'&&V.ph==='forma';for(const[i,k]of[[0,'KeyF'],[1,'KeyE'],[2,'KeyR'],[3,'KeyC'],[12,'KeyG'],[14,'Digit1'],[13,'Digit2'],[15,'Digit3'],[4,'KeyQ'],[5,'KeyV'],[9,'Escape']]){const v=B(i);if(v&&!botA[i]&&(!bloq()||k==='Escape')){if(k==='Escape')tEscape();else if(ap&&(i===14||i===15))manda({t:'o',a:'apuesta',c:25,l:i===14?0:1});else tecla(k)}botA[i]=v}tablaVer(!!B(8)&&!bloq())
+  const p=B(6);if(p!==mandoP){me.pris=p;mandoP=p}mira(z(g.axes[2])*dt*1100,z(g.axes[3])*dt*800,1,true);return[z(g.axes[0]),-z(g.axes[1]),B(10)||B(7)?1:0]}
 let envT=0;
 const cabRed=()=>{const c=me.ca;return[r2(c.x),r2(c.z),r2(c.h),r2(c.v),r2(c.w),monta()?1:0]};
 function botonCaballo(){const c=me.ca,d=hypot(c.x-me.x,c.z-me.z);if(V.ph==='fin')return;
@@ -925,6 +922,143 @@ let montando=null;
 function montaCriadero(){return montando||(montando=(async()=>{try{const CRI=await traer('./criadero.js');CRIA=CRI.crearCriadero(THREE,{renderer,scene,camera,campo:()=>campo,A:()=>A||AR,caballo:()=>CAB,sonido:SND,alSalir:()=>{limpiaMundo();menuVer(true)},alElegirCollera:()=>{limpiaMundo();me.propia=true;menuVer(true);$('bSolo').click()}})}catch(e){console.warn('criadero.js:',e.message);CRIA=null}montando=null;return CRIA})())}
 $('bCria').onclick=async()=>{lee();SND.iniciar();const b=$('bCria'),t=b.dataset.t||(b.dataset.t=b.textContent);if(!cargado||!CRIA){b.textContent='Cargando a tus galgos…';b.disabled=true}await lista();if(!CRIA)await montaCriadero();b.textContent=t;b.disabled=false;if(!CRIA){estado('No se ha podido abrir el criadero. Pulsa otra vez para reintentarlo.');return}estado('');if(jugando||CRIA.abierto)return;menuVer(false);limpiaMundo();try{await CRIA.abrir()}catch(e){console.warn('criadero.abrir',e);menuVer(true)}};
 function menuVer(v){$('menu').hidden=!v;if(v){const r=+LS.g('rec',0),m=+LS.g('rec-meca-'+semillaCampo,0),t=+LS.g('recp',0);$('rec').textContent=[t?`Tu mejor partida: ${t} puntos`:'',r?`Mejor carrera: ${r}`:'',m?`Mecánica: ${m.toFixed(2)} s`:''].filter(Boolean).join('. ')}else $('menu').hidden=true;tam()}
+
+// ================= INTERFAZ: menús, ajustes, teclas, avisos, subtítulos, tutorial y guardado =================
+// nombre de la tecla asignada a cada acción: T para HTML (<kbd>), Tt para texto
+const Tt=a=>UI.nombreTecla(AJS.teclas[a]||a),T=a=>'<kbd>'+esc(Tt(a))+'</kbd>';
+let TEC_F={};const TEC_DEF=new Set(UI.ACCIONES.map(a=>a[0]));
+function preparaTeclas(){TEC_F={};for(const[a]of UI.ACCIONES){const c=AJS.teclas[a]||a;if(!TEC_F[c])TEC_F[c]=a}}
+// de la tecla física a la acción (el código de serie); las flechas, los números, Esc y F3 van siempre
+function logica(c){const a=TEC_F[c];if(a)return a;if(c==='ShiftRight'&&!AJS.teclas.ShiftLeft)return'ShiftLeft';if(TEC_DEF.has(c))return null;return c}
+// el collar rojo de competición pasa a azul fuerte en el modo para daltónicos
+const ROJO=()=>AJS.dalt?'azul':'rojo',colRojo=()=>AJS.dalt?'#1f5fd6':'#c8371f',rz=t=>AJS.dalt?String(t).replace(/\brojo\b/g,'azul').replace(/\bRojo\b/g,'Azul'):String(t);
+let avisoT=0;function aviso(t,ic){const e=$('aviso');e.innerHTML=(ic&&UI.hayIcono(ic)?UI.icono(ic):'')+'<span>'+esc(t)+'</span>';e.classList.add('si');clearTimeout(avisoT);avisoT=setTimeout(()=>e.classList.remove('si'),2800)}
+function vibra(ms,f){if(!AJS.vibra)return;try{const g=[...(navigator.getGamepads?.()||[])].find(q=>q&&q.connected),v=g&&g.vibrationActuator;if(v&&v.playEffect)v.playEffect('dual-rumble',{duration:ms,strongMagnitude:f,weakMagnitude:min(1,f*1.4)}).catch(()=>{})}catch(e){}}
+function bajaCalidad(){const p=AJS.preset<3?AJS.preset:1;if(p>0){ponCal(p-1);aviso('Bajo la calidad gráfica para que vaya suave','imagen')}else if(AJS.resol>50){AJS.resol=AJS.resol>70?70:50;AJS.preset=3;guardaA();aplicaImagen();aviso('Bajo la resolución para que vaya suave','imagen')}}
+function aplicaSonido(){const v=k=>cl((+AJS[k]||0)/100,0,1);try{if(SND.volumenes)SND.volumenes({general:v('vGeneral'),efectos:v('vEfectos'),voces:v('vVoces'),ambiente:v('vAmbiente'),interfaz:v('vInterfaz')});else SND.volumen(v('vGeneral'))}catch(e){console.warn('sonido',e)}}
+function ponHud(n){AJS.hud=n|0;const h=$('hud').classList;h.toggle('h1',AJS.hud===1);h.toggle('h2',AJS.hud===2)}
+function cambiaHud(){ponHud((AJS.hud+1)%3);guardaA();aviso(['Marcadores completos','Marcadores mínimos','Marcadores ocultos'][AJS.hud]+'. '+Tt('KeyH')+' los cambia','hud')}
+function aplicaTodo(){const r=document.documentElement;r.style.setProperty('--tx',AJS.texto);r.classList.toggle('dalt',!!AJS.dalt);r.classList.toggle('calma',!!AJS.calma);preparaTeclas();aplicaImagen();aplicaSonido();ponHud(AJS.hud);$('fps').hidden=!AJS.verFps;pintaAyuda()}
+// subtítulos de las voces de los galgueros
+const VOZQ=id=>id==null?'':id===me.id?'Tú':id==='pastor'?'El pastor':id==='juez'?'El soltador':nomDe(id);
+function voz(k,pos,id){try{SND.voz(k,pos)}catch(e){}if(!AJS.subs||!jugando||!UI.VOCES[k])return;const s=$('subs'),e=document.createElement('div'),q=VOZQ(id);e.innerHTML=(q?'<b>'+esc(q)+'</b>':'')+esc(UI.VOCES[k]);s.append(e);setTimeout(()=>e.remove(),2800);while(s.children.length>2)s.firstChild.remove()}
+
+// ---------- ventanas y navegación con teclado y mando ----------
+const OVS=['pau','fin','roto','compM','ayu','cred','aju','conf'];
+function dialogoArriba(){let b=null,z=-1;for(const i of OVS){const e=$(i);if(e&&!e.hidden){const q=+getComputedStyle(e).zIndex||0;if(q>=z){z=q;b=e}}}return b}
+function raizUI(){const d=dialogoArriba();if(d)return d;if(CRIA&&CRIA.abierto)return document.body;if(!$('menu').hidden)return $('pared').querySelector('.pag.activa');if(jugando&&!$('col').hidden)return $('col');if(jugando&&!$('cmp').hidden)return $('cmp');return null}
+const enfocables=r=>[...r.querySelectorAll('button,input,[tabindex="0"]')].filter(b=>b.offsetParent&&!b.disabled&&b.tabIndex>=0&&!b.closest('[hidden]')&&!(r===document.body&&b.closest('#menu,#hud,#tac,.ov,#tuto')));
+const grupoDe=e=>e.closest('.sel,.fila,.ap,.ff,#cols,#colp,.pest,.tk')||e;
+function foco(e){if(!e)return;try{e.focus({preventScroll:true})}catch(x){e.focus()}e.scrollIntoView&&e.scrollIntoView({block:'nearest'})}
+function enfoca(r,el){setTimeout(()=>{if(r.hidden)return;if(el&&el.offsetParent)return foco(el);const L=enfocables(r);foco(L.find(b=>!b.classList.contains('xc')&&!b.closest('.pest'))||L[0])},50)}
+function abreOv(id){const o=$(id);if(!o)return;if(o.hidden)o._vuelta=document.activeElement;o.hidden=false;if(id==='cred')creditos();if(id==='aju')pintaAjustes();if(id==='ayu')pintaAyuda();for(const k in TE)TE[k]=0;me.pris=false;if(jugando&&document.pointerLockElement)document.exitPointerLock();enfoca(o)}
+function cierraOv(o){if(typeof o==='string')o=$(o);if(!o||o.hidden)return;if(o.id==='pau')return pausa(false);if(o.id==='aju')espTecla=null;o.hidden=true;const v=o._vuelta,r=raizUI();if(r)enfoca(r,v&&r.contains(v)?v:null);else if(jugando&&!bloq())candar()}
+function atras(r){if(!r)return;if(r.classList&&r.classList.contains('ov')){if(r.id==='fin'||r.id==='roto')return;cierraOv(r);return}if(r.classList&&r.classList.contains('pag')&&r.id!=='pPri')pagina('pPri')}
+function navUI(d){const r=raizUI();if(!r)return;if(d==='atras')return atras(r);const L=enfocables(r),a=document.activeElement,i=L.indexOf(a);
+  if(d==='ok'){if(i<0){foco(L[0]);return}if(a.matches('.fa[data-k]'))pasoAj(a,1);else if(a.matches('.fa[data-tec]'))empiezaTecla(a.dataset.tec);else a.click();return}
+  if((d==='iz'||d==='de')&&i>=0&&a.matches('.fa[data-k]')){pasoAj(a,d==='de'?1:-1);return}
+  const F=[];for(const e of L){const g=grupoDe(e);if(!F.length||F[F.length-1].g!==g)F.push({g,l:[e]});else F[F.length-1].l.push(e)}const fi=F.findIndex(f=>f.l.includes(a));
+  if(d==='ab'||d==='ar'){if(fi<0){foco(L[0]);return}const f=F[(fi+(d==='ab'?1:F.length-1))%F.length],s=f.l.find(b=>b.getAttribute('aria-pressed')==='true'||b.getAttribute('aria-selected')==='true');foco(s||f.l[0])}
+  else if(fi>=0){const l=F[fi].l,k=l.indexOf(a);if(l.length>1){const n=l[(k+(d==='de'?1:l.length-1))%l.length];foco(n);if(n.closest('.pest'))n.click()}}else if(F[0])foco(F[0].l[0])}
+// teclado en menús y ventanas: flechas mueven, Intro o espacio pulsan, Esc vuelve
+function navTeclado(e){const k=e.code,a=document.activeElement,txt=a&&a.tagName==='INPUT'&&a.type!=='range';
+  if(k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();navUI(k==='ArrowDown'?'ab':'ar');return true}
+  if((k==='ArrowLeft'||k==='ArrowRight')&&!txt){e.preventDefault();navUI(k==='ArrowRight'?'de':'iz');return true}
+  if((k==='Enter'||k==='Space'||k==='NumpadEnter')&&a&&a.matches&&a.matches('.fa')){e.preventDefault();navUI('ok');return true}
+  if(k==='Enter'&&txt){e.preventDefault();if(a.id==='sala')$('bJoin').click();else navUI('ab');return true}
+  if(k==='Escape'&&!jugando){e.preventDefault();navUI('atras');return true}
+  return false}
+let entrada='tec';function modoEntrada(m){if(entrada===m)return;entrada=m;pintaNav()}
+function pintaNav(){html('ayudaNav',entrada==='mando'?'<span><span class="bm a">A</span>Aceptar</span><span><span class="bm b">B</span>Volver</span><span>Cruceta para elegir</span>':'<span><kbd>↑</kbd><kbd>↓</kbd> Elegir</span><span><kbd>Intro</kbd> Aceptar</span><span><kbd>Esc</kbd> Volver</span>');$('ayudaNav').style.opacity=entrada==='raton'?.55:1}
+addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')modoEntrada('raton')},true);
+const padA={},padR={};
+function padUI(){const g=[...(navigator.getGamepads?.()||[])].find(q=>q&&q.connected);if(!g)return;const B=i=>!!(g.buttons[i]&&g.buttons[i].pressed),ax=g.axes||[],t=performance.now();
+  const pul=(i,v)=>{const r=v&&!padA[i];padA[i]=v;return r},rep=(k,v)=>{if(!v){padR[k]=0;return false}if(!padR[k]){padR[k]=t+380;return true}if(t>padR[k]){padR[k]=t+120;return true}return false};
+  const ir=d=>{modoEntrada('mando');navUI(d)};
+  if(rep('ab',B(13)||ax[1]>.6))ir('ab');if(rep('ar',B(12)||ax[1]<-.6))ir('ar');if(rep('de',B(15)||ax[0]>.6))ir('de');if(rep('iz',B(14)||ax[0]<-.6))ir('iz');
+  if(pul(0,B(0)))ir('ok');if(pul(1,B(1)))ir('atras');const lb=pul(4,B(4)),rb=pul(5,B(5));if((lb||rb)&&!$('aju').hidden){modoEntrada('mando');cambiaPest(rb?1:-1)}}
+function confirma(t,p,si,txtSi='Sí',txtNo='No'){pon('confT',t);pon('confP',p);pon('confS',txtSi);pon('confN',txtNo);$('confS').onclick=()=>{$('conf').hidden=true;si()};abreOv('conf')}
+
+// ---------- páginas del menú ----------
+function pagina(id,sinFoco){const p=$(id);if(!p)return;const ant=$('pared').querySelector('.pag.activa');if(ant&&ant!==p&&id!=='pPri')p._vuelta=document.activeElement;document.querySelectorAll('.pag').forEach(q=>q.classList.toggle('activa',q===p));pon('mdesc','');if(!sinFoco)enfoca(p,id==='pPri'&&ant&&ant._vuelta);if(id==='pPri'&&ant)ant._vuelta=null}
+function refrescaMenu(){const r=+LS.g('rec',0),m=+LS.g('rec-meca-'+semillaCampo,0),t=+LS.g('recp',0);pon('rec',[t?`Tu mejor jornada: ${t} puntos`:'',r?`Mejor carrera: ${r}`:'',m?`Mecánica: ${m.toFixed(2).replace('.',',')} s`:''].filter(Boolean).join(' · '));
+  const d=leeJornada();ver('bCont',!!d);if(d){const h=(Date.now()-d.t)/36e5,ha=h<1?'hace un rato':h<24?'hace '+round(h)+(round(h)===1?' hora':' horas'):'hace '+round(h/24)+(round(h/24)===1?' día':' días'),yo=d.P&&d.P.host||{};pon('contD',`Liebre ${d.n+1} de ${d.N} · ${yo.pts|0} puntos · ${ha}`)}
+  pon('soloD',[['Sin rival','Rival aprendiz','Rival galguero','Rival campeón'][+LS.g('riv',0)|0],['búsqueda fácil','búsqueda normal','búsqueda difícil'][+LS.g('bus',0)|0],guiaPend()?'con tutorial':''].filter(Boolean).join(' · '));pon('yoN',LS.g('nm','')||'Galguero')}
+const guiaPend=()=>LS.g('tuto','')!=='1'&&LS.g('guia','1')==='1';
+
+// ---------- ajustes ----------
+let ajuSec='imagen',espTecla=null;
+const filaAj=k=>{for(const S of UI.SECCIONES)for(const f of S.filas)if(f.k===k)return f;return null};
+function pintaAjustes(){html('ajuP',UI.SECCIONES.map(S=>`<button role="tab" data-s="${S.id}" aria-selected="${S.id===ajuSec}">${UI.icono(S.ic)}${S.n}</button>`).join(''));
+  const S=UI.SECCIONES.find(x=>x.id===ajuSec)||UI.SECCIONES[0];let h='';
+  for(const f of S.filas){if(f.t==='tit'){h+=`<div class="fa tit">${esc(f.n)}</div>`;continue}
+    if(f.t==='teclas'){h+=UI.ACCIONES.map(([a,n])=>{const c=AJS.teclas[a]||a,dup=UI.ACCIONES.some(([b])=>b!==a&&(AJS.teclas[b]||b)===c);return`<div class="fa" tabindex="0" data-tec="${a}"><div><b>${esc(n)}</b>${dup?'<small>Esta tecla está en otra acción: solo vale para la primera.</small>':''}</div><div class="tk"><button tabindex="-1" data-tec="${a}" class="${espTecla===a?'esp':dup?'dup':''}">${espTecla===a?'Pulsa una tecla (Esc anula)':esc(UI.nombreTecla(c))}</button></div></div>`}).join('')+'<div class="fa tit">Las flechas también mueven. Esc es siempre la pausa.</div>';continue}
+    const v=AJS[f.k],d=f.d?`<small>${esc(f.d)}</small>`:'';
+    if(f.t==='opc'){const i=f.v.indexOf(v),e=i<0?String(v):f.e[i];h+=`<div class="fa" tabindex="0" data-k="${f.k}" role="group" aria-label="${esc(f.n)}: ${esc(e)}"><div><b>${esc(f.n)}</b>${d}</div><div class="spin"><button tabindex="-1" data-d="-1" aria-label="Anterior">${UI.icono('izq')}</button><span data-d="1">${esc(e)}<span class="pts">${f.v.map((x,k)=>`<i class="${k===i?'si':''}"></i>`).join('')}</span></span><button tabindex="-1" data-d="1" aria-label="Siguiente">${UI.icono('der')}</button></div></div>`}
+    else if(f.t==='des'){const por=f.por||1,mn=f.min??0,mx=f.max??100,vv=round(v*por);h+=`<div class="fa" tabindex="0" data-k="${f.k}"><div><b>${esc(f.n)}</b>${d}</div><div class="des"><input type="range" tabindex="-1" min="${mn}" max="${mx}" step="${f.paso??1}" value="${vv}" style="--p:${((vv-mn)/(mx-mn)*100).toFixed(1)}%" aria-label="${esc(f.n)}"><output>${f.fmt?f.fmt(vv):vv+' %'}</output></div></div>`}}
+  html('ajuC',h)}
+function cambiaAj(k,v,sinPintar){const IM=['sombras','pelo','post','distancia','resol'];AJS[k]=v;if(k==='preset'){if(v<3)Object.assign(AJS,UI.PRESETS[v])}else if(IM.includes(k)){const i=UI.PRESETS.findIndex(P=>IM.every(q=>P[q]===AJS[q]));AJS.preset=i<0?3:i}
+  guardaA();
+  if(k==='preset'||IM.includes(k))aplicaImagen();else if(/^v[A-Z]/.test(k))aplicaSonido();else if(k==='verFps')$('fps').hidden=!AJS.verFps;else if(k==='texto'){document.documentElement.style.setProperty('--tx',AJS.texto);tam()}
+  else if(k==='dalt'){document.documentElement.classList.toggle('dalt',!!AJS.dalt);for(const[q,e]of[...ENT])if(q.startsWith('djuez')){scene.remove(e.objeto);try{e.liberar&&e.liberar()}catch(x){}ENT.delete(q)}colDib='';cmpDib='';pintaAyuda()}
+  else if(k==='calma')document.documentElement.classList.toggle('calma',!!AJS.calma);else if(k==='hud')ponHud(AJS.hud);
+  if(!sinPintar){pintaAjustes();const r=$('ajuC').querySelector(`[data-k="${k}"]`);if(r)foco(r)}}
+function pasoAj(e,d){const k=e.dataset.k,f=filaAj(k);if(!f)return;if(f.t==='opc'){const i=f.v.indexOf(AJS[k]);cambiaAj(k,f.v[((i<0?0:i)+d+f.v.length)%f.v.length])}else if(f.t==='des'){const por=f.por||1;cambiaAj(k,cl(round(AJS[k]*por)+d*(f.por?5:5),f.min??0,f.max??100)/por)}}
+function cambiaPest(d){const i=UI.SECCIONES.findIndex(S=>S.id===ajuSec);ajuSec=UI.SECCIONES[(i+d+UI.SECCIONES.length)%UI.SECCIONES.length].id;espTecla=null;pintaAjustes();foco($('ajuP').querySelector('[aria-selected=true]'))}
+function empiezaTecla(a){espTecla=a;pintaAjustes();foco($('ajuC').querySelector(`.fa[data-tec="${a}"]`))}
+function capturaTecla(c){const a=espTecla;espTecla=null;if(c!=='Escape'&&c!=='F3'){if(c===a)delete AJS.teclas[a];else AJS.teclas[a]=c;preparaTeclas();guardaA();pintaAyuda();colDib='';cmpDib=''}pintaAjustes();foco($('ajuC').querySelector(`.fa[data-tec="${a}"]`))}
+$('ajuP').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;ajuSec=b.dataset.s;espTecla=null;pintaAjustes();foco($('ajuP').querySelector(`[data-s="${ajuSec}"]`))});
+$('ajuC').addEventListener('click',e=>{const t=e.target.closest('[data-tec]');if(t&&t.tagName==='BUTTON'){empiezaTecla(t.dataset.tec);return}const b=e.target.closest('[data-d]'),r=e.target.closest('.fa[data-k]');if(b&&r){pasoAj(r,+b.dataset.d);return}});
+$('ajuC').addEventListener('input',e=>{const i=e.target;if(i.type!=='range')return;const r=i.closest('.fa'),k=r.dataset.k,f=filaAj(k),por=f.por||1,v=+i.value,mn=f.min??0,mx=f.max??100;i.style.setProperty('--p',((v-mn)/(mx-mn)*100).toFixed(1)+'%');r.querySelector('output').textContent=f.fmt?f.fmt(v):v+' %';cambiaAj(k,v/por,true)});
+$('ajuR').onclick=()=>confirma('¿Volver a los valores de serie?','Se pierden tus ajustes de imagen, sonido, controles, teclas y accesibilidad.',()=>{AJS={...UI.DEF,teclas:{}};guardaA();aplicaTodo();pintaAjustes();enfoca($('aju'));aviso('Ajustes de serie','ajustes')},'Sí, de serie','No');
+function pintaAyuda(){const t=T;html('ayuL',[`<li><b>Búscala.</b> Ve hacia donde señala el pastor: la mancha roja del plano dice por dónde anda y se estrecha con el tiempo. Mira a tus galgos: cuanto más cerca, más levantan las orejas y tiran hacia ella. Los prismáticos (clic derecho o ${t('KeyZ')}) marcan la cama si la enfocas.</li>`,
+  `<li><b>Suelta a tiempo.</b> Cuando salte, dale ventaja y pulsa ${t('KeyF')} con la marca en verde (de 30 a 55 metros). Los galgos salen hacia donde estés mirando: apunta a la liebre.</li>`,
+  `<li><b>Síguelos a caballo.</b> ${t('KeyG')} para montar. Con ${t('KeyW')} pasa del paso al trote y al galope, y va hacia donde mires; ${t('ShiftLeft')} lo lanza a tope y ${t('KeyS')} frena. Con los galgos atados, al trote como mucho. En la cámara de los galgos basta con mantener ${t('KeyW')}: el caballo los sigue.</li>`,
+  `<li><b>Mira la carrera.</b> Los galgos corren solos: uno aprieta y el otro corta el quiebro. Tú puedes animarlos (${t('KeyE')}, gasta fuelle), llamarlos (${t('KeyR')}) o verlos a ras de suelo (${t('KeyC')}).</li>`,
+  `<li><b>Competición.</b> Tu galgo contra el de un amigo o de la máquina, collar ${ROJO()} contra collar blanco. Los suelta el soltador; tú apuestas puntos del juego, lo sigues a caballo y el juez explica cada punto. Duelo al mejor de 3 o torneo de 4 u 8.</li>`,
+  `<li><b>Cuida la collera.</b> Tienes tres. Elige según el terreno y lo lejos que queden los perdederos (están en la brújula), dales agua (${t('KeyQ')}) y no corras a galgos cansados.</li>`].join(''));
+  html('ayuT',UI.ACCIONES.map(([a,n])=>`<div>${t(a)} ${esc(n.charAt(0).toLowerCase()+n.slice(1))}</div>`).join('')+'<div>Clic derecho: prismáticos</div><div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> elegir collera</div><div><kbd>Esc</kbd> pausa</div><div><kbd>F3</kbd> fotogramas</div>');pon('cmR','collar '+ROJO())}
+async function creditos(){if($('credt').textContent)return;$('credt').textContent='…';const t=[];for(const u of['assets_caballo/CREDITOS.md','assets/CREDITOS.md','assets_campo/CREDITOS.md','assets_sonido/CREDITOS.md'])try{const r=await fetch(u);if(r.ok)t.push((await r.text()).replace(/[#*|]/g,'').trim())}catch(e){}$('credt').textContent=t.join('\n\n')||'Modelos y paisaje hechos por el Taller.'}
+
+// ---------- tutorial: la primera jornada va guiada y se puede saltar ----------
+let TUT=null;
+function tutoEmpieza(){TUT={i:0,mv:0,mi:0,px:me.x,pz:me.z,py:me.yaw,f:0,t:0};pintaTuto()}
+function tutoFin(ok){if(!TUT)return;LS.s('tuto','1');TUT=null;if(ok){const e=$('tuto');e.classList.add('hecho');html('tuto',`<div class="paso"><span>Tutorial</span></div><h3>¡Ya sabes cazar!</h3><p>Lo demás lo aprenderás en el campo. La jornada sigue: suerte con la próxima liebre.</p>`);setTimeout(()=>{if(!TUT){e.hidden=true;e.classList.remove('hecho')}},5200)}else $('tuto').hidden=true}
+function pintaTuto(){const s=UI.TUTORIAL[TUT.i],n=UI.TUTORIAL.length;html('tuto',`<div class="paso"><span>Primera jornada · ${TUT.i+1} de ${n}</span></div><h3>${esc(s.t)}</h3><p>${s.tx(T)}</p><div class="pts">${UI.TUTORIAL.map((_,k)=>`<i class="${k<=TUT.i?'si':''}"></i>`).join('')}</div><div class="fila"><button class="se" data-tu="1">Saltar el tutorial</button></div>`);$('tuto').hidden=false}
+$('tuto').addEventListener('click',e=>{if(e.target.closest('[data-tu]')){tutoFin(false);aviso('Tutorial saltado. Lo tienes en «Cómo se juega»','ayuda');candar()}});
+function tutoPaso(dt){if(!TUT||!jugando)return;TUT.t+=dt;TUT.mv+=hypot(me.x-TUT.px,me.z-TUT.pz);TUT.mi+=abs(an(me.yaw-TUT.py));TUT.px=me.x;TUT.pz=me.z;TUT.py=me.yaw;
+  const ph=V.ph,fa={mano:2,salta:3,carrera:4,final:5,vuelta:5}[ph];let i=TUT.i;if(fa!=null&&fa>i)i=fa;
+  if(i===0&&(TUT.mv>2.5&&TUT.mi>.8||TUT.t>14))i=1;if(i===5&&ph==='final')TUT.f=1;if(TUT.i===5&&TUT.f&&(ph==='forma'||ph==='fin')){tutoFin(true);return}
+  if(i!==TUT.i){TUT.i=i;pintaTuto()}}
+
+// ---------- jornada guardada: se puede salir y seguir otro día (solo jugando solo) ----------
+let JOR=[];
+function leeJornada(){try{const d=JSON.parse(LS.g('jornada','')||'null');return d&&d.v===1&&d.P&&d.P.host?d:null}catch(e){return null}}
+function guardaJornada(){if(!esH||!G||G.modo!=='cuadrilla'||cons.size||sala)return;if(G.ph==='fin'){LS.s('jornada','');return}const P={};for(const p of Object.values(G.P))P[p.id]={pts:p.pts,runs:p.runs,cob:p.cob,mej:p.mej,agua:p.agua,sel:p.sel,fo:p.col.map(q=>q.map(b=>round(b.fo)))};
+  LS.s('jornada',JSON.stringify({v:1,t:Date.now(),riv:G.riv|0,bus:G.bus,n:max(0,G.ph==='forma'||G.ph==='mano'?G.n-1:G.n),N:G.N,sem:semillaCampo,vi:G.vi,vf:G.vf,P,st:JOR.slice(-20)}))}
+function restaura(d){if(d.sem!=null&&d.sem!==semillaCampo){montarCampo(d.sem);MEN=null;aplicaImagen()}G.bus=cl(d.bus|0,0,2);G.n=cl(d.n|0,0,20);G.N=max(G.N,d.N|0);if(Number.isFinite(d.vi))G.vi=d.vi;if(Number.isFinite(d.vf))G.vf=d.vf;JOR=Array.isArray(d.st)?d.st:[];
+  for(const[id,q]of Object.entries(d.P||{})){const p=G.P[id];if(!p||!q)continue;for(const k of['pts','runs','cob','mej','agua'])if(Number.isFinite(q[k]))p[k]=q[k];if(q.sel>=0&&q.sel<p.col.length)p.sel=q.sel|0;if(Array.isArray(q.fo))p.col.forEach((c,i)=>c.forEach((b,j)=>{const v=q.fo[i]&&q.fo[i][j];if(Number.isFinite(v))b.fo=cl(v,0,100)}))}}
+
+// ---------- carga: barra de verdad, por pasos con su peso ----------
+const PROG={campo:0,graf:0,galgos:0,caballo:0,pelo:0,cria:0},PESO={campo:38,graf:4,galgos:20,caballo:10,pelo:22,cria:6};let progV=0,progT='';
+const fr=v=>typeof v==='number'&&isFinite(v)?(v>1?v/100:v):.5;
+function prog(k,v,t){PROG[k]=max(PROG[k],cl(v,0,1));const p=Object.keys(PESO).reduce((a,q)=>a+PESO[q]*PROG[q],0);progV=max(progV,p);if(t)progT=t;barra(progV,t)}
+let consI=-1,consT=0;function consejo(){const e=$('cons');if($('carga').hidden){clearInterval(consT);consT=0;return}e.classList.add('fu');setTimeout(()=>{consI=(consI+1+(rnd()*3|0))%UI.CONSEJOS.length;e.textContent=UI.CONSEJOS[consI];e.classList.remove('fu')},consI<0?0:600)}
+function muestraCarga(t){const c=$('carga');c.hidden=false;void c.offsetWidth;c.classList.remove('ido');if(t)pon('ctxt',t);if(!consT){consejo();consT=setInterval(consejo,7000)}}
+function quitaCarga(){const c=$('carga');c.classList.add('ido');setTimeout(()=>{if(c.classList.contains('ido'))c.hidden=true},750)}
+
+// ---------- menú: enganches ----------
+document.querySelectorAll('[data-pag]').forEach(b=>b.addEventListener('click',()=>pagina(b.dataset.pag)));
+document.querySelectorAll('[data-atras]').forEach(b=>b.addEventListener('click',()=>pagina('pPri')));
+document.querySelectorAll('[data-va]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.va).click()));
+$('pared').addEventListener('focusin',e=>{const b=e.target.closest('[data-d]');pon('mdesc',b?b.dataset.d:'')});
+$('pared').addEventListener('mouseover',e=>{const b=e.target.closest('[data-d]');if(b)pon('mdesc',b.dataset.d)});
+for(const[a,b]of[['nm','nm2'],['nm2','nm']])$(a).addEventListener('input',()=>{$(b).value=$(a).value;LS.s('nm',$(a).value.trim());pon('yoN',$(a).value.trim()||'Galguero')});
+$('sala').addEventListener('input',()=>{const v=$('sala').value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);if(v!==$('sala').value)$('sala').value=v});
+{const ponT=v=>{LS.s('guia',v);if(v==='1')LS.s('tuto','');document.querySelectorAll('#selT button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));refrescaMenu()};document.querySelectorAll('#selT button').forEach(b=>b.onclick=()=>ponT(b.dataset.v));document.querySelectorAll('#selT button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(guiaPend()?'1':'0')))}
+$('bTuto').onclick=()=>{LS.s('tuto','');LS.s('guia','1');cierraOv('ayu');if(jugando){if(G&&G.modo==='cuadrilla'){tutoEmpieza();candar()}else aviso('El tutorial va en una jornada normal: sal al campo desde el menú','ayuda')}else $('bSolo').click()};
+$('bCopia').onclick=async()=>{try{await navigator.clipboard.writeText(sala);aviso('Código '+sala+' copiado','copiar')}catch(e){aviso('No se ha podido copiar: el código es '+sala,'copiar')}};
+$('bCont').onclick=async()=>{const d=leeJornada();if(!d){refrescaMenu();return}lee();SND.iniciar();await lista();if(jugando)return;sala='';empiezaH('cuadrilla',d.riv|0,null,d)};
 
 // ================= BUCLE =================
 let ult=performance.now(),pulso=ult,fotoT=0,sucT=0,avisoRed=0;const FPS={n:0,t:ult,v:0,malo:0};

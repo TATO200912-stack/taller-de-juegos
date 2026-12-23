@@ -84,7 +84,7 @@ if out<0: Tt=Tt[:,::-1];Nn=-Nn
 w=np.zeros((len(P),len(hu)));w[:,id['cue2']]=.5;w[:,id['cue3']]=.5;pieza(P,Nn,Tt,w,.5)
 # anilla (atras-arriba, donde engancha la trailla)
 an=c0+up*(-1 if up[1]<0 else 1)*0;top=max(range(na),key=lambda k:P[2*na+k][1]);ce=P[2*na+top]+np.array([0,.012,-.006]);tt_=np.linspace(0,2*np.pi,15);d1=np.array([0,.012,-.006]);d1/=np.linalg.norm(d1);C_=np.array([ce+(np.cos(a)*d1+np.sin(a)*np.array([1.,0,0]))*.0105 for a in tt_]);P,Nn,Tt=tubo(C_,np.full((15,2),.0016),[np.cross(d1,[1.,0,0])]*15,6,False);w=np.zeros((len(P),len(hu)));w[:,id['cue2']]=.5;w[:,id['cue3']]=.5;pieza(P,Nn,Tt,w,1.)
-import os;R=r'C:/RUTA\Desktop\Claude\Juegos\Taller3D\proyectos\galgos\juego\assets'
+import os;R=os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'))
 r4=lambda p:[round(float(q),4) for q in p]
 from comun import junta
 junta(R+r'\galgo.glb',hu,piezas,{'anilla':r4(ce),'boca':r4(H(.225,-.018)),'nariz':r4(J['nariz']),'oreja':r4(J['oreja_fin']),'cola':r4(J['cola_fin'])},'galgo',.050,1)

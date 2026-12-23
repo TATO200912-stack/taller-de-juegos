@@ -1,4 +1,3 @@
-import sys; sys.path.insert(0,r'C:/RUTA\AppData\Local\Temp\claude\s\703051766801\scratchpad\pylib')
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 from concurrent.futures import ThreadPoolExecutor
