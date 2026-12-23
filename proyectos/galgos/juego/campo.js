@@ -529,7 +529,7 @@ void main(){ vec2 p=vQ; float m;
  else if(vK<1.5){ m=max(el(p,vec2(0.,.05),vec2(.17,.42)),el(p,vec2(0.,-.33),vec2(.11,.1))*.8); }
  else if(vK<2.5){ float r=length(p*vec2(1.,.92)); m=smoothstep(.07,.0,abs(r-.36))*step(-.18,p.y)+el(p,vec2(0.),vec2(.3,.3))*.35; }
  else { m=max(el(p,vec2(0.,.17),vec2(.17,.28)),el(p,vec2(0.,-.3),vec2(.14,.15))); }
- float a=m*vA*(.38+.4*uEsc+.25*uTie.z); if(a<.01)discard; gl_FragColor=vec4(vec3(.045,.032,.02)*(1.-.5*uTie.z),a);
+ float a=m*vA*(.38+.4*uEsc+.25*uTie.z); if(a<.01)discard; gl_FragColor=vec4(1.,0.,0.,1.);
 #include <fog_fragment>
 }`;
 
