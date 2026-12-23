@@ -243,6 +243,8 @@ if(zo>2.5&&zo<3.5){float tg=aRopa.w;if(tg>2.5)transformed*=0.;if(tg>.5&&tg<1.5&&
   return { objeto: im, n,
     // i, x, y, z, rumbo (rad), accion: idle|andar|aplaudir|agitar|senalar|correr, tam
     poner(i, x, y, z, h = 0, accion = 'idle', tam = 1) { if (i < 0 || i >= n) return; im.setMatrixAt(i, M.compose(p3.set(x, y, z), q.setFromAxisAngle(Y, h), s3.setScalar(tam * (.94 + .1 * azar(i * 3.7 + semilla))))); im.instanceMatrix.needsUpdate = true; acc[i * 2] = ACG[accion] ?? 0; acc[i * 2 + 1] = accion === 'correr' ? 1 : 0; aAcc.needsUpdate = true; },
+    // reparte n personas en fila (con su desorden) de a a b, mirando a 'mira' {x, z}; H(x, z) da el suelo. Devuelve el siguiente índice libre
+    fila(desde, cuantos, a, b, H, mira, accion = 'idle') { let i = desde; for (let k = 0; k < cuantos && i < n; k++, i++) { const u = (k + .5 + (azar(i * 5.1 + semilla) - .5) * .7) / cuantos, x = mez(a.x, b.x, u) + (azar(i * 2.7) - .5) * .8, z = mez(a.z, b.z, u) + (azar(i * 3.9) - .5) * .8, h = mira ? Math.atan2(mira.x - x, mira.z - z) + (azar(i * 1.3) - .5) * .5 : 0; this.poner(i, x, H ? H(x, z) : 0, z, h, Array.isArray(accion) ? accion[Math.floor(azar(i * 7.7) * accion.length)] : accion); } return i; },
     quitar(i) { im.setMatrixAt(i, M.makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true; },
     actualizar(dt) { if (!LENTO) u.uT.value += dt; },
     liberar() { im.removeFromParent(); g.dispose(); m.dispose(); im.dispose(); } };

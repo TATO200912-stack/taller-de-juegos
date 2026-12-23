@@ -328,7 +328,7 @@ function geoPelo(capa, sem) {
   // manto de la cresta: mechones anchos que nacen al otro lado, pasan por encima y se tumban sobre el cuello.
   // Desde la silla se ve pelo corrido, sin raya en medio ni los cantos de los mechones de debajo
   for (const [lado, n] of [[-1, 150], [1, 70]]) for (let i = 0; i < n; i++) {
-    const f = lim((i + r()) / n, .03, .99), y = en(f, 0), z = en(f, 1), ty = en(Math.min(1, f + .02), 0) - en(Math.max(0, f - .02), 0), tz = en(Math.min(1, f + .02), 1) - en(Math.max(0, f - .02), 1), tl = Math.hypot(ty, tz) || 1, la = (lado < 0 ? .13 : .07) + r() * .05, pts = [], w = pc(z), x0 = -lado * (.012 + .012 * r());
+    const f = lim((i + r()) / n, .03, .99), y = en(f, 0), z = en(f, 1), ty = en(Math.min(1, f + .02), 0) - en(Math.max(0, f - .02), 0), tz = en(Math.min(1, f + .02), 1) - en(Math.max(0, f - .02), 1), tl = Math.hypot(ty, tz) || 1, la = (lado < 0 ? .10 : .035) + r() * (lado < 0 ? .05 : .03), pts = [], w = pc(z), x0 = -lado * (.012 + .012 * r());
     for (let j = 0; j < 7; j++) { const s = j / 6, zz = z + .01 * s, xa = mez(x0, lado * (.02 + la * .75), s), ax = Math.abs(xa); let yy = y + .02; while (yy > y - .3 && hwn(yy, zz) < ax && hwn(yy - .015, zz) < ax) yy -= .002; yy += .007 + .003 * s; if (j === 0) yy = y + .002; pts.push(m3(xa, yy, zz)); } /* pegado a la piel: baja por el cuello a la altura que da su anchura */
     tira(pts, .055 + r() * .03, [0, ty / tl, tz / tl], (p, e, s) => [lado * (.55 + .1 * e) * suave(0, .4, s), .85 - .5 * s, .3 * e], () => w, .1 + .6 * r() * r(), 1.1);
   }
