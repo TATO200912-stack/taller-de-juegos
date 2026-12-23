@@ -264,7 +264,7 @@ export function crearVaho(THREE, escena, max = 160) {
   const P = new Float32Array(max * 3), D = new Float32Array(max * 4), V = new Float32Array(max * 3), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('vida', new THREE.BufferAttribute(D, 4)); g.setDrawRange(0, max);
   const U = { uFrio: { value: 1 }, uEsc: { value: 600 } }, mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, fog: false,
     vertexShader: 'attribute vec4 vida;varying vec2 vV;uniform float uEsc;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;float t=vida.x;vV=vec2(t,vida.z);gl_PointSize=t>0.&&t<1.?uEsc*(.05+.22*t)*vida.y/-mv.z:0.;}',
-    fragmentShader: 'varying vec2 vV;uniform float uFrio;void main(){vec2 d=gl_PointCoord-.5;float r=dot(d,d)*4.;if(r>1.)discard;float a=(1.-r)*(1.-r)*smoothstep(0.,.12,vV.x)*(1.-vV.x)*(1.-vV.x)*.16*uFrio*(.7+.3*vV.y);gl_FragColor=vec4(vec3(.92,.94,.97),a);}' });
+    fragmentShader: 'varying vec2 vV;uniform float uFrio;void main(){vec2 d=gl_PointCoord-.5;float r=dot(d,d)*4.;if(r>1.)discard;float a=(1.-r)*(1.-r)*smoothstep(0.,.08,vV.x)*pow(1.-vV.x,1.5)*.42*uFrio*(.7+.3*vV.y);gl_FragColor=vec4(vec3(.92,.94,.97),a);}' });
   const o = new THREE.Points(g, mat); o.frustumCulled = false; o.renderOrder = 10; o.name = 'vaho'; escena.add(o); let i0 = 0;
   return {
     objeto: o, frio(n) { U.uFrio.value = lim(n, 0, 1); },
