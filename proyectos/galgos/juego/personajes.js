@@ -26,7 +26,7 @@ export function ropaDe(semilla = 1, base = {}) {
   return Object.assign({ capa: r(1) < .72 ? 'chaqueton' : 'chaleco', pano: pick(PANOS, 2), pantalon: pick(PANTALON, 3), camisa: pick(CAMISA, 4), gorro: ['gorra', 'boina', 'sombrero', 'gorra', 'boina', 'nada'][Math.floor(r(5) * 6)], fieltro: pick([0x2a2622, 0x3a3630, 0x4a3a2a, 0x22252a], 6), bufanda: r(7) < .55 ? pick(LANAS, 8) : null, piel: r(9), canas: r(10) }, base);
 }
 // zonas de la malla de ropa según el hueso que la mueve: 0 tronco, 1 mangas, 2 piernas
-function zonasRopa(g, orden) {
+export function zonasRopa(g, orden) {
   if (g.attributes.zona) return; const si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = si.count, z = new Float32Array(n);
   for (let i = 0; i < n; i++) { let b = 0, w = -1; for (let k = 0; k < 4; k++) { const x = sw.getComponent(i, k); if (x > w) { w = x; b = si.getComponent(i, k); } } const nm = orden[b] || ''; z[i] = /^(brazo|ante|giro|mano|d\d)/.test(nm) ? 1 : /^(muslo|pierna|pie|punta)/.test(nm) ? 2 : 0; }
   g.setAttribute('zona', new T.BufferAttribute(z, 1));
@@ -44,9 +44,9 @@ export function tinteRopa(THREE, m, ropa) {
 export function vestir(THREE, h, J, ropa, caja) {
   T = T || THREE; const out = { mats: [], geos: [], objs: [] }, mat = (c, r = .9) => { const m = new T.MeshStandardMaterial({ color: col(c).multiplyScalar(SOL), roughness: r }); out.mats.push(m); return m; }, malla = (g, m, hueso, x, y, z) => { out.geos.push(g); const o = new T.Mesh(g, m); o.castShadow = true; o.position.set(x - J[hueso].x, y - J[hueso].y, z - J[hueso].z); h[hueso].add(o); out.objs.push(o); return o; };
   const cx = (caja.min.x + caja.max.x) / 2, top = caja.max.y, cz = mez(caja.min.z, caja.max.z, .42);
-  if (ropa.gorro === 'boina') { const g = new T.SphereGeometry(.122, 20, 10); g.scale(1, .30, 1.04); const b = malla(g, mat(ropa.fieltro, .95), 'cabeza', cx + .008, top - .028, cz - .01); b.rotation.z = -.12; b.rotation.x = -.06; const p = new T.CylinderGeometry(.004, .006, .02, 6); malla(p, b.material, 'cabeza', cx + .004, top + .006, cz - .01); }
+  if (ropa.gorro === 'boina') { const g = new T.SphereGeometry(.126, 20, 10); g.scale(1, .40, 1.05); const b = malla(g, mat(ropa.fieltro, .95), 'cabeza', cx + .006, top - .05, cz - .03); b.rotation.z = -.10; b.rotation.x = -.10; const p = new T.CylinderGeometry(.004, .006, .02, 6); malla(p, b.material, 'cabeza', cx + .004, top + .0, cz - .03); }
   else if (ropa.gorro === 'sombrero') { const m = mat(ropa.fieltro, .85), cy = top - .012; malla(new T.CylinderGeometry(.098, .106, .105, 24), m, 'cabeza', cx, cy + .03, cz); const a = malla(new T.CylinderGeometry(.205, .205, .009, 32), m, 'cabeza', cx, cy - .022, cz); a.rotation.x = -.04; malla(new T.CylinderGeometry(.1075, .1075, .022, 24), mat(0x161412, .6), 'cabeza', cx, cy - .006, cz); }
-  if (ropa.bufanda != null) { const m = mat(ropa.bufanda, 1), t = new T.TorusGeometry(.072, .024, 8, 22); t.rotateX(Math.PI / 2 - .3); t.scale(1, 1.1, 1.35); malla(t, m, 'cuello', J.cuello.x, J.cuello.y - .035, J.cuello.z + .01); const c = new T.BoxGeometry(.07, .26, .016); c.translate(0, -.13, 0); const o = malla(c, m, 'esp2', J.cuello.x + .045, J.cuello.y - .06, J.cuello.z + .085); o.rotation.set(-.12, 0, .06); }
+  if (ropa.bufanda != null) { const m = mat(ropa.bufanda, 1), t = new T.TorusGeometry(.074, .017, 8, 24); t.rotateX(Math.PI / 2 - .3); t.scale(1, 1.2, 1.3); malla(t, m, 'cuello', J.cuello.x, J.cuello.y - .035, J.cuello.z + .01); const c = new T.BoxGeometry(.07, .26, .016); c.translate(0, -.13, 0); const o = malla(c, m, 'esp2', J.cuello.x + .045, J.cuello.y - .06, J.cuello.z + .085); o.rotation.set(-.12, 0, .06); }
   return out;
 }
 
@@ -87,6 +87,7 @@ class Cuerpo {
 }
 
 // ===================== OBJETOS DE MANO =====================
+export function panuelo(THREE) { T = T || THREE; return hazPanuelo(); }
 function hazPanuelo() { // pañuelo blanco del juez: tela de 40 cm que ondea con el aire y el brazo
   const g = new T.PlaneGeometry(.36, .36, 6, 6); g.translate(.18, -.18, 0); const m = new T.MeshStandardMaterial({ color: col(0xf2efe6).multiplyScalar(SOL * 1.15), roughness: .9, side: T.DoubleSide }), u = { uT: { value: 0 }, uA: { value: 1 } };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT,uA;').replace('#include <begin_vertex>', `#include <begin_vertex>

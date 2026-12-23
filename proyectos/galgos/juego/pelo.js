@@ -193,9 +193,10 @@ export function aplicarPelo(THREE, malla, o = {}) {
       compila0.call(base, s, r); Object.assign(s.uniforms, U); const df = capa ? '#define PELO_CAPA\n' : ''; const cambia = (k, a, b) => { if (!s[k].includes(a)) console.warn('[pelo] no encuentro ' + a); s[k] = s[k].replace(a, b); };
       cambia('vertexShader', '#include <common>', df + '#include <common>\n' + V_COMUN); cambia('vertexShader', '#include <project_vertex>', V_FIN(p0));
       cambia('fragmentShader', '#include <common>', df + '#include <common>\n' + F_COMUN + F_MECHA); if (capa) cambia('fragmentShader', '#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + F_CAPA);
-      cambia('fragmentShader', '#include <alphatest_fragment>', F_COLOR); cambia('fragmentShader', '#include <clearcoat_normal_fragment_begin>', F_NORMAL); cambia('fragmentShader', '#include <lights_fragment_end>', F_LUZ);
+      const D = globalThis.__peloDep || ''; // solo para medir en pruebas: quita partes del sombreador
+      cambia('fragmentShader', '#include <alphatest_fragment>', D.includes('color') ? '#include <alphatest_fragment>' : F_COLOR); cambia('fragmentShader', '#include <clearcoat_normal_fragment_begin>', D.includes('normal') ? '#include <clearcoat_normal_fragment_begin>' : F_NORMAL); cambia('fragmentShader', '#include <lights_fragment_end>', D.includes('luz') ? 'vec3 fibP=vec3(0.);\n#include <lights_fragment_end>' : F_LUZ);
       if (capa) cambia('fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=cobP;');
-    }; mat.customProgramCacheKey = () => claveB + (capa ? '|capa' : '|piel') + p0; mat.needsUpdate = true;
+    }; mat.customProgramCacheKey = () => claveB + (capa ? '|capa' : '|piel') + p0 + (globalThis.__peloDep || ''); mat.needsUpdate = true;
   };
   const mc = base.clone(); viste(mc, true); viste(base, false); mc.alphaToCoverage = true; soloCobertura(THREE, mc); mc.side = THREE.FrontSide;
   const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); const idx = new Float32Array(CAPAS_MAX); for (let i = 0; i < CAPAS_MAX; i++) idx[i] = i; g.setAttribute('capaP', new THREE.InstancedBufferAttribute(idx, 1)); g.instanceCount = 0;

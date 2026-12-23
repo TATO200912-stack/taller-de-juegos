@@ -60,7 +60,7 @@ const POSTURA = {
     dormir: { flex: 1.72, cu: .10, ca: .30, ovi: 1, ojo: 1, cola: .55, resp: .12, ore: -.2 }, madre: { cu: .22, ca: .02, resp: .3, ore: -.1, ojo: .35, flex: .10 }, mamar: { dy: -.330, flex: .15, mz: .25, pz: .20, px: .06, cu: -.02, ca: -.12, boca: .10, resp: .4, ojo: .85, cola: .55 },
     saltar: { cu: .10, cola: .35, resp: .5 }, caer: { cu: .35, ca: .10, cola: .1, resp: .9 }, sacudirse: { dy: -.012, cu: .20, ca: -.05, mx: .02, px: .02, ore: -.2, resp: .4 },
     rascarse: { dy: -.258, cab: -.72, flex: .34, mz: .01, pz: .245, px: .050, cu: .30, ca: .30, cola: .6, resp: .3, ore: -.4, lad: .16, ojo: .55 },
-    bostezo: { cu: -.12, ca: -.30, boca: .58, lengua: .25, ojo: .75, ore: -.6, resp: .2, cola: .05 },
+    bostezo: { cu: -.12, ca: -.30, boca: .58, lengua: 0, ojo: .75, ore: -.6, resp: .2, cola: .05 },
     marcar: { dy: -.012, cab: .04, px: .02, cu: .10, ca: .05, cola: .5, resp: .3 }, marcarH: { dy: -.13, cab: -.30, flex: .22, pz: .15, px: .03, cu: .05, ca: .05, cola: .25, resp: .3 },
     levantarse: { dy: -.13, cab: -.36, flex: .18, pz: .12, px: .02, cu: -.02, ca: .02, cola: .4, resp: .4 },
     estirarse: { dy: -.095, cab: .21, mz: .11, pz: -.01, cu: -.32, ca: -.12, boca: .30, lengua: .3, cola: .45, resp: .3 }, olfatear: { dy: -.085, cab: .27, mz: .06, mx: .02, cu: 1.80, ca: .10, resp: .9, cola: .15 },

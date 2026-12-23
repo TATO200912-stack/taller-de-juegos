@@ -1,5 +1,6 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><title>Galgos — prueba del pelo (agente Pelo)</title><style>body{margin:0;overflow:hidden;background:#b9c4cc}#t{position:fixed;left:10px;top:8px;font:13px system-ui}</style><div id="t"></div>
 <script>{const im={three:"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"};if(/[?&]viejo=1/.test(location.search))im[new URL('../../pelo.js',location.href).href]=new URL('./antes/pelo.js',location.href).href;/* &viejo=1: compara con una copia antigua en ./antes/ (no se guarda) */document.write('<script type="importmap">'+JSON.stringify({imports:im})+'<\/script>')}</script>
+<script>if(/[?&]dep=/.test(location.search))globalThis.__peloDep=new URLSearchParams(location.search).get('dep')</script>
 <script type="module">
 // ?que=caballo|galgo|liebre|todo &capa= &pelaje= &d=distancia &az=grados &alt= &y=altura del punto de mira &z= &luz=contra|normal &fov= &v=velocidad &t=segundos &pelo=0 &cal=0..2 &hum= &suc=
 // &gpu=1: mide en la tarjeta gráfica con y sin pelo (en tiempo real) · &zoom=1: secuencia de alejamiento · &parpadeo=1: diferencia entre fotogramas

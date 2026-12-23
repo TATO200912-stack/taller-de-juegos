@@ -4,6 +4,7 @@
 // suelo del mundo), así que el ritmo siempre coincide con la velocidad real.
 import { R as MALLA } from './assets_caballo/respaldo.js';
 import { aplicarPelo, soloCobertura } from './pelo.js';
+import { tinteRopa, vestir, ropaDe, zonasRopa, panuelo } from './personajes.js';
 const BASE = new URL('./assets_caballo/', import.meta.url).href;
 let T = null;
 const TAU = Math.PI * 2, G = 9.81, E = 1.16;
@@ -529,10 +530,10 @@ function geoZahones(r) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(SW, 4)); g.setIndex(I); g.computeVertexNormals(); return r.zah = g;
 }
 class Persona {
-  constructor(r, color, semilla) {
+  constructor(r, color, semilla, ropa) {
     this.r = r; this.q = {}; this.p = {}; this.h = {}; for (const n of r.orden) { this.q[n] = Q4(); this.p[n] = r.J[n].clone(); const b = new T.Bone(); b.name = n; b.position.copy(r.loc[n]); this.h[n] = b; if (r.padre[n]) this.h[r.padre[n]].add(b); }
     this.raiz = this.h[r.orden[0]]; this.sk = new T.Skeleton(r.orden.map(n => this.h[n]), r.inv); this.mats = []; this.mallas = []; const c = col(color);
-    for (const [g, m0] of r.mallas) { const m = m0.clone(); if (m.name === 'ropa') m.color.set(0xffffff).lerp(c, .28).multiplyScalar(.72); if (m.name === 'gorra') m.color.setHSL(.09 + azar(semilla) * .05, .14, .40 + azar(semilla + 3) * .16); this.mats.push(m); const s = new T.SkinnedMesh(g, m); s.castShadow = s.receiveShadow = true; s.boundingSphere = new T.Sphere(V3(), 1.8); s.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1.2, 1)); s.bind(this.sk, new T.Matrix4()); this.mallas.push(s); }
+    for (const [g, m0] of r.mallas) { const m = m0.clone(); if (m.name === 'ropa') { zonasRopa(g, r.orden); tinteRopa(T, m, ropa); } if (m.name === 'gorra') m.color.set(ropa.fieltro).multiplyScalar(1.6); this.mats.push(m); const s = new T.SkinnedMesh(g, m); s.castShadow = s.receiveShadow = true; s.boundingSphere = new T.Sphere(V3(), 1.8); s.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1.2, 1)); s.bind(this.sk, new T.Matrix4()); this.mallas.push(s); }
     { const zm = new T.MeshStandardMaterial({ color: col([0x9a6438, 0x7c4c2a, 0xa8744a, 0x6a4026][Math.abs(semilla | 0) % 4]).multiplyScalar(.5), vertexColors: true, roughness: .8, bumpMap: texLana(), bumpScale: .5, side: T.DoubleSide }); this.mats.push(zm); try { const z = new T.SkinnedMesh(geoZahones(r), zm); z.castShadow = z.receiveShadow = true; z.boundingSphere = new T.Sphere(V3(), 1.8); z.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1.2, 1)); z.bind(this.sk, new T.Matrix4()); this.mallas.push(z); } catch (e) { console.warn('caballo: sin zahones', e); } }
     this.pan = new T.Mesh(new T.TorusGeometry(.078, .017, 8, 20), new T.MeshStandardMaterial({ color: c, roughness: .85 })); this.pan.rotation.x = Math.PI / 2 - .35; this.pan.position.set(0, -.028, .004); this.pan.scale.set(1, 1.12, 1.5); this.h.cuello.add(this.pan); this.mats.push(this.pan.material);
     this.mano = {}; const J = r.J; for (const L of ['I', 'D']) { const m = J['mano' + L], f = J['d3a' + L].clone().sub(m).normalize(), pl = V3().crossVectors(J['d2a' + L].clone().sub(m), J['d5a' + L].clone().sub(m)).normalize(); if (pl.y > 0) pl.negate(); pl.addScaledVector(f, -pl.dot(f)).normalize(); const ejes = {};
@@ -561,11 +562,12 @@ function buscaCarrera(objeto, st) {
     const vel = Math.hypot(p.x - a.x, p.z - a.z) / (ahora - a.t), d = Math.hypot(p.x - w[12], p.z - w[14]); if (vel < 4 || d > 400) continue; const pu = vel * (o.name === 'liebre' ? 2 : 1) / (1 + d / 150); if (pu > pm) { pm = pu; mejor = p; } }
   return mejor ? { x: mejor.x, z: mejor.z } : null;
 }
-function hazJinete({ color = 0x3f5a3a, semilla = 1 } = {}) {
+function hazJinete({ color = 0x3f5a3a, semilla = 1, ropa: ropaOp } = {}) {
+  const ropa = ropaDe(semilla * 3 + 11, Object.assign({ capa: 'chaqueton' }, ropaOp || {}));
   const objeto = new T.Group(); objeto.name = 'jinete'; const J = {}, loc = {}, B = {}, li = []; for (const n of JN) J[n] = new T.Vector3(...JH[n].slice(1));
   for (const n of JN) { const b = new T.Bone(), p = JH[n][0]; loc[n] = p ? J[n].clone().sub(J[p]) : J[n].clone(); b.position.copy(loc[n]); B[n] = b; li.push(b); (p ? B[p] : objeto).add(b); }
   const esq = new T.Skeleton(li, JN.map(n => new T.Matrix4().makeTranslation(-J[n].x, -J[n].y, -J[n].z))), mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: T.DoubleSide });
-  const per = _persona ? new Persona(_persona, color, semilla) : null; if (per) { objeto.add(per.raiz, ...per.mallas); objeto.updateMatrixWorld(true); }
+  const per = _persona ? new Persona(_persona, color, semilla, ropa) : null; let vest = null, pnl = null; if (per) { if (!_persona.caja) { for (const [g, m] of _persona.mallas) if (m.name === 'gorra') { g.computeBoundingBox(); _persona.caja = g.boundingBox.clone(); } } if (_persona.caja) { vest = vestir(T, per.h, _persona.J, ropa, _persona.caja); per.mallas.forEach(s => { if (s.material.name === 'gorra' && ropa.gorro !== 'gorra') s.visible = false; }); } pnl = panuelo(T); per.h.manoD.add(pnl.o); pnl.o.position.copy(per.mano.D.puno); pnl.o.visible = false; } if (per) { objeto.add(per.raiz, ...per.mallas); objeto.updateMatrixWorld(true); }
   const ms = per ? [] : cuerpoJinete(J, color).map(o => { const s = new T.SkinnedMesh(cierra(o), mat); s.bind(esq, new T.Matrix4()); s.boundingSphere = new T.Sphere(V3(), 1.8); s.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1.2, 1)); s.castShadow = s.receiveShadow = true; objeto.add(s); return s; });
   const q = {}, p = {}; for (const n of JN) { q[n] = Q4(); p[n] = J[n].clone(); }
   const eu = new T.Euler(), tm = Q4(), X = (o, x, y = 0, z = 0) => o.setFromEuler(eu.set(x, y, z, 'YXZ')), sig = (n, x, y, z) => { const pa = JH[n][0]; q[n].copy(q[pa]).multiply(X(tm, x, y, z)); p[n].copy(loc[n]).applyQuaternion(q[pa]).add(p[pa]); };
