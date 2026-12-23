@@ -510,6 +510,29 @@ void main(){ float an=aP.z/256.*PI; vec2 t=vec2(cos(an),sin(an)),n=vec2(-t.y,t.x
 #include <fog_vertex>
 }`;
 
+// ---------- huellas: calcos en el suelo que siguen el relieve de los surcos ----------
+const VS_HUELLA = `${GL_VS0}
+attribute vec4 h0,h1; uniform float uT; uniform vec4 uZona; varying vec2 vQ; varying float vA,vK;
+void main(){ gl_Position=vec4(2.,2.,2.,1.); float e=uT-h0.w; if(e<0.||e>240.||h1.y<=0.)return; float s=h1.y,ca=cos(h0.z),sa=sin(h0.z); vec2 q=position.xz*s; vQ=position.xz; vK=h1.x;
+ vec2 p=h0.xy+vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca); float di=distance(p,cameraPosition.xz); if(di>90.)return; vec4 D=mapaD(p),I=mapaI(p); float d=D.r*12.75,c=abs((D.g*255.-127.)/10.),y=alt(p),bl;
+ if(I.r==1.&&d>1.1){ float an=I.g/256.*PI; vec2 t=vec2(cos(an),sin(an)),n=vec2(-t.y,t.x); float u=dot(p,n),v=dot(p,t),k=smoothstep(1.1,2.4,d)*(1.-smoothstep(uZona.z*.72,uZona.z*.97,distance(p,uZona.xy))); vec4 r=textureLod(uR,vec2(u*.9,v*.55)/64.,0.); y+=(lomo(u)*(.8+.4*r.r)+(r.g-.5)*.045)*k; }
+ bl=c<2.3?.75:d<1.25?.3:I.r==1.?1.:I.r==2.?.85:I.r==0.?.35:.5; vA=bl*h1.w*(1.-smoothstep(150.,240.,e))*(1.-smoothstep(60.,90.,di));
+ vec4 mvPosition=viewMatrix*vec4(p.x,y+.012,p.y,1.); gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`;
+const FS_HUELLA = `#include <common>
+#include <fog_pars_fragment>
+uniform float uEsc; uniform vec4 uTie; varying vec2 vQ; varying float vA,vK;
+float el(vec2 p,vec2 c,vec2 r){ vec2 d=(p-c)/r; return smoothstep(1.,.55,dot(d,d)); }
+void main(){ vec2 p=vQ; float m;
+ if(vK<.5){ m=max(el(p,vec2(0.,-.12),vec2(.25,.19)),max(max(el(p,vec2(-.1,.24),vec2(.085,.1)),el(p,vec2(.1,.24),vec2(.085,.1))),max(el(p,vec2(-.27,.08),vec2(.08,.1)),el(p,vec2(.27,.08),vec2(.08,.1))))); }
+ else if(vK<1.5){ m=max(el(p,vec2(0.,.05),vec2(.17,.42)),el(p,vec2(0.,-.33),vec2(.11,.1))*.8); }
+ else if(vK<2.5){ float r=length(p*vec2(1.,.92)); m=smoothstep(.07,.0,abs(r-.36))*step(-.18,p.y)+el(p,vec2(0.),vec2(.3,.3))*.35; }
+ else { m=max(el(p,vec2(0.,.17),vec2(.17,.28)),el(p,vec2(0.,-.3),vec2(.14,.15))); }
+ float a=m*vA*(.38+.4*uEsc+.25*uTie.z); if(a<.01)discard; gl_FragColor=vec4(vec3(.045,.032,.02)*(1.-.5*uTie.z),a);
+#include <fog_fragment>
+}`;
+
 // ---------- hierba, rastrojo y siembra: todo lo coloca la tarjeta gráfica ----------
 // Cada instancia es una casilla fija del mundo alrededor de la cámara: ni una operación en JavaScript al correr.
 const VS_HIERBA = `${GL_VS0}
@@ -980,6 +1003,25 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     for (const a of po.A) a.needsUpdate = true; po.t = U.uT.value + 1.7; po.m.visible = true;
   }
 
+  // ---------- huellas y terrones al pisar ----------
+  const NHU = 3000, hu = { i: 0, g: new THREE.InstancedBufferGeometry(), sucio: 0, lo: 1e9, hi: -1 }; {
+    const P = [], I = [], n = 4; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { P.push(i / n - .5, 0, j / n - .5); if (i < n && j < n) { const a = j * (n + 1) + i; I.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2) } }
+    hu.g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); hu.g.setIndex(I); hu.A = ['h0', 'h1'].map(k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(NHU * 4), 4); a.setUsage(THREE.DynamicDrawUsage); hu.g.setAttribute(k, a); return a }); hu.g.instanceCount = NHU;
+    hu.m = malla1(hu.g, sm(VS_HUELLA, FS_HUELLA, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, lights: false }), 'huellas', { frustumCulled: false, renderOrder: 3, receiveShadow: false });
+  }
+  const TIPOH = { galgo: [0, .085], liebre: [1, .11], caballo: [2, .2], galguero: [3, .3], jinete: [3, .3] };
+  function huella(x, z, dir = 0, tipo = 'galgo', fuerza = 1) { // dir: hacia dónde avanza (radianes, x=cos z=sin, o {x,z})
+    if (!(Math.abs(x) < L - 2 && Math.abs(z) < L - 2)) return; const a = typeof dir === 'object' && dir ? Math.atan2(dir.z, dir.x) : +dir || 0, t = TIPOH[tipo] || TIPOH.galgo, k = hu.i++ % NHU;
+    hu.A[0].array.set([x, z, a - Math.PI / 2, U.uT.value], k * 4); hu.A[1].array.set([t[0], t[1] * (.92 + Math.random() * .16), 0, lim(.55 + .45 * fuerza, .3, 1.2)], k * 4); hu.lo = Math.min(hu.lo, k); hu.hi = Math.max(hu.hi, k);
+  }
+  const vd = { x: 0, z: 0 };
+  function evento(e, tipo = 'galgo') { // los sucesos de animales.js / caballo.js: apoyo, derrape, caida, recepcion...
+    if (!e || !e.pos) return; const x = e.pos.x, z = e.pos.z, f = e.fuerza == null ? 1 : e.fuerza; let d = e.dir; if (d && typeof d === 'object') { vd.x = d.x; vd.z = d.z; d = vd } else if (typeof d !== 'number') d = 0;
+    if (e.tipo === 'apoyo') { huella(x, z, d, tipo, f); if (f > .75 && Math.random() < (tipo === 'caballo' ? .5 : .3)) { const s = tipoSuelo(x, z); if (s === 'barbecho' || s === 'siembra') polvo(x, z, d, .12 + .1 * f) } }
+    else if (e.tipo === 'derrape') { polvo(x, z, d, Math.min(1.2, f * .7)); huella(x, z, d, tipo, 1.1) }
+    else if (e.tipo === 'caida' || e.tipo === 'recepcion' || e.tipo === 'tropiezo') polvo(x, z, d, Math.min(1.3, f));
+  }
+
   // ---------- fauna: solo adorno, no cuenta para el juego ----------
   // aves.alArrancar=({x,y,z,tipo})=>{} avisa cuando salta un bando de perdices, por si se quiere sonido
   const NAV = 2 + 11 + 6 + 40, aves = { alArrancar: null, bandos: [] }, avG = new THREE.InstancedBufferGeometry(), AV = []; {
@@ -1063,7 +1105,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   function actualizar(dt, t, camara) {
     if (t && t.isCamera) { camara = t; t = dt; dt = 0 } if (!camara) return; U.uT.value = t; if (po.m.visible && t > po.t) po.m.visible = false;
     camara.updateWorldMatrix(true, false); camara.matrixWorld.decompose(p1, q1, e1); if (camara.far < 4200) { camara.far = 4200; camara.updateProjectionMatrix() }
-    pasoTiempo(dt); U.uCam.value.copy(p1); U.uCam2.value.set(p1.x, p1.z); const fov = camara.fov || 70, zo = Math.min(1.25, Math.tan(fov * Math.PI / 360) / Math.tan(35 * Math.PI / 180)); U.uZoom.value = zo;
+    pasoTiempo(dt); if (hu.hi >= 0) { for (const a of hu.A) { a.clearUpdateRanges(); a.addUpdateRange(hu.lo * 4, (hu.hi - hu.lo + 1) * 4); a.needsUpdate = true } hu.lo = 1e9; hu.hi = -1 } U.uCam.value.copy(p1); U.uCam2.value.set(p1.x, p1.z); const fov = camara.fov || 70, zo = Math.min(1.25, Math.tan(fov * Math.PI / 360) / Math.tan(35 * Math.PI / 180)); U.uZoom.value = zo;
     fw.set(0, 0, -1).applyQuaternion(q1); const lh = Math.hypot(fw.x, fw.z), ah = Math.min(1, lh * 1.4); if (lh > .05) { fx = fw.x / lh; fz = fw.z / lh }
     moverAves(dt, t); for (const h of HB) h.un.uC0.value.set(Math.floor((p1.x + fx * h.ad * ah) / h.s) - (h.N >> 1), Math.floor((p1.z + fz * h.ad * ah) / h.s) - (h.N >> 1));
     const sf = Q.surcos * .72 * ah; ponSurcos(p1.x + fx * sf, p1.z + fz * sf, p1.x, p1.z);
@@ -1104,5 +1146,5 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     } catch (e) { console.warn('Campo: compilación', e) } hito('listo'); av(1); return true;
   })();
   function liberar() { vivo = false; scene.remove(grupo); if (env) { if (scene.environment === env.texture) scene.environment = null; env.dispose() } scene.fog = nieblaAntes; for (const e of ESP) for (const m of e.mesh) m.dispose(); if (impo) impo.dispose(); if (sol.shadow.map) sol.shadow.map.dispose(); for (const d of des) d.dispose() }
-  return { H: Hf, Hd, tipoSuelo, obstaculos: PB.obstaculos, perdederos: PB.perdederos, camas: PB.camas, limite: LIMITE, sol, dirSol, hora, tiempo, get estadoTiempo() { return estadoTiempo() }, viento, actualizar, calidad: ponCalidad, liberar, listo, polvo, pisadas, aves, grupo, tiempos, cosas: PB.cosas, parcelas: M.hojas.filter(h => h.R < 900).map(h => ({ x: h.cx, z: h.cz, tipo: TIPOS[h.tipo], ang: h.ang })) };
+  return { H: Hf, Hd, tipoSuelo, obstaculos: PB.obstaculos, perdederos: PB.perdederos, camas: PB.camas, limite: LIMITE, sol, dirSol, hora, tiempo, get estadoTiempo() { return estadoTiempo() }, viento, actualizar, calidad: ponCalidad, liberar, listo, polvo, pisadas, huella, evento, aves, grupo, tiempos, cosas: PB.cosas, parcelas: M.hojas.filter(h => h.R < 900).map(h => ({ x: h.cx, z: h.cz, tipo: TIPOS[h.tipo], ang: h.ang })) };
 }

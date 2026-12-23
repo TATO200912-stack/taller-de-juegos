@@ -20,10 +20,10 @@
 // Convenios de index.html: D[i] y L = [x, z, rumbo, velocidad, ...], rumbo 0 hacia +Z y sin(rumbo) hacia +X.
 
 const PLANOS = {
-  lateral: { nombre: 'Teleobjetivo lateral', dof: 26, fov: [5, 22], suave: .55 },
+  lateral: { nombre: 'Teleobjetivo lateral', dof: 26, fov: [4, 20], suave: .55 },
   caballo: { nombre: 'Desde el caballo', dof: 3, fov: [28, 56], suave: .35 },
-  ras: { nombre: 'A ras de suelo', dof: 7, fov: [20, 62], suave: .08 },
-  cenital: { nombre: 'Cenital', dof: 2, fov: [24, 58], suave: .45 },
+  ras: { nombre: 'A ras de suelo', dof: 5, fov: [18, 62], suave: .08 },
+  cenital: { nombre: 'Cenital', dof: 2, fov: [22, 60], suave: .45 },
   cerca: { nombre: 'Persecución', dof: 3.1, fov: [24, 54], suave: .22 },
 };
 
@@ -39,7 +39,7 @@ export function crearCamaras(THREE, op = {}) {
     plano: 'caballo', t: 0, durar: 4, ult: '', ultCenital: -99, reloj: 0, lado: 1, ancla: V3(), anclaOK: false, nuevo: true, man: 0, orb0: 0,
     P: V3(), T: V3(), vP: V3(), vT: V3(), fov: 40, vF: 0, sacu: 0, pend: null,
   };
-  const c = V3(), dirM = V3(), lid = V3(), tmp = V3(), dP = V3(), dT = V3(), up = new THREE.Vector3(0, 1, 0);
+  const c = V3(), cd = V3(), dirM = V3(), lid = V3(), tmp = V3(), dP = V3(), dT = V3(), up = new THREE.Vector3(0, 1, 0);
   let pts = [];
 
   // muelle crítico (suavizado sin rebote), por componentes
@@ -59,6 +59,7 @@ export function crearCamaras(THREE, op = {}) {
     c.multiplyScalar(1 / sw); S.vel = hypot(dirM.x, dirM.z) / pts.length;
     if (S.vel > .5) dirM.normalize(); else dirM.set(sin(pts[0].h), 0, cos(pts[0].h));
     S.rad = 0; for (const p of pts) S.rad = max(S.rad, hypot(p.x - c.x, p.z - c.z));
+    const pg = pts.filter(p => !p.liebre); cd.set(0, 0, 0); for (const p of pg.length ? pg : pts) cd.add(tmp.set(p.x, p.y, p.z)); cd.multiplyScalar(1 / (pg.length || pts.length));
     lid.copy(c).addScaledVector(dirM, min(S.vel, 18) * .25); return true;
   }
 
@@ -68,15 +69,21 @@ export function crearCamaras(THREE, op = {}) {
     for (const t of [.12, .25, .4, .55, .7, .85]) { const x = le(P.x, T.x, t), z = le(P.z, T.z, t), y = le(P.y, T.y, t), g = H(x, z) + .22; if (y < g) sube = max(sube, (g - y) / (1 - t)) }
     P.y += sube; return P;
   }
-  // campo de visión para que quepan todos los puntos, con margen
-  function ajusta(P, T, plano, zoom) {
-    const f = tmp.copy(T).sub(P).normalize(), yaw = atan2(f.x, f.z), pit = atan2(f.y, hypot(f.x, f.z)); let mh = 0, mv = 0;
-    for (const p of pts) {
-      const dx = p.x - P.x, dz = p.z - P.z, dy = p.y - P.y, dh = hypot(dx, dz); if (dh < .3) continue;
-      mh = max(mh, abs(an(atan2(dx, dz) - yaw)) + atan(.9 / dh)); mv = max(mv, abs(atan2(dy, dh) - pit) + atan(.55 / dh));
+  // encuadre: dirección y campo de visión para que quepan todos; si no caben, solo los galgos; si tampoco, el más cercano
+  const dirE = V3();
+  function encuadra(P, plano, zoom) {
+    const [fa, fb] = PLANOS[plano].fov, asp = max(.5, camera.aspect || 1.7), marg = calma() ? 1.3 : 1.18, gr = [pts, pts.filter(p => !p.liebre)];
+    let cerca = null, dm = 1e9; for (const p of pts) { if (p.liebre) continue; const d = hypot(p.x - P.x, p.z - P.z); if (d < dm) { dm = d; cerca = p } } if (cerca) gr.push([cerca]);
+    let res = null;
+    for (const g of gr) {
+      if (!g.length) continue; let cx = 0, cz = 0, cy = 0; for (const p of g) { cx += p.x; cy += p.y; cz += p.z } cx /= g.length; cy /= g.length; cz /= g.length;
+      const y0 = atan2(cx - P.x, cz - P.z); let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9, dist = hypot(cx - P.x, cz - P.z);
+      for (const p of g) { const dx = p.x - P.x, dz = p.z - P.z, dh = max(.4, hypot(dx, dz)), ya = an(atan2(dx, dz) - y0), mh = atan(.85 / dh), pa = atan2(p.y - P.y, dh), mv = atan(.5 / dh); a0 = min(a0, ya - mh); a1 = max(a1, ya + mh); b0 = min(b0, pa - mv * .6); b1 = max(b1, pa + mv) }
+      const yaw = y0 + (a0 + a1) / 2, pit = (b0 + b1) / 2, hh = (a1 - a0) / 2 * marg, hv = (b1 - b0) / 2 * marg;
+      const vf = max(2 * atan(tan(min(hh, 1.4)) / asp), 2 * hv) * 180 / PI * (zoom || 1);
+      res = { yaw, pit, fov: cl(vf, fa, fb * max(1, zoom || 1)), dist: max(dist, 1) }; if (vf <= fb * 1.02) break;
     }
-    const asp = max(.5, camera.aspect || 1.7), marg = calma() ? 1.32 : 1.2, vf = max(2 * atan(tan(mh * marg) / asp), 2 * mv * marg) * 180 / PI, [a, b] = PLANOS[plano].fov;
-    return cl(vf * (zoom || 1), a, b * (zoom > 1 ? zoom : 1));
+    dirE.set(sin(res.yaw) * cos(res.pit), sin(res.pit), cos(res.yaw) * cos(res.pit)); return res;
   }
 
   // ---------- planos: dónde quiere estar la cámara (dP) y a qué mira (dT) ----------
@@ -90,21 +97,22 @@ export function crearCamaras(THREE, op = {}) {
       const m1 = lugarLibre(x1, z1) + abs(H(x1, z1) - c.y) * .2, m2 = lugarLibre(x2, z2) + abs(H(x2, z2) - c.y) * .2; S.lado = m1 <= m2 ? (m1 === m2 ? -S.lado : 1) : -1;
     }
     if (nom === 'ras') { // un punto por delante, en la trayectoria, con la cámara quieta
-      const ad = cl(S.vel * 2.1, 16, 34); S.ancla.copy(lid).addScaledVector(dirM, ad).addScaledVector(perp(S.lado), 4.2); S.ancla.y = H(S.ancla.x, S.ancla.z) + .3; S.anclaOK = true;
+      const ad = cl(S.vel * 2.1, 16, 34); S.ancla.copy(lid).addScaledVector(dirM, ad).addScaledVector(perp(S.lado), 4.2); S.ancla.y = H(S.ancla.x, S.ancla.z) + .68; S.anclaOK = true;
     }
   }
   function deseo(dt, zoom, orb) {
     const p = S.plano;
     if (p === 'lateral') { // vehículo que corre en paralelo con teleobjetivo
-      dP.copy(lid).addScaledVector(perp(S.lado), 30).addScaledVector(dirM, -3); dP.y = max(H(dP.x, dP.z), c.y) + 2.6; dT.copy(c); dT.y += .15;
+      dP.copy(c).addScaledVector(dirM, min(S.vel, 18) * .3).addScaledVector(perp(S.lado), 26); dP.y = max(H(dP.x, dP.z) + 2.2, c.y + 1.2);
     } else if (p === 'caballo') { // detrás y algo de lado, a la altura del jinete, con el balanceo del galope
-      S.sacu += dt * (calma() ? 0 : 1); dP.copy(c).addScaledVector(dirM, -12 - S.rad * .4).addScaledVector(perp(1), 2.2); dP.y = H(dP.x, dP.z) + 2.45 + sin(S.sacu * 2 * PI * 1.9) * .06; dT.copy(lid); dT.y += .25;
-    } else if (p === 'ras') { dP.copy(S.ancla); dT.copy(c); dT.y = max(dT.y - .1, H(c.x, c.z) + .2) }
-    else if (p === 'cenital') { dP.copy(c).addScaledVector(dirM, -5).add(tmp.set(0, 19 + S.rad * .6, 0)); dT.copy(c) }
+      S.sacu += dt * (calma() ? 0 : 1); dP.copy(cd).addScaledVector(dirM, -7.5).addScaledVector(perp(1), 1.8); dP.y = H(dP.x, dP.z) + 2.35 + sin(S.sacu * 2 * PI * 1.9) * .05;
+    } else if (p === 'ras') dP.copy(S.ancla);
+    else if (p === 'cenital') { dP.copy(c).addScaledVector(dirM, -6).addScaledVector(perp(S.lado), 2); dP.y = H(dP.x, dP.z) + 10 + S.rad * .45 }
     else { // persecución cerca, de costado y algo por delante; el ratón la orbita
-      const g = atan2(dirM.x, dirM.z) + S.lado * 1.35 + (orb || 0), R = 4.2 + S.rad * .35; dP.set(lid.x + sin(g) * R, 0, lid.z + cos(g) * R); dP.y = H(dP.x, dP.z) + .62; dT.copy(lid); dT.y += .1;
+      const g = atan2(dirM.x, dirM.z) + S.lado * 1.2 + (orb || 0), R = 4.6; dP.set(cd.x + dirM.x * 1.5 + sin(g) * R, 0, cd.z + dirM.z * 1.5 + cos(g) * R); dP.y = H(dP.x, dP.z) + .85;
     }
-    despeja(dP, dT, p === 'ras' ? .22 : .45);
+    const e = encuadra(dP, p, zoom); dT.copy(dP).addScaledVector(dirE, e.dist); S.fovD = e.fov;
+    despeja(dP, dT, p === 'ras' ? .62 : .6);
   }
   function siguiente() {
     const prev = S.plano, ops = { lateral: ['ras', 'caballo', 'cerca'], caballo: ['lateral', 'ras'], ras: ['lateral', 'caballo'], cenital: ['lateral', 'cerca'], cerca: ['lateral', 'ras'] }[prev] || ['lateral'];
@@ -131,11 +139,11 @@ export function crearCamaras(THREE, op = {}) {
     } else S.t += dt;
     if (e.nuevo || S.primera !== false) { S.primera = false; corte = true }
     deseo(dt, e.zoom, S.plano === 'cerca' ? orb : 0);
-    const pl = PLANOS[S.plano], fovD = ajusta(dP, dT, S.plano, e.zoom || 1);
+    const pl = PLANOS[S.plano], fovD = S.fovD;
     if (corte || S.nuevo) { S.P.copy(dP); S.T.copy(dT); S.vP.set(0, 0, 0); S.vT.set(0, 0, 0); S.fov = fovD; S.vF = 0; S.nuevo = false }
     else {
-      muelle(S.P, dP, S.vP, pl.suave * (R ? 1.6 : 1), dt); muelle(S.T, dT, S.vT, S.plano === 'lateral' ? .3 : .16, dt); [S.fov, S.vF] = muelle1(S.fov, fovD, S.vF, .5, dt);
-      despeja(S.P, S.T, S.plano === 'ras' ? .2 : .4);
+      muelle(S.P, dP, S.vP, pl.suave * (R ? 1.6 : 1), dt); muelle(S.T, dT, S.vT, S.plano === 'lateral' ? .25 : .14, dt); [S.fov, S.vF] = muelle1(S.fov, fovD, S.vF, .5, dt);
+      despeja(S.P, S.T, S.plano === 'ras' ? .6 : .55);
     }
     camera.position.copy(S.P); camera.up.copy(up); camera.lookAt(S.T);
     if (abs(camera.fov - S.fov) > .01) { camera.fov = S.fov; camera.updateProjectionMatrix() }
@@ -149,7 +157,7 @@ export function crearCamaras(THREE, op = {}) {
     const N = frames.length, cv = cl(o.clave == null ? N - 20 : o.clave | 0, 0, N - 1), fr = (a, b) => [cl(cv + a, 0, N - 2), cl(cv + b, 0, N - 2)];
     const otro = o.tipo === 'quiebro' ? 'cenital' : 'ras', G = [];
     const seg = (a, b, vel, plano, txt) => { const [i0, i1] = fr(a, b); if (i1 > i0 + 3) G.push({ i0, i1, vel, plano, txt, dur: (i1 - i0) / 30 / vel }) };
-    seg(-120, -30, 1, 'lateral', 'Repetición'); seg(-30, 30, .4, 'lateral', 'Cámara lenta'); seg(-40, 22, .33, otro, 'Otro ángulo'); seg(-18, 40, .5, 'caballo', 'Desde el caballo');
+    seg(-90, -24, 1, 'lateral', 'Repetición'); seg(-24, 24, .4, 'lateral', 'Cámara lenta'); seg(-30, 18, .35, otro, 'Otro ángulo'); seg(18, 45, .7, 'cerca', 'Final');
     if (!G.length) G.push({ i0: 0, i1: max(1, N - 2), vel: .5, plano: 'lateral', txt: 'Repetición', dur: N / 15 });
     const total = G.reduce((s, g) => s + g.dur, 0);
     const R = { activa: true, t: 0, total, ritmo: G[0].vel, plano: G[0].plano, corte: true, seg: 0,

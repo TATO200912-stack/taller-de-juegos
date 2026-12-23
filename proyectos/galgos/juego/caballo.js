@@ -563,7 +563,7 @@ function buscaCarrera(objeto, st) {
   return mejor ? { x: mejor.x, z: mejor.z } : null;
 }
 function hazJinete({ color = 0x3f5a3a, semilla = 1, ropa: ropaOp } = {}) {
-  const ropa = ropaDe(semilla * 3 + 11, Object.assign({ capa: 'chaqueton' }, ropaOp || {}));
+  const ropa = ropaDe(semilla * 3 + 11, Object.assign({ capa: 'chaqueton', bufanda: null }, ropaOp || {}));
   const objeto = new T.Group(); objeto.name = 'jinete'; const J = {}, loc = {}, B = {}, li = []; for (const n of JN) J[n] = new T.Vector3(...JH[n].slice(1));
   for (const n of JN) { const b = new T.Bone(), p = JH[n][0]; loc[n] = p ? J[n].clone().sub(J[p]) : J[n].clone(); b.position.copy(loc[n]); B[n] = b; li.push(b); (p ? B[p] : objeto).add(b); }
   const esq = new T.Skeleton(li, JN.map(n => new T.Matrix4().makeTranslation(-J[n].x, -J[n].y, -J[n].z))), mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: T.DoubleSide });
@@ -578,12 +578,12 @@ function hazJinete({ color = 0x3f5a3a, semilla = 1, ropa: ropaOp } = {}) {
     const co = lim((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1), si = Math.sqrt(1 - co * co); p[n1].copy(S).addScaledVector(a, l1 * co).addScaledVector(b, l1 * si); p[n2].copy(M); for (const [x, y] of [[n0, n1], [n1, n2]]) { c.copy(loc[y]).normalize(); d.subVectors(p[y], p[x]).normalize(); q[x].setFromUnitVectors(c, d); }
   };
   const api = { objeto, huesos: B, primeraPersona(v = true) { st.pri = v; if (per) { per.h.cuello.scale.setScalar(v ? .001 : 1); per.pan.visible = !v; } else ms[3].visible = ms[0].visible = !v; },
-    manoMundo(l, v) { const L = l ? 'D' : 'I', m = per ? per.h['mano' + L] : B['man' + L]; return st.mon < .6 ? null : (per ? v.copy(per.mano[L].puno) : v.set(0, -.012, .062)).applyMatrix4(m.matrixWorld); },
+    manoMundo(l, v) { if (l && (st.pn || 0) > .3) l = 0; const L = l ? 'D' : 'I', m = per ? per.h['mano' + L] : B['man' + L]; return st.mon < .6 ? null : (per ? v.copy(per.mano[L].puno) : v.set(0, -.012, .062)).applyMatrix4(m.matrixWorld); },
     animar(est = {}, dt = 1 / 60) {
       dt = lim(dt, 0, .1); st.t += dt; const ex = r => 1 - Math.exp(-dt * r), as = objeto.parent, cb = as?.userData?.caballo || null; if (cb !== st.cab) { if (st.cab && st.cab.jinete === api) st.cab.jinete = null; st.cab = cb; if (cb) cb.jinete = api; }
       const M = cb?.motor, v = M ? M.v : est.vel || 0, ga = M ? M.w[2] * M.amp : v > 5 ? 1 : 0, tr = M ? M.w[1] * M.amp : v > 2.3 && v < 5 ? 1 : 0, pa = M ? M.w[0] * M.amp : 0, fi = M ? M.fase : 0, si = M ? M.sienta : 0, ai = M ? M.aire : 0, bo = M ? M.bob : 0, su = M ? M.sube || 0 : 0, gi = M ? M.giro : 0, ro = M ? M.rol : 0;
       // montar y desmontar: gesto de 1,6 s por el lado izquierdo, pasando la pierna derecha por la grupa
-      const acc = est.accion || 'quieto'; if (acc !== st.acc) { st.acc = acc; st.ta = 0; } st.ta += dt; if (acc === 'montar') st.mon = lim(st.ta / 1.6, 0, 1); else if (acc === 'desmontar') st.mon = 1 - lim(st.ta / 1.5, 0, 1); else st.mon += (1 - st.mon) * ex(8);
+      const acc = est.accion || 'quieto'; if (acc !== st.acc) { st.acc = acc; st.ta = 0; } st.ta += dt; st.pn = (st.pn || 0) + ((acc === 'panuelo' ? 1 : 0) - (st.pn || 0)) * ex(5); if (pnl) { pnl.o.visible = st.pn > .3; pnl.u.uT.value = st.t; pnl.u.uA.value = .4 + .6 * st.pn; } if (acc === 'montar') st.mon = lim(st.ta / 1.6, 0, 1); else if (acc === 'desmontar') st.mon = 1 - lim(st.ta / 1.5, 0, 1); else st.mon += (1 - st.mon) * ex(8);
       const mo = suave(0, 1, st.mon), fuera = 1 - mo, arco = Math.sin(Math.PI * st.mon) * (st.mon > .001 && st.mon < .999 ? 1 : 0);
       const k = suave(7, 14, v), inc = .02 + tr * .14 + ga * mez(.22, .62, k) - si * .42 + ai * (.38 * su + .14) + (M ? M.pend * .55 : 0) - (st.pri ? ga * mez(.10, .34, k) : 0), alt = tr * .085 * Math.max(0, onda(fi, .25)) + ga * mez(.03, .135, suave(6, 12, v)) + ai * .07 - ga * bo * .022, ade = ga * mez(.02, .10, k) + tr * .03 - si * .06;
       st.inc += (inc - st.inc) * ex(7); st.alt += (alt - st.alt) * ex(20); st.ade += (ade - st.ade) * ex(7); const resp = Math.sin(st.t * 1.6) * .006;
@@ -598,7 +598,7 @@ function hazJinete({ color = 0x3f5a3a, semilla = 1, ropa: ropaOp } = {}) {
       if (cb) { cb.objeto.updateMatrixWorld(true); mm.copy(as.matrixWorld).invert(); }
       for (let l = 0; l < 2; l++) {
         const L = l ? 'D' : 'I', s = l ? -1 : 1, H = 'hom' + L, Q = 'cad' + L; p[H].copy(loc[H]).applyQuaternion(q.pec).add(p.pec); p[Q].copy(loc[Q]).applyQuaternion(q.pel).add(p.pel);
-        const h = metas[l].copy(J['man' + L]); h.y += .015 + ga * .015 + si * .05; h.z += .03 + ga * mez(.06, .16, k) - si * .10 + (M ? ga * .03 * onda(fi, .56) + pa * .012 * onda(fi, .2, 2) : 0); if (fuera > .01) h.lerp(e.set(l ? .10 : .02, .10, l ? -.18 : .28), Math.min(1, fuera * 2.2));
+        const h = metas[l].copy(J['man' + L]); h.y += .015 + ga * .015 + si * .05; h.z += .03 + ga * mez(.06, .16, k) - si * .10 + (M ? ga * .03 * onda(fi, .56) + pa * .012 * onda(fi, .2, 2) : 0); if (fuera > .01) h.lerp(e.set(l ? .10 : .02, .10, l ? -.18 : .28), Math.min(1, fuera * 2.2)); if (l && st.pn > .001) h.lerp(e.set(-.24 + Math.sin(st.t * 5.5) * .07, 1.12, .12), st.pn); /* el juez levanta el pañuelo */
         dos(H, 'cod' + L, 'man' + L, h, e.set(.62 * s, -.75, -.55)); q['man' + L].copy(q['cod' + L]);
         const t2 = pies[l].copy(J['tob' + L]); t2.z += si * .10; if (cb) { f.set(...m3(.268 * s, -.198, -.18)).sub(cb.motor.J['est' + L]).applyMatrix4(cb.huesos['est' + L].matrixWorld).applyMatrix4(mm); t2.set(f.x + .012 * s, f.y + .108, f.z - .085); }
         if (l && mo < 1) { t2.x = mez(.62, t2.x, suave(.45, 1, st.mon)); t2.y = mez(-1.35, t2.y, suave(.1, .55, st.mon)) + Math.sin(Math.PI * lim((st.mon - .25) / .75, 0, 1)) * .95; t2.z = mez(-.1, t2.z, mo) - arco * .80; }
@@ -612,7 +612,7 @@ function hazJinete({ color = 0x3f5a3a, semilla = 1, ropa: ropaOp } = {}) {
       objeto.updateMatrixWorld(true); if (cb) cb.tiendeRiendas(); return api;
     },
     punto(n, v) { return n === 'cabeza' ? v.set(0, .09, .09).applyMatrix4((per ? per.h.cabeza : B.cab).matrixWorld) : B.manI.getWorldPosition(v); },
-    liberar() { if (st.cab?.jinete === api) st.cab.jinete = null; objeto.removeFromParent(); ms.forEach(m => m.geometry.dispose()); if (per) { per.mats.forEach(m => m.dispose()); per.pan.geometry.dispose(); per.sk.dispose(); } mat.dispose(); esq.dispose(); } };
+    liberar() { if (st.cab?.jinete === api) st.cab.jinete = null; objeto.removeFromParent(); if (vest) { vest.mats.forEach(m => m.dispose()); vest.geos.forEach(g => g.dispose()); } if (pnl) pnl.liberar(); ms.forEach(m => m.geometry.dispose()); if (per) { per.mats.forEach(m => m.dispose()); per.pan.geometry.dispose(); per.sk.dispose(); } mat.dispose(); esq.dispose(); } };
   return api;
 }
 
