@@ -6,180 +6,111 @@
 <title>Galgos en la llanura</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
-<style>
-/* Casa manchega: cal, zócalo de añil y letrero pintado en almagre */
-:root{--cal:#f3efe4;--cal2:#e4ddcb;--anil:#2c4c8c;--anil2:#1c3263;--alm:#a4391f;--tin:#26221c;--mies:#e2b660;--gris:#6b6353}
-*{box-sizing:border-box}[hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#8fa9c4,#dcd8c8 52%,#c8a968 53%,#8d6d3c);color:var(--tin);font:500 17px/1.42 'Alegreya Sans',system-ui,sans-serif;-webkit-user-select:none;user-select:none}
-canvas#cv{opacity:0;transition:opacity .8s;position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none;touch-action:manipulation}
-:focus-visible{outline:3px solid var(--mies);outline-offset:2px}
-kbd{font:700 .86em 'Alegreya Sans',sans-serif;border:1.5px solid currentColor;border-radius:4px;padding:0 .4em;white-space:nowrap}
-/* carga */
-#carga{position:fixed;inset:0;z-index:50;background:linear-gradient(var(--cal) 0 72%,var(--anil) 72%);display:grid;place-content:center;text-align:center;transition:opacity .5s}
-#carga.ido{opacity:0;pointer-events:none}
-#carga b{font:400 clamp(30px,6vw,54px)/1.05 'Young Serif',Georgia,serif;color:var(--alm)}
-#carga p{margin:14px 0 0;color:var(--gris)}
-#surco{width:min(380px,76vw);height:4px;background:var(--cal2);margin:22px auto 0}#surco i{display:block;height:100%;width:4%;background:var(--alm);transition:width .3s}
-/* menú: pared encalada a la izquierda, el campo de verdad a la derecha */
-#menu{position:fixed;inset:0;z-index:20;pointer-events:none}
-#pared{pointer-events:auto;position:absolute;left:0;top:0;bottom:0;width:min(500px,100vw);background:linear-gradient(90deg,#f8f5ec,var(--cal));display:flex;flex-direction:column;box-shadow:10px 0 34px rgba(50,35,10,.35);overflow:auto}
-#pared header{padding:34px 38px 8px}
-h1{font:400 clamp(40px,5.2vw,58px)/.98 'Young Serif',Georgia,serif;margin:0;color:var(--alm);text-wrap:balance}
-#pared header p{margin:12px 0 0;max-width:34ch;color:#4b4437}
-#form{padding:12px 38px 26px;flex:1;display:flex;flex-direction:column;gap:14px}
-.campo{display:flex;align-items:baseline;gap:12px}.campo>span{flex:0 0 84px;color:var(--gris)}
-.campo input{flex:1;min-width:0;background:none;border:0;border-bottom:2px solid var(--tin);padding:6px 2px;font-weight:700;font-size:19px;border-radius:0;user-select:text;-webkit-user-select:text}
-.campo input:focus{outline:0;border-color:var(--anil)}
-.sel{display:flex;flex-wrap:wrap;gap:4px 16px}.sel button{padding:5px 0;min-height:36px;border-bottom:3px solid transparent;color:var(--gris)}
-.sel button[aria-pressed=true]{color:var(--tin);font-weight:800;border-color:var(--alm)}
-.gr{background:var(--anil);color:#fff;font-weight:800;font-size:20px;padding:13px 20px;border-radius:3px;min-height:52px;text-align:left}
-.gr:hover{background:var(--anil2)}.gr:disabled{opacity:.55;cursor:wait}
-.se{border:2px solid var(--anil);color:var(--anil2);font-weight:800;padding:9px 16px;border-radius:3px;min-height:46px;text-align:left}.se:hover{background:#dfe5f1}
-.fila{display:flex;gap:10px}.fila>*{flex:1}
-#sala{width:100%;text-transform:uppercase;letter-spacing:.18em;border:2px solid var(--tin);background:#fff;padding:8px 12px;font-weight:800;border-radius:3px;min-width:0;user-select:text;-webkit-user-select:text}#sala::placeholder{letter-spacing:0;text-transform:none;font-weight:500;color:#857c69}
-#st{min-height:24px;color:var(--alm);font-weight:700}
-#rec{color:var(--gris)}
-#zoc{background:var(--anil);color:#fff;padding:14px 38px 18px;display:flex;gap:22px;flex-wrap:wrap}#zoc small{margin-left:auto;align-self:center;opacity:.85;font-size:14px}#zoc button{color:#fff;padding:8px 0;font-weight:700;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
-/* hojas (ayuda, pausa, resultados) */
-.ov{position:fixed;inset:0;z-index:30;background:rgba(38,30,16,.55);display:grid;place-items:center;padding:16px}
-#ayu,#cred{z-index:32}
-.hoja{background:var(--cal);width:min(640px,100%);max-height:92vh;overflow:auto;border-bottom:16px solid var(--anil);padding:26px 32px 24px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
-.hoja h2{font:400 32px/1.1 'Young Serif',Georgia,serif;color:var(--alm);margin:0 0 12px}.hoja ol{padding-left:1.2em;margin:0 0 14px}.hoja li{margin:7px 0}
-.hoja .fila{margin-top:16px}.tec{columns:2;column-gap:28px;margin:0}.tec div{break-inside:avoid;padding:3px 0}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:7px 8px 7px 0;border-bottom:1px solid #cfc6b0}th{font-weight:500;color:var(--gris)}td.n,th.n{text-align:right;padding-right:0}
-.pt{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
-#cred pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,Consolas,monospace;user-select:text;-webkit-user-select:text}
-/* HUD */
-#hud{position:fixed;inset:0;z-index:10;pointer-events:none;color:#fff;text-shadow:0 1px 2px rgba(30,20,5,.9),0 0 10px rgba(30,20,5,.45)}
-#arr{position:absolute;top:12px;left:50%;transform:translateX(-50%);text-align:center;width:min(520px,60vw)}
-#bru{width:100%;height:44px;display:block}
-#lin{font-size:17px;font-weight:700;margin-top:2px}
-#izq{position:absolute;left:18px;top:14px;font-size:15px;line-height:1.35;max-width:26vw}
-#fps{font-variant-numeric:tabular-nums}
-#feed{position:absolute;right:18px;top:14px;width:min(320px,30vw);text-align:right;font-size:16px;line-height:1.3}
-#feed div{animation:ir 8s forwards;margin-bottom:5px}@keyframes ir{0%,82%{opacity:1}100%{opacity:0}}
-#plano{position:absolute;left:18px;bottom:20px;width:176px;height:176px;border:3px solid var(--cal);box-shadow:0 3px 12px rgba(30,20,5,.45)}
-#fle{position:absolute;left:-22px;top:-22px;overflow:visible}#aro{position:absolute;left:0;top:0}#aro i{position:absolute;left:-21px;top:-21px;width:42px;height:42px;border:2.5px solid #ffe9b8;border-radius:50%;opacity:.8}
-#jin{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:130px;text-align:center;font-weight:700;font-size:15px}
-#hud.lig #lin{display:none}#hud.lig #arr{opacity:.55;width:min(400px,50vw)}#hud.lig #tecl{transition:opacity .8s;opacity:.85}#hud.lig.tarde #tecl{opacity:0}
-#gran{position:absolute;left:0;right:0;top:21%;text-align:center;font:400 clamp(26px,4vw,46px)/1.1 'Young Serif',Georgia,serif;padding:0 5vw}
-#gran small{display:block;font:700 19px 'Alegreya Sans',sans-serif;margin-top:8px}
-#sue{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);width:min(560px,86vw);text-align:center}
-#sue b{font:400 54px/1 'Young Serif',Georgia,serif;font-variant-numeric:tabular-nums}#sue b i{font:700 20px 'Alegreya Sans',sans-serif}
-#carril{position:relative;height:16px;margin:12px 0 6px;border:2px solid #fff;border-radius:2px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
-#carril i{position:absolute;top:-9px;bottom:-9px;width:5px;margin-left:-2px;background:#fff;box-shadow:0 0 0 1.5px var(--tin)}
-#sue span{font-weight:800;font-size:21px}#sue b span{font-weight:400;font-size:inherit}
-#perr{position:absolute;left:18px;bottom:18px;display:flex;gap:22px;opacity:.9}
-.pe{width:112px}.pe div{display:flex;justify-content:space-between;font-size:15px;font-weight:700;line-height:1.2}.pe em{font-style:normal;font-weight:500}
-.ba{height:4px;background:rgba(30,22,8,.55);margin-top:4px}.ba i{display:block;height:100%;background:var(--mies)}.pe .fo{height:2px;margin-top:2px}.pe .fo i{background:#fff}
-#carr{position:absolute;left:18px;bottom:64px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}#carr b{font:400 26px/1 'Young Serif',Georgia,serif}
-#tecl{position:absolute;right:18px;bottom:20px;text-align:right;font-size:15px;line-height:1.75}
-#pris{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent 0 39vmin,rgba(15,12,8,.96) 42vmin)}
-#fic{position:absolute;right:max(18px,3vw);top:50%;transform:translateY(-50%);width:min(330px,88vw);max-height:86vh;overflow:auto;background:var(--cal);color:var(--tin);text-shadow:none;padding:18px 22px 14px;border-bottom:12px solid var(--anil);box-shadow:0 12px 34px rgba(30,20,5,.4)}
-#fic h3{font:400 25px/1.1 'Young Serif',Georgia,serif;margin:0 0 8px;color:var(--alm)}#fic td{padding:4px 0}#fic tr:last-child td{border:0;font-weight:800;font-size:20px}
-#col{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:min(860px,96vw);background:var(--cal);color:var(--tin);text-shadow:none;border-bottom:12px solid var(--anil);box-shadow:0 12px 34px rgba(30,20,5,.4);pointer-events:auto;padding:14px 20px 12px}
-#col>p{margin:0 0 8px}#cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.co{text-align:left;padding:8px 12px 10px;border:2px solid #cfc6b0;border-radius:3px;font-size:15px;line-height:1.3;background:#fbf9f2}.co[aria-pressed=true]{border-color:var(--alm);box-shadow:inset 0 0 0 1px var(--alm)}
-.co strong{font-size:18px;display:block}.co .g{display:flex;gap:10px;align-items:center;margin-top:7px}.co .g img{width:86px;height:64px;border-radius:2px;flex:none}.co .dg{flex:1;min-width:0}.co .g b{gap:6px}.co .g b span{font-weight:500}#col.mas{width:min(1220px,97vw)}.mas .co{padding:8px 9px}.mas .co .g img{width:62px;height:46px}.mas .co small{font-size:13px}.co .g b{display:flex;justify-content:space-between}.co .ba{display:block;background:#d8cfba;margin:2px 0 0;height:5px}.co .ba i{background:var(--anil)}.co .ba i.mal{background:var(--alm)}
-.co small{color:var(--gris);font-size:14px;display:block}
-#colp{display:flex;gap:10px;margin-top:10px;align-items:center;flex-wrap:wrap}#colp button{min-height:42px;font-size:16px;padding:7px 14px}#colp span{margin-left:auto;color:var(--gris)}
-#cmp{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:min(880px,96vw);max-height:80vh;overflow:auto;background:var(--cal);color:var(--tin);text-shadow:none;border-bottom:12px solid var(--anil);box-shadow:0 12px 34px rgba(30,20,5,.4);pointer-events:auto;padding:14px 20px 12px}
-#cmp h3{font:400 26px/1.1 'Young Serif',Georgia,serif;color:var(--alm);margin:0 0 8px}.ff{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}.ff em{font:400 22px 'Young Serif',serif;color:var(--gris)}
-.ff>div{padding:8px 12px 10px;border:2px solid #cfc6b0;background:#fbf9f2}.ff .r{border-top:8px solid #c8371f}.ff .b{border-top:8px solid #e8e2d2}.ff header{font-size:13px;color:var(--gris);font-weight:700}.ff img{float:right;width:110px;height:82px;margin-left:8px}.ff b{font-size:21px;display:block}.ff small{display:block;color:var(--gris);font-size:14px}.ff .at{display:grid;grid-template-columns:72px 1fr;align-items:center;font-size:13px;gap:6px}.ff .ba{background:#d8cfba;height:5px}.ff .ba i{background:var(--anil)}
-.ap{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.ap button{min-height:36px;padding:4px 10px;font-size:14px}.ap .se[aria-pressed=true]{background:var(--anil);color:#fff}.ap span{color:var(--gris);font-size:14px}
-.cu{display:flex;gap:16px;font-size:14px;margin:6px 0 0}.cu>div{display:flex;flex-direction:column;gap:6px;justify-content:space-around}.cu small{color:var(--gris)}.cu span{display:flex;flex-direction:column;border:1.5px solid #cfc6b0;padding:2px 8px}.cu span.ya{border-color:var(--alm)}.cu i{font-style:normal}.cu i.g{font-weight:800}.cu i.p{color:#9b927e;text-decoration:line-through}
-#mar{position:absolute;left:50%;top:78px;transform:translateX(-50%);display:flex;gap:4px;font-weight:800;font-size:17px}#mar span{padding:4px 12px;min-width:130px;text-align:center}#mar .r{background:rgba(200,55,31,.85)}#mar .b{background:rgba(241,237,226,.88);color:var(--tin);text-shadow:none}#mar small{display:block;font-weight:600;font-size:13px}
-.pn{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-weight:700}.pn i{width:26px;height:18px;border:1px solid #999}.jz{display:grid;grid-template-columns:1fr 1fr;gap:12px}.jz>div{border-top:6px solid #c8371f;padding-top:4px}.jz>.b{border-color:#d8d2c0}.jz b{font-size:17px}.jz small{display:block;color:var(--gris)}.jz td{font-size:13px;padding:3px 0}
-#tab{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--cal);color:var(--tin);text-shadow:none;padding:14px 24px;min-width:min(480px,90vw);border-bottom:12px solid var(--anil)}
-#velo{position:fixed;inset:0;background:#e9e1cd;opacity:0;pointer-events:none;z-index:9;transition:opacity .35s}
-#cine{position:absolute;inset:0;box-shadow:inset 0 8vh 0 #17130c,inset 0 -8vh 0 #17130c}#cine span{position:absolute;left:0;right:0;bottom:2.2vh;text-align:center;font-weight:700}
-#chat{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);width:min(460px,88vw);z-index:25;background:#fff;border:2px solid var(--anil);padding:10px 12px;user-select:text;-webkit-user-select:text}
-/* táctil */
-#tac{position:fixed;inset:0;z-index:11;pointer-events:none}#tac button{pointer-events:auto;position:absolute;width:66px;height:66px;border-radius:50%;background:rgba(243,239,228,.82);color:var(--tin);font-weight:800;font-size:14px;border:2px solid var(--anil)}
-#pal{position:absolute;left:26px;bottom:26px;width:128px;height:128px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(40,30,10,.2);pointer-events:auto;touch-action:none}#pal i{position:absolute;left:41px;top:41px;width:46px;height:46px;border-radius:50%;background:rgba(243,239,228,.85)}
-body.tac #tecl{display:none}body.tac #fic{right:auto;left:12px;top:70px;transform:none;width:min(300px,56vw);max-height:60vh}body.tac #cmp{bottom:auto;top:60px;max-height:62vh}
-@media(max-width:820px){#pared header,#form,#zoc{padding-left:22px;padding-right:22px}#cod{display:none}#feed{top:86px;width:46vw;font-size:14px}#arr{width:92vw}#cols{gap:6px}.co{padding:6px;font-size:13px}.co strong{font-size:15px}.co small{display:none}.tec{columns:1}.pe{width:132px}#perr{gap:14px}#carr{bottom:64px}}
-@media(max-height:760px){#pared header{padding-top:20px}h1{font-size:40px}#form{gap:5px;padding-top:4px;padding-bottom:8px}#pared header p{font-size:15px;line-height:1.25;margin-top:6px}.sel button{min-height:32px;padding:2px 0}#rec:empty{display:none}.gr{min-height:46px;padding:9px 18px}#zoc{padding-top:8px;padding-bottom:10px}}
-@media(prefers-reduced-motion:reduce){#velo,#carga,#surco i{transition:none}}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Alegreya+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css?v=2312">
+<script>try{var a=JSON.parse(localStorage.getItem('galgos-ajustes')||'{}');if(a.texto)document.documentElement.style.setProperty('--tx',a.texto);if(a.dalt)document.documentElement.classList.add('dalt');if(a.calma)document.documentElement.classList.add('calma')}catch(e){}</script>
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="carga" role="status"><b>Galgos en la llanura</b><div id="surco"><i id="cbar"></i></div><p id="ctxt">Amaneciendo…</p></div>
+<div id="carga" role="status" aria-live="polite"><div class="marca">Taller de juegos</div><b>Galgos en la llanura</b><div id="surco"><i id="cbar"></i></div><div class="cfila"><span id="ctxt">Amaneciendo…</span><span id="cpor">0 %</span></div><p id="cons"></p></div>
 <script>setTimeout(function(){if(!window.__vivo)document.getElementById('ctxt').textContent='No se ha podido cargar el juego. Comprueba que tienes internet y recarga la página.'},20000)</script>
 
 <div id="menu" hidden><div id="pared">
-  <header><h1>Galgos en la llanura</h1><p>Busca la liebre en su cama, levántala y suelta a tiempo. De lo demás se encargan tus galgos.</p></header>
-  <div id="form">
-    <label class="campo"><span>Tu nombre</span><input id="nm" maxlength="16" placeholder="Galguero" autocomplete="off"></label>
-    <div class="campo"><span>Rival</span><div class="sel" id="selR" role="group" aria-label="Rival de la máquina, solo jugando solo"><button data-v="0">Ninguno</button><button data-v="1">Aprendiz</button><button data-v="2">Galguero</button><button data-v="3">Campeón</button></div></div>
-    <div class="campo"><span>Búsqueda</span><div class="sel" id="selB" role="group" aria-label="Dificultad para encontrar la liebre"><button data-v="0">Fácil</button><button data-v="1">Normal</button><button data-v="2">Difícil, sin ayudas</button></div></div>
-    <div class="campo"><span>Caballo</span><div class="sel" id="selC" role="group" aria-label="Capa del caballo"><button data-v="0">Castaño</button><button data-v="1">Tordo</button><button data-v="2">Negro</button><button data-v="3">Alazán</button></div></div>
-    <div class="campo"><span>Calidad</span><div class="sel cal" role="group" aria-label="Calidad gráfica"><button data-c="0">Baja</button><button data-c="1">Media</button><button data-c="2">Alta</button></div></div>
-    <button class="gr" id="bSolo">Salir al campo</button>
-    <button class="se" id="bComp">Competición: tu galgo contra otros</button>
-    <button class="se" id="bCria">Mis galgos: cría y entrena</button>
-    <div class="fila"><button class="se" id="bEnt">Entrenar con la mecánica</button><button class="se" id="bHost">Cuadrilla con amigos</button></div>
-    <div class="fila"><input id="sala" maxlength="5" placeholder="Código de sala" aria-label="Código de sala" autocomplete="off"><button class="se" id="bJoin">Unirse</button></div>
-    <div id="st" role="status"></div><div id="rec"></div>
+  <header><div class="marca">Caza a la carrera en la meseta</div><h1>Galgos en la llanura</h1><p>Busca la liebre en su cama, levántala y suelta a tiempo. De lo demás se encargan tus galgos.</p></header>
+  <div class="pags">
+    <section class="pag activa" id="pPri" aria-label="Menú principal"><div class="mlista">
+      <button class="mi prin" id="bCont" hidden data-d="Sigue la jornada que dejaste a medias, con los mismos puntos y el mismo cansancio de los galgos."><i data-ic="continuar"></i><span>Continuar la jornada<small class="sub" id="contD"></small></span></button>
+      <button class="mi prin" id="bSolo" data-d="Una jornada de liebres en la finca de hoy, con tus tres colleras."><i data-ic="jugar"></i><span>Salir al campo<small class="sub" id="soloD"></small></span></button>
+      <button class="mi" data-pag="pPrep" data-d="Tu nombre, el rival de la máquina, lo difícil que es encontrar la liebre y la capa del caballo."><i data-ic="liebre"></i><span>Preparar la jornada</span></button>
+      <button class="mi" id="bComp" data-d="Tu galgo contra otro, collar contra collar. Duelo al mejor de tres o torneo de cuatro u ocho."><i data-ic="trofeo"></i><span>Competición</span></button>
+      <button class="mi" id="bCria" data-d="Cría un cachorro, cuídalo y entrénalo. Tu collera sale luego como cuarta opción."><i data-ic="huella"></i><span>Mis galgos</span></button>
+      <button class="mi" id="bEnt" data-d="Liebre mecánica por un trazado fijo, contra el reloj. Cada finca guarda su récord."><i data-ic="crono"></i><span>Entrenar con la mecánica</span></button>
+      <button class="mi" data-pag="pAmi" data-d="Cuadrilla de hasta seis galgueros en línea: uno crea la sala y los demás se unen con su código."><i data-ic="amigos"></i><span>Jugar con amigos</span></button>
+      <div class="msep"></div>
+      <button class="mi" data-hoja="aju" data-d="Imagen, sonido, controles, teclas y accesibilidad."><i data-ic="ajustes"></i><span>Ajustes</span></button>
+      <button class="mi" data-hoja="ayu" data-d="Las reglas, las teclas y el tutorial."><i data-ic="ayuda"></i><span>Cómo se juega</span></button>
+      <button class="mi" data-hoja="cred" data-d="Quién ha hecho cada cosa y con qué licencia."><i data-ic="libro"></i><span>Créditos</span></button>
+    </div></section>
+    <section class="pag" id="pPrep" aria-label="Preparar la jornada"><h2>Preparar la jornada</h2>
+      <label class="campo"><span>Tu nombre</span><input id="nm" maxlength="16" placeholder="Galguero" autocomplete="off" spellcheck="false"></label>
+      <div class="campo"><span>Rival</span><div class="sel" id="selR" role="group" aria-label="Rival de la máquina, solo jugando solo"><button data-v="0">Ninguno</button><button data-v="1">Aprendiz</button><button data-v="2">Galguero</button><button data-v="3">Campeón</button></div></div>
+      <div class="campo"><span>Búsqueda</span><div class="sel" id="selB" role="group" aria-label="Dificultad para encontrar la liebre"><button data-v="0">Fácil</button><button data-v="1">Normal</button><button data-v="2">Difícil, sin ayudas</button></div></div>
+      <div class="campo"><span>Caballo</span><div class="sel" id="selC" role="group" aria-label="Capa del caballo"><button data-v="0">Castaño</button><button data-v="1">Tordo</button><button data-v="2">Negro</button><button data-v="3">Alazán</button></div></div>
+      <div class="campo"><span>Tutorial</span><div class="sel" id="selT" role="group" aria-label="Primera partida guiada"><button data-v="1">Guiarme</button><button data-v="0">Sin guía</button></div></div>
+      <div class="fila" style="margin-top:1.2rem"><button class="gr" data-va="bSolo"><i data-ic="jugar"></i>Salir al campo</button><button class="se" data-atras><i data-ic="atras"></i>Volver</button></div>
+    </section>
+    <section class="pag" id="pAmi" aria-label="Jugar con amigos"><h2>Jugar con amigos</h2>
+      <p class="nota">Una cuadrilla de hasta seis galgueros en la misma finca. Corre una collera por liebre, por turnos. Quien crea la sala lleva la partida: si la cierra, se acaba para todos.</p>
+      <label class="campo"><span>Tu nombre</span><input id="nm2" maxlength="16" placeholder="Galguero" autocomplete="off" spellcheck="false"></label>
+      <div class="fila"><button class="gr" id="bHost"><i data-ic="red"></i>Crear una cuadrilla</button></div>
+      <p class="nota" style="margin:1.2rem 0 .4rem">¿Te han pasado un código? Escríbelo aquí:</p>
+      <div class="fila"><input id="sala" maxlength="5" placeholder="Código de 5 letras" aria-label="Código de sala" autocomplete="off" spellcheck="false" style="flex:1.4;background:rgba(0,0,0,.25);border:1px solid var(--linea2);border-radius:var(--rad);padding:.4rem .7rem;font-weight:800;user-select:text"><button class="se" id="bJoin">Unirse</button></div>
+      <div class="fila" style="margin-top:1rem"><button class="se" data-atras><i data-ic="atras"></i>Volver</button></div>
+    </section>
   </div>
-  <div id="zoc"><button data-hoja="ayu">Cómo se juega</button><button data-hoja="cred">Créditos</button><small id="ver">Versión 22-12, 11:50</small></div>
+  <div id="mdesc" aria-live="polite"></div>
+  <div id="st" role="status"></div><div id="rec"></div>
+  <div id="pie"><span class="yo"><i data-ic="amigos"></i><span id="yoN"></span></span><small id="ver">Versión 23-12</small></div>
 </div></div>
+<div id="ayudaNav" aria-hidden="true"></div>
+<div id="mprog" hidden><span id="mprogT">Preparando a los galgos</span><i><b id="mprogB" style="width:0"></b></i></div>
 
 <div id="hud" hidden>
   <div id="pris" hidden></div>
-  <div id="cine" hidden><span>Repetición. Espacio para saltarla</span></div>
+  <div id="cine" hidden><span>Repetición · Espacio para saltarla</span></div>
   <div id="arr"><canvas id="bru" width="1040" height="88"></canvas><div id="lin"></div></div>
   <div id="izq"><canvas id="vie" width="520" height="68" style="width:260px;height:34px;display:block;margin:-2px 0 4px -4px"></canvas><div id="cod"></div><div id="fps" hidden></div></div>
   <div id="feed" role="log"></div>
   <canvas id="plano" width="220" height="220" hidden></canvas><div id="aro" hidden><i></i></div><svg id="fle" hidden width="44" height="44" viewBox="-22 -22 44 44"><path d="M18 0 L-10 -15 L-4 0 L-10 15Z" fill="#ffb27d" stroke="#2a1c08" stroke-width="2.5"/></svg>
   <div id="gran" hidden></div>
+  <div id="subs" aria-live="polite"></div>
   <div id="sue" hidden><b><span id="ven">0</span> <i>m de ventaja</i></b><div id="carril"><i id="vai"></i></div><span id="vtx"></span></div>
   <div id="jin" hidden></div><div id="carr" hidden></div><div id="perr" hidden></div><div id="tecl"></div>
-  <div id="fic" hidden></div>
-  <div id="cmp" hidden></div><div id="mar" hidden></div><div id="col" hidden><p id="colt"></p><div id="cols"></div><div id="colp"><button class="gr" id="bListo">Listo</button><button class="se" id="bAgua">Dar agua</button><button class="se" id="bCab">Montar (G)</button><span id="cola"></span></div></div>
-  <div id="tab" hidden></div>
+  <div id="fic" class="vid" hidden></div>
+  <div id="cmp" class="vid" hidden></div><div id="mar" hidden></div><div id="col" class="vid" hidden><p id="colt"></p><div id="cols"></div><div id="colp"><button class="gr" id="bListo">Listo</button><button class="se" id="bAgua">Dar agua</button><button class="se" id="bCab">Montar</button><span id="cola"></span></div></div>
+  <div id="tab" class="vid" hidden></div>
 </div>
+<div id="tuto" class="vid" hidden></div>
 <div id="velo"></div>
-<div id="tac" hidden><div id="pal"><i></i></div><button data-t="KeyF" style="right:24px;bottom:120px;width:84px;height:84px">Soltar</button><button data-t="KeyE" style="right:122px;bottom:74px">Voz</button><button data-t="KeyG" style="right:36px;bottom:216px">Caballo</button><button data-t="KeyR" style="right:36px;bottom:36px">Llamar</button><button data-t="KeyC" style="right:122px;bottom:156px">Cámara</button><button data-t="Escape" aria-label="Pausa" style="left:auto;right:18px;top:96px;bottom:auto;width:52px;height:52px">II</button><button id="tPris" aria-label="Prismáticos" style="right:212px;bottom:36px">Ver lejos</button></div>
+<div id="aviso" role="status"></div>
+<div id="red" hidden></div>
+<div id="tac" hidden><div id="pal"><i></i></div><button data-t="KeyF" style="right:24px;bottom:120px;width:84px;height:84px"><i data-ic="soltar"></i>Soltar</button><button data-t="KeyE" style="right:122px;bottom:74px"><i data-ic="voz"></i>Voz</button><button data-t="KeyG" style="right:36px;bottom:216px"><i data-ic="herradura"></i>Caballo</button><button data-t="KeyR" style="right:36px;bottom:36px"><i data-ic="llamar"></i>Llamar</button><button data-t="KeyC" style="right:122px;bottom:156px"><i data-ic="camara"></i>Cámara</button><button data-t="Escape" aria-label="Pausa" style="right:18px;top:96px;width:52px;height:52px"><i data-ic="pausa"></i></button><button id="tPris" aria-label="Prismáticos" style="right:212px;bottom:36px"><i data-ic="prismaticos"></i>Ver lejos</button></div>
 <input id="chat" maxlength="120" placeholder="Escribe y pulsa Intro" hidden>
 
-<div id="ayu" class="ov" hidden><div class="hoja"><h2>Cómo se juega</h2><ol>
-  <li><b>Búscala.</b> Ve hacia donde señala el pastor: la mancha roja del plano dice por dónde anda y se estrecha con el tiempo. Mira a tus galgos: cuanto más cerca, más levantan las orejas y tiran hacia ella. Los prismáticos marcan la cama si la enfocas.</li>
-  <li><b>Suelta a tiempo.</b> Cuando salte, dale ventaja y pulsa <kbd>F</kbd> con la marca en verde (de 30 a 55 metros). Los galgos salen hacia donde estés mirando: apunta a la liebre.</li>
-  <li><b>Síguelos a caballo.</b> <kbd>G</kbd> para montar. Con <kbd>W</kbd> pasa del paso al trote y al galope, y va hacia donde mires; <kbd>Mayús</kbd> lo lanza a tope, <kbd>S</kbd> frena. Con los galgos atados, al trote como mucho. En la cámara de los galgos basta con mantener <kbd>W</kbd>: el caballo los sigue.</li>
-  <li><b>Mira la carrera.</b> Los galgos corren solos: uno aprieta y el otro corta el quiebro. Tú puedes animarlos (<kbd>E</kbd>, gasta fuelle), llamarlos (<kbd>R</kbd>) o verlos a ras de suelo (<kbd>C</kbd>).</li>
-  <li><b>Competición.</b> Tu galgo contra el de un amigo o de la máquina, collar rojo contra collar blanco. Los suelta el soltador; tú apuestas puntos del juego, lo sigues a caballo y el juez explica cada punto. Duelo al mejor de 3 o torneo de 4 u 8.</li>
-  <li><b>Cuida la collera.</b> Tienes tres. Elige según el terreno y lo lejos que queden los perdederos (están en la brújula), dales agua y no corras a galgos cansados.</li></ol>
+<div id="ayu" class="ov" hidden><div class="hoja ancha"><div class="cab"><h2><i data-ic="ayuda"></i>Cómo se juega</h2><button class="xc" data-cierra aria-label="Cerrar"><i data-ic="cerrar"></i></button></div><ol id="ayuL"></ol>
   <p>Puntúan la suelta, la velocidad, alcanzarla, cada quiebro, lo que dure la carrera y el cobro. Una buena carrera vale aunque la liebre se salve. En cuadrilla corre una collera por liebre: soltar fuera de turno penaliza.</p>
   <p><b>Tu criadero.</b> Elige un cachorro, cuídalo, entrénalo y corre con él. Tu collera sale como cuarta opción al elegir. Cada partida es una jornada: crecen, aprenden y pueden tener camada.</p>
-  <div class="tec"><div><kbd>W A S D</kbd> andar</div><div><kbd>Mayús</kbd> correr</div><div><kbd>F</kbd> soltar, o listo</div><div><kbd>E</kbd> cantar la liebre, o animar</div><div><kbd>R</kbd> llamar a los galgos</div><div><kbd>C</kbd> cámara de los galgos</div><div>Clic derecho: prismáticos</div><div><kbd>V</kbd> primera o tercera persona</div><div><kbd>G</kbd> montar, desmontar o llamar al caballo</div><div><kbd>1 2 3</kbd> elegir collera</div><div><kbd>Q</kbd> dar agua</div><div><kbd>Tab</kbd> puntos</div><div><kbd>Intro</kbd> escribir</div><div><kbd>Esc</kbd> pausa</div><div><kbd>F3</kbd> fotogramas</div></div>
-  <p><b>Con mando:</b> palanca izquierda andar o cabalgar, derecha mirar, A soltar o listo, B voz, X llamar, Y cámara, gatillo izquierdo prismáticos, cruceta arriba caballo, LB agua, RB vista, Start pausa. En los menús, la cruceta mueve y A pulsa. <b>En pantalla táctil:</b> la palanca de la izquierda anda, arrastrar mira y los botones redondos hacen el resto.</p>
-  <div class="fila"><button class="gr" data-cierra>Entendido</button></div></div></div>
-<div id="compM" class="ov" hidden><div class="hoja"><h2>Competición</h2><p>Dos galgos de dueños distintos, collar rojo y collar blanco, corren la misma liebre. Gana el que el juez puntúe más: salida, velocidad, persecución, quiebros que provoca, lances y cobro. Se puede apostar entre amigos con puntos del juego.</p>
+  <h3>Teclado y ratón</h3><div class="tec" id="ayuT"></div>
+  <h3>Mando y pantalla táctil</h3><p><b>Con mando:</b> palanca izquierda andar o cabalgar, derecha mirar, <span class="bm a">A</span>soltar o listo, <span class="bm b">B</span>voz, <span class="bm x">X</span>llamar, <span class="bm y">Y</span>cámara, gatillo izquierdo prismáticos, cruceta arriba caballo, LB agua, RB vista, Start pausa. En los menús, la cruceta o la palanca mueven, <span class="bm a">A</span>pulsa y <span class="bm b">B</span>vuelve. <b>En pantalla táctil:</b> la palanca de la izquierda anda, arrastrar mira y los botones redondos hacen el resto.</p>
+  <div class="fila"><button class="gr" data-cierra><i data-ic="check"></i>Entendido</button><button class="se" id="bTuto"><i data-ic="jugar"></i>Jugar el tutorial</button></div></div></div>
+<div id="compM" class="ov" hidden><div class="hoja"><div class="cab"><h2><i data-ic="trofeo"></i>Competición</h2><button class="xc" data-cierra aria-label="Cerrar"><i data-ic="cerrar"></i></button></div><p>Dos galgos de dueños distintos, <span id="cmR">collar rojo</span> y collar blanco, corren la misma liebre. Gana el que el juez puntúe más: velocidad, resistencia, pases, alcance, quiebros que provoca y captura. Se puede apostar entre amigos con puntos del juego.</p>
   <div class="campo"><span>Formato</span><div class="sel" id="selF"><button data-v="duelo">Duelo al mejor de 3</button><button data-v="t4">Torneo de 4</button><button data-v="t8">Torneo de 8</button></div></div>
   <div class="campo"><span>Máquina</span><div class="sel" id="selN"><button data-v="1">Aprendiz</button><button data-v="2">Galguero</button><button data-v="3">Campeón</button></div></div>
   <div class="campo"><span>Tu galgo</span><div class="sel" id="selG"></div></div>
-  <div class="fila"><button class="gr" id="bCompS">Jugar contra la máquina</button><button class="se" id="bCompA">Crear con amigos</button><button class="se" data-cierra>Cerrar</button></div><p style="color:var(--gris);font-size:15px">Para unirte a la de un amigo, escribe su código en el menú y pulsa «Unirse».</p></div></div>
-<div id="cred" class="ov" hidden><div class="hoja"><h2>Créditos</h2><p><b>Caballo:</b> <a href="https://sketchfab.com/3d-models/armored-horse-98c3f1c40a6b422dba76bf5403e0a3d8" target="_blank" rel="noopener">«Armored Horse» de naminoff</a> (Sketchfab), <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">CC BY 4.0</a>, modificado: sin armadura, simplificado y con esqueleto, capas y animación propios.</p>
+  <div class="fila"><button class="gr" id="bCompS">Contra la máquina</button><button class="se" id="bCompA"><i data-ic="red"></i>Crear con amigos</button></div><p class="nota">Para unirte a la de un amigo, entra en «Jugar con amigos» y escribe su código.</p></div></div>
+<div id="cred" class="ov" hidden><div class="hoja"><div class="cab"><h2><i data-ic="libro"></i>Créditos</h2><button class="xc" data-cierra aria-label="Cerrar"><i data-ic="cerrar"></i></button></div><p><b>Caballo:</b> <a href="https://sketchfab.com/3d-models/armored-horse-98c3f1c40a6b422dba76bf5403e0a3d8" target="_blank" rel="noopener">«Armored Horse» de naminoff</a> (Sketchfab), <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">CC BY 4.0</a>, modificado: sin armadura, simplificado y con esqueleto, capas y animación propios.</p>
   <p><b>Galguero:</b> MakeHuman y botas de MRT (CC0). <b>Galgos y liebre:</b> escultura propia del Taller (CC0).</p>
   <p><b>Campo:</b> texturas y cielo de Poly Haven (CC0), de Jarod Guest, Sergej Majboroda, Rob Tuytel, Charlotte Baglioni, Amal Kumar, Dimitrios Savva y Rico Cilliers. Terreno, plantas y edificios propios.</p>
-  <p>Juego original del Taller de juegos. Sonido sintetizado, sin grabaciones. Three.js (MIT) y PeerJS (MIT). Letras Young Serif y Alegreya Sans (OFL).</p><h3 style="margin:14px 0 0;font-size:17px">Detalle por archivo</h3><pre id="credt"></pre><div class="fila"><button class="gr" data-cierra>Cerrar</button></div></div></div>
-<div id="pau" class="ov" hidden><div class="hoja"><h2>Un alto en la linde</h2><p id="paut"></p>
-  <div class="campo"><span>Calidad</span><div class="sel cal" role="group" aria-label="Calidad gráfica"><button data-c="0">Baja</button><button data-c="1">Media</button><button data-c="2">Alta</button></div></div>
-  <label class="campo" style="margin-top:8px"><span>Volumen</span><input id="vol" type="range" min="0" max="100" value="80" style="border:0;accent-color:var(--anil)"></label>
-  <div class="fila"><button class="gr" id="bSeg">Seguir</button><button class="se" data-hoja="ayu">Cómo se juega</button><button class="se" id="bSal">Salir al menú</button></div></div></div>
-<div id="fin" class="ov" hidden><div class="hoja"><h2 id="fint"></h2><div id="fins"></div><div class="fila"><button class="gr" id="bOtra">Otra partida</button><button class="se" id="bMenu">Volver al menú</button></div></div></div>
-<div id="roto" class="ov" hidden><div class="hoja"><h2>Se perdió la cuadrilla</h2><p id="rotot"></p><div class="fila"><button class="gr" id="bRoto">Volver al menú</button></div></div></div>
-
+  <p>Juego original del Taller de juegos. Sonido sintetizado, sin grabaciones. Three.js (MIT) y PeerJS (MIT). Letras Young Serif y Alegreya Sans (OFL). Iconos dibujados para el juego.</p><h3>Detalle por archivo</h3><pre id="credt"></pre><div class="fila"><button class="gr" data-cierra>Cerrar</button></div></div></div>
+<div id="aju" class="ov" hidden><div class="hoja"><div class="cab"><h2><i data-ic="ajustes"></i>Ajustes</h2><button class="xc" data-cierra aria-label="Cerrar"><i data-ic="cerrar"></i></button></div><div class="pest" role="tablist" id="ajuP"></div><div class="ajc" id="ajuC"></div>
+  <div class="ajp"><span class="nota" id="ajuN">Los cambios se guardan solos.</span><button class="se" id="ajuR">Valores de serie</button><button class="gr" data-cierra>Listo</button></div></div></div>
+<div id="pau" class="ov" hidden><div class="hoja" style="width:min(520px,100%)"><h2><i data-ic="pausa"></i>Un alto en la linde</h2><p id="paut"></p>
+  <div id="pauS" class="fila" hidden style="margin:0 0 1rem"><button class="se" id="bCopia"><i data-ic="copiar"></i><span>Copiar el código</span></button></div>
+  <div class="mlista" style="max-width:none">
+    <button class="mi prin" id="bSeg"><i data-ic="continuar"></i><span>Seguir</span></button>
+    <button class="mi" data-hoja="aju"><i data-ic="ajustes"></i><span>Ajustes</span></button>
+    <button class="mi" data-hoja="ayu"><i data-ic="ayuda"></i><span>Cómo se juega</span></button>
+    <button class="mi" id="bSal"><i data-ic="salir"></i><span id="bSalT">Salir al menú</span></button>
+  </div></div></div>
+<div id="fin" class="ov" hidden><div class="hoja"><div class="ftop"><div><div class="marca" id="finm">Fin de la jornada</div><h2 id="fint"></h2></div></div><div id="fins"></div><div class="fila"><button class="gr" id="bOtra"><i data-ic="jugar"></i>Otra jornada</button><button class="se" id="bMenu"><i data-ic="atras"></i>Volver al menú</button></div></div></div>
+<div id="roto" class="ov" hidden><div class="hoja" style="width:min(520px,100%)"><h2><i data-ic="red"></i>Se perdió la cuadrilla</h2><p id="rotot"></p><div class="fila"><button class="gr" id="bRoto">Volver al menú</button></div></div></div>
+<div id="conf" class="ov" hidden><div class="hoja" style="width:min(500px,100%)"><h2 id="confT"></h2><p id="confP"></p><div class="fila"><button class="gr" id="confS">Sí</button><button class="se" data-cierra id="confN">No</button></div></div></div>
 <script src="sonido.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import * as UI from './ui.js';
 window.__vivo=1;
 const $=i=>document.getElementById(i),TAU=Math.PI*2,{sin,cos,abs,min,max,hypot,atan2,exp,round,PI}=Math,rnd=Math.random;
 const cl=(v,a,b)=>v<a?a:v>b?b:v,le=(a,b,k)=>a+(b-a)*k,rr=(a,b)=>a+rnd()*(b-a);
@@ -188,7 +119,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const semi=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const LS={g(k,d){try{const v=localStorage.getItem('galgos-'+k);return v==null?d:v}catch(e){return d}},s(k,v){try{localStorage.setItem('galgos-'+k,v)}catch(e){}}};
 const SND=window.GalgosSonido||new Proxy({},{get:()=>()=>{}});
-const CALMA=matchMedia('(prefers-reduced-motion: reduce)');
+// ajustes del jugador (ui.js): imagen, sonido, controles, teclas y accesibilidad
+let AJS=UI.cargaAjustes(LS);const guardaA=()=>UI.guardaAjustes(LS,AJS);
+const MQ=matchMedia('(prefers-reduced-motion: reduce)'),CALMA={get matches(){return MQ.matches||!!AJS.calma}};
+document.querySelectorAll('[data-ic]').forEach(e=>{e.outerHTML=UI.icono(e.dataset.ic)});UI.preparaNombresTeclas();
 // ángulos: 0 mira a +Z y crece hacia +X (igual que rotation.y); la derecha de quien mira a +Z es -X
 
 // ================= MUNDO (lo que la simulación necesita del campo) =================
@@ -417,10 +351,13 @@ function caballoPropio(capa){
 const renderer=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true,powerPreference:'high-performance'});
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(66,1,.05,4000);scene.add(camera);
-const PRX=[.7,1,1.5];let calN=cl(+LS.g('cal',1)|0,0,2),campo=null,A=null,AR=animalesRespaldoPropio(),semillaCampo=0,modCampo=null,RESP={campo:true,animales:true};
-function tam(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(min(devicePixelRatio||1,PRX[calN]));renderer.setSize(w,h,false);camera.aspect=w/h;if(CRIA&&CRIA.abierto){camera.updateProjectionMatrix();postTam();return}if(!jugando&&w>900)camera.setViewOffset(w,h,-250,0,w,h);else camera.clearViewOffset();camera.updateProjectionMatrix();postTam()}
-function ponCal(n){calN=n;LS.s('cal',n);document.querySelectorAll('.cal button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===n));try{GX&&GX.calidad(n);campo&&campo.calidad&&campo.calidad(n);A&&A.calidad&&A.calidad(n);for(const e of ENT.values())if(e.calidad&&e.asiento)e.calidad(n)}catch(e){console.warn(e)}tam()}
-function montarCampo(s){if(campo&&semillaCampo===s)return;if(campo)try{campo.liberar()}catch(e){}scene.background=null;scene.fog=null;semillaCampo=s;const o={scene,renderer,calidad:calN,semilla:s};campo=null;
+let calN=cl(AJS.pelo|0,0,2),calP=cl(AJS.post-1,0,2),campo=null,A=null,AR=animalesRespaldoPropio(),semillaCampo=0,modCampo=null,RESP={campo:true,animales:true};
+function tam(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(min(devicePixelRatio||1,AJS.resol/100));renderer.setSize(w,h,false);camera.aspect=w/h;if(CRIA&&CRIA.abierto){camera.updateProjectionMatrix();postTam();return}if(!jugando&&w>900)camera.setViewOffset(w,h,-250,0,w,h);else camera.clearViewOffset();camera.updateProjectionMatrix();postTam()}
+// preajuste (0 baja, 1 media, 2 alta) o, sin número, lo que diga cada opción suelta
+function ponCal(n){if(n>=0&&n<=2){AJS.preset=n;Object.assign(AJS,UI.PRESETS[n]);guardaA()}aplicaImagen()}
+function aplicaImagen(){calN=cl(AJS.pelo|0,0,2);calP=cl(AJS.post-1,0,2);try{GX&&GX.calidad(calP)}catch(e){console.warn(e)}try{campo&&campo.calidad&&campo.calidad(cl(AJS.distancia|0,0,2))}catch(e){console.warn(e)}try{A&&A.calidad&&A.calidad(calN);for(const e of ENT.values())if(e.calidad&&e.asiento)e.calidad(calN)}catch(e){console.warn(e)}sombras();tam()}
+function sombras(){const on=AJS.sombras>0;if(renderer.shadowMap.enabled!==on){renderer.shadowMap.enabled=on;renderer.shadowMap.needsUpdate=true}const s=campo&&campo.sol;if(s&&s.shadow){s.castShadow=on;if(AJS.sombras===2&&s.shadow.mapSize.x<4096){s.shadow.mapSize.multiplyScalar(2);if(s.shadow.map){s.shadow.map.dispose();s.shadow.map=null}}}}
+function montarCampo(s){if(campo&&semillaCampo===s)return;if(campo)try{campo.liberar()}catch(e){}scene.background=null;scene.fog=null;semillaCampo=s;const o={scene,renderer,calidad:cl(AJS.distancia|0,0,2),semilla:s};campo=null;
   if(modCampo)try{campo=modCampo.crearCampo(THREE,o);RESP.campo=false}catch(e){console.warn('campo.js falla, uso el respaldo:',e);campo=null}
   if(!campo){campo=campoRespaldo(THREE,o);RESP.campo=true}
   let luz=false;scene.traverse(q=>{if(q.isLight&&q.intensity>0)luz=true});if(!luz&&!scene.environment){const l=new THREE.DirectionalLight(0xffe2b0,2.4);l.position.set(60,50,30);scene.add(l,new THREE.HemisphereLight(0xcfe0f5,0x9a7c4c,1))}
@@ -459,22 +396,22 @@ const FIM=pmat({tC:un(null),tA:un(null),tB:un(null),tD:un(null),ao:un(1),dof:un(
   c=gl_FragColor.rgb;float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.05);
   c+=mix(vec3(.004,.006,.020),vec3(.022,.008,-.016),smoothstep(.06,.75,l));c=mix(c,c*c*(3.-2.*c),.16);
   vec2 q=vU-.5;c*=1.-dot(q,q)*.30;c+=(fract(sin(dot(gl_FragCoord.xy+T,vec2(12.9898,78.233)))*43758.5453)-.5)*.010;gl_FragColor=vec4(c,1.);}`,{ND:14,NM:6});
-function postTam(){const Q=CALI[calN];for(const k in RTP){RTP[k].depthTexture&&RTP[k].depthTexture.dispose();RTP[k].dispose();delete RTP[k]}if(!Q.post||!postOK)return;
+function postTam(){const Q=CALI[calP];for(const k in RTP){RTP[k].depthTexture&&RTP[k].depthTexture.dispose();RTP[k].dispose();delete RTP[k]}if(!Q.post||!postOK)return;
   const v=renderer.getDrawingBufferSize(new THREE.Vector2()),w=v.x,h=v.y,mk=(w,h,o)=>new THREE.WebGLRenderTarget(max(1,w|0),max(1,h|0),{type:THREE.HalfFloatType,depthBuffer:false,...o});
   RTP.c=mk(w,h,{depthBuffer:true,samples:Q.msaa,depthTexture:new THREE.DepthTexture(w,h,THREE.UnsignedIntType)});if(!Q.simple){RTP.a=mk(w/2,h/2);RTP.b=mk(w/2,h/2);RTP.d=mk(w/4,h/4);RTP.e=mk(w/4,h/4)}AOM.defines.NS=Q.ao;FIM.defines.ND=Q.dof;FIM.defines.NM=Q.mov;AOM.needsUpdate=FIM.needsUpdate=true}
 function pase(m,rt){PM.material=m;renderer.setRenderTarget(rt);renderer.render(PQ,PCAM)}
 const INFO={calls:0,tris:0},PVM=new THREE.Matrix4(),AVM=new THREE.Matrix4(),IVM=new THREE.Matrix4();let pvOK=false,movK=0;
 // imagen final de graficos.js (Luz) si está; si no, la de aquí
 let GX=null;
-function pintar(T,dt){if(GX&&!window.__sinGX){try{const pri=me.pris&&!enCarrera&&jugando;if(!jugando)enCarrera=false;let foco=0,dof=0;if(CALMA.matches);else if(enCarrera){foco=CC.foco;dof=3.1}else if(pri){foco=V.L?hypot(V.L[0]-me.x,V.L[1]-me.z):60;dof=42}else if(jugando&&me.ca.tr>.9&&!me.ter){foco=40;dof=.9}
+function pintar(T,dt){if(AJS.post===0){const inf=renderer.info;inf.autoReset=true;renderer.setRenderTarget(null);renderer.render(scene,camera);INFO.calls=inf.render.calls;INFO.tris=inf.render.triangles;return}if(GX&&!window.__sinGX){try{const pri=me.pris&&!enCarrera&&jugando;if(!jugando)enCarrera=false;let foco=0,dof=0;if(CALMA.matches);else if(enCarrera){foco=CC.foco;dof=3.1}else if(pri){foco=V.L?hypot(V.L[0]-me.x,V.L[1]-me.z):60;dof=42}else if(jugando&&me.ca.tr>.9&&!me.ter){foco=40;dof=.9}
     GX.render(dt||.016,{T,foco,dof,ao:pri?0:.8,mov:CALMA.matches?0:enCarrera?(repi?.6:1):0,corte:repi&&repi.t<.05||velCam>45});INFO.calls=GX.info.calls;INFO.tris=GX.info.tris;return}catch(e){console.warn('graficos.js falla, uso la imagen de siempre:',e);GX=null}}const inf=renderer.info;inf.autoReset=false;inf.reset();const cuenta=()=>{INFO.calls=inf.render.calls;INFO.tris=inf.render.triangles};
   if(!RTP.c){renderer.setRenderTarget(null);renderer.render(scene,camera);cuenta();return}
   try{const w=RTP.c.width,h=RTP.c.height,D=RTP.c.depthTexture,ty=Math.tan(camera.fov*PI/360),lento=CALMA.matches,pri=me.pris&&!enCarrera&&jugando;if(!jugando)enCarrera=false;
     renderer.setRenderTarget(RTP.c);renderer.render(scene,camera);cuenta();
-    if(!CALI[calN].simple){{const u=AOM.uniforms;u.tD.value=D;u.px.value.set(1/w,1/h);u.tn.value.set(ty*camera.aspect,ty);u.cn.value=camera.near;u.cf.value=camera.far;if(campo.dirSol)u.sol.value.copy(campo.dirSol).transformDirection(camera.matrixWorldInverse);pase(AOM,RTP.a);BLM.uniforms.t.value=RTP.a.texture;BLM.uniforms.d.value.set(2/w,0);pase(BLM,RTP.b);BLM.uniforms.t.value=RTP.b.texture;BLM.uniforms.d.value.set(0,2/h);pase(BLM,RTP.a)}
+    if(!CALI[calP].simple){{const u=AOM.uniforms;u.tD.value=D;u.px.value.set(1/w,1/h);u.tn.value.set(ty*camera.aspect,ty);u.cn.value=camera.near;u.cf.value=camera.far;if(campo.dirSol)u.sol.value.copy(campo.dirSol).transformDirection(camera.matrixWorldInverse);pase(AOM,RTP.a);BLM.uniforms.t.value=RTP.a.texture;BLM.uniforms.d.value.set(2/w,0);pase(BLM,RTP.b);BLM.uniforms.t.value=RTP.b.texture;BLM.uniforms.d.value.set(0,2/h);pase(BLM,RTP.a)}
     BRM.uniforms.t.value=RTP.c.texture;BRM.uniforms.px.value.set(1/w,1/h);pase(BRM,RTP.d);GAM.uniforms.t.value=RTP.d.texture;GAM.uniforms.d.value.set(5/w,0);pase(GAM,RTP.e);GAM.uniforms.t.value=RTP.e.texture;GAM.uniforms.d.value.set(0,5/h);pase(GAM,RTP.d)}
     // el enfoque sigue a los galgos en su cámara; en los prismáticos, a la carrera o a lo lejos
-    const sim=CALI[calN].simple;let foc=0,dk=0;if(!lento&&!sim){if(enCarrera)foc=CC.foco;else if(pri)foc=V.L?hypot(V.L[0]-me.x,V.L[1]-me.z):60;else if(jugando&&me.ca.tr>.9&&!me.ter){foc=40;dk=.9}}
+    const sim=CALI[calP].simple;let foc=0,dk=0;if(!lento&&!sim){if(enCarrera)foc=CC.foco;else if(pri)foc=V.L?hypot(V.L[0]-me.x,V.L[1]-me.z):60;else if(jugando&&me.ca.tr>.9&&!me.ter){foc=40;dk=.9}}
     AVM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);const f=FIM.uniforms;f.re.value.multiplyMatrices(PVM,IVM.copy(AVM).invert());const salto=!pvOK||!enCarrera||repi&&repi.t<.05||velCam>45;f.mov.value=lento||sim||salto||!enCarrera?0:.42*min(1.6,.0167/max(dt,.004))*(repi?.6:1);PVM.copy(AVM);pvOK=enCarrera;
     f.tC.value=RTP.c.texture;f.tA.value=sim?null:RTP.a.texture;f.tB.value=sim?null:RTP.d.texture;f.tD.value=D;f.ao.value=pri||sim?0:.8;f.dof.value=foc?(dk||(enCarrera?3.1:42)):0;f.foc.value=max(foc,enCarrera?1:18);f.px.value.set(1/w,1/h);f.cn.value=camera.near;f.cf.value=camera.far;f.T.value=T%10;{const s=f.so.value;s.z=0;if(campo.dirSol&&!sim){v3.copy(campo.dirSol).multiplyScalar(500).add(camera.position).project(camera);const e=max(abs(v3.x),abs(v3.y));if(v3.z<1&&e<1.7)s.set(v3.x*.5+.5,v3.y*.5+.5,.34*cl((1.7-e)/.7,0,1))}}pase(FIM,null)}
   catch(e){console.warn('post',e);postOK=false;renderer.setRenderTarget(null);postTam()}}
@@ -698,7 +635,7 @@ const MOT=(()=>{const N=420,B=[26,7,26],p=new Float32Array(N*3),a=new Float32Arr
   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{T:{value:0},c:{value:new THREE.Vector3()},y0:{value:0},v:{value:new THREE.Vector2()},sol:{value:new THREE.Vector3(0,1,0)},h:{value:700}},
     vertexShader:`uniform float T,y0,h;uniform vec3 c,sol;uniform vec2 v;attribute vec4 a;varying vec3 vA;void main(){vec3 B=vec3(26.,7.,26.);vec3 q=position+vec3(v.x*T,-.05*T*a.x,v.y*T)+vec3(sin(T*(.4+a.y)+a.z*6.)*.35,sin(T*(.5+a.x)+a.w*6.)*.25,cos(T*(.3+a.z)+a.y*6.)*.35);q=mod(q-vec3(c.x,0.,c.z)+B*.5,B)-B*.5+vec3(c.x,0.,c.z);q.y=y0+mod(q.y,B.y)*a.w+.15;vec3 d=q-cameraPosition;float l=length(d),k=pow(max(dot(d/l,sol),0.),5.);float paja=step(.86,a.x);vA=vec3((.10+1.3*k)*smoothstep(13.,6.,l)*smoothstep(.35,1.2,l),paja,T*(2.+a.y*4.)+a.z*6.);vec4 mv=viewMatrix*vec4(q,1.);gl_Position=projectionMatrix*mv;gl_PointSize=min(34.,h*projectionMatrix[1][1]*mix(.0055,.045,paja)*(.6+a.y*.8)/max(.3,-mv.z));}`,
     fragmentShader:'varying vec3 vA;void main(){vec2 q=gl_PointCoord*2.-1.;float s=sin(vA.z),c=cos(vA.z);vec2 r=vec2(q.x*c-q.y*s,q.x*s+q.y*c);float k=vA.y>.5?smoothstep(.11,.05,abs(r.y))*step(abs(r.x),.9)*.8:smoothstep(1.,.1,length(q));gl_FragColor=vec4(vec3(1.5,1.18,.72)*(vA.y>.5?.35+vA.x:1.),k*min(1.,vA.x));}'});
-  const o=new THREE.Points(g,m);o.frustumCulled=false;o.renderOrder=9;scene.add(o);return(dt,ver)=>{o.visible=ver&&calN>0;if(!o.visible)return;const u=m.uniforms;u.T.value+=dt;u.c.value.copy(camera.position);u.y0.value=le(u.y0.value,W.H(camera.position.x,camera.position.z),.2);u.h.value=innerHeight*.5*renderer.getPixelRatio();u.v.value.set(sin(J.v[0])*J.v[1]*1.4,cos(J.v[0])*J.v[1]*1.4);if(campo.dirSol)u.sol.value.copy(campo.dirSol)}})();
+  const o=new THREE.Points(g,m);o.frustumCulled=false;o.renderOrder=9;scene.add(o);return(dt,ver)=>{o.visible=ver&&calN>0&&AJS.post>0;if(!o.visible)return;const u=m.uniforms;u.T.value+=dt;u.c.value.copy(camera.position);u.y0.value=le(u.y0.value,W.H(camera.position.x,camera.position.z),.2);u.h.value=innerHeight*.5*renderer.getPixelRatio();u.v.value.set(sin(J.v[0])*J.v[1]*1.4,cos(J.v[0])*J.v[1]*1.4);if(campo.dirSol)u.sol.value.copy(campo.dirSol)}})();
 // ---- vida alrededor ----
 const AVU=(()=>{const g=new THREE.Group(),mc=new THREE.MeshStandardMaterial({color:0x8a7452,roughness:.9}),mb=new THREE.MeshStandardMaterial({color:0xe6e0d2,roughness:.9}),B=[];g.visible=false;scene.add(g);
   for(let i=0;i<5;i++){const a=new THREE.Group(),cu=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),mc);cu.scale.set(.22,.2,.5);a.add(cu);const cab=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),mb);cab.position.set(0,.08,.55);a.add(cab);const al=[-1,1].map(s=>{const p=new THREE.Group(),w=new THREE.Mesh(new THREE.BoxGeometry(1.05,.03,.42),mc),bo=new THREE.Mesh(new THREE.BoxGeometry(.5,.031,.4),mb);w.position.x=s*.52;bo.position.x=s*.85;p.add(w,bo);p.position.x=s*.12;a.add(p);return p});a.userData={al,f:rnd()*6};g.add(a);B.push(a)}
@@ -1005,7 +942,7 @@ function bucle(now){requestAnimationFrame(bucle);let dt=min(.1,(now-ult)/1000),r
     const enG=me.cam==='galgos'||repi;SND.actualizar(dt,{x:camera.position.x,z:camera.position.z,yaw:enG?atan2(camera.getWorldDirection(v3).x,v3.z):me.yaw,vcam:enG?velCam:0,viento:J.v[1],pasos:pausado||enG||me.ca.st!=='libre'&&me.ca.st!=='viene'?0:me.mv,caballo:pausado?null:{x:me.ca.x,z:me.ca.z,v:me.ca.v,mon:monta(),ag:me.ca.ag,suelo:W.suelo(me.ca.x,me.ca.z)},suelo:W.suelo(me.x,me.z),sucesos:!!(A&&!RESP.animales),perros:repi||pausado?[]:V.D.map(d=>({x:d[0],z:d[1],v:d[3],jad:d[3]<9?1-d[6]/100:.25,suelo:W.suelo(d[0],d[1])}))})}
   else if(campo)menuEscena(dt,now/1000);
   if(campo){MOT(dt,!(CRIA&&CRIA.abierto));try{campo.actualizar(dt,now/1000,camera)}catch(e){if(!campo.mal){campo.mal=1;console.warn('campo.actualizar',e)}}pintar(now/1000,dt)}
-  FPS.n++;if(now-FPS.t>1000){FPS.v=round(FPS.n*1000/(now-FPS.t));FPS.n=0;FPS.t=now;if(!$('fps').hidden)$('fps').textContent=FPS.v+' fps, calidad '+['baja','media','alta'][calN]+', '+INFO.calls+' llamadas, '+(INFO.tris/1e6).toFixed(2)+' M triángulos';if(jugando&&!document.hidden&&FPS.v<42){if(++FPS.malo>=5&&calN>0){FPS.malo=0;ponCal(calN-1);dice('Bajo la calidad para que vaya suave')}}else FPS.malo=0}}
+  FPS.n++;if(now-FPS.t>1000){FPS.v=round(FPS.n*1000/(now-FPS.t));FPS.n=0;FPS.t=now;if(!$('fps').hidden)$('fps').textContent=FPS.v+' fps · '+['Baja','Media','Alta','Personalizada'][AJS.preset]+' · '+INFO.calls+' llamadas · '+(INFO.tris/1e6).toFixed(2).replace('.',',')+' M triángulos';if(jugando&&!document.hidden&&AJS.auto&&FPS.v<42&&!(AJS.fps&&AJS.fps<=30)){if(++FPS.malo>=5){FPS.malo=0;bajaCalidad()}}else FPS.malo=0}}
 // con la pestaña en segundo plano el anfitrión sigue llevando la partida y el invitado da señales
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'])));w.onmessage=()=>{if(!document.hidden||!jugando)return;const n=performance.now(),d=min(1,(n-pulso)/1000);pulso=n;if(esH)anfitrion(d);else{envT-=d;if(envT<=0&&con&&con.open){envT=1;con.send({t:'p',x:r2(me.x),z:r2(me.z),y:r2(me.yaw),m:0,n:V.n,c:cabRed()})}}}}catch(e){}
 document.addEventListener('visibilitychange',()=>{ultFoto=performance.now()});
@@ -1043,12 +980,12 @@ async function traerAnimales(){try{const m=await traer('./animales.js');let L={}
   if(!jugando)limpiaMundo()}
 // si algo no ha llegado: se dice, y se sigue intentando mientras se esté en el menú
 async function repara(){for(let n=0;FALTA.galgos||FALTA.caballo||FALTA.campo;n++){const q=[FALTA.galgos&&'los galgos',FALTA.caballo&&'el caballo',FALTA.campo&&'el campo'].filter(Boolean).join(' y ');if(!jugando)estado('No han llegado bien '+q+': van unos provisionales. Reintentando…');await espera(6000);if(jugando||CRIA&&CRIA.abierto)continue;
-    if(FALTA.campo)try{modCampo=await traer('./campo.js',1);const s=semillaCampo;semillaCampo=-1;montarCampo(s);if(campo.listo)await campo.listo;FALTA.campo=RESP.campo;MEN=null;ponCal(calN)}catch(e){}
+    if(FALTA.campo)try{modCampo=await traer('./campo.js',1);const s=semillaCampo;semillaCampo=-1;montarCampo(s);if(campo.listo)await campo.listo;FALTA.campo=RESP.campo;MEN=null;aplicaImagen()}catch(e){}
     if(FALTA.galgos){await traerAnimales();if(!FALTA.galgos)retratos()}if(FALTA.caballo)await traerCaballo();if(!FALTA.galgos&&!FALTA.caballo&&!FALTA.campo)estado('Ya está todo: galgos, caballo y campo de verdad.')}}
 async function arranca(){
   // el menú sale enseguida; el campo se termina de labrar por detrás
-  document.fonts&&await Promise.race([document.fonts.ready,respiro()]);menuVer(true);$('carga').classList.add('ido');setTimeout(()=>$('carga').hidden=true,600);window.__menu=performance.now();estado('Labrando el campo…');let yaEsta;cargando=new Promise(r=>yaEsta=r);await respiro();await respiro();tam();const lento=setTimeout(()=>estado('El ordenador va cargado y esto tarda un poco más. Ya casi está…'),11000);const ca=(async()=>{try{modCampo=await traer('./campo.js')}catch(e){console.warn('campo.js:',e.message);FALTA.campo=true}})();const bichos=Promise.all([traerAnimales(),traerCaballo()]);traer('./graficos.js',2).then(m=>{GX=m.mejoraGraficos(THREE,renderer,scene,camera,{calidad:calN,calma:()=>CALMA.matches,campo});if(campo)GX.ponCampo(campo)}).catch(e=>console.warn('graficos.js no está, uso la imagen de siempre:',e.message));await ca;barra(45,'Rastrojos, lindes y barbechos…');await respiro();
-  montarCampo(SEMS[new Date().getDay()%SEMS.length]);if(campo.listo)await conTope(Promise.resolve(campo.listo),12000).catch(()=>{});barra(80,'Peinando el horizonte…');await respiro();ponCal(calN);menuEscena(.016,0);try{campo.actualizar(.016,0,camera);pintar(0,.016)}catch(e){console.warn(e)}ult=pulso=performance.now();requestAnimationFrame(bucle);$('cv').style.opacity=1;menuVer(!jugando);await bichos;try{A&&A.calidad&&A.calidad(calN)}catch(e){}clearTimeout(lento);estado('Peinando a los galgos. La primera vez tarda un poco…');await calienta();hayBichos=true;retratos();await montaCriadero();clearTimeout(lento);cargado=true;window.__campo=performance.now();estado('');yaEsta();repara()}
+  document.fonts&&await Promise.race([document.fonts.ready,respiro()]);menuVer(true);$('carga').classList.add('ido');setTimeout(()=>$('carga').hidden=true,600);window.__menu=performance.now();estado('Labrando el campo…');let yaEsta;cargando=new Promise(r=>yaEsta=r);await respiro();await respiro();tam();const lento=setTimeout(()=>estado('El ordenador va cargado y esto tarda un poco más. Ya casi está…'),11000);const ca=(async()=>{try{modCampo=await traer('./campo.js')}catch(e){console.warn('campo.js:',e.message);FALTA.campo=true}})();const bichos=Promise.all([traerAnimales(),traerCaballo()]);traer('./graficos.js',2).then(m=>{GX=m.mejoraGraficos(THREE,renderer,scene,camera,{calidad:calP,calma:()=>CALMA.matches,campo});if(campo)GX.ponCampo(campo)}).catch(e=>console.warn('graficos.js no está, uso la imagen de siempre:',e.message));await ca;barra(45,'Rastrojos, lindes y barbechos…');await respiro();
+  montarCampo(SEMS[new Date().getDay()%SEMS.length]);if(campo.listo)await conTope(Promise.resolve(campo.listo),12000).catch(()=>{});barra(80,'Peinando el horizonte…');await respiro();aplicaImagen();menuEscena(.016,0);try{campo.actualizar(.016,0,camera);pintar(0,.016)}catch(e){console.warn(e)}ult=pulso=performance.now();requestAnimationFrame(bucle);$('cv').style.opacity=1;menuVer(!jugando);await bichos;try{A&&A.calidad&&A.calidad(calN)}catch(e){}clearTimeout(lento);estado('Peinando a los galgos. La primera vez tarda un poco…');await calienta();hayBichos=true;retratos();await montaCriadero();clearTimeout(lento);cargado=true;window.__campo=performance.now();estado('');yaEsta();repara()}
 addEventListener('resize',tam);
 // ================= PRUEBAS (solo con #prueba en la dirección) =================
 // carreras simuladas sin gráficos: usa el W que haya. o:{ven, colt, punt(error de puntería), col, fo}

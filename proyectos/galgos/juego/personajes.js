@@ -131,7 +131,7 @@ class Humano {
     if (acc !== this.acc) { this.acc = acc; this.tAcc = 0; } this.tAcc += dt; this.t += dt; const t = this.t, ta = this.tAcc, sg = (a, b, w) => this.sg(a, b, dt, w);
     o.visible = true;
     // marcha: la velocidad manda; el paso se alarga y se acelera al correr
-    const v = sg('v', this.sin > 0 || Math.abs(vm - ve) > .6 * ve ? ve : vm, 10), anda = v > .15, corre = suave(2.2, 3.6, v), am = sg('am', anda ? 1 : 0, 6), f = .9 + .30 * v * (1 - .3 * corre), ap = mez(.62, .38, corre); if (anda) this.fase = frac(this.fase + f * dt * .5); const F = this.fase;
+    const v = sg('v', this.sin > 0 || Math.abs(vm - ve) > .6 * ve ? ve : vm, 10), anda = v > .15, corre = suave(2.2, 3.6, v), am = sg('am', anda ? 1 : 0, 6), f = .62 + .34 * v * (1 - .25 * corre), ap = mez(.62, .38, corre); if (anda) this.fase = frac(this.fase + f * dt); const F = this.fase;
     // gestos: pesos suaves entre 0 y 1
     const W = n => sg('g_' + n, acc === n ? 1 : 0, acc === n ? 6 : 5), tra = sg('g_tr', acc === 'atraillado' || acc === 'tirar' || acc === 'soltar' ? 1 : 0, 6), pris = W('prismaticos'), sen = W('senalar'), apl = W('aplaudir'), ges = W('gesticular'), pan = W('panuelo'), aga = W('agachado'), mon = W('montado');
     const tens = est.tension !== undefined ? lim(est.tension, 0, 1) : tra * (.35 + .3 * Math.max(0, ruido(t * 1.6, this.sem)) + (acc === 'tirar' ? .35 : 0)), ten = sg('ten', tens, 9), tir = Math.max(0, Math.sin(t * 7.1 + Math.sin(t * 2.3) * 2)) ** 6 * ten; // tirones de los galgos
@@ -150,7 +150,7 @@ class Humano {
     // ---- piernas: pies anclados al suelo mientras pisan
     let alto = 0; for (const q of this.pies) if (!q.apoyo) alto++;
     for (const q of this.pies) {
-      const abre = ten * .06 + aga * .04, nx = q.x + q.s * abre, nz = q.z + (q.s > 0 ? .10 : -.12) * ten + (q.s > 0 ? .14 : -.08) * aga, fi = frac(F + (q.s > 0 ? 0 : .5)), Ta = ap / (f * .5), md = v * Ta * .5 / k;
+      const abre = ten * .06 + aga * .04, nx = q.x + q.s * abre, nz = q.z + (q.s > 0 ? .10 : -.12) * ten + (q.s > 0 ? .14 : -.08) * aga, fi = frac(F + (q.s > 0 ? 0 : .5)), Ta = ap / f, md = v * Ta * .5 / k;
       if (this.ini) { q.pos.set(nx, q.y + suelo(nx, nz), nz); aW(q.pos, q.ancla); q.apoyo = true; }
       const planta = (fu) => { q.apoyo = true; q.t = 0; q.fi0 = undefined; q.pos.y = q.y + suelo(q.pos.x, q.pos.z); aW(q.pos, q.ancla); if (!this.ini) this.eventos.push({ tipo: 'apoyo', pos: aW(q.pos, V3()).setY(p.y + suelo(q.pos.x, q.pos.z) * k), fuerza: fu, dir: yaw, pie: q.L }); };
       let cb = 0;

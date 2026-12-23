@@ -145,7 +145,7 @@ class Marcha {
     this.coj = galgo ? lim(est.cojera || 0, 0, 1) : 0; this.pc = est.pataCoja === undefined ? 0 : lim(est.pataCoja | 0, 0, 3); { let ov = null; const sw = Math.sin(this.t * 44);
       if (galgo && acc === 'rascarse' && this.tAcc > .55) { ov = []; ov[2] = [0, -1.9 + .18 * sw, .80, 1.1, .5, .16]; }
       else if (galgo && acc === 'marcar' && this.tAcc > .4) { ov = []; ov[3] = [0, .25, 1.45, 1.6, .35, .55]; }
-      else if (this.coj > .45 && v < .2) { ov = []; ov[this.pc] = this.pc < 2 ? [0, .30, 1.45, 1.6, .5, 0] : [0, .25, 1.3, 1.35, .4, 0]; }
+      else if (this.coj > .45 && v < .2) { ov = []; ov[this.pc] = this.pc < 2 ? [0, .30, 1.45, 1.6, .5, .12] : [0, .25, 1.3, 1.35, .4, 0]; }
       this.patOv = ov; }
     // caída: se vence de manos, rueda sobre el lomo y se levanta; todo con tope de giro y articulaciones dentro de sus límites
     if (acc === 'levantarse' && this.tAcc > .75) acc = 'idle'; if (acc === 'marcar' && this.hembra) acc = 'marcarH'; if (acc === 'tumbarse') acc = 'tumbado';
