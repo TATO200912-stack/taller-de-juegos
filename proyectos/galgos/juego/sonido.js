@@ -568,5 +568,6 @@
     return c.startRendering();
   };
   N.wav = b => { const nc = b.numberOfChannels, n = b.length, ab = new ArrayBuffer(44 + n * nc * 2), v = new DataView(ab), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)) }; w(0, 'RIFF'); v.setUint32(4, 36 + n * nc * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, nc, true); v.setUint32(24, b.sampleRate, true); v.setUint32(28, b.sampleRate * nc * 2, true); v.setUint16(32, nc * 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * nc * 2, true); const ch = []; for (let k = 0; k < nc; k++) ch.push(b.getChannelData(k)); let o = 44; for (let i = 0; i < n; i++) for (let k = 0; k < nc; k++) { const s = cl(ch[k][i], -1, 1); v.setInt16(o, s < 0 ? s * 32768 : s * 32767, true); o += 2 } return ab };
+  N._banco = (k, sr) => datos(sr || 44100, k); N._grito = (q, papel, sr) => genGrito(sr || 44100, q, papel); // para pruebas
   window.GalgosSonido = N;
 })();

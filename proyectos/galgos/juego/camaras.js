@@ -20,11 +20,11 @@
 // Convenios de index.html: D[i] y L = [x, z, rumbo, velocidad, ...], rumbo 0 hacia +Z y sin(rumbo) hacia +X.
 
 const PLANOS = {
-  lateral: { nombre: 'Teleobjetivo lateral', dof: 26, fov: [4, 20], suave: .55 },
-  caballo: { nombre: 'Desde el caballo', dof: 3, fov: [28, 56], suave: .35 },
-  ras: { nombre: 'A ras de suelo', dof: 5, fov: [18, 62], suave: .08 },
-  cenital: { nombre: 'Cenital', dof: 2, fov: [22, 60], suave: .45 },
-  cerca: { nombre: 'Persecución', dof: 3.1, fov: [24, 54], suave: .22 },
+  lateral: { nombre: 'Teleobjetivo lateral', dof: 26, fov: [4, 20], suave: .55, mov: .5 },
+  caballo: { nombre: 'Desde el caballo', dof: 3, fov: [28, 56], suave: .35, mov: .6 },
+  ras: { nombre: 'A ras de suelo', dof: 5, fov: [18, 62], suave: .08, mov: .8 },
+  cenital: { nombre: 'Cenital', dof: 2, fov: [22, 60], suave: .45, mov: .5 },
+  cerca: { nombre: 'Persecución', dof: 3.1, fov: [24, 54], suave: .22, mov: .7 },
 };
 
 export function crearCamaras(THREE, op = {}) {
@@ -37,9 +37,9 @@ export function crearCamaras(THREE, op = {}) {
   // ---------- estado de la cámara de televisión ----------
   const S = {
     plano: 'caballo', t: 0, durar: 4, ult: '', ultCenital: -99, reloj: 0, lado: 1, ancla: V3(), anclaOK: false, nuevo: true, man: 0, orb0: 0,
-    P: V3(), T: V3(), vP: V3(), vT: V3(), fov: 40, vF: 0, sacu: 0, pend: null,
+    P: V3(), T: V3(), vP: V3(), vT: V3(), ref: V3(), fov: 40, vF: 0, sacu: 0, pend: null,
   };
-  const c = V3(), cd = V3(), dirM = V3(), lid = V3(), tmp = V3(), dP = V3(), dT = V3(), up = new THREE.Vector3(0, 1, 0);
+  const cero = V3(), c = V3(), cd = V3(), dirM = V3(), lid = V3(), tmp = V3(), dP = V3(), dT = V3(), up = new THREE.Vector3(0, 1, 0);
   let pts = [];
 
   // muelle crítico (suavizado sin rebote), por componentes
@@ -107,7 +107,7 @@ export function crearCamaras(THREE, op = {}) {
     } else if (p === 'caballo') { // detrás y algo de lado, a la altura del jinete, con el balanceo del galope
       S.sacu += dt * (calma() ? 0 : 1); dP.copy(cd).addScaledVector(dirM, -7.5).addScaledVector(perp(1), 1.8); dP.y = H(dP.x, dP.z) + 2.35 + sin(S.sacu * 2 * PI * 1.9) * .05;
     } else if (p === 'ras') dP.copy(S.ancla);
-    else if (p === 'cenital') { dP.copy(c).addScaledVector(dirM, -6).addScaledVector(perp(S.lado), 2); dP.y = H(dP.x, dP.z) + 10 + S.rad * .45 }
+    else if (p === 'cenital') { dP.copy(cd).addScaledVector(dirM, -3.5).addScaledVector(perp(S.lado), 1.5); dP.y = H(dP.x, dP.z) + 9 }
     else { // persecución cerca, de costado y algo por delante; el ratón la orbita
       const g = atan2(dirM.x, dirM.z) + S.lado * 1.2 + (orb || 0), R = 4.6; dP.set(cd.x + dirM.x * 1.5 + sin(g) * R, 0, cd.z + dirM.z * 1.5 + cos(g) * R); dP.y = H(dP.x, dP.z) + .85;
     }
@@ -140,15 +140,16 @@ export function crearCamaras(THREE, op = {}) {
     if (e.nuevo || S.primera !== false) { S.primera = false; corte = true }
     deseo(dt, e.zoom, S.plano === 'cerca' ? orb : 0);
     const pl = PLANOS[S.plano], fovD = S.fovD;
-    if (corte || S.nuevo) { S.P.copy(dP); S.T.copy(dT); S.vP.set(0, 0, 0); S.vT.set(0, 0, 0); S.fov = fovD; S.vF = 0; S.nuevo = false }
+    if (corte || S.nuevo) { S.ref.copy(S.plano === 'ras' ? cero : cd); S.P.copy(dP); S.T.copy(dT); S.vP.set(0, 0, 0); S.vT.set(0, 0, 0); S.fov = fovD; S.vF = 0; S.nuevo = false }
     else {
-      muelle(S.P, dP, S.vP, pl.suave * (R ? 1.6 : 1), dt); muelle(S.T, dT, S.vT, S.plano === 'lateral' ? .25 : .14, dt); [S.fov, S.vF] = muelle1(S.fov, fovD, S.vF, .5, dt);
+      const ref = S.plano === 'ras' ? cero : cd; dP.sub(ref); dT.sub(ref); S.P.sub(S.ref); S.T.sub(S.ref);
+      muelle(S.P, dP, S.vP, pl.suave * (R ? 1.6 : 1), dt); muelle(S.T, dT, S.vT, S.plano === 'lateral' ? .25 : .14, dt); S.P.add(ref); S.T.add(ref); S.ref.copy(ref); [S.fov, S.vF] = muelle1(S.fov, fovD, S.vF, .5, dt);
       despeja(S.P, S.T, S.plano === 'ras' ? .6 : .55);
     }
     camera.position.copy(S.P); camera.up.copy(up); camera.lookAt(S.T);
     if (abs(camera.fov - S.fov) > .01) { camera.fov = S.fov; camera.updateProjectionMatrix() }
     if (camera.near !== .14) { camera.near = .14; camera.updateProjectionMatrix() }
-    return { foco: S.P.distanceTo(S.T), dof: pl.dof, corte, plano: S.plano, nombre: pl.nombre };
+    return { foco: S.P.distanceTo(S.T), dof: pl.dof, mov: calma() ? 0 : pl.mov, corte, plano: S.plano, nombre: pl.nombre };
   }
 
   // ---------- repetición del mejor lance ----------
