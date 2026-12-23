@@ -123,7 +123,7 @@ const F_COLOR = `{
  diffuseColor.rgb+=vec3(.0055,.0048,.0044)*(1.-smoothstep(.0,.05,dot(diffuseColor.rgb,vec3(.33))))*smoothstep(.03,.2,vPL); // el pelo negro de verdad no baja del 3-4 % de albedo
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.185,.165)*(.8+.4*vnP(vPR*210.)),polP*.50*(1.-.6*humP));
  // escarcha en las puntas: blanco azulado que se va con el sol y al mojarse
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.43,.48),escP*.30*smoothstep(.85,1.2,tonP+vnP(vPR*700.)*.4));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.43,.48),escP*.22*smoothstep(.85,1.2,tonP+vnP(vPR*700.)*.4));
 }
 #include <alphatest_fragment>`;
 const F_NORMAL = `#include <clearcoat_normal_fragment_begin>
