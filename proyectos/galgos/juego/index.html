@@ -566,13 +566,13 @@ let acum=0;
 function mundoVisto(now){let v=null;
   if(esH)v=foto(cl(acum/STEP,0,1),true);
   else if(FOT.length){const T=now/1000-desf-.12;while(FOT.length>2&&FOT[1].T<=T)FOT.shift();const a=FOT[0],b=FOT[1];v=b&&T>=a.T?mezcla(a,b,cl((T-a.T)/(b.T-a.T||1),0,1)):a}
-  if(v)Object.assign(V,v);
+  if(v)Object.assign(V,v);VIVO.D=V.D;VIVO.L=V.L;
   // repetición: los últimos segundos otra vez, despacio
   if(repi&&repi.R){const dr=min(.1,(now-repi.u)/1000);repi.u=now;let p=null;try{p=V.ph==='final'?repi.R.paso(dr):null}catch(e){console.warn('repetición',e)}if(!p||!REP[p.i])finRepi();else{const a=REP[p.i],b=REP[p.i+1]||a,q=mezcla({P:V.P,D:a.D,L:a.L},{P:V.P,D:b.D,L:b.L},p.k||0);V.D=q.D;V.L=q.L}}
   else if(repi){repi.t+=(now-repi.u)/1000*.4;repi.u=now;const i=repi.t*30|0;if(i>=repi.f.length-1||V.ph!=='final'){repi=null;camInit=true}else{const k=repi.t*30-i,q=mezcla({P:V.P,D:repi.f[i].D,L:repi.f[i].L},{P:V.P,D:repi.f[i+1].D,L:repi.f[i+1].L},k);V.D=q.D;V.L=q.L}}
   else if(V.ph==='carrera'){if(!REP.length||now-REP.at(-1).t>32){REP.push({t:now,D:V.D.map(d=>d.slice()),L:V.L&&V.L.slice()});if(REP.length>1500)REP.shift()}}
 }
-const ENT=new Map();let cuadro=0;const v1=new THREE.Vector3(),v2=new THREE.Vector3(),v3=new THREE.Vector3();
+const ENT=new Map(),VIVO={D:[],L:0};let CAPT=null;let cuadro=0;const v1=new THREE.Vector3(),v2=new THREE.Vector3(),v3=new THREE.Vector3();
 let CAB=null;
 // los animales recogen más luz del cielo: a contraluz no se quedan en negro
 function luzCielo(e,k){try{e&&e.objeto&&e.objeto.traverse(m=>{const q=m.material;if(q&&!Array.isArray(q)&&q.isMeshStandardMaterial&&!q.__cielo){q.__cielo=1;q.envMapIntensity=(q.envMapIntensity||1)*k}})}catch(x){}return e}
@@ -595,8 +595,9 @@ function pintaMundo(dt){
   cuadro++;const L=V.L,suelto=V.du,vivo=V.ph;
   // liebre
   // en la repetición la liebre es otra: la de verdad sigue quieta (en la boca del galgo) sin que la toque lo que se repite
-  if(repi){const lv=ENT.get('liebre');if(lv){lv.cu=cuadro;lv.objeto.visible=false}}
-  if(L){const e=ent(L[7]?'meca':repi?'liebreR':'liebre','liebre',{semilla:3});mueve(e,L[0],L[1],L[2],L[3],L[4],L[5],L[6],0,dt);if(L[7]&&!e.sen){e.sen=1;const s=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.7,5),new THREE.MeshStandardMaterial({color:0xf3efe4}));s.position.y=.55;const b=new THREE.Mesh(new THREE.PlaneGeometry(.3,.18),new THREE.MeshStandardMaterial({color:0xa4391f,side:THREE.DoubleSide}));b.position.set(0,.8,-.15);b.rotation.y=PI/2;e.objeto.add(s,b)}
+  const cobH=(vivo==='final'||vivo==='vuelta')&&res&&res.cob&&!(V.L&&V.L[7]),lr=ENT.get('liebre');
+  if(lr&&(repi||cobH)){const Lv=VIVO.L;lr.cu=cuadro;lr.objeto.visible=!repi;EST.capturada=CAPT&&CAPT.t>0?CAPT.g:undefined;mueve(lr,Lv?Lv[0]:lr.x,Lv?Lv[1]:lr.z,Lv?Lv[2]:lr.h,0,0,cobH?AI.tumbado:Lv?Lv[5]:AI.tumbado,0,0,dt);EST.capturada=undefined;if(CAPT)CAPT.t-=dt}
+  if(L&&!(cobH&&!repi&&lr)){const e=ent(L[7]?'meca':repi?'liebreR':'liebre','liebre',{semilla:3});mueve(e,L[0],L[1],L[2],L[3],L[4],L[5],L[6],0,dt);if(L[7]&&!e.sen){e.sen=1;const s=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.7,5),new THREE.MeshStandardMaterial({color:0xf3efe4}));s.position.y=.55;const b=new THREE.Mesh(new THREE.PlaneGeometry(.3,.18),new THREE.MeshStandardMaterial({color:0xa4391f,side:THREE.DoubleSide}));b.position.set(0,.8,-.15);b.rotation.y=PI/2;e.objeto.add(s,b)}
     if(L[3]>4&&rnd()<dt*14&&!repi)POL.echa(L[0],L[1],3,W.suelo(L[0],L[1]),sin(L[2])*5,cos(L[2])*5)}
   V.Q.forEach((q,i)=>{const e=ent('liebre'+i,'liebre',{semilla:i+3});mueve(e,q[0],q[1],q[2],0,0,AI.encamada,0,0,dt)});rastros();if(pastor&&(V.ph==='mano'||V.ph==='salta')){const[a,b,c,d]=pastor,h=atan2(c-a,d-b),e=ent('pastor','cuadrilla',{color:'#6d6248',semilla:9});mueve(e,a,b,h,0,0,PER?'senalar':'idle',0,0,dt);if(!e.pal){e.pal=new THREE.Mesh(new THREE.CylinderGeometry(.016,.022,1.4,7),new THREE.MeshStandardMaterial({color:0x5a3d22,roughness:.9}));e.pal.castShadow=true;e.objeto.add(e.pal)}{const q=punto(e,'manoI',v1,1);e.objeto.updateMatrixWorld(true);e.objeto.worldToLocal(q);e.pal.position.set(q.x,max(.7,q.y-.12),q.z+.04);e.pal.rotation.set(.1,0,-.06)}}
   halo.visible=false;if(L&&(V.ph==='carrera'||V.ph==='salta')){const d=hypot(L[0]-camera.position.x,L[1]-camera.position.z)*fov/66;if(d>7){halo.visible=true;halo.material.opacity=cl((d-7)/24,.12,1)*.5;halo.scale.setScalar(.75+d*.013);halo.position.set(L[0],W.H(L[0],L[1])+.27,L[1])}}
@@ -611,7 +612,7 @@ function pintaMundo(dt){
     // collera: atraillada junto al dueño, o suelta en la carrera
     const duP={x,z};
     if(J.modo==='comp'&&!j.juez){const t=TRA.get(id);if(t)t.objeto.visible=false;continue}
-    const perros=[];for(let k=0;k<2;k++){const b=cols(j)[j.sel].g[k],e=ent(`d${id}:${j.sel}:${b.n}:${k}`,'galgo',{color:COLS_PERRO(j,k),pelaje:b.p,genes:b.g,sexo:b.sexo||(b.n.endsWith('a')?'h':'m'),semilla:b.g&&b.id?b.g.semilla:j.sel*2+k+1});perros.push(e);e.du=su&&V.ph!=='final'&&V.ph!=='vuelta'?undefined:duP;
+    const perros=[];for(let k=0;k<2;k++){const b=cols(j)[j.sel].g[k],kk=`d${id}:${j.sel}:${b.n}:${k}`;if(repi&&su&&VIVO.D[k]){const er=ENT.get(kk);if(er){const d=VIVO.D[k];er.cu=cuadro;er.objeto.visible=false;er.du=duP;mueve(er,d[0],d[1],d[2],d[3],d[4],d[5],d[9],1-d[6]/100,dt)}}const e=ent(repi&&su?kk+':R':kk,'galgo',{color:COLS_PERRO(j,k),pelaje:b.p,genes:b.g,sexo:b.sexo||(b.n.endsWith('a')?'h':'m'),semilla:b.g&&b.id?b.g.semilla:j.sel*2+k+1});perros.push(e);e.du=su&&V.ph!=='final'&&V.ph!=='vuelta'?undefined:duP;
       if(su&&V.D[k]){const d=V.D[k];mueve(e,d[0],d[1],d[2],d[3],d[4],d[5],d[9],1-d[6]/100,dt);e.nu=false;const s=d[3]>5&&(d[5]===AI.derrapar||d[5]===AI.caer)?dt*26:0;if(s&&rnd()<s)POL.echa(d[0],d[1],5,W.suelo(d[0],d[1]),sin(d[2])*d[3]*.5,cos(d[2])*d[3]*.5)}
       else{const la=(k?-1:1)*(mon?1.08:.5),sa=V.ph==='salta',L=sa?V.L:V.ph==='mano'?V.Q.reduce((a,q)=>!a||hypot(q[0]-x,q[1]-z)<hypot(a[0]-x,a[1]-z)?q:a,0):0,hu=!!L,dl=hu?hypot(L[0]-x,L[1]-z):999,vis=cols(j)[j.sel].g[k].c[3],alc=[44+vis*3,22+vis*4,8+vis*3][J.bus]+(J.bus<2?max(0,(performance.now()-tMano)/1000-20)*.6:0),ve=hu&&dl<(sa?150:alc),cer=sa?1:ve?cl(1.25-dl/alc,0,1):0,tira=hu&&(sa?dl<150:cer>.55),ad=1.4+.22*cer;
         const an0=hu?anle(ry,atan2(L[0]-x,L[1]-z),sa?.7:cer*.75):ry;const tx=x+sin(an0)*ad+cos(an0)*la,tz=z+cos(an0)*ad-sin(an0)*la,k1=e.nu||hypot(tx-e.x,tz-e.z)>7?1:1-exp(-dt*(tira?9:6)),ox=e.x,oz=e.z,nx=le(e.x,tx,k1),nz=le(e.z,tz,k1);
@@ -993,7 +994,7 @@ function salpica(p,dir,f){if(!AJS.sangre||!SANG)return;try{SANG.salpica(p,dir,f)
 function mancha(e,donde,r,c){if(!AJS.sangre||!e||!e.pelo||!e.pelo.manchar)return;try{e.pelo.manchar(donde,r,c)}catch(x){}}
 const galgoDeNombre=n=>{for(const[k,e]of ENT)if(k[0]==='d'&&!k.startsWith('dn')&&k.includes(':'+n+':'))return e;return null};
 // el lance que cobra llega del anfitrión a todos (suceso 'c' de la carrera): la mancha del suelo sale igual en todas las pantallas
-function sangreCobro(n){if(!AJS.sangre)return;try{campo.sangre&&campo.sangre(n.x,n.z,1.4)}catch(e){}const eL=ENT.get('liebre');if(eL)ARR={e:eL,t:1.8,p:punto(eL,'cuerpo',new THREE.Vector3(),.2).clone()};
+function sangreCobro(n){const gc=galgoDeNombre(n.n);if(gc)CAPT={g:gc,t:.6};if(!AJS.sangre)return;try{campo.sangre&&campo.sangre(n.x,n.z,1.4)}catch(e){}const eL=ENT.get('liebre');if(eL)ARR={e:eL,t:1.8,p:punto(eL,'cuerpo',new THREE.Vector3(),.2).clone()};
   // sin la física de animales.js (respaldo), las manchas y las gotas se ponen aquí
   if(RESP.animales||!(A&&A.INFO&&A.INFO.fisica!==false&&eL&&eL.pelo)){const L=V.L;if(L)salpica(v3.set(L[0],W.H(L[0],L[1])+.22,L[1]),vDir.set(sin(L[2]),.6,cos(L[2])),1.1);mancha(eL,'cuello',.035,.8);mancha(galgoDeNombre(n.n),'boca',.025,.7)}}
 // si la liebre rueda tras el lance, deja rastro
