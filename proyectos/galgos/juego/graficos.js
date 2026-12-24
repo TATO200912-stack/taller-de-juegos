@@ -65,9 +65,14 @@ const FS_AOB = 'uniform sampler2D t;uniform vec2 d;varying vec2 vU;void main(){v
 // resplandor: bajada en 13 muestras (con umbral suave en el primer nivel) y subida en tienda
 const FS_BAJA = `uniform sampler2D t;uniform vec2 px;uniform float um;varying vec2 vU;
  vec3 m(vec2 o){vec3 c=texture2D(t,vU+o*px).rgb;c=min(max(c,vec3(0.)),vec3(30.));if(!(c.r+c.g+c.b>=0.))c=vec3(0.);return c;}
+ float kw(vec3 c){return 1./(1.+max(c.r,max(c.g,c.b)));}
  void main(){vec3 a=m(vec2(-2,-2)),b=m(vec2(0,-2)),c=m(vec2(2,-2)),d=m(vec2(-1,-1)),e=m(vec2(1,-1)),f=m(vec2(-2,0)),g=m(vec2(0)),h=m(vec2(2,0)),i=m(vec2(-1,1)),j=m(vec2(1,1)),k=m(vec2(-2,2)),l=m(vec2(0,2)),n=m(vec2(2,2));
-  vec3 s=(d+e+i+j)*.125+(a+c+k+n)*.03125+(b+f+h+l)*.0625+g*.125;
-  if(um>0.){float y=max(s.r,max(s.g,s.b)),q=clamp(y-um*.6,0.,um*.8);q=q*q/(um*3.2+1e-4);s*=max(q,y-um)/max(y,1e-4);}
+  vec3 s;
+  if(um>0.){ // primer nivel: media de Karis, para que un brillo de un solo píxel (escarcha, hielo, piedra al sol) no se convierta en un borrón
+   vec3 g0=(d+e+i+j)*.25,g1=(a+b+f+g)*.25,g2=(b+c+g+h)*.25,g3=(f+g+k+l)*.25,g4=(g+h+l+n)*.25;float w0=kw(g0)*.5,w1=kw(g1)*.125,w2=kw(g2)*.125,w3=kw(g3)*.125,w4=kw(g4)*.125;
+   s=(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+   float y=max(s.r,max(s.g,s.b)),q=clamp(y-um*.6,0.,um*.8);q=q*q/(um*3.2+1e-4);s*=max(q,y-um)/max(y,1e-4);}
+  else s=(d+e+i+j)*.125+(a+c+k+n)*.03125+(b+f+h+l)*.0625+g*.125;
   gl_FragColor=vec4(s,1.);}`;
 const FS_SUBE = `uniform sampler2D t,tH;uniform vec2 px;uniform float r;varying vec2 vU;
  void main(){vec3 s=texture2D(t,vU).rgb*4.;s+=(texture2D(t,vU+vec2(-1,0)*px).rgb+texture2D(t,vU+vec2(1,0)*px).rgb+texture2D(t,vU+vec2(0,-1)*px).rgb+texture2D(t,vU+vec2(0,1)*px).rgb)*2.;
@@ -223,7 +228,7 @@ export function mejoraGraficos(THREE, renderer, scene, camera, op = {}) {
       const mv = Q.ng && !lento && pvOK && !o.corte ? (o.mov || 0) : 0; f.mov.value = mv ? .42 * mv * Math.min(1.6, .0167 / Math.max(dt, .004)) : 0; PVM.copy(AVM); pvOK = (o.mov || 0) > 0;
       const foc = Q.ng && !lento ? (o.foco || 0) : 0; f.dof.value = foc ? (o.dof ?? 3.1) : 0; f.foc.value = Math.max(foc || 18, 1);
       f.tC.value = R.c.texture; f.tA.value = R.a ? R.a.texture : null; f.tB.value = R.u0 ? R.u0.texture : null; f.tD.value = D; f.ao.value = Q.ao ? (o.ao ?? .8) : 0; f.px.value.set(1 / w, 1 / h); f.cn.value = camera.near; f.cf.value = camera.far;
-      const T = (o.T ?? performance.now() / 1000) % 10; f.T.value = T; f.grano.value = o.grano ?? (Q.fxaa ? 0 : .010); f.brillo.value = .10; f.filtro.value = o.filtro || 0; f.vin.value = o.vineta ?? (G.tono ? G.tono.vin : .3);
+      const T = (o.T ?? performance.now() / 1000) % 10; f.T.value = T; f.grano.value = o.grano ?? (Q.fxaa ? 0 : .010); f.brillo.value = .10 * (G.brilloK ?? 1); f.filtro.value = o.filtro || 0; f.vin.value = o.vineta ?? (G.tono ? G.tono.vin : .3);
       f.expo.value = (renderer.toneMappingExposure || 1) * (G.tono ? G.tono.exp : 1) * (G.exposicion || 1) * Math.pow(2, o.ev || 0);
       { const s = f.so.value; s.z = 0; if (cs && Q.rayos) { v3.copy(cs).multiplyScalar(500).add(camera.position).project(camera); const e = Math.max(Math.abs(v3.x), Math.abs(v3.y)); if (v3.z < 1 && e < 1.7) s.set(v3.x * .5 + .5, v3.y * .5 + .5, .34 * Math.max(0, Math.min(1, (1.7 - e) / .7))) } }
       tramo('final'); if (Q.fxaa) { pase(FIN, R.f); tramo('fxaa'); FX.uniforms.t.value = R.f.texture; FX.uniforms.px.value.set(1 / w, 1 / h); FX.uniforms.T.value = T; pase(FX, null) } else pase(FIN, null); tramo(null);

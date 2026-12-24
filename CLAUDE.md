@@ -24,7 +24,9 @@ Lee `EQUIPOS.md`.
 
 ## 3. Arranque de una sesión
 1. `git pull` (o clona `https://github.com/TATO200912-stack/taller-de-juegos.git` si no lo tienes).
-2. Lee `EQUIPOS.md`, `PLAN_EQUIPOS.md`, `PROTOCOLO_CLAUDE.md`, `NOTAS.md` y el `CONTRATO.md` del proyecto.
+2. Lee `LECCIONES.md` (lo aprendido en juegos anteriores), `EQUIPOS.md`, `PLAN_EQUIPOS.md`, `PROTOCOLO_CLAUDE.md`,
+   `NOTAS.md` y el `CONTRATO.md` del proyecto. Pasa `LECCIONES.md` a cada agente que lances y pídele que, al terminar,
+   añada ahí lo que haya aprendido.
 3. Arranca la sincronización en segundo plano y déjala funcionando toda la sesión:
    `powershell -ExecutionPolicy Bypass -File sincronizar.ps1 -Equipo "Claude 2"` (o "Claude 1").
    En Mac/Linux: un bucle `git add -A; git commit -m "[Equipo] avance"; git pull --rebase -X ours; git push` cada 30 s.
