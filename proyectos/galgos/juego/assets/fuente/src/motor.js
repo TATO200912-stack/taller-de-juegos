@@ -194,14 +194,14 @@ class Marcha {
     this.curva += (lim(this.giro * .16, -.60, .60) - this.curva) * (1 - Math.exp(-dt * 11));
     this.resp += dt * mezcla(1.6, 17, S.resp * S.resp) * (galgo ? 1 : 1.4); const ra = Math.sin(this.resp), idle = 1 - am;
     const peso = galgo ? Math.sin(this.t * .55 + this.sem) * idle * (acc === 'idle' || acc === 'alerta' || acc === 'jadear' || acc === 'atraillado' ? 1 : .15) : 0;
-    const flex = P.flex * am * Math.cos(TAU * (f - this.par.ff)) * (1 - S.flex * .4) + S.flex + .30 * this.asp[1] + .18 * this.asp[0] + (acc === 'tirar' ? Math.sin(this.t * 5.3) * .05 : 0);
+    const lleva_ = this.sujeta && acc !== 'tumbado' ? suave(.6, 1.4, this.sujeta.t) : 0, flex = P.flex * am * Math.cos(TAU * (f - this.par.ff)) * (1 - S.flex * .4) + S.flex - .22 * lleva_ + .30 * this.asp[1] + .18 * this.asp[0] + (acc === 'tirar' ? Math.sin(this.t * 5.3) * .05 : 0);
     const cab = P.cab * am * Math.cos(TAU * (f - this.par.fc)) + S.cab - (this.cabC || 0) + morro + this.aire * (tuck - .5) * .5 - .11 * this.asp[1] - .05 * this.asp[0];
     let dy = P.dy * am + this.peso(dt, f, marcha ? P.f : 0, duty, am) * (1 + .5 * this.cria) + S.dy + ra * .0012 * E;
     if (acc === 'saltar' && !this.H) dy += .30 * E * Math.sin(Math.PI * lim((ts - .1) / .8, 0, 1)) * (ts < 1 ? 1 : 0);
     F.alza = F.alza || 0; const suelta_ = F.cae || F.dor > 0 || (F.echado > .01 && galgo); if (suelta_ || F.alza > .001) { let nec = 0; if (suelta_) for (const c of this.patas) { this.real(c, _p); nec = Math.max(nec, (F.cae ? -.012 : -.05) - (_p.y - this.suelo(_p.x, _p.z)) ); } F.alza += (Math.min(.22, F.alza + nec) * (nec > 0 ? 1 : .0) + (nec > 0 ? 0 : F.alza * .8) - F.alza) * (1 - Math.exp(-dt * (nec > 0 ? 38 : 14))); }
     if (this.coj > .01 && marcha) { const c_ = this.patas[this.pc], b_ = c_.apoyo ? 1 : 0; this.bobC = (this.bobC || 0) + (b_ - (this.bobC || 0)) * (1 - Math.exp(-dt * 14)); dy += .022 * E * this.coj * this.bobC; this.cabC = .14 * this.coj * this.bobC * (this.pc < 2 ? 1 : -.5); } else this.cabC = 0;
     if (acc === 'tirar') dy += Math.sin(this.t * 71) * .0016 * E; // tiembla de ganas
-    dy += F.y - F.hundido + F.alza; this.vyc = (dy - (this.dyP || 0)) / h; this.dyP = dy;
+    dy += F.y - F.hundido + F.alza + .03 * E * lleva_; this.vyc = (dy - (this.dyP || 0)) / h; this.dyP = dy;
     const jg = acc === 'jugar' ? suave(.3, .8, this.tAcc) : 0, mo_ = acc === 'morder' ? suave(.2, .7, this.tAcc) : 0; if (jg) dy += .020 * Math.abs(Math.sin(this.t * 7)) * jg; const lado = F.x + S.lad * .25 + jg * .03 * Math.sin(this.t * 5.1) + mo_ * .02 * Math.sin(this.t * 9) + .010 * E * peso + P.ondula * am * .10 * Math.cos(TAU * (f - .25)); this.asienta = [flex, cab, dy];
     // si una pata apoyada no llega, el cuerpo baja lo justo
     const baja = this.hund; this.tronco(flex, cab, dy - baja, lado, P, f, am);
@@ -346,7 +346,7 @@ class Marcha {
     const hd = galgo ? P.cuello * am * .12 - .30 * wg * am * suave(1.5, 9, this.v) + S.cu * .35 + S.ca : S.ca + S.cu * .25 + .10 * am;
     // lance: en el último metro estira el cuello, abre la boca del todo y la cierra de golpe; con la liebre en la boca, la sujeta y sacude la cabeza
     { const L_ = acc === 'lanzar' ? this.tAcc : -1, sj = this.sujeta; this.bocaLance = 0; this.sacude = 0;
-      if (L_ >= 0) { const a_ = campana(lim(L_ / .36, 0, 1), .62); this.bocaLance = .55 * a_ - (L_ > .36 ? .1 : 0); this.lanceCu = a_; } else this.lanceCu = (this.lanceCu || 0) * Math.exp(-dt * 8);
+      if (L_ >= 0) { const a_ = this.dPresa !== undefined && this.dPresa < 6 ? suave(.8, .35, this.dPresa) : suave(.12, .3, L_) * (1 - suave(.4, .46, L_)); this.bocaLance = .55 * a_ - (L_ > .36 ? .1 : 0); this.lanceCu = a_; } else this.lanceCu = (this.lanceCu || 0) * Math.exp(-dt * 8);
       if (sj) { sj.t += dt; this.bocaLance = Math.max(0, .17 - S.boca); const u_ = sj.t - .25; this.sacude = u_ > 0 && u_ < 1.0 ? Math.sin(u_ * TAU * 2.2) * .55 * campana(u_ / 1.0, .5) : 0; } } hijo('cabeza', 'cue3', lim((hd - cu) * (1 - ovi) + ovi * .62 + bebe * .05 - .35 * (this.lanceCu || 0) - (this.sujeta && acc !== 'tumbado' ? .25 * suave(.6, 1.4, this.sujeta.t) : 0), -1.15, 1.0), y * .22 + cobra + (this.sacude || 0), rz * .2 + this.lad_ - ovi * .25 + cobra * .3 - this.f.r * .6 + this.f.sac * .45 * Math.sin(this.t * 33 + 1.2));
     if (q.mandibula) { const jad = galgo ? S.lengua : 0, jr = Math.sin(this.resp); hijo('mandibula', 'cabeza', lim(S.boca + this.bocaLance + (acc === 'comer' ? .16 * bebe : 0) + jad * .05 * jr + bebe * .08, 0, .62), 0, 0);
       if (q.lengua1) { hijo('lengua1', 'mandibula', -.03 * jad, 0, 0); hijo('lengua2', 'lengua1', .16 * jad + bebe * .3, 0, .05 * jad); hijo('lengua3', 'lengua2', .75 * jad + jad * .08 * jr + bebe * .5, 0, 0); this.b.lengua2.position.z = this.loc.lengua2.z + .032 * jad; this.b.lengua3.position.z = this.loc.lengua3.z + .018 * jad; } }
@@ -413,10 +413,10 @@ class Marcha {
       R.tPin = (R.tPin || 0) + dt;
       const P = est.pinza, id = this.defRag.id, D_ = this.defRag.P, cu = P.parte === 'cuello', [n0, n1, n2] = cu ? ['cue1', 'cabeza', 'tor2'] : ['cuerpo', 'tor1', 'lum1'], L = P.lat || [1, 0, 0], an = this._pin || {};
       const dis = (a, b) => { const p = D_[id[a]].p, q = D_[id[b]].p; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }, d1 = dis(n0, n1), d2 = dis(n0, n2);
-      const kp = suave(0, .1, R.tPin || 0), pin = (i, x, y, z) => { const a = an[i]; if (kp < 1) { x = m.x[i * 3] + (x - m.x[i * 3]) * kp; y = m.x[i * 3 + 1] + (y - m.x[i * 3 + 1]) * kp; z = m.x[i * 3 + 2] + (z - m.x[i * 3 + 2]) * kp; } an[i] = { x, y, z }; return { i, x, y, z, x0: a ? a.x : m.x[i * 3], y0: a ? a.y : m.x[i * 3 + 1], z0: a ? a.z : m.x[i * 3 + 2] }; };
+      const kp = suave(0, .22, R.tPin || 0), pin = (i, x, y, z) => { const a = an[i]; if (kp < 1) { x = m.x[i * 3] + (x - m.x[i * 3]) * kp; y = m.x[i * 3 + 1] + (y - m.x[i * 3 + 1]) * kp; z = m.x[i * 3 + 2] + (z - m.x[i * 3 + 2]) * kp; } an[i] = { x, y, z }; return { i, x, y, z, x0: a ? a.x : m.x[i * 3], y0: a ? a.y : m.x[i * 3 + 1], z0: a ? a.z : m.x[i * 3 + 2] }; };
       // la boca la sujeta con el espinazo de través: solo puede girar sobre su propio eje (la barriga cuelga), no como un péndulo
       ent.pin = [pin(id[n0], P.x, P.y, P.z), pin(id[n1], P.x + L[0] * d1, P.y - .01 * E, P.z + L[2] * d1), pin(id[n2], P.x - L[0] * d2, P.y - .015 * E, P.z - L[2] * d2)]; if (!cu) { const t1 = D_[id.tor1].p, es = D_[id.est].p; ent.pin.push(pin(id.est, P.x + L[0] * d1, P.y - .01 * E - (t1[1] - es[1]), P.z + L[2] * d1)); } this._pin = an; // y la barriga hacia abajo
-      if (R.fase === 'quieta') R.fase = 'libre'; ent.agita = Math.max(0, .7 * (1 - R.tPin / 1.2)); ent.tira = null; } else this._pin = null;
+      if (R.fase === 'quieta') R.fase = 'libre'; ent.agita = Math.max(0, .45 * suave(.25, .45, R.tPin) * (1 - R.tPin / 1.3)); ent.tira = null; const pv = this._pinP; ent.pinV = pv && dt > 0 ? [(P.x - pv[0]) / dt, (P.y - pv[1]) / dt, (P.z - pv[2]) / dt] : null; this._pinP = [P.x, P.y, P.z]; ent.amortPin = .3 * (1 - suave(.15, .6, R.tPin)) + .04; } else this._pin = null;
     // la liebre cobrada: si el juego la mueve lejos (vuelve a la cama), se suelta
     if (R.fase === 'quieta') { if (this.acc !== 'tumbado' || this.v > .5 && !est.pinza) { this.rag = null; this.ragW = 0; return; } } else m.paso(dt, ent);
     if (m.roto) { this.rag = null; this.ragW = 0; return; }

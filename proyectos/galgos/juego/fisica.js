@@ -137,6 +137,8 @@ export class Muneco {
       // integración de Verlet con algo de amortiguación del aire
       if (s === 0) { const [, vc] = this.centro(), sp = Math.hypot(vc[0], vc[1], vc[2]); this.amAire = sp < 1.2 ? .985 + .0135 * sp / 1.2 : .9985; if (ent.pin) this.amAire = Math.min(this.amAire, .993); } // quieto: se apaga el temblor
       for (let i = 0; i < n; i++) { const j = i * 3; for (let k = 0; k < 3; k++) { const v = (x[j + k] - o[j + k]) * this.amAire; o[j + k] = x[j + k]; x[j + k] += v + (k === 1 ? -G * h * h : 0); } }
+      // agarrada: lo que no está sujeto va perdiendo su velocidad propia y toma la de la boca (sin tirones ni vuelos)
+      if (ent.pinV && ent.amortPin > 0) { const V = ent.pinV, k = ent.amortPin; for (let i = 0; i < n; i++) { const j = i * 3; for (let q = 0; q < 3; q++) { const v = x[j + q] - o[j + q]; o[j + q] = x[j + q] - (v + (V[q] * h - v) * k); } } }
       // patas que se agitan (pataleo) al rodar
       if (ent.agita > 0) for (const L of ['I', 'D']) for (const nm of ['car', 'met', 'pm', 'pp']) { const i = this.def.id[nm + L], j = i * 3, f = ent.agita * 9 * h * h, t = this.t * (nm === 'car' || nm === 'pm' ? 13 : 11) + i; x[j + 1] += (Math.sin(t) - .6) * f * 1.2; x[j + 2] += Math.cos(t * 1.3) * f; }
       const gy = this.gy || (this.gy = new Float64Array(n)); for (let i = 0; i < n; i++) gy[i] = Hf(x[i * 3], x[i * 3 + 2]) + r[i]; // altura del suelo bajo cada partícula, una vez por subpaso
