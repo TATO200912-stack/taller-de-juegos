@@ -269,7 +269,7 @@ export function crearVaho(THREE, escena, max = 220) {
 void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;float t=vida.x;vV=vida;
  // hacia dónde se estira en pantalla: su marcha y el viento, proyectados
  vec3 m=marcha+uViento*.6;vec4 q=projectionMatrix*(mv+viewMatrix*vec4(m*.25,0.));vec2 d=q.xy/q.w-gl_Position.xy/gl_Position.w;float l=length(d*vec2(1.,.6))*3.;vE=vec3(l>1e-4?d/length(d):vec2(1.,0.),min(l,1.6)*smoothstep(0.,.35,t));
- float sz=(.07+.42*sqrt(t))*(.6+.5*vida.y)*(1.+vE.z*.6);gl_PointSize=t>0.&&t<1.?uEsc*sz/-mv.z:0.;}`,
+ float sz=(.05+.30*sqrt(t))*(.6+.4*vida.y)*(1.+vE.z*.7);gl_PointSize=t>0.&&t<1.?uEsc*sz/-mv.z:0.;}`,
     fragmentShader: `varying vec4 vV;varying vec3 vE;uniform float uFrio;uniform float uT;
 float hV(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float nV(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hV(i),hV(i+vec2(1,0)),f.x),mix(hV(i+vec2(0,1)),hV(i+1.),f.x),f.y);}
@@ -277,9 +277,10 @@ void main(){vec2 c=gl_PointCoord-.5;c.y=-c.y;vec2 d=vE.xy,e=vec2(-d.y,d.x);float
  vec2 u=vec2(dot(c,d)/(1.+s*.25),dot(c,e)*(1.+s))*2.;float r=dot(u,u); // estirada a lo largo de su marcha
  if(r>1.)discard;
  float t=vV.x,k=vV.z*17.;vec2 w=u*1.6+vec2(k,k*1.7)+vec2(-uT*.35,uT*.22)-d*t*1.5; // el ruido se arrastra y se deshace
- float n=nV(w)*.55+nV(w*2.13+3.1)*.30+nV(w*4.37+7.7)*.15;n=smoothstep(.15+.30*t,.85,n+(1.-r)*.6);
- float a=n*pow(1.-r,1.6)*smoothstep(0.,.10,t)*pow(1.-t,1.5)*.42*uFrio*(.6+.4*vV.y);
- if(a<.003)discard;gl_FragColor=vec4(vec3(.90,.92,.95),a);}` });
+ float n=nV(w)*.5+nV(w*2.13+3.1)*.3+nV(w*4.37+7.7)*.2; // jirones: el borde lo decide el ruido, no el círculo
+ float b=smoothstep(.05,.55,n*1.25-r*.85-t*.25)*smoothstep(1.,.55,r);
+ float a=b*smoothstep(0.,.12,t)*pow(1.-t,1.4)*.26*uFrio*(.6+.4*vV.y);
+ if(a<.003)discard;gl_FragColor=vec4(vec3(.80,.82,.86),a);}` });
   const o = new THREE.Points(g, mat); o.frustumCulled = false; o.renderOrder = 10; o.name = 'vaho'; escena.add(o); let i0 = 0;
   return {
     objeto: o, frio(n) { U.uFrio.value = lim(n, 0, 1); },
