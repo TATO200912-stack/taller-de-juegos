@@ -279,7 +279,7 @@ void main(){vec2 c=gl_PointCoord-.5;c.y=-c.y;vec2 d=vE.xy,e=vec2(-d.y,d.x);float
  float t=vV.x,k=vV.z*17.;vec2 w=u*1.6+vec2(k,k*1.7)+vec2(-uT*.35,uT*.22)-d*t*1.5; // el ruido se arrastra y se deshace
  float n=nV(w)*.5+nV(w*2.13+3.1)*.3+nV(w*4.37+7.7)*.2; // jirones: el borde lo decide el ruido, no el círculo
  float b=smoothstep(.05,.55,n*1.25-r*.85-t*.25)*smoothstep(1.,.55,r);
- float a=b*smoothstep(0.,.12,t)*pow(1.-t,1.4)*.26*uFrio*(.6+.4*vV.y);
+ float a=b*smoothstep(0.,.12,t)*pow(1.-t,1.4)*.32*uFrio*(.6+.4*vV.y);
  if(a<.003)discard;gl_FragColor=vec4(vec3(.80,.82,.86),a);}` });
   const o = new THREE.Points(g, mat); o.frustumCulled = false; o.renderOrder = 10; o.name = 'vaho'; escena.add(o); let i0 = 0;
   return {
