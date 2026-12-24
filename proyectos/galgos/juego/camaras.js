@@ -113,7 +113,7 @@ export function crearCamaras(THREE, op = {}) {
       const pu = S.punto || cd, d = nom === 'lance' ? 4.4 : 3.6, dl = S.dirL || dirM, px = dl.z, pz = -dl.x, x1 = pu.x + px * d, z1 = pu.z + pz * d, x2 = pu.x - px * d, z2 = pu.z - pz * d;
       const m1 = lugarLibre(x1, z1) + abs(H(x1, z1) - H(pu.x, pu.z)) * .3, m2 = lugarLibre(x2, z2) + abs(H(x2, z2) - H(pu.x, pu.z)) * .3;
       let lado = m1 <= m2 ? 1 : -1; if (nom === 'lanceB') lado = -(S.ladoL || 1); S.ladoL = lado;
-      S.ancla.set(pu.x + px * d * lado, 0, pu.z + pz * d * lado); S.pu0 = { x: pu.x, z: pu.z };
+      S.ancla.set(pu.x + px * d * lado, 0, pu.z + pz * d * lado); S.pu0 = { x: pu.x, z: pu.z }; S.saltos = 0; S.noVe = 0;
     }
     if (nom === 'ras') { // un punto por delante, en la trayectoria, con la cámara quieta
       const ad = cl(S.vel * 2.1, 16, 34); S.ancla.copy(lid).addScaledVector(dirM, ad).addScaledVector(perp(S.lado), 4.2); S.ancla.y = H(S.ancla.x, S.ancla.z) + .68; S.anclaOK = true;
@@ -132,7 +132,7 @@ export function crearCamaras(THREE, op = {}) {
       const ox = gx - S.pu0.x, oz = gz - S.pu0.z, lo = hypot(ox, oz), k = lo > 3 ? 1 - 3 / lo : 0; dP.set(S.ancla.x + ox * k, 0, S.ancla.z + oz * k);
       for (let it = 0; it < 2; it++) for (const q of pts) { const dx = dP.x - q.x, dz = dP.z - q.z, dd = hypot(dx, dz); if (dd < 3.2) { const f = (3.2 - dd) / max(dd, .05); dP.x += dx * f; dP.z += dz * f } }  // nadie pasa por encima de la cámara
       dP.y = H(dP.x, dP.z) + (p === 'lance' ? .62 : .5);
-      const e = encuadra(dP, p, 1, grLance()); dT.copy(dP).addScaledVector(dirE, e.dist); S.fovD = e.fov; despeja(dP, tmp.set(gx, H(gx, gz) + .3, gz), .45); return;
+      despeja(dP, tmp.set(gx, H(gx, gz) + .3, gz), .45); const e = encuadra(dP, p, 1, grLance()); dT.copy(dP).addScaledVector(dirE, e.dist); S.fovD = e.fov; return;  /* interfaz: despejar ANTES de encuadrar (si no, al subir la cámara mira por encima del par: plano vacío en el corte) */
     }
     else if (p === 'cenital') { dP.copy(cd).addScaledVector(dirM, -3.5).addScaledVector(perp(S.lado), 1.5); dP.y = H(dP.x, dP.z) + 9 }
     else { // persecución cerca, de costado y algo por delante; el ratón la orbita
@@ -169,16 +169,22 @@ export function crearCamaras(THREE, op = {}) {
     deseo(dt, e.zoom, S.plano === 'cerca' ? orb : 0);
     const pl = PLANOS[S.plano], fovD = S.fovD;
     const fijo = S.plano === 'ras' || S.plano === 'lance' || S.plano === 'lanceB';
-    if (corte || S.nuevo) { S.ref.copy(fijo ? cero : cd); S.P.copy(dP); S.T.copy(dT); S.vP.set(0, 0, 0); S.vT.set(0, 0, 0); S.fov = fovD; S.vF = 0; S.nuevo = false }
+    if (corte || S.nuevo) { corte = true; S.ref.copy(fijo ? cero : cd); S.P.copy(dP); S.T.copy(dT); S.vP.set(0, 0, 0); S.vT.set(0, 0, 0); S.fov = fovD; S.vF = 0; S.nuevo = false }
     else {
       const ref = fijo ? cero : cd; dP.sub(ref); dT.sub(ref); S.P.sub(S.ref); S.T.sub(S.ref);
       muelle(S.P, dP, S.vP, pl.suave * (R && !fijo ? 1.6 : 1), dt); S.P.add(ref);
       let fovO = fovD; if (fijo) { // la cámara anclada mira desde donde está de verdad, no desde donde querría estar
-        const lp = S.plano !== 'ras', e2 = lp ? encuadra(S.P, S.plano, 1, grLance()) : encuadra(S.P, S.plano, e.zoom || 1); dT.copy(S.P).addScaledVector(dirE, e2.dist); fovO = e2.fov } else dT.add(ref);
+        const lp = S.plano !== 'ras'; if (lp) { const g = par(); let gx = 0, gz = 0; for (const q of g) { gx += q.x; gz += q.z } gx /= max(1, g.length); gz /= max(1, g.length); despeja(S.P, tmp.set(gx, H(gx, gz) + .35, gz), .45) } const e2 = lp ? encuadra(S.P, S.plano, 1, grLance()) : encuadra(S.P, S.plano, e.zoom || 1); dT.copy(S.P).addScaledVector(dirE, e2.dist); fovO = e2.fov } else dT.add(ref);
       dT.sub(ref); muelle(S.T, dT, S.vT, S.plano === 'lateral' ? .25 : fijo ? .035 : .14, dt); S.T.add(ref); S.ref.copy(ref); [S.fov, S.vF] = muelle1(S.fov, fovO, S.vF, fijo ? .25 : .5, dt);
       if (!fijo || S.plano === 'ras') despeja(S.P, cd, S.plano === 'ras' ? .6 : .55); else { const g = par(); let gx = 0, gz = 0; for (const q of g) { gx += q.x; gz += q.z } gx /= max(1, g.length); gz /= max(1, g.length); despeja(S.P, tmp.set(gx, H(gx, gz) + .35, gz), .45) }  // que ningún surco ni loma tape el lance
     }
     camera.position.copy(S.P); camera.up.copy(up); camera.lookAt(S.T);
+    if (R && (S.plano === 'lance' || S.plano === 'lanceB')) { // interfaz: nunca un plano sin el galgo: si no se ve (fuera de cuadro, tras una mata o una loma) 0,2 s, la cámara salta al otro costado
+      const g0 = par()[0]; let ve = !!g0; if (g0) { camera.updateMatrixWorld(); const q = tmp.set(g0.x, g0.y, g0.z).project(camera); ve = q.z < 1 && abs(q.x) < .92 && abs(q.y) < .92;
+        if (ve) for (const t of [.2, .4, .6, .8]) if (lugarLibre(g0.x, g0.z) <= .4) { const x = le(S.P.x, g0.x, t), z = le(S.P.z, g0.z, t); if (lugarLibre(x, z) > .4 || H(x, z) + .3 > le(S.P.y, g0.y, t)) { ve = false; break } } }
+      S.noVe = ve ? 0 : (S.noVe || 0) + dt;
+      if (S.noVe > .2 && (S.saltos || 0) < 1 && S.pu0) { S.saltos = (S.saltos || 0) + 1; S.noVe = 0; const pu = S.pu0, dx = S.ancla.x - pu.x, dz = S.ancla.z - pu.z; S.ancla.set(pu.x - dx, 0, pu.z - dz); S.ladoL = -(S.ladoL || 1); S.nuevo = true }
+    } else { S.noVe = 0; S.saltos = 0 }
     if (abs(camera.fov - S.fov) > .01) { camera.fov = S.fov; camera.updateProjectionMatrix() }
     if (camera.near !== .14) { camera.near = .14; camera.updateProjectionMatrix() }
     let foco = S.P.distanceTo(S.T); if (S.plano === 'lance' || S.plano === 'lanceB') { foco = 1e9; for (const q of par()) foco = min(foco, hypot(q.x - S.P.x, q.y - S.P.y, q.z - S.P.z)); foco = max(1.5, foco) }  // enfocado al más cercano del lance
