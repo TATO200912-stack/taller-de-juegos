@@ -52,12 +52,6 @@ export function definirMuneco(J, ex, dedo, tipo) {
   const bis = (g, a, b, pa, lo, hi, s) => B.push({ g, a: id[a], b: id[b], pa: pa ? id[pa] : -1, lo: lo * RAD, hi: hi * RAD, s: Math.sin(s * RAD) });
   for (const L of ['I', 'D']) {
     bis(0, 'hum' + L, 'rad' + L, null, -76, 99, 28); bis(0, 'rad' + L, 'car' + L, 'hum' + L, -36, 99, 10); bis(0, 'car' + L, 'ded' + L, 'rad' + L, -140, 32, 12); bis(0, 'ded' + L, 'pm' + L, 'car' + L, -55, 40, 15);
-    bis(1, 'tib' + L, 'met' + L, null, -94, 66, 28); bis(1, 'met' + L, 'dedp' + L, 'tib' + L, -79, 56, 10); bis(1, 'dedp' + L, 'pp' + L, 'met' + L, -31, 106, 12);
-  }
-  // el fémur va de fem a tib: su bisagra es la cadera (primer hueso de la pata trasera); el anterior era la rodilla
-  B.length = 0;
-  for (const L of ['I', 'D']) {
-    bis(0, 'hum' + L, 'rad' + L, null, -76, 99, 28); bis(0, 'rad' + L, 'car' + L, 'hum' + L, -36, 99, 10); bis(0, 'car' + L, 'ded' + L, 'rad' + L, -140, 32, 12); bis(0, 'ded' + L, 'pm' + L, 'car' + L, -55, 40, 15);
     bis(1, 'fem' + L, 'tib' + L, null, -94, 66, 28); bis(1, 'tib' + L, 'met' + L, 'fem' + L, -79, 56, 10); bis(1, 'met' + L, 'dedp' + L, 'tib' + L, -31, 106, 12); bis(1, 'dedp' + L, 'pp' + L, 'met' + L, -55, 40, 15);
   }
   // conos: el hueso a→b no se aparta más de «max» de donde lo llevaría su padre (cintura g o hueso pa0→pa1), con la lateral de la cintura gl
@@ -82,7 +76,7 @@ export class Muneco {
     this.x = new Float64Array(n * 3); this.o = new Float64Array(n * 3); this.w = new Float64Array(n); this.r = new Float64Array(n); this.rest = new Float64Array(n * 3); this.tgt = new Float64Array(n * 3); this.vg = new Float64Array(n); this.tc = new Float64Array(n);
     let M = 0; def.P.forEach((p, i) => { this.w[i] = 1 / p.m; this.r[i] = p.r; M += p.m; for (let k = 0; k < 3; k++) this.rest[i * 3 + k] = p.p[k]; }); this.M = M;
     this.L = def.D.map(([a, b]) => len(sub(this.pr(a), this.pr(b)))); this.D = def.D;
-    this.B0 = [0, 1, 2].map(g => this.cintura(g, true)); // bases de reposo de pecho, pelvis y cabeza
+    this.B0 = [0, 1, 2, 3].map(g => this.cintura(g, true)); // bases de reposo de pecho, pelvis y cabeza
     // reposo de bisagras y conos
     this.bis = def.B.map(b => { const B = this.B0[b.g], d = nor(sub(this.pr(b.b), this.pr(b.a))), dp = b.pa < 0 ? null : nor(sub(this.pr(b.a), this.pr(b.pa))), r0 = envuelve(angulo(B, d) - (dp ? angulo(B, dp) : 0)); return { ...b, lo: r0 + b.lo, hi: r0 + b.hi, L: len(sub(this.pr(b.b), this.pr(b.a))) }; });
     this.con = def.C.map(c => { const P0 = c.g >= 0 ? this.B0[c.g] : base(sub(this.pr(c.p1), this.pr(c.p0)), this.B0[c.gl][0]); return { ...c, v0: nor(sub(this.pr(c.b), this.pr(c.a))), P0 }; });
@@ -166,7 +160,7 @@ export class Muneco {
   static separa(A, B) { const T = ['tor1', 'est', 'cuerpo', 'lum1', 'pelvis', 'femI', 'femD', 'escI', 'escD']; let f = 0; for (const na of T) for (const nb of T) { const a = A.def.id[na], b = B.def.id[nb], ja = a * 3, jb = b * 3, dx = A.x[ja] - B.x[jb], dy = A.x[ja + 1] - B.x[jb + 1], dz = A.x[ja + 2] - B.x[jb + 2], d2 = dx * dx + dy * dy + dz * dz, rr = A.r[a] + B.r[b] + .01; if (d2 >= rr * rr || d2 < 1e-12) continue; const d = Math.sqrt(d2), k = (rr - d) / d / (A.w[a] + B.w[b]); f = Math.max(f, rr - d); A.x[ja] += dx * k * A.w[a]; A.x[ja + 1] += dy * k * A.w[a]; A.x[ja + 2] += dz * k * A.w[a]; B.x[jb] -= dx * k * B.w[b]; B.x[jb + 1] -= dy * k * B.w[b]; B.x[jb + 2] -= dz * k * B.w[b]; } return f; }
   // giros de los huesos en el sistema que da «aSist» (del mundo a ese sistema, solo direcciones)
   huesos(aSist) {
-    const T = this.T, m = this._m, Bc = [0, 1, 2, 3].map(g => this.cintura(g).map(aSist)), B0 = [0, 1, 2, 3].map(g => this.B0[g] || (this.B0[3] = this.cintura(3, true)));
+    const T = this.T, m = this._m, Bc = [0, 1, 2, 3].map(g => this.cintura(g).map(aSist)), B0 = this.B0;
     const pon = (q, B, R) => { // R: base de reposo; q = B · Rᵀ
       const e = (i, j) => B[0][i] * R[0][j] + B[1][i] * R[1][j] + B[2][i] * R[2][j]; m.set(e(0, 0), e(0, 1), e(0, 2), 0, e(1, 0), e(1, 1), e(1, 2), 0, e(2, 0), e(2, 1), e(2, 2), 0, 0, 0, 0, 1); q.setFromRotationMatrix(m); };
     for (const h of this.hue) { const B = base(aSist(sub(this.p(h.b), this.p(h.a))), Bc[h.g][0]); pon(this.q[h.nom], B, h.B0); }
