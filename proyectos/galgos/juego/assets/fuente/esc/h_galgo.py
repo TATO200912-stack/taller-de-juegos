@@ -40,7 +40,7 @@ for l,m in(('I',lado),('D',~lado)):
 # mandibula y craneo no se mezclan delante de la comisura
 # comisura bajo el ojo (UC). Delante, cada labio va con su hueso; detras, una membrana que se estira al abrir (la comisura se recoge hacia atras)
 u_=(V-G.HO)@G.HA;v_=(V-G.HO)@G.HV;ran=np.interp(u_,RU,RV);bo=(u_>UC-.035)&(u_<.27)&(D['cabeza']<.05)&(np.abs(x)<.05)
-W=difunde(W,T,5,n);anc=np.interp(u_,[UC-.030,UC,UC+.012],[.016,.005,.0012]);g=paso(ran-v_,-anc,anc);f=paso(u_,UC-.035,UC-.012)*bo
+W=difunde(W,T,5,n);anc=np.interp(u_,[UC-.030,UC-.004,UC+.004],[.016,.004,.0006]);g=paso(ran-v_,-anc,anc);f=paso(u_,UC-.035,UC-.012)*bo
 Wm=np.zeros_like(W);Wm[:,id['mandibula']]=g;Wm[:,id['cabeza']]=1-g;W=W*(1-f[:,None])+Wm*f[:,None]
 # labios cerrados: la ranura de la escultura (3-4 mm, para que la malla la resuelva limpia) se cierra moviendo los bordes hasta la linea (0,15 mm)
 g2=np.interp(u_,RU,RG);dd=np.abs(v_-ran);sg=np.sign(v_-ran);EPS=.00015
@@ -52,7 +52,7 @@ W/=W.sum(1,keepdims=True)
 from math import inf
 kk=lambda k,a,b:1-paso(dt[k],a,b)
 negro=np.maximum.reduce([kk('trufa',.0005,.002),kk('una',.0004,.0015),kk('alm',.0003,.0015),kk('rim',.0006,.0022)*.9])
-labio=(1-paso(np.abs(v0_-ran),g2+.0012,g2+.0030))*paso(u_,UC-.004,UC+.002)*bo  # borde del labio negro, como en el galgo de verdad;negro=np.maximum(negro,labio*.8)
+labio=(1-paso(np.abs(v0_-ran),g2+.0034,g2+.0050))*paso(u_,UC-.004,UC+.002)*bo  # borde del labio negro, como en el galgo de verdad;negro=np.maximum(negro,labio*.8)
 semi=np.interp(u_,[.098,.15,.2,.24],[.030,.0195,.0165,.010]);dentro=bo*(u_>UC)*(1-paso(np.abs(v0_-ran),.0011,.0016))*(1-paso(np.abs(x),semi-.007,semi-.003));negro=negro*(1-dentro)
 rosa=np.maximum(dentro,kk('pabellon',.0005,.003))
 hoc=paso(u_,.085,.215)*(np.abs(x)<.06)*(D['cabeza']<.03);dist_p=1-paso(y,.02,.24);dist_p[z<-.40]*=0
