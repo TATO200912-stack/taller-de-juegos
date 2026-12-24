@@ -73,7 +73,7 @@ export function definirMuneco(J, ex, dedo, tipo) {
 export class Muneco {
   constructor(THREE, def) {
     this.T = THREE; this.def = def; const n = def.P.length; this.n = n; this.E = def.E;
-    this.x = new Float64Array(n * 3); this.o = new Float64Array(n * 3); this.w = new Float64Array(n); this.r = new Float64Array(n); this.rest = new Float64Array(n * 3); this.tgt = new Float64Array(n * 3); this.vg = new Float64Array(n); this.tc = new Float64Array(n); this.pen0 = new Float64Array(n);
+    this.x = new Float64Array(n * 3); this.o = new Float64Array(n * 3); this.w = new Float64Array(n); this.r = new Float64Array(n); this.rest = new Float64Array(n * 3); this.tgt = new Float64Array(n * 3); this.vg = new Float64Array(n); this.tc = new Float64Array(n); this.pen0 = new Float64Array(n); this.amort = .9;
     let M = 0; def.P.forEach((p, i) => { this.w[i] = 1 / p.m; this.r[i] = p.r; M += p.m; for (let k = 0; k < 3; k++) this.rest[i * 3 + k] = p.p[k]; }); this.M = M;
     this.L = def.D.map(([a, b]) => len(sub(this.pr(a), this.pr(b)))); this.D = def.D;
     this.B0 = [0, 1, 2, 3].map(g => this.cintura(g, true)); // bases de reposo de pecho, pelvis y cabeza
@@ -137,7 +137,7 @@ export class Muneco {
   }
   mueve(a, b, nuevo, rig = .5) { // lleva b hacia «nuevo» girando sobre a, repartido por masas, con paso limitado (nada salta)
     const x = this.x, w = this.w, ja = a * 3, jb = b * 3, d = [nuevo[0] - x[jb], nuevo[1] - x[jb + 1], nuevo[2] - x[jb + 2]], s = w[a] + w[b], ka = w[a] / s, kb = w[b] / s, l = len(d), tope = .012 * this.E; let f = rig; if (l * f > tope) f = tope / l; d[0] *= f; d[1] *= f; d[2] *= f;
-    for (let k = 0; k < 3; k++) { x[jb + k] += d[k] * kb; x[ja + k] -= d[k] * ka; }
+    const o = this.o, q = this.amort; for (let k = 0; k < 3; k++) { x[jb + k] += d[k] * kb; x[ja + k] -= d[k] * ka; o[jb + k] += d[k] * kb * q; o[ja + k] -= d[k] * ka * q; } // parte del arreglo no se vuelve velocidad: los topes frenan sin dar latigazos
   }
   bisagras() {
     const Bc = [this.cintura(0), this.cintura(1)];
