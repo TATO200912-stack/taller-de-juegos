@@ -416,12 +416,13 @@ class Marcha {
       const km = m.km || (m.km = new Float64Array(m.n)), D = this.defRag; D.P.forEach((p, i) => { const tras = /^(pelvis|fem|tib|met|dedp|pp|cola|lum1)/.test(p.n); km[i] = .35 + .65 * (tras ? suave(.2, .7, R.s) : suave(0, .35, R.s)); tg[i * 3 + 1] -= R.hOff * (1 - (tras ? suave(.4, .9, R.s) : suave(.15, .65, R.s))); const y = m.x[i * 3 + 1] + 1.8 * dt; if (tg[i * 3 + 1] > y) tg[i * 3 + 1] = y; }); R.w = 1 - suave(.45, 1, R.s); ent.mu *= 1.4; if (R.s >= 1) { this.rag = null; this.ragW = 0; m.km = null; return; } }
     else if (R.fase === 'sigue') { const dur = R.tipo === 'tropiezo' ? .42 : .34; ent.motor = R.tipo === 'tropiezo' ? 16 + 30 * suave(.15, .42, R.t) : 26; R.w = 1 - suave(dur, dur + .22, R.t); if (R.t > dur + .22) { this.rag = null; this.ragW = 0; return; } }
     if (est.pinza && R.tipo === 'cobro') { // colgada de la boca del galgo: patalea al principio y luego cuelga
+      R.tPin = (R.tPin || 0) + dt;
       const P = est.pinza, id = this.defRag.id, D_ = this.defRag.P, cu = P.parte === 'cuello', [n0, n1, n2] = cu ? ['cue1', 'cabeza', 'tor2'] : ['cuerpo', 'tor1', 'lum1'], L = P.lat || [1, 0, 0], an = this._pin || {};
       const dis = (a, b) => { const p = D_[id[a]].p, q = D_[id[b]].p; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }, d1 = dis(n0, n1), d2 = dis(n0, n2);
-      const pin = (i, x, y, z) => { const a = an[i]; an[i] = { x, y, z }; return { i, x, y, z, x0: a ? a.x : m.x[i * 3], y0: a ? a.y : m.x[i * 3 + 1], z0: a ? a.z : m.x[i * 3 + 2] }; };
+      const kp = suave(0, .18, R.tPin || 0), pin = (i, x, y, z) => { const a = an[i]; if (kp < 1) { x = m.x[i * 3] + (x - m.x[i * 3]) * kp; y = m.x[i * 3 + 1] + (y - m.x[i * 3 + 1]) * kp; z = m.x[i * 3 + 2] + (z - m.x[i * 3 + 2]) * kp; } an[i] = { x, y, z }; return { i, x, y, z, x0: a ? a.x : m.x[i * 3], y0: a ? a.y : m.x[i * 3 + 1], z0: a ? a.z : m.x[i * 3 + 2] }; };
       // la boca la sujeta con el espinazo de través: solo puede girar sobre su propio eje (la barriga cuelga), no como un péndulo
-      ent.pin = [pin(id[n0], P.x, P.y, P.z), pin(id[n1], P.x + L[0] * d1, P.y - .01 * E, P.z + L[2] * d1), pin(id[n2], P.x - L[0] * d2, P.y - .015 * E, P.z - L[2] * d2)]; this._pin = an;
-      if (R.fase === 'quieta') R.fase = 'libre'; R.tPin = (R.tPin || 0) + dt; ent.agita = Math.max(0, .7 * (1 - R.tPin / 1.2)); ent.tira = null; } else this._pin = null;
+      ent.pin = [pin(id[n0], P.x, P.y, P.z), pin(id[n1], P.x + L[0] * d1, P.y - .01 * E, P.z + L[2] * d1), pin(id[n2], P.x - L[0] * d2, P.y - .015 * E, P.z - L[2] * d2)]; if (!cu) { const t1 = D_[id.tor1].p, es = D_[id.est].p; ent.pin.push(pin(id.est, P.x + L[0] * d1, P.y - .01 * E - (t1[1] - es[1]), P.z + L[2] * d1)); } this._pin = an; // y la barriga hacia abajo
+      if (R.fase === 'quieta') R.fase = 'libre'; ent.agita = Math.max(0, .7 * (1 - R.tPin / 1.2)); ent.tira = null; } else this._pin = null;
     // la liebre cobrada: si el juego la mueve lejos (vuelve a la cama), se suelta
     if (R.fase === 'quieta') { if (this.acc !== 'tumbado' || this.v > .5 && !est.pinza) { this.rag = null; this.ragW = 0; return; } } else m.paso(dt, ent);
     if (m.roto) { this.rag = null; this.ragW = 0; return; }
