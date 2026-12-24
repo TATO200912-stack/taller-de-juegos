@@ -42,6 +42,8 @@ el repositorio es público.
 - (24/12) Un plano a ras de suelo en un rastrojo necesita ~0,7 m de altura: más bajo, la paja tapa todo.
 - (24/12) La bajada automática de calidad no debe tocar la resolución: emborrona y el jugador lo nota más que perder sombras o postprocesado; además se guarda y el juego queda borroso para siempre.
 - (24/12) Vaho al galope: en la realidad no se ve (la nube queda atrás); emitirlo a toda velocidad deja un reguero de bolas delante de la cámara que sigue.
+- (24/12) Sombras sobre hierba y rastrojo: leer la sombra en la **base** de cada tallo (más un poco hacia el sol) y no en cada punto del tallo; filtrar con 8 muestras en disco de Poisson girado por píxel y **desenrolladas** (en un bucle, `texture2D` da el aviso X3595 y resultados raros); y rellenar la sombra con un poco de luz del sol rebotada en el suelo (≈ 0,1 × altura del sol). La sombra pasó de mancha azul casi negra con dientes a parda y suave, sin coste medible. Ojo: en three 0.160 el mapa de sombras es profundidad empaquetada en RGBA, no hay PCF por hardware.
+- (24/12) Antes de llamar «fuga» a que suban geometrías y texturas al cambiar de calidad, repetir el ciclo varias veces: si solo sube la primera vez y luego se queda quieto, es subida perezosa de lo que esa calidad enseña, no una fuga.
 
 ## 4. Jugabilidad y equilibrio
 - Equilibrar con **simulaciones de cientos de partidas** y objetivos escritos (iguales ~50 %, mejor 65-75 %).

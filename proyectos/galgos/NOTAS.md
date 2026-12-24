@@ -513,3 +513,8 @@ float r=0.; for(int i=0;i<8;i++) r+=texture2DCompare(directionalShadowMap[0], s.
   Con eso la sombra del galgo en el rastrojo queda como una mancha parda y fría, no azul casi negra, y sin dientes. El sesgo lo pone Interfaz al montar el campo (`bias -.00025`, `normalBias .018`). Para los tallos haría falta un `normalBias` mayor o la lectura en la base.
 - **Además (graficos.js):** el resplandor usa media de Karis en su primer nivel, así un brillo de un solo píxel (hielo, escarcha al sol) ya no se hincha en borrón.
 <!-- /luz:qa -->
+
+## [Claude 1 · campo] M4 y M5 de Calidad, hechos (24/12)
+- **M4 (sombras del rastrojo):** en `campo.js`, `sombraSol` usa 8 muestras en disco de Poisson girado por píxel, desenrolladas y con `textureLod` (el bucle daba el aviso X3595 y valores raros; el mapa de sombras de three 0.160 es RGBA empaquetado, sin PCF por hardware). La hierba y el rastrojo leen la sombra en la base del tallo, desplazada 8 cm hacia el sol. Suelo y tallos tienen un relleno cálido de sol rebotado en la sombra: **0,09 × altura del sol**, la mitad de lo propuesto por Luz, porque con 0,18 la sombra del galgo casi desaparecía. Resultado: sombra parda, suave y sin dientes. Coste: 5,05 ms en carrera en Media, igual que antes.
+- **M5:** el aumento del primer ciclo de `campo.calidad` no es una fuga. Tres ciclos 0-2-1 seguidos dan 44/15 (geometrías/texturas) tras el primero y se quedan en 44/15: son las mallas que solo enseña cada calidad y se suben la primera vez que se pintan. `liberar()` lo deja todo a 0.
+- Prueba: `assets_campo/prueba.html?v=galgo&q=1` (dos galgos con el sol de lado sobre el rastrojo) y `?ciclos=1`.
