@@ -36,7 +36,7 @@ export function definirMuneco(J, ex, dedo, tipo) {
     pon('tib' + L, J['tib' + L], 1.7, .036); pon('met' + L, J['met' + L], .6, .020); pon('dedp' + L, J['dedp' + L], .2, .016); pon('pp' + L, toeP, .1, .013);
   }
   // cola
-  const cola = []; for (let i = 1; J['cola' + i]; i++) cola.push('cola' + i); for (let i = 1; i < cola.length; i++) pon(cola[i], J[cola[i]], .1, .016 - .0012 * i); pon('colaF', ex.cola, .06, .01); cola.push('colaF');
+  const cola = []; for (let i = 1; J['cola' + i]; i++) cola.push('cola' + i); for (let i = 1; i < cola.length; i++) pon(cola[i], J[cola[i]], .2, .016 - .0012 * i); pon('colaF', ex.cola, .15, .01); cola.push('colaF');
   // distancias: [a, b, mínimo, máximo] en fracción del largo de reposo
   const d = (a, b, lo = 1, hi = 1) => D.push([id[a], id[b], lo, hi]), todos = L => { for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) d(L[i], L[j]); };
   todos(['tor1', 'tor2', 'escI', 'escD', 'est']); todos(['pelvis', 'femI', 'femD', 'cola1']); todos(['cabeza', 'nariz', 'oreja1I', 'oreja1D']);
@@ -44,15 +44,15 @@ export function definirMuneco(J, ex, dedo, tipo) {
   d('tor2', 'cue1'); d('cue1', 'cue2'); d('cue2', 'cue3'); d('cue3', 'cabeza'); d('oreja1I', 'cue2', .85, 1.12); d('oreja1D', 'cue2', .85, 1.12);
   for (const L of ['I', 'D']) {
     d('esc' + L, 'hum' + L, .9, 1.05); d('hum' + L, 'tor2', .88, 1.1); d('hum' + L, 'est', .85, 1.15); d('hum' + L, 'tor1', .88, 1.12);
-    d('hum' + L, 'rad' + L); d('rad' + L, 'car' + L); d('car' + L, 'ded' + L); d('ded' + L, 'pm' + L);
-    d('fem' + L, 'tib' + L); d('tib' + L, 'met' + L); d('met' + L, 'dedp' + L); d('dedp' + L, 'pp' + L);
+    d('hum' + L, 'rad' + L); d('rad' + L, 'car' + L); d('car' + L, 'ded' + L); d('ded' + L, 'pm' + L); d('car' + L, 'pm' + L);
+    d('fem' + L, 'tib' + L); d('tib' + L, 'met' + L); d('met' + L, 'dedp' + L); d('dedp' + L, 'pp' + L); d('met' + L, 'pp' + L);
   }
   d('cola1', cola[1]); for (let i = 1; i < cola.length - 1; i++) d(cola[i], cola[i + 1]);
   // bisagras de las patas: [cintura 0 pecho / 1 pelvis, articulación, extremo, inicio del hueso padre (-1 = la cintura), menos, más (grados respecto al reposo), lateral máx]
   const bis = (g, a, b, pa, lo, hi, s) => B.push({ g, a: id[a], b: id[b], pa: pa ? id[pa] : -1, lo: lo * RAD, hi: hi * RAD, s: Math.sin(s * RAD) });
   for (const L of ['I', 'D']) {
-    bis(0, 'hum' + L, 'rad' + L, null, -76, 99, 28); bis(0, 'rad' + L, 'car' + L, 'hum' + L, -36, 99, 10); bis(0, 'car' + L, 'ded' + L, 'rad' + L, -140, 32, 12); bis(0, 'ded' + L, 'pm' + L, 'car' + L, -55, 40, 15);
-    bis(1, 'fem' + L, 'tib' + L, null, -94, 66, 28); bis(1, 'tib' + L, 'met' + L, 'fem' + L, -79, 56, 10); bis(1, 'met' + L, 'dedp' + L, 'tib' + L, -31, 106, 12); bis(1, 'dedp' + L, 'pp' + L, 'met' + L, -55, 40, 15);
+    bis(0, 'hum' + L, 'rad' + L, null, -76, 99, 28); bis(0, 'rad' + L, 'car' + L, 'hum' + L, -36, 99, 10); bis(0, 'car' + L, 'ded' + L, 'rad' + L, -140, 32, 12);
+    bis(1, 'fem' + L, 'tib' + L, null, -94, 66, 28); bis(1, 'tib' + L, 'met' + L, 'fem' + L, -79, 56, 10); bis(1, 'met' + L, 'dedp' + L, 'tib' + L, -31, 106, 12);
   }
   // conos: el hueso a→b no se aparta más de «max» de donde lo llevaría su padre (cintura g o hueso pa0→pa1), con la lateral de la cintura gl
   const cono = (a, b, par, gl, max) => C.push({ a: id[a], b: id[b], g: typeof par === 'number' ? par : -1, p0: typeof par === 'number' ? -1 : id[par[0]], p1: typeof par === 'number' ? -1 : id[par[1]], gl, max: max * RAD });
@@ -123,6 +123,7 @@ export class Muneco {
         else if (!this.cont[i] && tl / h > 3 && 1 / w[i] > (this.def.galgo ? 1 : .1) && this.tc[i] <= 0) { this.tc[i] = .09; this.ev.push({ tipo: 'arrastre', x: x[j], y: x[j + 1] - r[i], z: x[j + 2], fuerza: lim(tl / h / 12, .1, 1.3), vx: tx / h, vz: tz / h }); }
         this.cont[i] = 1;
       }
+      const vt = 28 * h; for (let i = 0; i < n; i++) { const j = i * 3, dx = x[j] - o[j], dy = x[j + 1] - o[j + 1], dz = x[j + 2] - o[j + 2], v2 = dx * dx + dy * dy + dz * dz; if (v2 > vt * vt) { const k = vt / Math.sqrt(v2); o[j] = x[j] - dx * k; o[j + 1] = x[j + 1] - dy * k; o[j + 2] = x[j + 2] - dz * k; } }
       for (let i = 0; i < n * 3; i++) if (!isFinite(x[i])) { x[i] = o[i] = 0; this.roto = true; }
     }
   }
