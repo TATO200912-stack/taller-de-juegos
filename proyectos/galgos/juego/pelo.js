@@ -263,14 +263,16 @@ function cicatrices(geo, z, n, sem, A, B) {
 /** crearVaho(THREE, escena) -> { soplo(boca: Vector3, dir: Vector3, fuerza 0-1), actualizar(dt, viento?: Vector3, camara?), frio(0-1), objeto, liberar() } */
 export function crearVaho(THREE, escena, max = 220) {
   const P = new Float32Array(max * 3), D = new Float32Array(max * 4), V = new Float32Array(max * 3), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('vida', new THREE.BufferAttribute(D, 4)); g.setAttribute('marcha', new THREE.BufferAttribute(V, 3)); g.setDrawRange(0, max);
-  const U = { uFrio: { value: 1 }, uEsc: { value: 600 }, uT: { value: 0 }, uViento: { value: new THREE.Vector3() } }, mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, fog: false,
+  const U = { uFrio: { value: 1 }, uEsc: { value: 600 }, uT: { value: 0 }, uViento: { value: new THREE.Vector3() }, uLuz: { value: new THREE.Color(.38, .39, .41) }, uSol: { value: new THREE.Vector3(0, 1, 0) }, uSolC: { value: new THREE.Color(1, .8, .6) } }, mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, fog: false,
     // vida: x edad 0-1, y fuerza, z semilla, w duración (s) · marcha: velocidad del mundo (m/s)
-    vertexShader: `attribute vec4 vida;attribute vec3 marcha;varying vec4 vV;varying vec3 vE;uniform float uEsc;uniform vec3 uViento;
+    vertexShader: `attribute vec4 vida;attribute vec3 marcha;varying vec4 vV;varying vec3 vE;varying vec2 vC;uniform float uEsc;uniform vec3 uViento;uniform vec3 uSol;
 void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;float t=vida.x;vV=vida;
  // hacia dónde se estira en pantalla: su marcha y el viento, proyectados
  vec3 m=marcha+uViento*.6;vec4 q=projectionMatrix*(mv+viewMatrix*vec4(m*.25,0.));vec2 d=q.xy/q.w-gl_Position.xy/gl_Position.w;float l=length(d*vec2(1.,.6))*3.;vE=vec3(l>1e-4?d/length(d):vec2(1.,0.),min(l,1.6)*smoothstep(0.,.35,t));
- float sz=(.05+.30*sqrt(t))*(.6+.4*vida.y)*(1.+vE.z*.7);gl_PointSize=t>0.&&t<1.?uEsc*sz/-mv.z:0.;}`,
-    fragmentShader: `varying vec4 vV;varying vec3 vE;uniform float uFrio;uniform float uT;
+ float sz=(.05+.30*sqrt(t))*(.6+.4*vida.y)*(1.+vE.z*.7);gl_PointSize=t>0.&&t<1.?min(uEsc*sz/-mv.z,uEsc*.12):0.;
+ // x: se apaga cerca de la cámara (nada a menos de 3 m) · y: contraluz, más claro mirando hacia el sol
+ vec3 wp=(modelMatrix*vec4(position,1.)).xyz;vC=vec2(smoothstep(3.,5.,-mv.z),pow(max(dot(normalize(wp-cameraPosition),uSol),0.),5.));}`,
+    fragmentShader: `varying vec4 vV;varying vec3 vE;varying vec2 vC;uniform float uFrio;uniform float uT;uniform vec3 uLuz;uniform vec3 uSolC;
 float hV(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float nV(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hV(i),hV(i+vec2(1,0)),f.x),mix(hV(i+vec2(0,1)),hV(i+1.),f.x),f.y);}
 void main(){vec2 c=gl_PointCoord-.5;c.y=-c.y;vec2 d=vE.xy,e=vec2(-d.y,d.x);float s=vE.z;
@@ -279,14 +281,26 @@ void main(){vec2 c=gl_PointCoord-.5;c.y=-c.y;vec2 d=vE.xy,e=vec2(-d.y,d.x);float
  float t=vV.x,k=vV.z*17.;vec2 w=u*1.6+vec2(k,k*1.7)+vec2(-uT*.35,uT*.22)-d*t*1.5; // el ruido se arrastra y se deshace
  float n=nV(w)*.5+nV(w*2.13+3.1)*.3+nV(w*4.37+7.7)*.2; // jirones: el borde lo decide el ruido, no el círculo
  float b=smoothstep(.05,.55,n*1.25-r*.85-t*.25)*smoothstep(1.,.55,r);
- float a=b*smoothstep(0.,.12,t)*pow(1.-t,1.4)*.32*uFrio*(.6+.4*vV.y);
- if(a<.003)discard;gl_FragColor=vec4(vec3(.80,.82,.86),a);}` });
-  const o = new THREE.Points(g, mat); o.frustumCulled = false; o.renderOrder = 10; o.name = 'vaho'; escena.add(o); let i0 = 0;
+ float a=b*smoothstep(0.,.12,t)*pow(1.-t,1.4)*.32*uFrio*vV.y*vC.x;
+ if(a<.003)discard;gl_FragColor=vec4(uLuz+uSolC*vC.y*.35,a);} /* color con la luz de la escena: el gris de la niebla, algo dorado a contraluz */` });
+  const o = new THREE.Points(g, mat); o.frustumCulled = false; o.renderOrder = 10; o.name = 'vaho'; escena.add(o); let i0 = 0, sol = null, amb = [], tB = 0; const tam = new THREE.Vector2(), cs = new THREE.Color(), PREV = [];
+  // en cada pintado: tamaño de punto por la altura real del lienzo (vale para el teleobjetivo de la retransmisión) y color con la luz del sol y del cielo
+  o.onBeforeRender = (r, sc, cam) => {
+    const rt = r.getRenderTarget(); if (rt) tam.set(rt.width, rt.height); else r.getDrawingBufferSize(tam); U.uEsc.value = (cam.projectionMatrix ? cam.projectionMatrix.elements[5] : 2) * tam.y * .5;
+    if (!sol || !sol.parent) { sol = null; amb = []; escena.traverse(x => { if (x.isDirectionalLight && (!sol || x.intensity > sol.intensity)) sol = x; else if (x.isAmbientLight || x.isHemisphereLight) amb.push(x); }); }
+    let k = 0; cs.setRGB(0, 0, 0); for (const a of amb) { cs.r += a.color.r * a.intensity; cs.g += a.color.g * a.intensity; cs.b += a.color.b * a.intensity; k++; }
+    const si = sol ? sol.intensity / (4.1 * Math.PI) : .5, sl = sol ? (sol.color.r * .3 + sol.color.g * .55 + sol.color.b * .15) : .8;
+    if (sol) { U.uSol.value.copy(sol.position); if (sol.target) U.uSol.value.sub(sol.target.position); U.uSol.value.normalize(); U.uSolC.value.copy(sol.color).multiplyScalar(Math.min(1, si)); }
+    const lum = lim(.18 + .26 * Math.min(1.2, si * sl * 1.6) + (k ? Math.min(.12, (cs.r + cs.g + cs.b) * .02) : .05), .14, .45); U.uLuz.value.setRGB(lum * .97, lum, lum * 1.04); // ~.35-.45 a pleno día, menos al alba y con niebla
+  };
   return {
     objeto: o, frio(n) { U.uFrio.value = lim(n, 0, 1); },
-    soplo(boca, dir, f = 1) { if (U.uFrio.value < .02) return; for (let k = 0; k < 7; k++) { const i = i0 = (i0 + 1) % max, s = .4 + .6 * f; P.set([boca.x + (Math.random() - .5) * .02, boca.y + (Math.random() - .5) * .02, boca.z + (Math.random() - .5) * .02], i * 3); D.set([.001 + k * .035, f * (.6 + .5 * Math.random()), Math.random(), 1.4 + .9 * Math.random()], i * 4); V.set([dir.x * s * (.6 + .5 * Math.random()) + (Math.random() - .5) * .18, dir.y * s + .03 + Math.random() * .07, dir.z * s * (.6 + .5 * Math.random()) + (Math.random() - .5) * .18], i * 3); } },
+    soplo(boca, dir, f = 1, vel) { // vel (m/s) del animal: si no viene, sale de la distancia al soplo anterior más cercano
+      if (U.uFrio.value < .02) return; if (vel === undefined) { let best = null, bd = 16; for (const q of PREV) { const d = q.p.distanceToSquared(boca); if (d < bd && tB - q.t > .05 && tB - q.t < 1.6) { bd = d; best = q; } } vel = best ? Math.sqrt(bd) / (tB - best.t) : 0; const q = PREV.find(x => x.p.distanceToSquared(boca) < 16) || (PREV.length < 12 ? PREV[PREV.push({ p: new THREE.Vector3(), t: 0 }) - 1] : PREV.reduce((a, b) => a.t < b.t ? a : b)); q.p.copy(boca); q.t = tB; }
+      const fv = 1 / (1 + (vel / 5) ** 2); if (fv < .05) return; f = Math.min(f, 1) * fv; // al galope el aliento se queda atrás y casi no se ve
+      for (let k = 0; k < 7; k++) { const i = i0 = (i0 + 1) % max, s = .4 + .6 * f; P.set([boca.x + (Math.random() - .5) * .02, boca.y + (Math.random() - .5) * .02, boca.z + (Math.random() - .5) * .02], i * 3); D.set([.001 + k * .035, f * (.6 + .5 * Math.random()), Math.random(), (1.4 + .9 * Math.random()) * (.45 + .55 * fv)], i * 4); V.set([dir.x * s * (.6 + .5 * Math.random()) + (Math.random() - .5) * .18, dir.y * s + .03 + Math.random() * .07, dir.z * s * (.6 + .5 * Math.random()) + (Math.random() - .5) * .18], i * 3); } },
     actualizar(dt, viento, cam) {
-      if (cam && cam.isPerspectiveCamera) U.uEsc.value = cam.projectionMatrix.elements[5] * 540; U.uT.value = (U.uT.value + dt) % 1e3; if (viento) U.uViento.value.copy(viento); else U.uViento.value.set(0, 0, 0); let vivo = false;
+      tB += dt; U.uT.value = (U.uT.value + dt) % 1e3; if (viento) U.uViento.value.copy(viento); else U.uViento.value.set(0, 0, 0); let vivo = false;
       for (let i = 0; i < max; i++) { let t = D[i * 4]; if (t <= 0 || t >= 1) continue; vivo = true; t += dt / D[i * 4 + 3]; D[i * 4] = t >= 1 ? 0 : t; const fr = Math.exp(-dt * 1.8); V[i * 3] *= fr; V[i * 3 + 1] = V[i * 3 + 1] * fr + dt * .10; V[i * 3 + 2] *= fr; P[i * 3] += (V[i * 3] + (viento ? viento.x * .6 : 0)) * dt; P[i * 3 + 1] += V[i * 3 + 1] * dt; P[i * 3 + 2] += (V[i * 3 + 2] + (viento ? viento.z * .6 : 0)) * dt; }
       o.visible = vivo; g.attributes.position.needsUpdate = g.attributes.vida.needsUpdate = g.attributes.marcha.needsUpdate = vivo;
     },

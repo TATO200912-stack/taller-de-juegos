@@ -133,15 +133,15 @@ export class Muneco {
       const k = (l - m) / l / (w[a] + w[b]); x[ja] += dx * k * w[a]; x[ja + 1] += dy * k * w[a]; x[ja + 2] += dz * k * w[a]; x[jb] -= dx * k * w[b]; x[jb + 1] -= dy * k * w[b]; x[jb + 2] -= dz * k * w[b];
     }
   }
-  mueve(a, b, nuevo) { // lleva b a «nuevo» girando sobre a, repartido por masas
-    const x = this.x, w = this.w, ja = a * 3, jb = b * 3, d = [nuevo[0] - x[jb], nuevo[1] - x[jb + 1], nuevo[2] - x[jb + 2]], s = w[a] + w[b], ka = w[a] / s, kb = w[b] / s;
+  mueve(a, b, nuevo, rig = .5) { // lleva b hacia «nuevo» girando sobre a, repartido por masas, con paso limitado (nada salta)
+    const x = this.x, w = this.w, ja = a * 3, jb = b * 3, d = [nuevo[0] - x[jb], nuevo[1] - x[jb + 1], nuevo[2] - x[jb + 2]], s = w[a] + w[b], ka = w[a] / s, kb = w[b] / s, l = len(d), tope = .012 * this.E; let f = rig; if (l * f > tope) f = tope / l; d[0] *= f; d[1] *= f; d[2] *= f;
     for (let k = 0; k < 3; k++) { x[jb + k] += d[k] * kb; x[ja + k] -= d[k] * ka; }
   }
   bisagras() {
     const Bc = [this.cintura(0), this.cintura(1)];
     for (const b of this.bis) {
       const B = Bc[b.g], A = this.p(b.a), d = sub(this.p(b.b), A), l = len(d) || 1e-9, u = [d[0] / l, d[1] / l, d[2] / l], ap = b.pa < 0 ? 0 : angulo(B, nor(sub(A, this.p(b.pa))));
-      let rel = envuelve(angulo(B, u) - ap), s = dot(u, B[0]); const r2 = lim(rel, b.lo, b.hi), s2 = lim(s, -b.s, b.s); if (r2 === rel && s2 === s) continue;
+      let rel = envuelve(angulo(B, u) - ap), s = dot(u, B[0]); const sp = b.pa < 0 ? 0 : dot(nor(sub(A, this.p(b.pa))), B[0]), r2 = lim(rel, b.lo, b.hi), s2 = lim(s, sp - b.s, sp + b.s); if (r2 === rel && s2 === s) continue;
       const an = ap + r2, c = Math.sqrt(Math.max(0, 1 - s2 * s2)), nd = [0, 1, 2].map(k => B[2][k] * Math.sin(an) * c - B[1][k] * Math.cos(an) * c + B[0][k] * s2);
       this.mueve(b.a, b.b, [A[0] + nd[0] * l, A[1] + nd[1] * l, A[2] + nd[2] * l]);
     }
