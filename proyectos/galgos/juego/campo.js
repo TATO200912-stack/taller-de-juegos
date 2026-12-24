@@ -539,7 +539,7 @@ void main(){ vec2 p=vQ; float m;
   float g=atan(p.y,p.x),r=length(p)*2.,w=vS*40.;
   if(vK<4.5) m=smoothstep(1.,.72,r*(1.+.28*sin(g*5.+w)+.16*sin(g*11.+w*1.7)))+.8*smoothstep(.13,.06,length(p-.36*vec2(cos(w),sin(w))))+.7*smoothstep(.09,.04,length(p+.3*vec2(sin(w*1.3),cos(w*.7))));
   else m=smoothstep(.5,.2,abs(p.x)*(1.6+.9*sin(p.y*23.+w)))*smoothstep(.5,.38,abs(p.y))*(.45+.55*smoothstep(.3,.6,fract(sin(floor(p.y*14.+w)*43.7)*917.)));
-  float a=clamp(m,0.,1.)*vA*(.8+.25*uEsc); if(a<.01)discard; vec3 c=mix(vec3(.16,.012,.008),vec3(.055,.02,.012),smoothstep(10.,140.,vE)); gl_FragColor=vec4(c*(1.+.6*uEsc),a);
+  float a=1.;  vec3 c=mix(vec3(.16,.012,.008),vec3(.055,.02,.012),smoothstep(10.,140.,vE)); gl_FragColor=vec4(c*(1.+.6*uEsc),a);
 #include <fog_fragment>
   return; }
  float a=m*vA*(.38+.4*uEsc+.25*uTie.z); if(a<.01)discard; gl_FragColor=vec4(vec3(.045,.032,.02)*(1.-.5*uTie.z),a);
