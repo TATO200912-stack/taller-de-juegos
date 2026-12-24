@@ -389,8 +389,8 @@ class Marcha {
         const tronco = ['tor1', 'tor2', 'escI', 'escD', 'est', 'cuerpo', 'humI', 'humD', 'cue1'], grupa = ['pelvis', 'femI', 'femD', 'cola1', 'lum1', 'tibI', 'tibD'];
         if (pd.tipo === 'caida') { // las manos se clavan, el pecho se va al suelo, la grupa sigue y el cuerpo vuelca hacia fuera de la curva
           for (const n of ['pmI', 'pmD', 'dedI', 'dedD', 'carI', 'carD']) { const i = id[n]; if (A[i].y - Hs(A[i].x, A[i].z) < .06 * E) V[i] = [vx * .1, 0, vz * .1]; }
-          todo(tronco, [0, -1.8, 0]); todo(['cue1', 'cue2', 'cue3', 'cabeza', 'nariz'], [0, -1.2, 0]); todo(grupa, [0, 2.2 * lim(vb / 14, .4, 1.2), 0]);
-          const s = -(pd.s || 1) * lim(vb / 12, .4, 1.3); todo(['tor1', 'tor2', 'escI', 'escD', 'cue1'], lat, 1.6 * s); todo(['est', 'humI', 'humD'], lat, -.5 * s); todo(['pelvis', 'lum1'], lat, 1.1 * s); todo(['femI', 'femD'], lat, -.3 * s);
+          todo(tronco, [0, -1.1, 0]); todo(['cue1', 'cue2', 'cue3', 'cabeza', 'nariz'], [0, -.8, 0]); todo(grupa, [0, 1.0 * lim(vb / 14, .4, 1.2), 0]);
+          const s = -(pd.s || 1) * lim(vb / 12, .4, 1.3); todo(['tor1', 'tor2', 'escI', 'escD', 'cue1'], lat, 1.1 * s); todo(['est', 'humI', 'humD'], lat, -.4 * s); todo(['pelvis', 'lum1'], lat, .7 * s); todo(['femI', 'femD'], lat, -.2 * s);
         } else if (pd.tipo === 'tropiezo') { todo(tronco, [0, -1.6 * pd.f, 0]); todo(['cue2', 'cue3', 'cabeza', 'nariz'], [0, -1.9 * pd.f, 0]); todo(grupa, [0, .7 * pd.f, 0]); }
         else if (pd.tipo === 'cobro') { const s = azar(this.t) < .5 ? 1 : -1; todo(['tor1', 'tor2', 'escI', 'escD', 'est', 'cue1', 'cabeza'], [0, 1.3, 0]); todo(['tor1', 'tor2', 'cabeza'], lat, .8 * s); todo(['pelvis', 'femI', 'femD'], [0, 2.0, 0]); }
         R.m.empieza(i => [A[i].x, A[i].y, A[i].z], null, i => V[i]); R.m.roto = false;
