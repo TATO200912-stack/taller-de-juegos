@@ -26,8 +26,8 @@ const PLANOS = {
   cenital: { nombre: 'Cenital', dof: 2, fov: [22, 60], suave: .45, mov: .5 },
   cerca: { nombre: 'Persecución', dof: 3.1, fov: [24, 54], suave: .22, mov: .7 },
   // solo en la repetición: a ras, apuntando al punto del lance o de la mordida, y siguiéndolos si ruedan
-  lance: { nombre: 'El lance, a ras de suelo', dof: 4, fov: [9, 46], suave: .3, mov: .35 },
-  lanceB: { nombre: 'El lance, desde el otro lado', dof: 4, fov: [9, 46], suave: .3, mov: .35 },
+  lance: { nombre: 'El lance, a ras de suelo', dof: 4, fov: [16, 50], suave: .3, mov: .35 },
+  lanceB: { nombre: 'El lance, desde el otro lado', dof: 4, fov: [16, 50], suave: .3, mov: .35 },
 };
 
 export function crearCamaras(THREE, op = {}) {
@@ -105,11 +105,11 @@ export function crearCamaras(THREE, op = {}) {
       const a = perp(1).clone(), d = nom === 'lateral' ? 30 : nom === 'ras' ? 4.5 : 4, x1 = lid.x + a.x * d, z1 = lid.z + a.z * d, x2 = lid.x - a.x * d, z2 = lid.z - a.z * d;
       const m1 = lugarLibre(x1, z1) + abs(H(x1, z1) - c.y) * .2, m2 = lugarLibre(x2, z2) + abs(H(x2, z2) - c.y) * .2; S.lado = m1 <= m2 ? (m1 === m2 ? -S.lado : 1) : -1;
     }
-    if (nom === 'lance' || nom === 'lanceB') { // cámara a ras, de costado al punto del lance, algo por delante
-      const pu = S.punto || cd, d = nom === 'lance' ? 4.2 : 3.2, a = perp(1).clone(), x1 = pu.x + a.x * d, z1 = pu.z + a.z * d, x2 = pu.x - a.x * d, z2 = pu.z - a.z * d;
+    if (nom === 'lance' || nom === 'lanceB') { // cámara a ras, de costado al punto del lance (perpendicular a la carrera en ese momento)
+      const pu = S.punto || cd, d = nom === 'lance' ? 4.4 : 3.6, dl = S.dirL || dirM, px = dl.z, pz = -dl.x, x1 = pu.x + px * d, z1 = pu.z + pz * d, x2 = pu.x - px * d, z2 = pu.z - pz * d;
       const m1 = lugarLibre(x1, z1) + abs(H(x1, z1) - H(pu.x, pu.z)) * .3, m2 = lugarLibre(x2, z2) + abs(H(x2, z2) - H(pu.x, pu.z)) * .3;
-      let lado = m1 <= m2 ? 1 : -1; if (nom === 'lanceB') lado = -S.ladoL; S.ladoL = lado;
-      S.ancla.set(pu.x, 0, pu.z).addScaledVector(perp(lado), d).addScaledVector(dirM, nom === 'lance' ? 1.2 : -1); S.ancla.y = H(S.ancla.x, S.ancla.z) + (nom === 'lance' ? .62 : .5); S.pu0 = { x: pu.x, z: pu.z };
+      let lado = m1 <= m2 ? 1 : -1; if (nom === 'lanceB') lado = -(S.ladoL || 1); S.ladoL = lado;
+      S.ancla.set(pu.x + px * d * lado, 0, pu.z + pz * d * lado); S.pu0 = { x: pu.x, z: pu.z };
     }
     if (nom === 'ras') { // un punto por delante, en la trayectoria, con la cámara quieta
       const ad = cl(S.vel * 2.1, 16, 34); S.ancla.copy(lid).addScaledVector(dirM, ad).addScaledVector(perp(S.lado), 4.2); S.ancla.y = H(S.ancla.x, S.ancla.z) + .68; S.anclaOK = true;
@@ -124,7 +124,10 @@ export function crearCamaras(THREE, op = {}) {
     } else if (p === 'ras') dP.copy(S.ancla);
     else if (p === 'lance' || p === 'lanceB') { // sigue al par si ruedan o se alejan del punto
       const g = par(); let gx = 0, gz = 0; for (const q of g) { gx += q.x; gz += q.z } gx /= max(1, g.length); gz /= max(1, g.length);
-      dP.set(S.ancla.x + (gx - S.pu0.x) * .75, 0, S.ancla.z + (gz - S.pu0.z) * .75); dP.y = H(dP.x, dP.z) + (p === 'lance' ? .62 : .5);
+      // quieta mientras están a menos de 3 m del punto; si se alejan (llegan, ruedan o siguen), los acompaña
+      const ox = gx - S.pu0.x, oz = gz - S.pu0.z, lo = hypot(ox, oz), k = lo > 3 ? 1 - 3 / lo : 0; dP.set(S.ancla.x + ox * k, 0, S.ancla.z + oz * k);
+      for (let it = 0; it < 2; it++) for (const q of pts) { const dx = dP.x - q.x, dz = dP.z - q.z, dd = hypot(dx, dz); if (dd < 2.6) { const f = (2.6 - dd) / max(dd, .05); dP.x += dx * f; dP.z += dz * f } }  // nadie pasa por encima de la cámara
+      dP.y = H(dP.x, dP.z) + (p === 'lance' ? .62 : .5);
       const e = encuadra(dP, p, 1, [g, g.slice(0, 1)]); dT.copy(dP).addScaledVector(dirE, e.dist); S.fovD = e.fov; despeja(dP, tmp.set(gx, H(gx, gz) + .3, gz), .45); return;
     }
     else if (p === 'cenital') { dP.copy(cd).addScaledVector(dirM, -3.5).addScaledVector(perp(S.lado), 1.5); dP.y = H(dP.x, dP.z) + 9 }
@@ -150,7 +153,7 @@ export function crearCamaras(THREE, op = {}) {
     let corte = false;
     // ratón: si el jugador mueve la cámara, persecución manual unos segundos
     const orb = e.orbita || 0; if (!R && abs(orb - S.orb0) > .02) { S.man = 5; if (S.plano !== 'cerca') { iniciaPlano('cerca'); corte = true } } S.orb0 = orb; S.man = max(0, S.man - dt);
-    S.enRep = !!R; if (R && R.punto) S.punto = R.punto;
+    S.enRep = !!R; if (R && R.punto) { S.punto = R.punto; S.dirL = R.dirL }
     if (R) { if (R.plano !== S.plano || R.corte) { iniciaPlano(R.plano); corte = true } }
     else if (S.man <= 0) {
       S.t += dt; let quiero = null;
@@ -186,7 +189,10 @@ export function crearCamaras(THREE, op = {}) {
     const total = G.reduce((s, g) => s + g.dur, 0);
     // punto del lance: entre la liebre y el galgo que va encima en el fotograma clave
     let punto = null; { const f = frames[cv] || frames[N - 1]; if (f && f.D && f.D.length) { const L = f.L; let m = f.D[0], dm = 1e9; if (L) for (const d of f.D) { const q = hypot(d[0] - L[0], d[1] - L[1]); if (q < dm) { dm = q; m = d } } punto = L && dm < 12 ? { x: (m[0] + L[0]) / 2, z: (m[1] + L[1]) / 2 } : { x: m[0], z: m[1] } } }
-    const R = { activa: true, punto, t: 0, total, ritmo: G[0].vel, plano: G[0].plano, corte: true, seg: 0,
+    // rumbo de la carrera en el lance (medio segundo antes), para poner la cámara de costado
+    let dirL = null; if (punto) { const a = frames[max(0, cv - 15)], b = frames[cv] || frames[N - 1], cerca = f => { if (!f || !f.D || !f.D.length) return null; let m = f.D[0], dm = 1e9; for (const d of f.D) { const q = hypot(d[0] - punto.x, d[1] - punto.z); if (q < dm) { dm = q; m = d } } return m }, pa = cerca(a), pb = cerca(b);
+      if (pa && pb && hypot(pb[0] - pa[0], pb[1] - pa[1]) > 1) { const l = hypot(pb[0] - pa[0], pb[1] - pa[1]); dirL = new THREE.Vector3((pb[0] - pa[0]) / l, 0, (pb[1] - pa[1]) / l) } else if (pb) dirL = new THREE.Vector3(sin(pb[2] || 0), 0, cos(pb[2] || 0)) }
+    const R = { activa: true, punto, dirL, t: 0, total, ritmo: G[0].vel, plano: G[0].plano, corte: true, seg: 0,
       paso(dt) {
         if (!R.activa) return null; R.corte = false; R.t += cl(dt, 0, .1);
         let a = 0, k = 0; for (; k < G.length; k++) { if (R.t < a + G[k].dur) break; a += G[k].dur }
