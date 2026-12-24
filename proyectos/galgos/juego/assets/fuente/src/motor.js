@@ -393,7 +393,7 @@ class Marcha {
           /* pecho al suelo, la grupa también cae (las traseras no se quedan de zancos), los corvejones se van hacia delante bajo el cuerpo */
           todo(tronco, [0, -1.3 * k_, 0]); todo(grupa, [0, -.45 * k_, 0]); todo(['tibI', 'tibD', 'metI', 'metD', 'dedpI', 'dedpD', 'ppI', 'ppD'], fw, .9 * k_); todo(['metI', 'metD', 'dedpI', 'dedpD', 'ppI', 'ppD'], [0, .25 * k_, 0]);
           /* vuelca de costado hacia fuera de la curva, sobre el hombro; la cabeza se recoge hacia el lado de arriba y no se clava */
-          const s = -(pd.s || 1) * k_; todo(['tor1', 'tor2', 'escI', 'escD', 'cue1'], lat, 1.1 * s); todo(['est', 'humI', 'humD'], lat, -.4 * s); todo(['pelvis', 'lum1'], lat, .7 * s); todo(['femI', 'femD'], lat, -.2 * s);
+          const s = -(pd.s || 1) * k_; todo(['tor1', 'tor2', 'escI', 'escD', 'cue1'], lat, .8 * s); todo(['est', 'humI', 'humD'], lat, -.35 * s); todo(['pelvis', 'lum1'], lat, .5 * s); todo(['femI', 'femD'], lat, -.15 * s);
           todo(['cue2', 'cue3', 'cabeza', 'nariz'], [0, -.25 * k_, 0]); todo(['cue3', 'cabeza', 'nariz'], lat, -.5 * s);
         } else if (pd.tipo === 'tropiezo') { todo(tronco, [0, -2.4 * pd.f, 0]); todo(['cue2', 'cue3', 'cabeza', 'nariz'], [0, -2.8 * pd.f, 0]); todo(grupa, [0, 1.1 * pd.f, 0]); for (const n of ['pmI', 'pmD', 'dedI', 'dedD']) suma(n, [-vx * .5, 0, -vz * .5]); }
         else if (pd.tipo === 'cobro' && !pd.agarrada) { const s = azar(this.t) < .5 ? 1 : -1; todo(['tor1', 'tor2', 'escI', 'escD', 'est', 'cue1', 'cabeza'], [0, 1.3, 0]); todo(['tor1', 'tor2', 'cabeza'], lat, .8 * s); todo(['pelvis', 'femI', 'femD'], [0, 2.0, 0]); }
@@ -408,7 +408,7 @@ class Marcha {
     for (let i = 0; i < B.length; i++) { this.aMundoR(B[i], _t); tg[i * 3] = _t.x + ox; tg[i * 3 + 1] = _t.y; tg[i * 3 + 2] = _t.z + oz; }
     const Hs = this.H ? this.H : () => this.pos.y, vlx = (this.pos.x - p0.x) / h, vlz = (this.pos.z - p0.z) / h, ent = { H: Hs, mu: (ROCE[this.tS] || .8) * (est.charco > .3 ? .6 : 1), motor: 0, agita: 0, tira: null };
     if (R.fase === 'libre') {
-      ent.agita = R.tipo === 'caida' ? Math.max(0, 1 - R.t / .55) : Math.max(0, .5 - R.t); if (R.tipo === 'caida') { ent.tira = { x: this.pos.x, z: this.pos.z, vx: vlx, vz: vlz, k: 1.3 * suave(.45, 1.1, R.t) }; ent.rumbo = { yaw: this.yaw, ky: 9, kp: 5, max: .45 };
+      ent.agita = R.tipo === 'caida' ? Math.max(0, 1 - R.t / .55) : Math.max(0, .5 - R.t); if (R.tipo === 'caida') { ent.tira = { x: this.pos.x, z: this.pos.z, vx: vlx, vz: vlz, k: 1.3 * suave(.45, 1.1, R.t) }; ent.rumbo = { yaw: this.yaw, ky: 10, kp: 5, kr: 14, max: .35 };
         if (R.t < .3) { const id = this.defRag.id, g_ = -9 * dt * (1 - R.t / .3); for (const n of ['pelvis', 'lum1', 'femI', 'femD', 'tibI', 'tibD', 'tor1', 'est', 'cuerpo']) m.impulso(id[n], [0, g_, 0]); } } /* las patas fallan: los primeros 0,3 s el cuerpo cae más deprisa que con su peso solo */
       let vm = 0; for (let i = 0; i < m.n; i++) { const v = m.vel(i); vm = Math.max(vm, Math.hypot(v[0], v[1], v[2])); }
       if (R.tipo === 'caida' && ((R.t > .7 && vm < 2.4) || R.t > 1.25)) { const [c] = m.centro(); let cx = 0, cz = 0; for (let i = 0; i < B.length; i++) { cx += tg[i * 3] / B.length; cz += tg[i * 3 + 2] / B.length; } R.fase = 'sube'; R.s = 0; R.off = [c[0] - cx, c[2] - cz]; { const i = this.defRag.id.cuerpo; R.hOff = Math.max(0, tg[i * 3 + 1] - m.x[i * 3 + 1] - .03 * E); } R.dur = lim(.7 + Math.hypot(R.off[0], R.off[1]) * .08, .7, 1.1); this.evento('levanta', 0, 0, .3); }

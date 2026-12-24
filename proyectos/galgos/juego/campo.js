@@ -689,7 +689,7 @@ varying vec4 vC; varying vec2 vQ; varying float vK; ${GL_COL}
 ${GL_LUZ}
 uniform sampler2D uR; void main(){ float lz=.42; if(vK<.5)lz=.24+1.1*pow(max(dot(normalize(vNie),SOL),0.),4.); float a=vC.a,r=length(vQ); if(vK<.5)a*=smoothstep(1.,.1,r+(texture2D(uR,vQ*.012+vC.rg).r-.5)*.7)*smoothstep(-.95,-.1,vQ.y); else if(vK<1.5&&r>.8)discard; gl_FragColor=vec4(vC.rgb*(uSolC*lz*sombraSol(1.)+irr(vec3(0.,1.,0.))),a); ${GL_FIN} }`;
 const GL_VERT = `
-attribute vec3 aC; attribute vec4 aD; uniform float uT; uniform vec4 uTie; uniform vec3 uCam; uniform float uZoom; uniform vec4 uL; uniform float uFijo; varying vec4 vV; varying vec2 vB; varying float vNub; uniform sampler2D uN0; uniform float uTn;
+attribute vec3 aC; attribute vec4 aD; uniform float uT; uniform vec4 uTie; uniform vec3 uCam; uniform float uZoom; uniform vec4 uL; uniform float uFijo; varying vec4 vV; varying vec2 vB; varying float vNub,vNuc; uniform sampler2D uN0; uniform float uTn;
 ${GL_NUB}`;
 const GL_POS = `
  vec3 transformed=position; vec3 org=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; float dis=distance(uCam,org)*uZoom;
@@ -697,7 +697,7 @@ const GL_POS = `
  if(aD.w<.5&&aD.x>=0.)transformed=aC+(position-aC)*clamp((den-aD.x)*14.,0.,1.)*min(2.1,pow(1.1/den,.46));
  float rac=.55+.45*sin(uT*.37+org.x*.021+org.z*.017),fa=org.x*.31+org.z*.23,am=(aD.z*rac+max(position.y,0.)*.003*rac)*(.5+1.6*uTie.w);
  transformed+=vec3(sin(uT*1.5+fa+position.y*.8),.35*sin(uT*2.9+fa+position.x*3.),cos(uT*1.23+fa*1.3+position.z*.9))*am; if(aD.w<.5)transformed+=sin(uT*vec3(5.1,6.3,4.7)+position.zxy*9.+fa)*aD.z*.16*rac;
- vV=vec4(aD.y,aD.w,1.-smoothstep(uL.z-uL.w,uL.z,dis),dis); vB=aC.xy; vNub=nube(org.xz,dis);`;
+ vV=vec4(aD.y,aD.w,1.-smoothstep(uL.z-uL.w,uL.z,dis),dis); vB=aC.xy; vNub=nube(org.xz,dis); vNuc=aD.w<.5&&aD.x<0.?1.:0.;`;
 const GL_UTIL = `
 float ruidoPx(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));}
 float nivel(vec2 p){vec2 a=dFdx(p),b=dFdy(p);return max(0.,.5*log2(max(dot(a,a),dot(b,b))+1e-8));}`;
@@ -806,7 +806,7 @@ function levantar(THREE, M, cosas) {
   return { cerca: O.cerrar(), lejos: G.cerrar(), cab };
 }
 function corteza(THREE) { // relieve de corteza en gris
-  const w = 256, c = document.createElement('canvas'); c.width = c.height = w; const x = c.getContext('2d'), r = rng(771); x.fillStyle = '#9a9a9a'; x.fillRect(0, 0, w, w);
+  const w = 256, c = document.createElement('canvas'); c.width = c.height = w * 2; const x = c.getContext('2d'), r = rng(771); x.scale(2, 2); x.fillStyle = '#9a9a9a'; x.fillRect(0, 0, w, w);
   const rep = f => { const X = r() * w, Y = r() * w; for (const a of [-w, 0, w]) for (const b of [-w, 0, w]) { x.save(); x.translate(X + a, Y + b); f(); x.restore() } };
   for (let i = 0; i < 260; i++) { const l = 10 + r() * 25, W = 4 + r() * 7, v = 120 + r() * 95 | 0, g = (r() - .5) * .35; rep(() => { x.rotate(g); x.fillStyle = 'rgba(28,28,28,.75)'; x.beginPath(); x.ellipse(0, 0, W * .62 + 1.5, l * .55 + 1.5, 0, 0, 7); x.fill(); x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.ellipse(-.5, -.5, W * .56, l * .5, 0, 0, 7); x.fill() }) }
   for (let i = 0; i < 140; i++) { const l = 15 + r() * 45, q = (r() - .5) * 11; rep(() => { x.strokeStyle = 'rgba(20,20,20,.6)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(q, l / 2, q * .3, l); x.stroke() }) }
@@ -938,15 +938,15 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U, { uL: UL[tipo], uFijo: { value: 0 } });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + GL_VERT).replace('#include <begin_vertex>', GL_POS);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uPl,uPn,uBk; varying vec4 vV; varying vec2 vB; varying float vNub; float aoV,esHoja,reliB,tras=0.; vec3 ntx;' + GL_UTIL)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uPl,uPn,uBk; varying vec4 vV; varying vec2 vB; varying float vNub,vNuc; float aoV,esHoja,reliB,tras=0.; vec3 ntx; vec2 gB=vec2(0.);' + GL_UTIL)
         .replace('#include <map_fragment>', `
  if(vV.z<ruidoPx())discard; aoV=vV.x; esHoja=vV.y<.5?1.:0.; reliB=0.; ntx=vec3(0.); float lam=vUv.y<.25||(vUv.y<.5&&vUv.x<.75)||vUv.y>.75?1.:.12;
- if(esHoja>.5){ vec4 tx=texture2D(uPl,vUv),nx=texture2D(uPn,vUv); ntx=nx.xyz*2.-1.; tx.a=nx.b*(1.+.22*nivel(vUv*2048.)); if(vV.w<60.)tx.a*=smoothstep(.1,.42,abs(dot(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),normalize(vViewPosition)))); diffuseColor*=tx; diffuseColor.rgb*=mix(.55,1.12,aoV); esHoja=.55; tras=lam; }
- else{ float bk=texture2D(uBk,vB).r; reliB=bk; vec2 q=vV.yy; ${GL_CORT} diffuseColor=vec4(t*mix(.25,1.25,bk*bk)*mix(.45,1.,aoV),1.); }`)
+ if(esHoja>.5){ vec4 tx=texture2D(uPl,vUv),nx=texture2D(uPn,vUv); ntx=nx.xyz*2.-1.; tx.a=nx.b*(1.+.22*nivel(vUv*2048.)); if(vV.w<60.)tx.a*=smoothstep(.1,.42,abs(dot(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),normalize(vViewPosition)))); if(vNuc>.5)tx.a*=mix(smoothstep(.12,.62,abs(dot(normalize(vNormal),normalize(vViewPosition)))),1.,smoothstep(25.,45.,vV.w)); diffuseColor*=tx; diffuseColor.rgb*=mix(.55,1.12,aoV); esHoja=.55; tras=lam; }
+ else{ float bk=texture2D(uBk,vB).r; reliB=bk; float eB=max(1./512.,.5*max(length(fwidth(vB)),1e-5)); gB=vec2(texture2D(uBk,vB+vec2(eB,0.)).r-texture2D(uBk,vB-vec2(eB,0.)).r,texture2D(uBk,vB+vec2(0.,eB)).r-texture2D(uBk,vB-vec2(0.,eB)).r)/(2.*eB); vec2 q=vV.yy; ${GL_CORT} diffuseColor=vec4(t*mix(.25,1.25,bk*bk)*mix(.45,1.,aoV),1.); }`)
         .replace('#include <color_fragment>', '#include <color_fragment>\n if(vColor.g>1.2){ if(esHoja>.5){ float l=dot(diffuseColor.rgb,vec3(.3,.55,.15)); diffuseColor.rgb=mix(vec3(l)*vec3(.97,1.,1.02),diffuseColor.rgb,.42)*.5; } else diffuseColor.rgb*=.5; }').replace('#include <alphatest_fragment>', GL_ALFA(a2c)).replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''))
         .replace('#include <normal_fragment_maps>', `
  if(esHoja>.5)normal=normalize(normal+vec3(ntx.xy,0.)*mix(.85,.3,smoothstep(8.,45.,vV.w)));
- else{ vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition); float hx=dFdx(reliB),hy=dFdy(reliB); vec3 r1=cross(py,normal),r2=cross(normal,px); float de=dot(px,r1); normal=normalize(abs(de)*normal-.022*sign(de)*(hx*r1+hy*r2)); }`)
+ else{ vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition); float hx=dot(gB,dFdx(vB)),hy=dot(gB,dFdy(vB)); vec3 r1=cross(py,normal),r2=cross(normal,px); float de=dot(px,r1); normal=normalize(abs(de)*normal-.022*sign(de)*(hx*r1+hy*r2)); }`)
         .replace('#include <lights_fragment_begin>', conTraslucidez(THREE, 'vec3(1.2,1.25,.6)*tras'))
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse*=mix(.5,1.,aoV); reflectedLight.directDiffuse*=vNub; reflectedLight.directSpecular*=aoV*.1*vNub; reflectedLight.indirectSpecular*=aoV*aoV*.25;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a=cob;');
     };

@@ -60,9 +60,10 @@ export function definirMuneco(J, ex, dedo, tipo) {
     bis(1, 'fem' + L, 'tib' + L, null, -94, 66, 28); bis(1, 'tib' + L, 'met' + L, 'fem' + L, -79, 56, 10); bis(1, 'met' + L, 'dedp' + L, 'tib' + L, -31, 106, 12);
   }
   // conos: el hueso a→b no se aparta más de «max» de donde lo llevaría su padre (cintura g o hueso pa0→pa1), con la lateral de la cintura gl
-  const cono = (a, b, par, gl, max) => C.push({ a: id[a], b: id[b], g: typeof par === 'number' ? par : -1, p0: typeof par === 'number' ? -1 : id[par[0]], p1: typeof par === 'number' ? -1 : id[par[1]], gl, max: max * RAD });
-  cono('tor1', 'cuerpo', 0, 0, 20); cono('cuerpo', 'lum1', ['tor1', 'cuerpo'], 0, 22); cono('lum1', 'pelvis', ['cuerpo', 'lum1'], 1, 22); cono('pelvis', 'cola1', ['lum1', 'pelvis'], 1, 24);
-  cono('tor2', 'cue1', 0, 0, 30); cono('cue1', 'cue2', ['tor2', 'cue1'], 0, 34); cono('cue2', 'cue3', ['cue1', 'cue2'], 0, 34); cono('cue3', 'cabeza', ['cue2', 'cue3'], 0, 34); cono('cabeza', 'nariz', ['cue3', 'cabeza'], 0, 40);
+  const cono = (a, b, par, gl, max, ext) => C.push({ a: id[a], b: id[b], g: typeof par === 'number' ? par : -1, p0: typeof par === 'number' ? -1 : id[par[0]], p1: typeof par === 'number' ? -1 : id[par[1]], gl, max: max * RAD, ext: ext === undefined ? 9 : ext * RAD });
+  // el último número: cuánto puede arquearse hacia arriba (el lomo se hunde o el cuello se echa atrás); mucho menos que doblarse
+  cono('tor1', 'cuerpo', 0, 0, 20, 7); cono('cuerpo', 'lum1', ['tor1', 'cuerpo'], 0, 22, 7); cono('lum1', 'pelvis', ['cuerpo', 'lum1'], 1, 22, 8); cono('pelvis', 'cola1', ['lum1', 'pelvis'], 1, 24);
+  cono('tor2', 'cue1', 0, 0, 30, 12); cono('cue1', 'cue2', ['tor2', 'cue1'], 0, 34, 12); cono('cue2', 'cue3', ['cue1', 'cue2'], 0, 34, 12); cono('cue3', 'cabeza', ['cue2', 'cue3'], 0, 34, 22); cono('cabeza', 'nariz', ['cue3', 'cabeza'], 0, 40);
   cono('cola1', cola[1], 1, 1, 55); for (let i = 1; i < cola.length - 1; i++) cono(cola[i], cola[i + 1], [cola[i - 1], cola[i]], 1, 50);
   // choques de las patas con el tronco (no atraviesan el pecho ni la barriga)
   for (const L of ['I', 'D']) for (const p of ['rad', 'car', 'ded', 'pm', 'met', 'dedp', 'pp']) for (const t of ['tor1', 'est', 'cuerpo', 'lum1', 'pelvis']) H.push([id[p + L], id[t]]);
@@ -171,9 +172,10 @@ export class Muneco {
     for (let i = 0; i < n; i++) { const j = i * 3, m = 1 / this.w[i], r = [x[j] - c[0], x[j + 1] - c[1], x[j + 2] - c[2]], u = [(x[j] - o[j]) / h - v[0], (x[j + 1] - o[j + 1]) / h - v[1], (x[j + 2] - o[j + 2]) / h - v[2]], L = cruz(r, u), rl = dot(r, lat);
       Ly += m * L[1]; Iy += m * (r[0] * r[0] + r[2] * r[2]); Ll += m * dot(L, lat); Il += m * (dot(r, r) - rl * rl); }
     const wy = Ly / (Iy || 1) * (1 - Math.exp(-(R.ky || 0) * h)), wl = Ll / (Il || 1) * (1 - Math.exp(-(R.kp || 0) * h)), W = [lat[0] * wl, wy, lat[2] * wl];
+    if (R.kr && this.grp[0].R) { const up = this.cintura(0)[1]; if (up[1] < .25) { /* pasado el costado: el rodar se frena (queda de lado, no patas arriba) */ const f = [-lat[2], 0, lat[0]]; let Lf = 0, If = 0; for (let i = 0; i < n; i++) { const j = i * 3, m = 1 / this.w[i], r = [x[j] - c[0], x[j + 1] - c[1], x[j + 2] - c[2]], u = [(x[j] - o[j]) / h - v[0], (x[j + 1] - o[j + 1]) / h - v[1], (x[j + 2] - o[j + 2]) / h - v[2]], rf = dot(r, f); Lf += m * dot(cruz(r, u), f); If += m * (dot(r, r) - rf * rf); } const wf = Lf / (If || 1) * (1 - Math.exp(-R.kr * (.25 - up[1]) * 4 * h)); W[0] += f[0] * wf; W[2] += f[2] * wf; } }
     for (let i = 0; i < n; i++) { const j = i * 3, dv = cruz(W, [x[j] - c[0], x[j + 1] - c[1], x[j + 2] - c[2]]); o[j] += dv[0] * h; o[j + 1] += dv[1] * h; o[j + 2] += dv[2] * h; }
     const id = this.def.id, a = this.p(id.tor1), b = this.p(id.pelvis), ps = Math.atan2(a[0] - b[0], a[2] - b[2]), dev = envuelve(ps - R.yaw), ex = Math.abs(dev) - (R.max || .5);
-    if (ex > 0 && Math.hypot(a[0] - b[0], a[2] - b[2]) > .3 * len(sub(a, b))) { const an = -Math.sign(dev) * ex * Math.min(1, 5 * h), cs = Math.cos(an), sn = Math.sin(an);
+    if (ex > 0 && Math.hypot(a[0] - b[0], a[2] - b[2]) > .3 * len(sub(a, b))) { const an = -Math.sign(dev) * ex * Math.min(1, 14 * h), cs = Math.cos(an), sn = Math.sin(an);
       for (let i = 0; i < n; i++) { const j = i * 3; for (const P of [x, o]) { const dx = P[j] - c[0], dz = P[j + 2] - c[2]; P[j] = c[0] + dx * cs + dz * sn; P[j + 2] = c[2] - dx * sn + dz * cs; } } }
   }
   distancias() {
