@@ -45,6 +45,9 @@ el repositorio es público.
   exige la misma clave: hasta la mezcla (opaco o no) cambia la clave.
 - (Pelo, 24/12) `new THREE.Vector4()` vale (0,0,0,**1**): un uniforme «vacío» con w = 1 pintó una cicatriz sobre todo el
   galgo y lo volvió gris. Inicializar siempre a ceros a mano y leer el uniforme real en la tarjeta cuando algo no cuadra.
+- (Pelo, 24/12) Sangre o suciedad sobre un pelaje: mezclarla según lo claro que sea el pelo (en negro casi solo se nota
+  el brillo húmedo; si no, sale una mancha roja «pintada» encima), que envejezca (fresca brillante, seca oscura y mate),
+  pocas gotas y un interruptor global que borre lo hecho al apagarlo.
 - Exposición automática: limitarla, o los colores claros salen pálidos.
 - Niveles de detalle por distancia (animar uno de cada 2-3 fotogramas de lejos, sin sombra a más de 80 m).
 - Sin topes de tiempo en las cargas: si caducan, salen modelos de respaldo y el jugador ve «todos iguales».

@@ -25,6 +25,9 @@ const PLANOS = {
   ras: { nombre: 'A ras de suelo', dof: 5, fov: [18, 62], suave: .08, mov: .8 },
   cenital: { nombre: 'Cenital', dof: 2, fov: [22, 60], suave: .45, mov: .5 },
   cerca: { nombre: 'Persecución', dof: 3.1, fov: [24, 54], suave: .22, mov: .7 },
+  // solo en la repetición: a ras, apuntando al punto del lance o de la mordida, y siguiéndolos si ruedan
+  lance: { nombre: 'El lance, a ras de suelo', dof: 4, fov: [9, 46], suave: .3, mov: .35 },
+  lanceB: { nombre: 'El lance, desde el otro lado', dof: 4, fov: [9, 46], suave: .3, mov: .35 },
 };
 
 export function crearCamaras(THREE, op = {}) {
@@ -72,9 +75,14 @@ export function crearCamaras(THREE, op = {}) {
   }
   // encuadre: dirección y campo de visión para que quepan todos; si no caben, solo los galgos; si tampoco, el más cercano
   const dirE = V3();
-  function encuadra(P, plano, zoom) {
-    const [fa, fb] = PLANOS[plano].fov, asp = max(.5, camera.aspect || 1.7), marg = calma() ? 1.42 : 1.3, gr = [pts, pts.filter(p => !p.liebre)];
-    let cerca = null, dm = 1e9; for (const p of pts) { if (p.liebre) continue; const d = hypot(p.x - P.x, p.z - P.z); if (d < dm) { dm = d; cerca = p } } if (cerca) gr.push([cerca]);
+  function par() { // el galgo que va encima de la liebre, y la liebre
+    const lb = pts.find(p => p.liebre), gs = pts.filter(p => !p.liebre); if (!gs.length) return lb ? [lb] : [];
+    const ref = lb || S.punto; let m = gs[0], dm = 1e9; for (const g of gs) { const d = ref ? hypot(g.x - ref.x, g.z - ref.z) : 0; if (d < dm) { dm = d; m = g } }
+    return lb && dm < 12 ? [m, lb] : [m];
+  }
+  function encuadra(P, plano, zoom, grupos, exige = .8) {
+    const [fa, fb] = PLANOS[plano].fov, asp = max(.5, camera.aspect || 1.7), marg = calma() ? 1.42 : 1.3, gr = grupos || [pts, pts.filter(p => !p.liebre)];
+    let cerca = null, dm = 1e9; for (const p of pts) { if (p.liebre) continue; const d = hypot(p.x - P.x, p.z - P.z); if (d < dm) { dm = d; cerca = p } } if (cerca && !grupos) gr.push([cerca]);
     let res = null;
     for (const g of gr) {
       if (!g.length) continue; let cx = 0, cz = 0, cy = 0; for (const p of g) { cx += p.x; cy += p.y; cz += p.z } cx /= g.length; cy /= g.length; cz /= g.length;
@@ -82,7 +90,7 @@ export function crearCamaras(THREE, op = {}) {
       for (const p of g) { const dx = p.x - P.x, dz = p.z - P.z, dh = max(.4, hypot(dx, dz)), ya = an(atan2(dx, dz) - y0), mh = atan(.85 / dh), pa = atan2(p.y - P.y, dh), mv = atan(.5 / dh); a0 = min(a0, ya - mh); a1 = max(a1, ya + mh); b0 = min(b0, pa - mv * .6); b1 = max(b1, pa + mv) }
       const yaw = y0 + (a0 + a1) / 2, pit = (b0 + b1) / 2, hh = (a1 - a0) / 2 * marg, hv = (b1 - b0) / 2 * marg;
       const vf = max(2 * atan(tan(min(hh, 1.4)) / asp), 2 * hv) * 180 / PI * (zoom || 1);
-      res = { yaw, pit, fov: cl(vf, fa, fb * max(1, zoom || 1)), dist: max(dist, 1) }; if (vf <= fb * (g === pts ? .8 : 1.02)) break;  // si para meter la liebre los galgos quedan diminutos, solo los galgos
+      res = { yaw, pit, fov: cl(vf, fa, fb * max(1, zoom || 1)), dist: max(dist, 1) }; if (vf <= fb * (g === gr[0] && gr.length > 1 ? exige : 1.02)) break;  // si para meter la liebre los galgos quedan diminutos, solo los galgos
     }
     dirE.set(sin(res.yaw) * cos(res.pit), sin(res.pit), cos(res.yaw) * cos(res.pit)); return res;
   }
@@ -97,6 +105,12 @@ export function crearCamaras(THREE, op = {}) {
       const a = perp(1).clone(), d = nom === 'lateral' ? 30 : nom === 'ras' ? 4.5 : 4, x1 = lid.x + a.x * d, z1 = lid.z + a.z * d, x2 = lid.x - a.x * d, z2 = lid.z - a.z * d;
       const m1 = lugarLibre(x1, z1) + abs(H(x1, z1) - c.y) * .2, m2 = lugarLibre(x2, z2) + abs(H(x2, z2) - c.y) * .2; S.lado = m1 <= m2 ? (m1 === m2 ? -S.lado : 1) : -1;
     }
+    if (nom === 'lance' || nom === 'lanceB') { // cámara a ras, de costado al punto del lance, algo por delante
+      const pu = S.punto || cd, d = nom === 'lance' ? 4.2 : 3.2, a = perp(1).clone(), x1 = pu.x + a.x * d, z1 = pu.z + a.z * d, x2 = pu.x - a.x * d, z2 = pu.z - a.z * d;
+      const m1 = lugarLibre(x1, z1) + abs(H(x1, z1) - H(pu.x, pu.z)) * .3, m2 = lugarLibre(x2, z2) + abs(H(x2, z2) - H(pu.x, pu.z)) * .3;
+      let lado = m1 <= m2 ? 1 : -1; if (nom === 'lanceB') lado = -S.ladoL; S.ladoL = lado;
+      S.ancla.set(pu.x, 0, pu.z).addScaledVector(perp(lado), d).addScaledVector(dirM, nom === 'lance' ? 1.2 : -1); S.ancla.y = H(S.ancla.x, S.ancla.z) + (nom === 'lance' ? .62 : .5); S.pu0 = { x: pu.x, z: pu.z };
+    }
     if (nom === 'ras') { // un punto por delante, en la trayectoria, con la cámara quieta
       const ad = cl(S.vel * 2.1, 16, 34); S.ancla.copy(lid).addScaledVector(dirM, ad).addScaledVector(perp(S.lado), 4.2); S.ancla.y = H(S.ancla.x, S.ancla.z) + .68; S.anclaOK = true;
     }
@@ -104,15 +118,20 @@ export function crearCamaras(THREE, op = {}) {
   function deseo(dt, zoom, orb) {
     const p = S.plano;
     if (p === 'lateral') { // vehículo que corre en paralelo con teleobjetivo
-      dP.copy(c).addScaledVector(dirM, min(S.vel, 18) * .3).addScaledVector(perp(S.lado), 26); dP.y = max(H(dP.x, dP.z) + 2.2, c.y + 1.2) + min(4, lugarLibre(dP.x, dP.z) * 3);
+      dP.copy(c).addScaledVector(dirM, min(S.vel, 18) * .3).addScaledVector(perp(S.lado), S.enRep ? 17 : 26); dP.y = max(H(dP.x, dP.z) + 2.2, c.y + 1.2) + min(4, lugarLibre(dP.x, dP.z) * 3);
     } else if (p === 'caballo') { // detrás y algo de lado, a la altura del jinete, con el balanceo del galope
       S.sacu += dt * (calma() ? 0 : 1); const pc = s => dP.copy(cd).addScaledVector(dirM, -7.5 - S.radD * 1.2).addScaledVector(perp(s), 1.8); pc(S.ladoC); if (lugarLibre(dP.x, dP.z) > 0) { S.ladoC = -S.ladoC; pc(S.ladoC) } dP.y = H(dP.x, dP.z) + 2.35 + S.radD * .15 + sin(S.sacu * 2 * PI * 1.9) * .05;
     } else if (p === 'ras') dP.copy(S.ancla);
+    else if (p === 'lance' || p === 'lanceB') { // sigue al par si ruedan o se alejan del punto
+      const g = par(); let gx = 0, gz = 0; for (const q of g) { gx += q.x; gz += q.z } gx /= max(1, g.length); gz /= max(1, g.length);
+      dP.set(S.ancla.x + (gx - S.pu0.x) * .75, 0, S.ancla.z + (gz - S.pu0.z) * .75); dP.y = H(dP.x, dP.z) + (p === 'lance' ? .62 : .5);
+      const e = encuadra(dP, p, 1, [g, g.slice(0, 1)]); dT.copy(dP).addScaledVector(dirE, e.dist); S.fovD = e.fov; despeja(dP, tmp.set(gx, H(gx, gz) + .3, gz), .45); return;
+    }
     else if (p === 'cenital') { dP.copy(cd).addScaledVector(dirM, -3.5).addScaledVector(perp(S.lado), 1.5); dP.y = H(dP.x, dP.z) + 9 }
     else { // persecución cerca, de costado y algo por delante; el ratón la orbita
       const g = atan2(dirM.x, dirM.z) + S.lado * 1.2 + (orb || 0), R = 4.6; dP.set(cd.x + dirM.x * 1.5 + sin(g) * R, 0, cd.z + dirM.z * 1.5 + cos(g) * R); dP.y = H(dP.x, dP.z) + .85 + min(1.5, lugarLibre(dP.x, dP.z) * 1.5);
     }
-    const e = encuadra(dP, p, zoom); dT.copy(dP).addScaledVector(dirE, e.dist); S.fovD = e.fov;
+    const rep = S.enRep, e = rep && p === 'lateral' ? encuadra(dP, p, zoom, [pts, par(), pts.filter(q => !q.liebre)], .42) : encuadra(dP, p, zoom); dT.copy(dP).addScaledVector(dirE, e.dist); S.fovD = e.fov;
     despeja(dP, cd, p === 'ras' ? .62 : .6);   // la vista que importa es la de los galgos
   }
   function siguiente() {
@@ -131,6 +150,7 @@ export function crearCamaras(THREE, op = {}) {
     let corte = false;
     // ratón: si el jugador mueve la cámara, persecución manual unos segundos
     const orb = e.orbita || 0; if (!R && abs(orb - S.orb0) > .02) { S.man = 5; if (S.plano !== 'cerca') { iniciaPlano('cerca'); corte = true } } S.orb0 = orb; S.man = max(0, S.man - dt);
+    S.enRep = !!R; if (R && R.punto) S.punto = R.punto;
     if (R) { if (R.plano !== S.plano || R.corte) { iniciaPlano(R.plano); corte = true } }
     else if (S.man <= 0) {
       S.t += dt; let quiero = null;
@@ -141,11 +161,12 @@ export function crearCamaras(THREE, op = {}) {
     if (e.nuevo || S.primera !== false) { S.primera = false; corte = true }
     deseo(dt, e.zoom, S.plano === 'cerca' ? orb : 0);
     const pl = PLANOS[S.plano], fovD = S.fovD;
-    if (corte || S.nuevo) { S.ref.copy(S.plano === 'ras' ? cero : cd); S.P.copy(dP); S.T.copy(dT); S.vP.set(0, 0, 0); S.vT.set(0, 0, 0); S.fov = fovD; S.vF = 0; S.nuevo = false }
+    const fijo = S.plano === 'ras' || S.plano === 'lance' || S.plano === 'lanceB';
+    if (corte || S.nuevo) { S.ref.copy(fijo ? cero : cd); S.P.copy(dP); S.T.copy(dT); S.vP.set(0, 0, 0); S.vT.set(0, 0, 0); S.fov = fovD; S.vF = 0; S.nuevo = false }
     else {
-      const ref = S.plano === 'ras' ? cero : cd; dP.sub(ref); dT.sub(ref); S.P.sub(S.ref); S.T.sub(S.ref);
+      const ref = fijo ? cero : cd; dP.sub(ref); dT.sub(ref); S.P.sub(S.ref); S.T.sub(S.ref);
       muelle(S.P, dP, S.vP, pl.suave * (R ? 1.6 : 1), dt); muelle(S.T, dT, S.vT, S.plano === 'lateral' ? .25 : .14, dt); S.P.add(ref); S.T.add(ref); S.ref.copy(ref); [S.fov, S.vF] = muelle1(S.fov, fovD, S.vF, .5, dt);
-      despeja(S.P, cd, S.plano === 'ras' ? .6 : .55);
+      if (!fijo || S.plano === 'ras') despeja(S.P, cd, S.plano === 'ras' ? .6 : .55); else S.P.y = max(S.P.y, H(S.P.x, S.P.z) + .4);
     }
     camera.position.copy(S.P); camera.up.copy(up); camera.lookAt(S.T);
     if (abs(camera.fov - S.fov) > .01) { camera.fov = S.fov; camera.updateProjectionMatrix() }
@@ -157,12 +178,15 @@ export function crearCamaras(THREE, op = {}) {
   let barra = null;
   function repeticion(frames, o = {}) {
     const N = frames.length, cv = cl(o.clave == null ? N - 20 : o.clave | 0, 0, N - 1), fr = (a, b) => [cl(cv + a, 0, N - 2), cl(cv + b, 0, N - 2)];
-    const otro = o.tipo === 'quiebro' ? 'cenital' : 'ras', G = [];
+    const lance = o.tipo !== 'quiebro', G = [];
     const seg = (a, b, vel, plano, txt) => { const [i0, i1] = fr(a, b); if (i1 > i0 + 3) G.push({ i0, i1, vel, plano, txt, dur: (i1 - i0) / 30 / vel }) };
-    seg(-90, -24, 1, 'lateral', 'Repetición'); seg(-24, 24, .4, 'lateral', 'Cámara lenta'); seg(-30, 18, .35, otro, 'Otro ángulo'); seg(18, 45, .7, 'cerca', 'Final');
+    if (lance) { seg(-90, -20, 1, 'lateral', 'Repetición'); seg(-26, 22, .4, 'lance', 'Cámara lenta'); seg(-20, 30, .3, 'lanceB', 'Otro ángulo') }
+    else { seg(-90, -24, 1, 'lateral', 'Repetición'); seg(-24, 24, .4, 'lateral', 'Cámara lenta'); seg(-30, 18, .35, 'cenital', 'Otro ángulo'); seg(18, 45, .7, 'cerca', 'Final') }
     if (!G.length) G.push({ i0: 0, i1: max(1, N - 2), vel: .5, plano: 'lateral', txt: 'Repetición', dur: N / 15 });
     const total = G.reduce((s, g) => s + g.dur, 0);
-    const R = { activa: true, t: 0, total, ritmo: G[0].vel, plano: G[0].plano, corte: true, seg: 0,
+    // punto del lance: entre la liebre y el galgo que va encima en el fotograma clave
+    let punto = null; { const f = frames[cv] || frames[N - 1]; if (f && f.D && f.D.length) { const L = f.L; let m = f.D[0], dm = 1e9; if (L) for (const d of f.D) { const q = hypot(d[0] - L[0], d[1] - L[1]); if (q < dm) { dm = q; m = d } } punto = L && dm < 12 ? { x: (m[0] + L[0]) / 2, z: (m[1] + L[1]) / 2 } : { x: m[0], z: m[1] } } }
+    const R = { activa: true, punto, t: 0, total, ritmo: G[0].vel, plano: G[0].plano, corte: true, seg: 0,
       paso(dt) {
         if (!R.activa) return null; R.corte = false; R.t += cl(dt, 0, .1);
         let a = 0, k = 0; for (; k < G.length; k++) { if (R.t < a + G[k].dur) break; a += G[k].dur }

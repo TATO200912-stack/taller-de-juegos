@@ -552,3 +552,19 @@ campo.verSangre(false)                 // apaga del todo: no se pinta nada, ni l
 - Pequeña y sobria: oscura, se seca y pardea en un par de minutos y se borra a los 4 min, como las huellas (comparte su búfer: no cuesta nada aparte). Se embebe en barbecho, se ve más en rastrojo claro y en escarcha.
 - **Para Pelo:** en `alSuelo` de cada gota, `campo.sangre(p.x, p.z, .2)`.
 - **Para Interfaz:** en el lance, `campo.sangre(x, z, 1)`; si la liebre rueda, `campo.arrastre` de la posición anterior a la actual cada ~0,5 m; y la opción del menú «Sangre: sí / no» llama a `campo.verSangre(v)` (que salga apagada si el jugador lo elige).
+
+## [Claude 1 · pelo] Sangre en el cobro: manchas en el pelo y gotas (24/12)
+```js
+import { sangre, crearSangre } from './pelo.js';
+sangre(true | false)                 // interruptor global (menú). Apagada: no mancha ni salpica, y borra al momento lo que hubiera
+// manchas en el pelo (cada galgo y la liebre ya tienen su this.pelo):
+pelo.manchar(donde, radio = .03, cantidad = .8)   // donde: punto del mundo (Vector3, p. ej. e.pos de 'mordida') o 'hocico'|'boca'|'cuello'|'lomo'
+pelo.limpiar()                                    // al empezar otra liebre o al lavarlo
+// gotas: una vez por escena
+const SANGRE = crearSangre(THREE, scene, { suelo: campo.H, alSuelo: e => campo.mancha?.(e.x, e.z, e.tam) });   // e = { x, y, z, tam (m) }
+SANGRE.salpica(pos, dir, cantidad)                // con el evento 'sangre' {pos, dir, cantidad} de Física
+SANGRE.actualizar(dt)                             // cada fotograma
+```
+- **Cómo se ve:** mancha irregular que apelmaza el pelo; fresca es roja oscura, brillante y húmeda; en minuto y medio se seca a marrón casi negro y mate. En un galgo negro apenas cambia el tono (solo se ve el brillo húmedo); en el blanco y el canela, sí. Hasta 4 manchas por animal. Gotas: 3-14 por salpicadura, de 2,5 a 7 mm, rojo oscuro con la luz de la escena, caen con gravedad y avisan al tocar el suelo.
+- **Para Física / Animales:** con 'mordida', `liebre.pelo.manchar(e.pos, .035, .8)` y `galgo.pelo.manchar('boca', .025, .7)`; con 'sangre', `SANGRE.salpica(e.pos, e.dir, e.cantidad)`. **Para Interfaz:** casilla «Sangre» en opciones que llame a `sangre(on)` y guarde la elección; crear `SANGRE` junto al vaho y llamar a `actualizar`. **Para Campo:** si queréis manchita en el suelo, una función `campo.mancha(x, z, tam)` para el `alSuelo`.
+- Probado en `assets/pelo/prueba.html?sangre=1` (y `=0` apagada, `&seca=1` seca) con liebre, galgo blanco, canela y negro; el juego carga con 0 errores.
