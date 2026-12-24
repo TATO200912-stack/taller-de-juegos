@@ -138,7 +138,7 @@ export class Muneco {
       // integración de Verlet con algo de amortiguación del aire
       if (s === 0) { const [, vc] = this.centro(), sp = Math.hypot(vc[0], vc[1], vc[2]); this.amAire = sp < 1.2 ? .985 + .0135 * sp / 1.2 : .9985; if (ent.pin) this.amAire = Math.min(this.amAire, .993); } // quieto: se apaga el temblor
       for (let i = 0; i < n; i++) { const j = i * 3; for (let k = 0; k < 3; k++) { const v = (x[j + k] - o[j + k]) * this.amAire; o[j + k] = x[j + k]; x[j + k] += v + (k === 1 ? -G * h * h : 0); } }
-      if (ent.rumbo && !globalThis.SINR) this.rumbo(ent.rumbo, h);
+      if (ent.rumbo) this.rumbo(ent.rumbo, h);
       // agarrada: lo que no está sujeto va perdiendo su velocidad propia y toma la de la boca (sin tirones ni vuelos)
       if (ent.pinV && ent.amortPin > 0) { const V = ent.pinV, k = ent.amortPin; for (let i = 0; i < n; i++) { const j = i * 3; for (let q = 0; q < 3; q++) { const v = x[j + q] - o[j + q]; o[j + q] = x[j + q] - (v + (V[q] * h - v) * k); } } }
       // patas que se agitan (pataleo) al rodar
