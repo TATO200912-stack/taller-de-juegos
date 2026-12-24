@@ -1199,7 +1199,7 @@ async function arranca(){
   const cri=bichos.then(()=>montaCriadero());
   await cc;menuEscena(.016,0);try{campo.actualizar(.016,0,camera);pintar(0,.016)}catch(e){console.warn(e)}ult=pulso=performance.now();requestAnimationFrame(bucle);$('cv').style.opacity=1;prog('campo',1,'Despertando a los galgos…');tam();
   await bichos;await cri;basico=true;window.__basico=performance.now();yaBasico();prog('cria',1);
-  await cal;clearTimeout(lento);hayBichos=true;cambiaBichos();retratos();cargado=true;window.__campo=performance.now();prog('pelo',1,'Todo listo');ver('mprog',false);yaEsta();repara()}
+  await cal;clearTimeout(lento);hayBichos=true;if(A&&!FALTA.galgos)RESP.animales=false;cambiaBichos();retratos();cargado=true;window.__campo=performance.now();prog('pelo',1,'Todo listo');ver('mprog',false);yaEsta();repara()}
 addEventListener('resize',tam);
 // ================= PRUEBAS (solo con #prueba en la dirección) =================
 // carreras simuladas sin gráficos: usa el W que haya. o:{ven, colt, punt(error de puntería), col, fo}
