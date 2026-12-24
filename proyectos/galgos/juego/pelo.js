@@ -121,7 +121,7 @@ const F_COLOR = `{
   barP=max(barP,vPZ.y);
   if(barP>.001){float n3=vnP(vPR*140.);vec3 bc=uSucP.rgb*(.7+.5*n3),bs=mix(bc,vec3(dot(bc,vec3(.33))),.45)*1.7+.012;bc=mix(bc*.62,bs,uSecP*(.55+.45*smoothstep(.35,.6,vnP(vPR*260.))));diffuseColor.rgb=mix(diffuseColor.rgb,bc,barP*.88);}}
  // sangre: roja oscura y algo traslúcida fresca, casi marrón negruzca al secar; en un pelaje negro apenas cambia el tono
- if(sanP>.001){vec3 sc=mix(vec3(.105,.012,.010),vec3(.045,.016,.012),1.-sanF)*(.8+.4*vnP(vPR*330.));diffuseColor.rgb=mix(diffuseColor.rgb,min(diffuseColor.rgb,sc*1.6)*.55+sc*.45,sanP*.9);}
+ if(sanP>.001){vec3 sc=mix(vec3(.105,.012,.010),vec3(.045,.016,.012),1.-sanF)*(.8+.4*vnP(vPR*330.));float ld=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb=mix(diffuseColor.rgb,min(diffuseColor.rgb,sc*1.6)*.55+sc*.45,sanP*(.12+.78*smoothstep(.005,.06,ld)));} // en negro solo se nota el brillo húmedo
  // cicatriz: raya sin pelo, de piel más clara y algo rosada
  diffuseColor.rgb*=mix(tonV,vec3(1.),cicP*.8)*mix(1.,.50,humP);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.17,.155),cicP*.7);
