@@ -859,8 +859,10 @@ class Bicho {
   agarre_(e, est) {
     const ev = [], m = this.marcha, o = this.objeto.position, sinSangre = est.sangre === false;
     if (this.sujetaDe && (e.accion !== 'tumbado' || !VIVOS.has(this.sujetaDe))) this.suelta_();
-    if (!this.sujetaDe && e.accion === 'tumbado' && (m.rag || (m.vMax || 0) > 3) && !this.cobrada) { // ¿quién la ha cogido?
-      let mejor = null, dm = 3.2; for (const g of VIVOS) { if (g.tipo !== 'galgo' || g.presa_) continue; const d = g.objeto.position.distanceTo(o); if (d < dm && (g.marcha.v > .8 || g.marcha.acc === 'lanzar')) { dm = d; mejor = g; } }
+    // recién cobrada: el juego la pasa a 'tumbado' (o avisa con estado.capturada = el galgo). No depende de velocidades internas
+    if (e.accion === 'tumbado' && this._accA !== 'tumbado') this._tTumb = 0; this._tTumb = (this._tTumb || 0) + (this._dtA || 0); this._accA = e.accion;
+    if (!this.sujetaDe && !this.cobrada && (est.capturada || (e.accion === 'tumbado' && this._tTumb < 2.5))) { // ¿quién la ha cogido?
+      let mejor = est.capturada && est.capturada.marcha ? est.capturada : null, dm = 4; if (!mejor) for (const g of VIVOS) { if (g.tipo !== 'galgo' || g.presa_) continue; const d = g.objeto.position.distanceTo(o) - (g.marcha.acc === 'lanzar' ? 1 : 0); if (d < dm) { dm = d; mejor = g; } }
       if (mejor) {
         const g = mejor, parte = azar(g.sem * 31 + this.sem) < .5 ? 'lomo' : 'cuello', p = g.punto('boca', new T3.Vector3()), dir = { x: Math.sin(g.marcha.yaw), y: .3, z: Math.cos(g.marcha.yaw) }; this.sujetaDe = g; this.sujT = 0; this.parte = parte; g.presa_ = this; g.marcha.sujeta = { t: 0 }; this.cobrada = true;
         if (m.conFisica()) { m.rag = null; m.pideRag = { tipo: 'cobro', v: g.marcha.v, agarrada: true }; }
