@@ -36,8 +36,8 @@ for l,m in(('I',lado),('D',~lado)):
     for k in('esc','hum','rad','car','ded','fem','tib','met','dedp'): W[m,id[k+l]]+=G_[k][m]
     p1,p2=np.array(J['oreja1']),np.array(J['oreja_fin']);q=V.copy();q[:,0]=np.abs(q[:,0]);t=((q-p1)@(p2-p1))/((p2-p1)@(p2-p1));w2=paso(t,.12,.5);W[m,id['oreja1'+l]]+=(G_['oreja']*(1-w2))[m];W[m,id['oreja2'+l]]+=(G_['oreja']*w2)[m]
 # mandibula y craneo no se mezclan delante de la comisura
-u_=(V-G.HO)@G.HA;v_=(V-G.HO)@G.HV;ran=np.interp(u_,[.098,.112,.15,.2,.262],[-.0258,-.0257,-.0217,-.0165,-.0107]);bo=(u_>.104)&(D['cabeza']<.05)&(np.abs(x)<.05)
-W0=W.copy();W=difunde(W,T,5,n);f=paso(u_,.100,.118)*bo
+u_=(V-G.HO)@G.HA;v_=(V-G.HO)@G.HV;ran=np.interp(u_,[.118,.128,.15,.2,.262],[-.0254,-.0250,-.0217,-.0165,-.0107]);bo=(u_>.122)&(D['cabeza']<.05)&(np.abs(x)<.05)
+W0=W.copy();W=difunde(W,T,5,n);f=paso(u_,.120,.136)*bo
 Wm=np.zeros_like(W);Wm[np.arange(n),np.where(v_<ran,id['mandibula'],id['cabeza'])]=1;W=W*(1-f[:,None])+Wm*f[:,None]
 # las patas distales (de una sola pieza) casi rigidas: difusion ya hecha
 W/=W.sum(1,keepdims=True)
@@ -45,7 +45,7 @@ W/=W.sum(1,keepdims=True)
 from math import inf
 kk=lambda k,a,b:1-paso(dt[k],a,b)
 negro=np.maximum.reduce([kk('trufa',.0005,.002),kk('una',.0004,.0015),kk('alm',.0003,.0015),kk('rim',.0006,.0022)*.9])
-labio=np.maximum(0,(1-paso(np.abs(v_-ran),.0012,.0035))*paso(u_,.095,.115))*bo;negro=np.maximum(negro,labio*.85)
+labio=np.maximum(0,(1-paso(np.abs(v_-ran),.0010,.0030))*paso(u_,.120,.138))*bo;negro=np.maximum(negro,labio*.75)
 semi=np.interp(u_,[.098,.15,.2,.24],[.030,.0195,.0165,.010]);dentro=bo*(1-paso(np.abs(v_-ran),.0011,.0016))*(1-paso(np.abs(x),semi-.007,semi-.003));negro=negro*(1-dentro)
 rosa=np.maximum(dentro,kk('pabellon',.0005,.003))
 hoc=paso(u_,.085,.215)*(np.abs(x)<.06)*(D['cabeza']<.03);dist_p=1-paso(y,.02,.24);dist_p[z<-.40]*=0
