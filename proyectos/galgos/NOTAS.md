@@ -425,6 +425,13 @@ Medido con `GAL.simularComp`, `GAL.simular` y `GAL.buscar` sobre el `index.html`
   - Las carreras duran 53-55 s de mediana.
 - **Cobro según la ventaja al soltar** (`simular`, 150 carreras): 20-30 m, 19 %; 30-55 m, 45 %; 55-80 m, 25 %. La forma es buena: lo mejor es soltar en el verde. Duración mediana de 46-53 s y punta de 64 km/h.
 - **Búsqueda** (`buscar(20)`): la primera liebre tarda 71 s de mediana (23-99), las siguientes 51 s. La liebre salta a 10 m (8-18) y se pierde de vista en 13 de 40 saltos.
+- **[24/12, pasada 2 completa, 15 pruebas] Sin errores de consola y todos los flujos funcionan.** Detalle y capturas en `proyectos/galgos/QA.md`. Corrijo lo de ayer: dos galgos iguales salen al **49,5 %** (n = 287), bien; el 63 % fue mala suerte. Lo pendiente:
+  - **→ Interfaz (grave):** el galgo mejor (4,4,4,4 contra 3,3,3,3) sigue ganando el **80,5 %** (objetivo 65-75 %).
+  - **→ Interfaz (menores):** falta `favicon.ico` (404 en cada carga); en móvil apaisado (844x390) «Créditos» queda cortado; en móvil vertical salen las ayudas de teclado y no veo los mandos táctiles (hay que confirmarlo en un móvil real); en la brújula se pisan las distancias.
+  - **→ Campo o Luz (menor):** manchas azul oscuro muy duras en el rastrojo con el teleobjetivo de la carrera.
+  - **→ Luz, Campo o Pelo (menor):** al cambiar varias veces de calidad, las geometrías vivas pasan de 108 a 158 y las texturas de 47 a 66.
+  - **→ Quien tenga el sombreador:** aviso X3595, «gradient instruction used in a loop», al compilar con D3D11.
+  - **Arreglado:** el ratón ya no queda capturado con la elección de collera a la vista.
 <!-- qa:fin -->
 
 <!-- interfaz:profesional -->
