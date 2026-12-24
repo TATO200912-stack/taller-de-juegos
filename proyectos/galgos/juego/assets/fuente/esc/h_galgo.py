@@ -56,7 +56,8 @@ conv=difunde(np.clip(.5+conv*.9,0,1)[:,None],T,2,n)[:,0]
 RB=np.stack([hoc,conv,palido,np.maximum(punta,0)],1)
 # boca de verdad: fuera los triangulos que unian labio de arriba y de abajo (al abrir se estiraban como una rejilla)
 dom=W[:,id['mandibula']]>.5;mo=(u_>.105)&(u_<.28)&(np.abs(x)<.05)&(np.abs(v_-ran)<.022)
-wm=W[:,id['mandibula']][T];cruza=((wm.max(1)-wm.min(1))>.2)&mo[T].any(1);T=T[~cruza];print('boca: triangulos cortados',int(cruza.sum()))
+wm=W[:,id['mandibula']][T];hen=(np.abs(v_-ran)<.0045)&(u_>.112)&(u_<.262)&(np.abs(x)<semi-.0015)  # paredes de la ranura (por dentro de los labios)
+cruza=(((wm.max(1)-wm.min(1))>.2)&mo[T].any(1))|hen[T].all(1);T=T[~cruza];print('boca: triangulos cortados',int(cruza.sum()))
 piezas=[(V,N,T,W,RA,RB)]
 def pieza(P,Nn,Tt,hueso,tipo,ra=None,rb=None):
     w=np.zeros((len(P),len(hu)))
