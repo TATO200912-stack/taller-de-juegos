@@ -7,7 +7,7 @@ Juego 3D multijugador en el navegador, original: caza de liebre a la carrera con
 2. **La suelta:** solo corre UNA collera por liebre, por turno (la que toca se indica). Hay que darle ventaja: soltar demasiado pronto penaliza y demasiado tarde la pierde. Tecla F.
 3. **La carrera:** los dos galgos corren SOLOS, con su propia inteligencia: uno aprieta y otro corta, anticipan el quiebro, derrapan y se cansan. El jugador es el galguero: sigue a pie, mira con prismáticos o con la cámara de seguimiento (C), anima (E) y llama (R). No controla a los galgos.
 4. **Final:** la liebre es cobrada o se salva en un perdedero (monte, linde, vivar). Puntos: velocidad, primera en alcanzarla, quiebros provocados, tiempo de carrera y cobro; una buena carrera puntúa aunque la liebre se salve. Penaliza soltar fuera de turno o sin ventaja.
-5. **Fatiga y cuidado:** los galgos se cansan, hay que darles agua y descanso entre carreras y no correrlos agotados (penaliza y rinden menos). Los perros no mueren. Sin sangre ni ensañamiento: el cobro es breve y sobrio.
+5. **Fatiga y cuidado:** los galgos se cansan, hay que darles agua y descanso entre carreras y no correrlos agotados (penaliza y rinden menos). Los perros no mueren. Sangre (decisión del usuario, 24/12): realista y moderada en la mordida (pelo, pocas gotas, manchas en el suelo), activada por defecto y desactivable en Ajustes; sin ensañamiento: el cobro es breve y el sonido no se recrea en el dolor.
 6. **Modos:** Cuadrilla (en línea o solo; rival de la IA opcional y solo jugando solo) y Entrenamiento (liebre mecánica, contrarreloj). Partida de 6 liebres y tabla final.
 
 ## Regla del usuario: los galgos corren solos
