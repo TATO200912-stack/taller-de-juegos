@@ -63,7 +63,7 @@ conv=difunde(np.clip(.5+conv*.9,0,1)[:,None],T,2,n)[:,0]
 RB=np.stack([hoc,conv,palido,np.maximum(punta,0)],1)
 # boca de verdad: fuera los triangulos que unian labio de arriba y de abajo (al abrir se estiraban como una rejilla)
 # solo se cortan los triangulos que cruzan la linea de los labios por delante de la comisura y las paredes de la ranura: nada detras (antes quedaba un agujero bajo la comisura)
-cerca=bo&(np.abs(v0_-ran)<g2+.006)&(u_>UC+.001)&(u_<.266);arr=(v_>ran)[T];cruza=cerca[T].all(1)&arr.any(1)&~arr.all(1)
+cerca=bo&(np.abs(v0_-ran)<g2+.006)&(u_>UC+.008)&(u_<.266);arr=(v_>ran)[T];cruza=cerca[T].all(1)&arr.any(1)&~arr.all(1)
 hen=(np.abs(v0_-ran)<g2+.0006)&(u_>UC+.010)&(u_<.262)&(np.abs(x)<semi-.0015);cruza|=hen[T].all(1);T=T[~cruza];print('boca: triangulos cortados',int(cruza.sum()))
 N=normales(V,T)  # los bordes de los labios se han movido
 piezas=[(V,N,T,W,RA,RB)]
