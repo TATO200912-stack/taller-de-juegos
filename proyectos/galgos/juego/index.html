@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Galgos en la llanura</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23211a10%27/%3E%3Cpath d=%27M5 22h22M8 22a8 8 0 0 1 16 0%27 stroke=%27%23e2b660%27 stroke-width=%272.4%27 fill=%27none%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M16 8v3M9.5 11l1.6 1.6M22.5 11l-1.6 1.6%27 stroke=%27%23e2b660%27 stroke-width=%272.2%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Alegreya+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -158,7 +159,7 @@ const COLLAR=['#c8371f','#2a55b8','#e2ac22','#3f8a4a','#8a4fa8'],CAPAS=['castano
 
 // ================= FÍSICA E INTELIGENCIA =================
 const STEP=1/60,SU={rastrojo:{g:1,v:1},barbecho:{g:.84,v:.96},siembra:{g:.92,v:.982},camino:{g:1.04,v:1.01},linde:{g:.9,v:.96}};
-const AJQ=620,AJL=.43;const AJ={susto:16,sustoV:1.8,nula:20,tope:90,qd:.42,qv:.6,agarre:10.5,jlead:10,jq:4,dia:.03,reac:.5,lance:AJL,qmin:AJQ,lejos:12,cerca:15.8,punta:17.4,gasto:4.5,galgo:1,ac:1.6,cq:3,ca:2}; // equilibrio
+const AJQ=620,AJL=.43;const AJ={susto:16,sustoV:1.8,nula:20,tope:90,qd:.42,qv:.6,agarre:10.5,jlead:10,jq:4,dia:.08,reac:.5,lance:AJL,qmin:AJQ,lejos:12,cerca:15.8,punta:17.4,gasto:4.5,galgo:1,ac:1.6,cq:3,ca:2}; // equilibrio
 function nuevoPerro(b,pid,k,mul){return{pid,k,n:b.n,c:b.c,fo:b.fo==null?100:b.fo,b,mul:mul||1,x:0,z:0,h:0,dv:0,sp:0,w:0,f:100,ago:false,trop:0,salto:0,lz:0,cd:0,gol:0,ens:0,ta:0,der:0,pe:0,px:0,pz:0,ph:0,emp:0,te:0,rol:'',a:'idle'}}
 // i: {st giro -1..1, v velocidad deseada, sp esprinta, fr frena}
 function fisPerro(d,i,dt){
@@ -810,7 +811,7 @@ const bc=$('bru').getContext('2d'),vc=$('vie').getContext('2d');
 function brujula(){const w=1040,h=88;let x=bc;x.clearRect(0,0,w,h);const enG=me.cam==='galgos'&&V.D.length,yaw=enG?atan2(camera.getWorldDirection(v3).x,v3.z):me.yaw,ox=enG?camera.position.x:me.x,oz=enG?camera.position.z:me.z,X=a=>w/2-an(a-yaw)/1.35*w/2;
   x.textAlign='center';x.lineWidth=5;x.strokeStyle='rgba(38,28,10,.65)';x.fillStyle='#fff';const T=(t,a,y,f)=>{x.font=f;x.strokeText(t,a,y);x.fillText(t,a,y)};
   x.globalAlpha=.9;x.fillRect(20,60,w-40,2.5);for(let i=0;i<24;i++){const p=X(i*PI/12);if(p>20&&p<w-20&&abs(an(i*PI/12-yaw))<1.35){x.globalAlpha=cl(1.4-abs(p-w/2)/(w/2)*1.3,0,1);x.fillRect(p-1.2,60,2.4,i%6?8:14);if(i%6===0)T(['N','O','S','E'][i/6],p,87,"700 20px 'Alegreya Sans',sans-serif")}}
-  for(const p of W.act){const a=atan2(p.x-ox,p.z-oz);if(abs(an(a-yaw))>1.3)continue;const q=X(a),d=hypot(p.x-ox,p.z-oz)-p.r;x.globalAlpha=cl(1.35-abs(q-w/2)/(w/2)*1.2,.15,1)*(d>420?.55:1);x.beginPath();if(p.tipo==='vivar'){x.arc(q,50,9,PI,0);x.lineTo(q-9,50)}else if(p.tipo==='linde')x.rect(q-13,44,26,6);else{x.arc(q-7,44,7,0,7);x.arc(q+6,42,8,0,7)}x.lineWidth=4;x.stroke();x.fill();x.lineWidth=5;T(round(max(0,d))+' m',q,28,"800 23px 'Alegreya Sans',sans-serif")}
+  const etq=[];for(const p of W.act){const a=atan2(p.x-ox,p.z-oz);if(abs(an(a-yaw))>1.3)continue;const q=X(a),d=hypot(p.x-ox,p.z-oz)-p.r;x.globalAlpha=cl(1.35-abs(q-w/2)/(w/2)*1.2,.15,1)*(d>420?.55:1);x.beginPath();if(p.tipo==='vivar'){x.arc(q,50,9,PI,0);x.lineTo(q-9,50)}else if(p.tipo==='linde')x.rect(q-13,44,26,6);else{x.arc(q-7,44,7,0,7);x.arc(q+6,42,8,0,7)}x.lineWidth=4;x.stroke();x.fill();x.lineWidth=5;if(etq.every(e=>abs(e-q)>92)){etq.push(q);T(round(max(0,d))+' m',q,28,"800 23px 'Alegreya Sans',sans-serif")}}
   if(pista){const a=atan2(pista.x-ox,pista.z-oz);if(abs(an(a-yaw))<1.3){x.globalAlpha=1;x.fillStyle='#ffd36b';const q=X(a);x.beginPath();x.moveTo(q,58);x.lineTo(q-10,42);x.lineTo(q+10,42);x.fill();x.fillStyle='#fff'}}
   if(V.L&&(V.ph==='salta'||V.ph==='carrera')){const a=atan2(V.L[0]-ox,V.L[1]-oz),q=cl(abs(an(a-yaw))>1.35?(an(a-yaw)>0?0:w):X(a),24,w-24);x.globalAlpha=1;x.fillStyle='#ff9a5c';x.beginPath();x.moveTo(q,58);x.lineTo(q-11,40);x.lineTo(q+11,40);x.fill();x.fillStyle='#fff'}
   // viento: flecha hacia donde va, vista desde arriba con tu mirada hacia arriba
@@ -855,7 +856,7 @@ $('cv').addEventListener('mousedown',e=>{if(!jugando||bloq())return;if(repi&&e.b
 addEventListener('mousemove',e=>{if(jugando&&(candado||e.buttons&1)&&!bloq())mira(e.movementX,e.movementY)});
 addEventListener('wheel',e=>{if(jugando&&me.cam==='galgos')me.zo=cl(me.zo*(e.deltaY>0?1.1:.9),.6,2.4)},{passive:true});
 // táctil: palanca a la izquierda, arrastrar para mirar
-let dedoM=null;addEventListener('touchstart',()=>{if(!document.body.classList.contains('tac')){document.body.classList.add('tac');if(jugando)$('tac').hidden=false}},{passive:true,once:true});
+let dedoM=null;try{if(matchMedia('(pointer: coarse)').matches&&!matchMedia('(pointer: fine)').matches)document.body.classList.add('tac')}catch(e){}addEventListener('touchstart',()=>{if(!document.body.classList.contains('tac')){document.body.classList.add('tac');if(jugando)$('tac').hidden=false}},{passive:true,once:true});
 {const p=$('pal'),i=p.firstElementChild,mv=e=>{const r=p.getBoundingClientRect(),x=cl((e.clientX-r.x-64)/46,-1,1),y=cl((e.clientY-r.y-64)/46,-1,1);me.tac.x=x;me.tac.y=-y;i.style.transform=`translate(${x*40}px,${y*40}px)`},fin=()=>{me.tac.x=me.tac.y=0;i.style.transform=''};p.onpointerdown=e=>{p.setPointerCapture(e.pointerId);mv(e)};p.onpointermove=e=>{if(p.hasPointerCapture(e.pointerId))mv(e)};p.onpointerup=p.onpointercancel=fin;
  document.querySelectorAll('#tac button[data-t]').forEach(b=>b.onclick=()=>b.dataset.t==='Escape'?pausa(true):tecla(b.dataset.t));{const p=$('tPris');p.onpointerdown=()=>{me.pris=true};p.onpointerup=p.onpointercancel=p.onpointerleave=()=>{me.pris=false}}const c=$('cv');c.addEventListener('touchstart',e=>{dedoM=e.changedTouches[0]},{passive:true});c.addEventListener('touchmove',e=>{const t=e.changedTouches[0];if(dedoM&&jugando)mira(t.clientX-dedoM.clientX,t.clientY-dedoM.clientY,2.2);dedoM=t},{passive:true})}
 // mando: palancas, A suelta, B voz, X llama, Y cámara, gatillo izquierdo prismáticos
