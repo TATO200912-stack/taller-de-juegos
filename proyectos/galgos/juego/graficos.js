@@ -135,14 +135,29 @@ export function mejoraGraficos(THREE, renderer, scene, camera, op = {}) {
   const un = v => ({ value: v }), V2 = () => new THREE.Vector2();
   const pmat = (u, f, d = {}) => new THREE.ShaderMaterial({ uniforms: u, defines: d, vertexShader: VS, fragmentShader: f, depthTest: false, depthWrite: false, toneMapped: false, glslVersion: null });
   const PQ = new THREE.Scene(), PCAM = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), PM = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); PM.frustumCulled = false; PQ.add(PM);
-  const AO = pmat({ tD: un(null), px: un(V2()), tn: un(V2()), cn: un(.05), cf: un(2600), sol: un(new THREE.Vector3(0, 1, 0)) }, FS_AO, { NS: 8, NC: 8 });
+  const AO0 = pmat({ tD: un(null), px: un(V2()), tn: un(V2()), cn: un(.05), cf: un(2600), sol: un(new THREE.Vector3(0, 1, 0)) }, FS_AO, { NS: 8, NC: 8 });
   const AOB = pmat({ t: un(null), d: un(V2()) }, FS_AOB);
   const BAJA = pmat({ t: un(null), px: un(V2()), um: un(0) }, FS_BAJA), SUBE = pmat({ t: un(null), tH: un(null), px: un(V2()), r: un(1) }, FS_SUBE);
   const LUM = pmat({ t: un(null), px: un(V2()) }, FS_LUM), MED = pmat({ t: un(null), tP: un(null), k: un(1) }, FS_MEDIA);
-  const FIN = pmat({ tC: un(null), tA: un(null), tB: un(null), tD: un(null), tE: un(null), ao: un(.8), dof: un(0), foc: un(6), mov: un(0), re: un(new THREE.Matrix4()), px: un(V2()), cn: un(.05), cf: un(2600), T: un(0), so: un(new THREE.Vector3()),
+  const FIN0 = pmat({ tC: un(null), tA: un(null), tB: un(null), tD: un(null), tE: un(null), ao: un(.8), dof: un(0), foc: un(6), mov: un(0), re: un(new THREE.Matrix4()), px: un(V2()), cn: un(.05), cf: un(2600), T: un(0), so: un(new THREE.Vector3()),
     expo: un(1), clave: un(.215), wb: un(new THREE.Vector3(1, 1, 1)), sat: un(1.05), som: un(new THREE.Vector3()), luz: un(new THREE.Vector3()), cur: un(.16), vin: un(.3), brillo: un(.10), grano: un(0), filtro: un(0) }, FS_FIN, { NG: 0, AO: 0, RAYOS: 0, BRILLO: 0, ADAPTA: 0 });
   const FX = pmat({ t: un(null), px: un(V2()), T: un(0) }, FS_FXAA);
-  const MATS = [AO, AOB, BAJA, SUBE, LUM, MED, FIN, FX];
+  // una variante por calidad, con los uniformes compartidos: cambiar de calidad no recompila (y se precompilan en segundo plano)
+  const defFin = q => ({ NG: q.ng, AO: q.ao ? 1 : 0, RAYOS: q.rayos, BRILLO: q.brillo, ADAPTA: q.adapta }), defAo = q => ({ NS: q.ao || 4, NC: q.ao > 8 ? 8 : 6 });
+  const variante = (m, d) => { const v = m.clone(); v.uniforms = m.uniforms; v.defines = d; return v };
+  const FINS = CAL.map(q => variante(FIN0, defFin(q))), AOS = CAL.map(q => variante(AO0, defAo(q)));
+  let FIN = FINS[1], AO = AOS[1];
+  const MATS = [AO0, AOB, BAJA, SUBE, LUM, MED, FIN0, FX, ...FINS, ...AOS];
+  async function precompila() {
+    if (!renderer.compileAsync) return; const esc = new THREE.Scene(), malla = m => { const x = new THREE.Mesh(PM.geometry, m); x.frustumCulled = false; return x };
+    const rtH = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), rt8 = new THREE.WebGLRenderTarget(4, 4), previo = renderer.getRenderTarget();
+    const tanda = async (mats, rt) => { esc.clear(); for (const m of mats) esc.add(malla(m)); renderer.setRenderTarget(rt); const p = renderer.compileAsync(esc, PCAM); renderer.setRenderTarget(previo); await p };
+    try {
+      await tanda([...AOS, AOB, BAJA, SUBE, LUM, MED], rtH);                // pases intermedios: a texturas de media precisión
+      await tanda(FINS.filter((m, i) => CAL[i].fxaa), rt8);                // final de Alta: a la textura del FXAA
+      await tanda([...FINS.filter((m, i) => !CAL[i].fxaa), FX], null);     // final de Baja y Media, y FXAA: a pantalla
+    } catch (e) { console.warn('graficos: precompilación', e) } finally { rtH.dispose(); rt8.dispose(); esc.clear() }
+  }
 
   let n = Math.max(0, Math.min(2, op.calidad | 0)), Q = CAL[n], campo = op.campo || null, R = {}, ancho = 0, alto = 0, vale = true, primera = true, horaH = HORAS.manana, ad = 0;
   const PVM = new THREE.Matrix4(), AVM = new THREE.Matrix4(), IVM = new THREE.Matrix4(), v3 = new THREE.Vector3(), tamV = V2(); let pvOK = false;
@@ -169,7 +184,7 @@ export function mejoraGraficos(THREE, renderer, scene, camera, op = {}) {
     if (Q.brillo) { const s = [4, 8, 16, 32]; s.forEach((d, i) => { R['b' + i] = mk(w / d, h / d) }); R.u2 = mk(w / 16, h / 16); R.u1 = mk(w / 8, h / 8); R.u0 = mk(w / 4, h / 4) }
     if (Q.adapta) { const nn = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }; R.l = mk(32, 18, nn); R.e0 = mk(1, 1, nn); R.e1 = mk(1, 1, nn); ad = 0; primera = true }
     if (Q.fxaa) R.f = new THREE.WebGLRenderTarget(w, h, { type: THREE.UnsignedByteType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-    const D = FIN.defines; D.NG = Q.ng; D.AO = Q.ao ? 1 : 0; D.RAYOS = Q.rayos; D.BRILLO = Q.brillo; D.ADAPTA = Q.adapta; FIN.needsUpdate = true; AO.defines.NS = Q.ao || 4; AO.defines.NC = Q.ao > 8 ? 8 : 6; AO.needsUpdate = true;
+    FIN = FINS[n]; AO = AOS[n];
     pvOK = false;
   }
   const pase = (m, rt) => { PM.material = m; renderer.setRenderTarget(rt); renderer.render(PQ, PCAM) };
@@ -228,6 +243,6 @@ export function mejoraGraficos(THREE, renderer, scene, camera, op = {}) {
     tam() { ancho = 0 },
     liberar() { soltar(); for (const m of MATS) m.dispose(); PM.geometry.dispose() },
   };
-  ponHora(op.hora ?? HORAS.manana);
+  ponHora(op.hora ?? HORAS.manana); G.listo = precompila();
   return G;
 }
