@@ -113,7 +113,7 @@ class Marcha {
     if (this.yaw === null) { this.pos.copy(p1); this.yaw = this.yawO = yaw1; this.ini = true; }
     const reini0 = this.ini; let reini = reini0; const p0 = _v0.copy(this.pos), y0 = this.yawO; if ((this.nuevo && dt > 0) || p0.distanceTo(p1) > .5 + (est.vel || 0) * dt * 4) { if (dt > 0) this.nuevo = false; p0.copy(p1); this.pos.copy(p1); this.yaw = this.yawO = yaw1; this.ini = reini = true; this.extra.set(0, 0, 0); }
     for (let i = 1; i <= n; i++) { const k = i / n; this.paso(_v1.copy(p0).lerp(p1, k), y0 + dAng(yaw1 - y0) * k, est, dt / n); }
-    if (reini && this.rag) this.rag = null; if (this.pideRag || this.rag) this.fisica(dt, est, p0); this.pideRag = null;
+    if (reini && this.rag && !est.pinza) this.rag = null; if (this.pideRag || this.rag) this.fisica(dt, est, p0); this.pideRag = null;
     dentro.rotation.y = dAng(this.yaw - yaw1) + 0; this.aplica(reini ? 0 : dt);
   }
 
