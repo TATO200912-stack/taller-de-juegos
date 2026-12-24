@@ -277,8 +277,8 @@ void main(){vec2 c=gl_PointCoord-.5;c.y=-c.y;vec2 d=vE.xy,e=vec2(-d.y,d.x);float
  vec2 u=vec2(dot(c,d)/(1.+s*.25),dot(c,e)*(1.+s))*2.;float r=dot(u,u); // estirada a lo largo de su marcha
  if(r>1.)discard;
  float t=vV.x,k=vV.z*17.;vec2 w=u*1.6+vec2(k,k*1.7)+vec2(-uT*.35,uT*.22)-d*t*1.5; // el ruido se arrastra y se deshace
- float n=nV(w)*.55+nV(w*2.13+3.1)*.30+nV(w*4.37+7.7)*.15;n=smoothstep(.25+.35*t,.95,n+(1.-r)*.55);
- float a=n*pow(1.-r,1.6)*smoothstep(0.,.10,t)*pow(1.-t,1.8)*.20*uFrio*(.6+.4*vV.y);
+ float n=nV(w)*.55+nV(w*2.13+3.1)*.30+nV(w*4.37+7.7)*.15;n=smoothstep(.15+.30*t,.85,n+(1.-r)*.6);
+ float a=n*pow(1.-r,1.6)*smoothstep(0.,.10,t)*pow(1.-t,1.5)*.42*uFrio*(.6+.4*vV.y);
  if(a<.003)discard;gl_FragColor=vec4(vec3(.90,.92,.95),a);}` });
   const o = new THREE.Points(g, mat); o.frustumCulled = false; o.renderOrder = 10; o.name = 'vaho'; escena.add(o); let i0 = 0;
   return {
