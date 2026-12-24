@@ -293,7 +293,7 @@ export function crearCamaras(THREE, op = {}) {
     tv, PLANOS,
     suceso(tipo, pos) { if (tipo === 'cobro' || tipo === 'lance' || tipo === 'caida' || tipo === 'alcanza' || tipo === 'quiebro') S.pend = [tipo === 'quiebro' ? 'quiebro' : 'cerca', S.reloj] },
     reiniciar() { S.primera = true; S.plano = 'caballo'; S.t = 0; S.durar = 3.5; S.man = 0; S.pend = null; S.ultCenital = -99 },
-    get plano() { return S.plano }, forzar(p) { if (PLANOS[p]) { iniciaPlano(p); S.durar = 1e9 } }, soltar() { S.durar = 0 },
+    get plano() { return S.plano }, get _estado() { return S }, forzar(p) { if (PLANOS[p]) { iniciaPlano(p); S.durar = 1e9 } }, soltar() { S.durar = 0 },
     repeticion,
     foto: { abrir: abrirFoto, cerrar: cerrarFoto, actualizar: actualizarFoto, opciones: opcionesFoto, guardar: guardarPNG, get activa() { return F.activa }, estado: F, FILTROS },
     ponGraficos(G) { op.G = G },
