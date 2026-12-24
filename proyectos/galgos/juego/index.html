@@ -1106,7 +1106,7 @@ function restaura(d){if(d.sem!=null&&d.sem!==semillaCampo){montarCampo(d.sem);ME
 // ---------- carga: barra de verdad, por pasos con su peso ----------
 const PROG={campo:0,graf:0,galgos:0,caballo:0,pelo:0,cria:0},PESO={campo:38,graf:4,galgos:20,caballo:10,pelo:22,cria:6};let progV=0,progT='';
 const fr=v=>typeof v==='number'&&isFinite(v)?(v>1?v/100:v):.5;
-function prog(k,v,t){PROG[k]=max(PROG[k],cl(v,0,1));const p=Object.keys(PESO).reduce((a,q)=>a+PESO[q]*PROG[q],0);progV=max(progV,p);if(t)progT=t;barra(progV,t)}
+window.__marcas=[];function prog(k,v,t){window.__marcas.push([k,+v.toFixed(2),round(performance.now())]);PROG[k]=max(PROG[k],cl(v,0,1));const p=Object.keys(PESO).reduce((a,q)=>a+PESO[q]*PROG[q],0);progV=max(progV,p);if(t)progT=t;barra(progV,t)}
 let consI=-1,consT=0;function consejo(){const e=$('cons');if($('carga').hidden){clearInterval(consT);consT=0;return}e.classList.add('fu');setTimeout(()=>{consI=(consI+1+(rnd()*3|0))%UI.CONSEJOS.length;e.textContent=UI.CONSEJOS[consI];e.classList.remove('fu')},consI<0?0:600)}
 function muestraCarga(t){const c=$('carga');c.hidden=false;void c.offsetWidth;c.classList.remove('ido');if(t)pon('ctxt',t);if(!consT){consejo();consT=setInterval(consejo,7000)}}
 function quitaCarga(){const c=$('carga');c.classList.add('ido');setTimeout(()=>{if(c.classList.contains('ido'))c.hidden=true},750)}
