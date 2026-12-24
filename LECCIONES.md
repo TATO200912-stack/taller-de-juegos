@@ -38,6 +38,11 @@ el repositorio es público.
 - (24/12) Boca de un animal: no esculpir la ranura de los labios más fina que la rejilla de la malla (sale dentada): esculpirla ancha, cerrarla al hornear moviendo los bordes, fijar esos vértices al simplificar y no cortar triángulos detrás de la comisura (deja agujeros que se ven como un «hilo»). La comisura que se recoge al abrir sale gratis con una membrana de pesos graduados detrás.
 - (24/12) Un comentario `#`/`//` añadido en mitad de una línea con varias sentencias se come las que siguen sin dar error: pasó en Python (el labio negro no salía) igual que en JS. Comentarios siempre al final de la línea o en línea propia.
 
+- (24/12) Caídas con muñeco a toda velocidad: con el pie que pisa clavado y las traseras rectas, el perro hace el pino y se arquea; el rozamiento del suelo siempre empuja a dar la voltereta. Frenar el giro del cuerpo alrededor de la vertical y del eje lateral (no el de rodar sobre el espinazo), apagar el movimiento propio de las partes tras el primer golpe y no dejarlo nunca boca arriba: desde ahí los topes meten energía y hace el «puente».
+- (24/12) Levantarse tras una caída: primero rodar hasta quedar sobre el pecho y luego subir con motores; y no bajar el objetivo de la cabeza bajo el suelo, o se queda con el morro hundido.
+- (24/12) Un `replace` en Python que no encuentra el texto no da error: comprobar con `assert s.count(viejo) == 1` **cada** sustitución (una restricción que creía puesta no existía, y las pruebas «con y sin» salían iguales).
+- (24/12) Para depurar un muñeco, sacar por consola cada pocos fotogramas el ángulo con el rumbo, el cabeceo del espinazo y lo erguido del pecho (componente vertical de su «arriba»): dice en qué instante se da la vuelta y qué lo provoca mejor que mirar tiras.
+
 ## 3. Gráficos y rendimiento
 - Medir fps **con la tarjeta libre**: con varios agentes probando a la vez, las cifras no valen.
 - Objetivo de referencia: 60 fps en Media en una GTX 1650 a 1080p.
