@@ -773,7 +773,7 @@ function hud(dt){
   tGran-=dt;if(tGran<=0)gran=null;if(velaT>0){velaT-=dt;if(velaT<=0)$('velo').style.opacity=0}if(pista&&(pista.t-=dt)<0)pista=null;if(res)resT+=dt;
   hudT-=dt;if(hudT>0)return;hudT=.05;{const c=V.ph==='carrera',h=$('hud').classList;h.toggle('lig',c);h.toggle('tarde',c&&V.c&&V.c[0]>7)}const ph=V.ph,mio=V.tu===me.id,yo=J.d[me.id],ent=J.modo==='entreno';
   ver('gran',!!gran&&!repi);if(gran)html('gran',esc(gran[0])+(gran[1]?`<small>${esc(gran[1])}</small>`:''));
-  ver('cine',!!repi);ver('pris',me.pris&&!repi&&!(me.cam==='galgos'&&V.D.length&&ph!=='vuelta'));ver('arr',!repi);
+  ver('cine',!!repi);if(repi)$('cine').firstElementChild.style.display=repi.R?'none':'';ver('pris',me.pris&&!repi&&!(me.cam==='galgos'&&V.D.length&&ph!=='vuelta'));ver('arr',!repi);
   if(J.modo==='comp'&&!(J.comp&&J.comp.ins))pon('lin','Competición: sala de espera');else if(J.comp&&J.comp.ins){const K=J.comp,R=K.rondas[K.ronda],c=R&&R[K.ic];pon('lin',c?(K.tipo==='duelo'?'Duelo al mejor de 3':NRONDA(R.length))+': '+K.ins[c[K.rojo]].n+' ('+ROJO()+') contra '+K.ins[c[1-K.rojo]].n+' (blanco)':'Competición')}else pon('lin',ent?`Entrenamiento, salida ${V.n}`:`Liebre ${V.n} de ${J.N}. `+(mio?'Corre tu collera':'Corre la collera de '+nomDe(V.tu)));
   pon('cod',sala?'Sala '+sala:'');
   // ventaja: solo se decide mientras la liebre se va
