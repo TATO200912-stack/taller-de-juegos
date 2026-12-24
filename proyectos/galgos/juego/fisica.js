@@ -122,7 +122,7 @@ export class Muneco {
     const a = this.cintura(0, reposo), b = this.cintura(1, reposo); return base(sub(P(id.tor1), P(id.lum1)), [a[0][0] + b[0][0], a[0][1] + b[0][1], a[0][2] + b[0][2]]);
   }
   // posiciones (y velocidad común) de arranque: pos(nombre) -> [x,y,z] del mundo
-  empieza(pos, vel, vAnt) { for (let i = 0; i < this.n; i++) { const p = pos(i); for (let k = 0; k < 3; k++) { this.x[i * 3 + k] = p[k]; this.o[i * 3 + k] = p[k] - (vAnt ? vAnt(i)[k] : vel[k]) * (1 / 240); } } this.t = 0; this.h = 1 / 240; this.ev.length = 0; this.tc.fill(0); for (const g of this.grp) g.q = [0, 0, 0, 1]; for (let i = 0; i < 4; i++) this.forma(0); }
+  empieza(pos, vel, vAnt) { for (let i = 0; i < this.n; i++) { const p = pos(i); for (let k = 0; k < 3; k++) { this.x[i * 3 + k] = p[k]; this.o[i * 3 + k] = p[k] - (vAnt ? vAnt(i)[k] : vel[k]) * (1 / 240); } } this.t = 0; this.ultG = -1; this.h = 1 / 240; this.ev.length = 0; this.tc.fill(0); for (const g of this.grp) g.q = [0, 0, 0, 1]; for (let i = 0; i < 4; i++) this.forma(0); }
   impulso(i, v) { const h = this.h || 1 / 240; for (let k = 0; k < 3; k++) this.o[i * 3 + k] -= v[k] * h; }
   vel(i) { const h = this.h || 1 / 240; return [(this.x[i * 3] - this.o[i * 3]) / h, (this.x[i * 3 + 1] - this.o[i * 3 + 1]) / h, (this.x[i * 3 + 2] - this.o[i * 3 + 2]) / h]; }
   centro() { const c = [0, 0, 0], v = [0, 0, 0]; for (let i = 0; i < this.n; i++) { const m = 1 / this.w[i], u = this.vel(i); for (let k = 0; k < 3; k++) { c[k] += this.x[i * 3 + k] * m; v[k] += u[k] * m; } } for (let k = 0; k < 3; k++) { c[k] /= this.M; v[k] /= this.M; } return [c, v]; }
@@ -153,7 +153,7 @@ export class Muneco {
         const vn = (o[j + 1] - (x[j + 1] - pen)) / h; const tx = x[j] - o[j], tz = x[j + 2] - o[j + 2], tl = Math.hypot(tx, tz), f = tl > 1e-9 ? Math.min(1, mu * (pen + Math.max(0, vn) * h * .6) / tl) : 0; x[j] -= tx * f; x[j + 2] -= tz * f;
         if (o[j + 1] < g - 1e-9 && vn < 0) o[j + 1] = x[j + 1]; // sin rebote
         // sucesos: golpe contra el suelo (fuerza = masa · velocidad) y arrastre del cuerpo
-        this.tc[i] -= h; if (vn > 1.1 && this.tc[i] <= 0) { this.tc[i] = .18; const m = 1 / w[i]; this.ev.push({ tipo: 'golpe', x: x[j], y: x[j + 1] - r[i], z: x[j + 2], fuerza: lim(m * vn / (this.def.galgo ? 9 : .8), .05, 1.5), pata: /^(car|ded|pm|met|dedp|pp|rad|tib)/.test(this.def.P[i].n) }); }
+        this.tc[i] -= h; if (vn > 1.1 && this.tc[i] <= 0 && this.t - (this.ultG || -1) > .07) { this.tc[i] = .18; this.ultG = this.t; const m = 1 / w[i]; this.ev.push({ tipo: 'golpe', x: x[j], y: x[j + 1] - r[i], z: x[j + 2], fuerza: lim(m * vn / (this.def.galgo ? 9 : .8), .05, 1.5), pata: /^(car|ded|pm|met|dedp|pp|rad|tib)/.test(this.def.P[i].n) }); }
         else if (!this.cont[i] && tl / h > 3 && 1 / w[i] > (this.def.galgo ? 1 : .1) && this.tc[i] <= 0) { this.tc[i] = .09; this.ev.push({ tipo: 'arrastre', x: x[j], y: x[j + 1] - r[i], z: x[j + 2], fuerza: lim(tl / h / 12, .1, 1.3), vx: tx / h, vz: tz / h }); }
         this.cont[i] = 1;
       }

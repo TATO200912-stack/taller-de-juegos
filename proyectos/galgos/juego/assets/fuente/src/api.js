@@ -95,7 +95,7 @@ class Bicho {
   suelta_(cobro) { const g = this.sujetaDe; if (!g) return; if (cobro) this.cobroPend = { p: g.punto('boca', new T3.Vector3()), g }; g.presa_ = null; g.marcha.sujeta = null; this.sujetaDe = null; }
   // el galgo que la lleva la suelta junto al galguero; el compañero se acerca a olerla
   compa_(e, est) {
-    const p = this.presa_; if (p) { const du = est.dueno; if (du && p.sujT > 1.5 && this.marcha.v < .8 && Math.hypot(du.x - this.objeto.position.x, du.z - this.objeto.position.z) < 1.4) p.suelta_(true); return null; }
+    const p = this.presa_; if (p) { const du = est.dueno; if (du && p.sujT > 1.5 && this.marcha.v < .8 && Math.hypot(du.x - this.objeto.position.x, du.z - this.objeto.position.z) < 2.0) p.suelta_(true); return null; }
     if ((est.vel || 0) < 1.2) for (const l of VIVOS) if (l.sujetaDe && l.sujetaDe !== this) { const h = l.sujetaDe.objeto.position, d = Math.hypot(h.x - this.objeto.position.x, h.z - this.objeto.position.z); if (d < 3.5) { this.huele = (this.huele || 0) + (this._dtA || 0); if (this.huele < 3) e.accion = 'olfatear'; e.presa = { x: h.x / this.k, z: h.z / this.k }; return null; } }
     this.huele = 0; return null;
   }
