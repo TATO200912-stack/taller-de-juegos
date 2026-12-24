@@ -15,6 +15,10 @@ const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[
 function base(dir, lat) { const z = nor(dir); let x = sub(lat, z.map(v => v * dot(lat, z))); if (len(x) < 1e-6) x = Math.abs(z[0]) < .9 ? [1, 0, 0] : [0, 1, 0]; x = nor(x); return [x, cruz(z, x), z]; }
 // lleva v (en la base de reposo B0) a la base actual B
 const gira = (B, B0, v) => { const a = dot(v, B0[0]), b = dot(v, B0[1]), c = dot(v, B0[2]); return [B[0][0] * a + B[1][0] * b + B[2][0] * c, B[0][1] * a + B[1][1] * b + B[2][1] * c, B[0][2] * a + B[1][2] * b + B[2][2] * c]; };
+const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const qnor = q => { const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; };
+// columnas de la matriz de giro del cuaternión [x,y,z,w]
+const qmat = ([x, y, z, w]) => [[1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)], [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)], [2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)]];
 const angulo = (B, d) => Math.atan2(dot(d, B[2]), -dot(d, B[1])); // 0 = hacia abajo, + = hacia delante (en el plano de la base)
 const envuelve = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 
@@ -39,9 +43,10 @@ export function definirMuneco(J, ex, dedo, tipo) {
   const cola = []; for (let i = 1; J['cola' + i]; i++) cola.push('cola' + i); for (let i = 1; i < cola.length; i++) pon(cola[i], J[cola[i]], .2, .016 - .0012 * i); pon('colaF', ex.cola, .15, .01); cola.push('colaF');
   // distancias: [a, b, mínimo, máximo] en fracción del largo de reposo
   const d = (a, b, lo = 1, hi = 1) => D.push([id[a], id[b], lo, hi]), todos = L => { for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) d(L[i], L[j]); };
-  todos(['tor1', 'tor2', 'escI', 'escD', 'est']); todos(['pelvis', 'femI', 'femD', 'cola1']); todos(['cabeza', 'nariz', 'oreja1I', 'oreja1D']);
+  // pecho, pelvis y cabeza: sólidos rígidos por «ajuste de forma» (la mejor rotación de cada nube de puntos; nunca se dan la vuelta como un guante)
+  const GRP = [['tor1', 'tor2', 'escI', 'escD', 'est'], ['pelvis', 'femI', 'femD', 'cola1'], ['cabeza', 'nariz', 'oreja1I', 'oreja1D']].map(L => L.map(n => id[n]));
   d('tor1', 'cuerpo'); d('cuerpo', 'lum1'); d('lum1', 'pelvis'); d('escI', 'femI', .94, 1.04); d('escD', 'femD', .94, 1.04); d('escI', 'femD', .95, 1.04); d('escD', 'femI', .95, 1.04); d('cuerpo', 'est', .92, 1.08); d('tor1', 'lum1', .86, 1.02);
-  d('tor2', 'cue1'); d('cue1', 'cue2'); d('cue2', 'cue3'); d('cue3', 'cabeza'); d('oreja1I', 'cue2', .85, 1.12); d('oreja1D', 'cue2', .85, 1.12);
+  d('tor2', 'cue1'); d('cue1', 'cue2'); d('cue2', 'cue3'); d('cue3', 'cabeza'); 
   for (const L of ['I', 'D']) {
     d('esc' + L, 'hum' + L, .9, 1.05); d('hum' + L, 'tor2', .88, 1.1); d('hum' + L, 'est', .85, 1.15); d('hum' + L, 'tor1', .88, 1.12);
     d('hum' + L, 'rad' + L); d('rad' + L, 'car' + L); d('car' + L, 'ded' + L); d('ded' + L, 'pm' + L); d('car' + L, 'pm' + L);
@@ -66,7 +71,7 @@ export function definirMuneco(J, ex, dedo, tipo) {
   for (const L of ['I', 'D']) S.push(['esc' + L, 'esc' + L, 'hum' + L, 0], ['hum' + L, 'hum' + L, 'rad' + L, 0], ['rad' + L, 'rad' + L, 'car' + L, 0], ['car' + L, 'car' + L, 'ded' + L, 0], ['ded' + L, 'ded' + L, 'pm' + L, 0], ['fem' + L, 'fem' + L, 'tib' + L, 1], ['tib' + L, 'tib' + L, 'met' + L, 1], ['met' + L, 'met' + L, 'dedp' + L, 1], ['dedp' + L, 'dedp' + L, 'pp' + L, 1]);
   for (let i = 0; i < cola.length - 1; i++) S.push([cola[i], cola[i], cola[i + 1], 1]);
   const GR = [['tor1', 0], ['tor2', 0], ['pelvis', 1], ['cabeza', 2]];
-  return { P, id, D, B, C, H, S: S.map(s => [s[0], id[s[1]], id[s[2]], s[3]]), GR, E, galgo };
+  return { P, id, D, B, C, H, GRP, S: S.map(s => [s[0], id[s[1]], id[s[2]], s[3]]), GR, E, galgo };
 }
 
 // ---- el muñeco
@@ -76,7 +81,8 @@ export class Muneco {
     this.x = new Float64Array(n * 3); this.o = new Float64Array(n * 3); this.w = new Float64Array(n); this.r = new Float64Array(n); this.rest = new Float64Array(n * 3); this.tgt = new Float64Array(n * 3); this.vg = new Float64Array(n); this.tc = new Float64Array(n); this.pen0 = new Float64Array(n); this.amort = .9;
     let M = 0; def.P.forEach((p, i) => { this.w[i] = 1 / p.m; this.r[i] = p.r; M += p.m; for (let k = 0; k < 3; k++) this.rest[i * 3 + k] = p.p[k]; }); this.M = M;
     this.L = def.D.map(([a, b]) => len(sub(this.pr(a), this.pr(b)))); this.D = def.D;
-    this.B0 = [0, 1, 2, 3].map(g => this.cintura(g, true)); // bases de reposo de pecho, pelvis y cabeza
+    this.grp = def.GRP.map(L => { let m = 0; const c = [0, 0, 0]; for (const i of L) { const k = 1 / this.w[i]; m += k; for (let j = 0; j < 3; j++) c[j] += this.rest[i * 3 + j] * k; } for (let j = 0; j < 3; j++) c[j] /= m; return { L, c0: c, x0: L.map(i => sub(this.pr(i), c)), q: [0, 0, 0, 1], R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }; });
+    this.B0 = [0, 1, 2].map(g => this.cintura(g, true)); this.B0[3] = this.cintura(3, true); // bases de reposo de pecho, pelvis y cabeza
     // reposo de bisagras y conos
     this.bis = def.B.map(b => { const B = this.B0[b.g], d = nor(sub(this.pr(b.b), this.pr(b.a))), dp = b.pa < 0 ? null : nor(sub(this.pr(b.a), this.pr(b.pa))), r0 = envuelve(angulo(B, d) - (dp ? angulo(B, dp) : 0)); return { ...b, lo: r0 + b.lo, hi: r0 + b.hi, L: len(sub(this.pr(b.b), this.pr(b.a))) }; });
     this.con = def.C.map(c => { const P0 = c.g >= 0 ? this.B0[c.g] : base(sub(this.pr(c.p1), this.pr(c.p0)), this.B0[c.gl][0]); return { ...c, v0: nor(sub(this.pr(c.b), this.pr(c.a))), P0 }; });
@@ -85,14 +91,37 @@ export class Muneco {
   }
   pr(i) { return [this.rest[i * 3], this.rest[i * 3 + 1], this.rest[i * 3 + 2]]; }
   p(i) { return [this.x[i * 3], this.x[i * 3 + 1], this.x[i * 3 + 2]]; }
+  // rotación de un grupo por ajuste de forma (método de Müller et al. 2016, con cuaternión: siempre una rotación propia)
+  forma(rig = 1) {
+    const x = this.x;
+    for (const g of this.grp) {
+      let m = 0; const c = [0, 0, 0]; for (const i of g.L) { const k = 1 / this.w[i]; m += k; for (let j = 0; j < 3; j++) c[j] += x[i * 3 + j] * k; } for (let j = 0; j < 3; j++) c[j] /= m;
+      const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; g.L.forEach((i, n) => { const k = 1 / this.w[i], p = [x[i * 3] - c[0], x[i * 3 + 1] - c[1], x[i * 3 + 2] - c[2]], r = g.x0[n]; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) A[b][a] += k * p[a] * r[b]; }); // A[b] = columna b
+      let q = g.q;
+      for (let it = 0; it < 8; it++) {
+        const R = qmat(q), om = [0, 0, 0]; let dn = 0; for (let b = 0; b < 3; b++) { const cr = cruz(R[b], A[b]); om[0] += cr[0]; om[1] += cr[1]; om[2] += cr[2]; dn += dot(R[b], A[b]); }
+        const f = 1 / (Math.abs(dn) + 1e-9); om[0] *= f; om[1] *= f; om[2] *= f; const wv = len(om); if (wv < 1e-9) break; const s = Math.sin(wv / 2) / wv; q = qnor(qmul([om[0] * s, om[1] * s, om[2] * s, Math.cos(wv / 2)], q));
+      }
+      g.q = q; g.R = qmat(q); g.c = c;
+      if (rig > 0) g.L.forEach((i, n) => { const r = g.x0[n], R = g.R, gx = c[0] + R[0][0] * r[0] + R[1][0] * r[1] + R[2][0] * r[2], gy = c[1] + R[0][1] * r[0] + R[1][1] * r[1] + R[2][1] * r[2], gz = c[2] + R[0][2] * r[0] + R[1][2] * r[1] + R[2][2] * r[2]; x[i * 3] += (gx - x[i * 3]) * rig; x[i * 3 + 1] += (gy - x[i * 3 + 1]) * rig; x[i * 3 + 2] += (gz - x[i * 3 + 2]) * rig; });
+    }
+  }
+  // torsión entre dos sólidos (pecho y pelvis, pecho y cabeza) alrededor del eje que los une: como mucho «max» radianes
+  torsion(ga, gb, max) {
+    const A = this.grp[ga], Bg = this.grp[gb], x = this.x; if (!A.c || !Bg.c) return; const ax = nor(sub(A.c, Bg.c)), la = this.cintura(ga)[0], lb = this.cintura(gb)[0];
+    const pa = nor(sub(la, ax.map(v => v * dot(la, ax)))), pb = nor(sub(lb, ax.map(v => v * dot(lb, ax)))), th = Math.atan2(dot(cruz(pb, pa), ax), dot(pa, pb)); if (Math.abs(th) <= max) return;
+    const ex = (Math.abs(th) - max) * Math.sign(th) * .5, giraG = (g, an) => { const c = Math.cos(an), s_ = Math.sin(an); for (const i of g.L) { const p = sub(this.p(i), g.c), k = dot(ax, p), cr = cruz(ax, p); for (let j = 0; j < 3; j++) x[i * 3 + j] = g.c[j] + p[j] * c + cr[j] * s_ + ax[j] * k * (1 - c); } };
+    giraG(A, -ex * .5); giraG(Bg, ex * .5); this.forma(0);
+  }
   cintura(g, reposo) { const id = this.def.id, P = reposo ? i => this.pr(i) : i => this.p(i);
+    if (!reposo && g < 3) { const R = this.grp[g].R, B = this.B0[g], rot = v => [R[0][0] * v[0] + R[1][0] * v[1] + R[2][0] * v[2], R[0][1] * v[0] + R[1][1] * v[1] + R[2][1] * v[2], R[0][2] * v[0] + R[1][2] * v[1] + R[2][2] * v[2]]; return [rot(B[0]), rot(B[1]), rot(B[2])]; }
     if (g === 0) return base(sub(P(id.tor2), P(id.tor1)), sub(P(id.escI), P(id.escD)));
     if (g === 1) return base(sub(P(id.pelvis), P(id.cola1)), sub(P(id.femI), P(id.femD)));
     if (g === 2) return base(sub(P(id.nariz), P(id.cabeza)), sub(P(id.oreja1I), P(id.oreja1D)));
     const a = this.cintura(0, reposo), b = this.cintura(1, reposo); return base(sub(P(id.tor1), P(id.lum1)), [a[0][0] + b[0][0], a[0][1] + b[0][1], a[0][2] + b[0][2]]);
   }
   // posiciones (y velocidad común) de arranque: pos(nombre) -> [x,y,z] del mundo
-  empieza(pos, vel, vAnt) { for (let i = 0; i < this.n; i++) { const p = pos(i); for (let k = 0; k < 3; k++) { this.x[i * 3 + k] = p[k]; this.o[i * 3 + k] = p[k] - (vAnt ? vAnt(i)[k] : vel[k]) * (1 / 240); } } this.t = 0; this.h = 1 / 240; this.ev.length = 0; this.tc.fill(0); }
+  empieza(pos, vel, vAnt) { for (let i = 0; i < this.n; i++) { const p = pos(i); for (let k = 0; k < 3; k++) { this.x[i * 3 + k] = p[k]; this.o[i * 3 + k] = p[k] - (vAnt ? vAnt(i)[k] : vel[k]) * (1 / 240); } } this.t = 0; this.h = 1 / 240; this.ev.length = 0; this.tc.fill(0); for (const g of this.grp) g.q = [0, 0, 0, 1]; for (let i = 0; i < 4; i++) this.forma(0); }
   impulso(i, v) { const h = this.h || 1 / 240; for (let k = 0; k < 3; k++) this.o[i * 3 + k] -= v[k] * h; }
   vel(i) { const h = this.h || 1 / 240; return [(this.x[i * 3] - this.o[i * 3]) / h, (this.x[i * 3 + 1] - this.o[i * 3 + 1]) / h, (this.x[i * 3 + 2] - this.o[i * 3 + 2]) / h]; }
   centro() { const c = [0, 0, 0], v = [0, 0, 0]; for (let i = 0; i < this.n; i++) { const m = 1 / this.w[i], u = this.vel(i); for (let k = 0; k < 3; k++) { c[k] += this.x[i * 3 + k] * m; v[k] += u[k] * m; } } for (let k = 0; k < 3; k++) { c[k] /= this.M; v[k] /= this.M; } return [c, v]; }
@@ -111,7 +140,7 @@ export class Muneco {
       for (let it = 0; it < 3; it++) {
         // motores: suben el muñeco hacia la postura animada
         if (kM > 0) for (let i = 0; i < n; i++) { const j = i * 3; for (let k = 0; k < 3; k++) x[j + k] += (this.tgt[j + k] - x[j + k]) * kM * (it === 0 ? 1 : 0); }
-        this.distancias(); this.bisagras(); this.conos(); this.choques();
+        this.forma(); this.torsion(0, 1, .42); this.torsion(2, 0, .9); this.distancias(); this.bisagras(); this.conos(); this.choques();
         for (let i = 0; i < n; i++) { const j = i * 3, g = Hf(x[j], x[j + 2]) + r[i]; if (x[j + 1] < g) { if (it === 0) this.pen0[i] = g - x[j + 1]; x[j + 1] = g; } else if (it === 0) this.pen0[i] = 0; }
       }
       // suelo: no se atraviesa nunca; rozamiento de Coulomb con lo que se ha hundido en este subpaso
@@ -162,7 +191,7 @@ export class Muneco {
   static separa(A, B) { const T = ['tor1', 'est', 'cuerpo', 'lum1', 'pelvis', 'femI', 'femD', 'escI', 'escD']; let f = 0; for (const na of T) for (const nb of T) { const a = A.def.id[na], b = B.def.id[nb], ja = a * 3, jb = b * 3, dx = A.x[ja] - B.x[jb], dy = A.x[ja + 1] - B.x[jb + 1], dz = A.x[ja + 2] - B.x[jb + 2], d2 = dx * dx + dy * dy + dz * dz, rr = A.r[a] + B.r[b] + .01; if (d2 >= rr * rr || d2 < 1e-12) continue; const d = Math.sqrt(d2), k = (rr - d) / d / (A.w[a] + B.w[b]); f = Math.max(f, rr - d); A.x[ja] += dx * k * A.w[a]; A.x[ja + 1] += dy * k * A.w[a]; A.x[ja + 2] += dz * k * A.w[a]; B.x[jb] -= dx * k * B.w[b]; B.x[jb + 1] -= dy * k * B.w[b]; B.x[jb + 2] -= dz * k * B.w[b]; } return f; }
   // giros de los huesos en el sistema que da «aSist» (del mundo a ese sistema, solo direcciones)
   huesos(aSist) {
-    const T = this.T, m = this._m, Bc = [0, 1, 2, 3].map(g => this.cintura(g).map(aSist)), B0 = this.B0;
+    this.forma(0); const T = this.T, m = this._m, Bc = [0, 1, 2, 3].map(g => this.cintura(g).map(aSist)), B0 = this.B0;
     const pon = (q, B, R) => { // R: base de reposo; q = B · Rᵀ
       const e = (i, j) => B[0][i] * R[0][j] + B[1][i] * R[1][j] + B[2][i] * R[2][j]; m.set(e(0, 0), e(0, 1), e(0, 2), 0, e(1, 0), e(1, 1), e(1, 2), 0, e(2, 0), e(2, 1), e(2, 2), 0, 0, 0, 0, 1); q.setFromRotationMatrix(m); };
     for (const h of this.hue) { const B = base(aSist(sub(this.p(h.b), this.p(h.a))), Bc[h.g][0]); pon(this.q[h.nom], B, h.B0); }
