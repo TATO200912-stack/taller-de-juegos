@@ -5,7 +5,7 @@
 // sombras y niebla incluidas). Uso: ../NOTAS.md
 const lim = (x, a, b) => x < a ? a : x > b ? b : x, sv = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // luz de fibra: [albedo del color base, fuerza del brillo directo, luz que atraviesa las orejas, reflejo del cielo]
-const LUZ = [1.8, .6, .05, .55], CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
+const PELOS = new Set(), LUZ = [1.8, .6, .05, .55], CAPAS_MAX = 12, CALIDAD = [{ n: 5, k: .55 }, { n: 8, k: .85 }, { n: 12, k: 1 }], CACHE = new WeakMap(); let ID = 0;
 
 // ruido suave en una textura 3D que se repite: una lectura en vez de ocho sorteos, y se difumina sola a lo lejos
 let RUI = null;
@@ -253,8 +253,9 @@ export function aplicarPelo(THREE, malla, o = {}) {
     mojar(h) { U.uMojP.value = Math.max(U.uMojP.value, h); }, // patas mojadas hasta h metros (charco, rocío); se seca solo
     escarcha(n) { U.uEscP.value = lim(n, 0, 1); }, // escarcha en el lomo tras la noche al raso; se funde sola con el movimiento
     sacudir() { polA *= .3; pol0 *= .5; U.uEscP.value = 0; if (U.uSecP.value > .6) h0 *= .55; U.uHumP.value *= .5; ponBarro(h0); },
-    liberar() { m.removeFromParent(); g.dispose(); mc.dispose(); base.onBeforeCompile = compila0; base.customProgramCacheKey = clave0; base.needsUpdate = true; malla.onBeforeRender = antes0; },
+    liberar() { m.removeFromParent(); g.dispose(); mc.dispose(); base.onBeforeCompile = compila0; base.customProgramCacheKey = clave0; base.needsUpdate = true; malla.onBeforeRender = antes0; PELOS.delete(api); },
   };
+  PELOS.add(api); return api;
 }
 
 // cicatrices viejas por semilla: rayas cortas sin pelo en el tronco, lejos de patas, cara y partes finas
@@ -316,4 +317,54 @@ void main(){vec2 c=gl_PointCoord-.5;c.y=-c.y;vec2 d=vE.xy,e=vec2(-d.y,d.x);float
     },
     liberar() { o.removeFromParent(); g.dispose(); mat.dispose(); },
   };
+}
+
+// ---- sangre (cobro): interruptor global. Apagada, no se mancha ni salpica nada y se borra lo que hubiera
+let SANGRE = true; const SANGRES = new Set();
+/** sangre(true|false): enciende o apaga toda la sangre del juego (pelo y gotas). Sin argumento, dice cómo está */
+export function sangre(on) { if (on === undefined) return SANGRE; SANGRE = !!on; if (!SANGRE) { for (const p of PELOS) p.limpiar(); for (const s of SANGRES) s.vaciar(); } return SANGRE; }
+
+// punto en reposo (coordenadas de la malla sin posar) para una zona con nombre o para el vértice posado más cercano a un punto del mundo
+const _zv = [];
+function zonaReposo(THREE, malla, z, donde) {
+  const geo = malla.geometry, P = geo.attributes._p0 || geo.attributes.position, n = P.count, Pe = z.peine;
+  if (typeof donde === 'string') {
+    let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) { const q = [P.getX(i), P.getY(i), P.getZ(i)]; for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], q[k]); b[k] = Math.max(b[k], q[k]); } }
+    const L = b[2] - a[2], H = b[1] - a[1], obj = { hocico: [0, a[1] + H * .80, b[2] - L * .02], boca: [0, a[1] + H * .74, b[2] - L * .07], cuello: [0, a[1] + H * .78, a[2] + L * .74], lomo: [0, b[1] - H * .08, a[2] + L * .45] }[donde]; if (!obj) return null;
+    let best = -1, bd = 1e9; for (let i = 0; i < n; i++) { if (Pe.getW(i) <= 0 && donde !== 'boca' && donde !== 'hocico') continue; const d = (P.getX(i) - obj[0]) ** 2 + (P.getY(i) - obj[1]) ** 2 * 1.5 + (P.getZ(i) - obj[2]) ** 2; if (d < bd) { bd = d; best = i; } }
+    return best < 0 ? null : new THREE.Vector3(P.getX(best), P.getY(best), P.getZ(best));
+  }
+  if (!donde || !donde.isVector3) return null; malla.updateMatrixWorld(true); const v = _zv[0] || (_zv[0] = new THREE.Vector3()); let best = -1, bd = 1e9; const paso = n > 20000 ? 2 : 1;
+  for (let i = 0; i < n; i += paso) { if (malla.isSkinnedMesh && malla.getVertexPosition) malla.getVertexPosition(i, v); else v.fromBufferAttribute(geo.attributes.position, i); v.applyMatrix4(malla.matrixWorld); const d = v.distanceToSquared(donde); if (d < bd) { bd = d; best = i; } }
+  return best < 0 || bd > .3 * .3 ? null : new THREE.Vector3(P.getX(best), P.getY(best), P.getZ(best));
+}
+
+/** crearSangre(THREE, escena, { suelo(x, z) -> altura, alSuelo({ x, y, z, tam }) }) -> { salpica(pos, dir, cantidad 0-1), actualizar(dt), vaciar(), objeto, liberar() }
+ *  Pocas gotas (3-14 por salpicadura), rojo oscuro tomado de la luz de la escena, caen con gravedad y avisan al tocar el suelo */
+export function crearSangre(THREE, escena, o = {}) {
+  const max = 96, P = new Float32Array(max * 3), V = new Float32Array(max * 3), D = new Float32Array(max * 2), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('gota', new THREE.BufferAttribute(D, 2));
+  const U = { uEsc: { value: 600 }, uLuz: { value: new THREE.Color(.5, .5, .5) } }, mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false,
+    vertexShader: 'attribute vec2 gota;varying float vA;uniform float uEsc;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;vA=gota.x>0.?1.:0.;gl_PointSize=gota.x>0.?clamp(uEsc*gota.y/-mv.z,1.,24.):0.;}',
+    fragmentShader: 'varying float vA;uniform vec3 uLuz;void main(){vec2 c=gl_PointCoord-.5;float r=dot(c,c)*4.;if(r>1.||vA<.5)discard;float a=smoothstep(1.,.55,r);vec3 col=vec3(.30,.025,.02)*uLuz*(1.-.35*r)+vec3(.10)*uLuz*smoothstep(.25,0.,length(c+vec2(.14,-.14)));gl_FragColor=vec4(col,a*.92);}' });
+  const ob = new THREE.Points(g, mat); ob.frustumCulled = false; ob.name = 'sangre'; ob.visible = false; escena.add(ob); let i0 = 0, sol = null; const tam = new THREE.Vector2(), v = new THREE.Vector3();
+  ob.onBeforeRender = (r, sc, cam) => { const rt = r.getRenderTarget(); if (rt) tam.set(rt.width, rt.height); else r.getDrawingBufferSize(tam); U.uEsc.value = (cam.projectionMatrix ? cam.projectionMatrix.elements[5] : 2) * tam.y * .5;
+    if (!sol || !sol.parent) { sol = null; escena.traverse(x => { if (x.isDirectionalLight && (!sol || x.intensity > sol.intensity)) sol = x; }); } const si = sol ? Math.min(1.3, sol.intensity / (4.1 * Math.PI)) : .7; U.uLuz.value.setRGB(.35 + .65 * si, .35 + .6 * si, .35 + .55 * si); };
+  const api = {
+    objeto: ob,
+    salpica(pos, dir, cantidad = .5) {
+      if (!SANGRE || !pos) return; const n = Math.round(3 + 11 * lim(cantidad, 0, 1)); if (dir) v.copy(dir).normalize(); else v.set(0, 1, 0);
+      for (let k = 0; k < n; k++) { const i = i0 = (i0 + 1) % max, s = .8 + 2.2 * Math.random() * (.5 + .5 * cantidad); P.set([pos.x + (Math.random() - .5) * .03, pos.y + (Math.random() - .5) * .03, pos.z + (Math.random() - .5) * .03], i * 3);
+        V.set([v.x * s + (Math.random() - .5) * 1.1, v.y * s + .4 + Math.random() * .8, v.z * s + (Math.random() - .5) * 1.1], i * 3); D.set([1, .0025 + .0045 * Math.random() * Math.random()], i * 2); }
+      ob.visible = true;
+    },
+    actualizar(dt) {
+      if (!ob.visible) return; let vivo = false; const fr = Math.exp(-dt * .6);
+      for (let i = 0; i < max; i++) { if (D[i * 2] <= 0) continue; vivo = true; V[i * 3] *= fr; V[i * 3 + 2] *= fr; V[i * 3 + 1] = V[i * 3 + 1] * fr - 9.8 * dt; P[i * 3] += V[i * 3] * dt; P[i * 3 + 1] += V[i * 3 + 1] * dt; P[i * 3 + 2] += V[i * 3 + 2] * dt;
+        const h = o.suelo ? o.suelo(P[i * 3], P[i * 3 + 2]) : 0; if (P[i * 3 + 1] <= h) { D[i * 2] = 0; if (o.alSuelo) try { o.alSuelo({ x: P[i * 3], y: h, z: P[i * 3 + 2], tam: D[i * 2 + 1] }); } catch (e) { console.warn('sangre alSuelo', e); } } }
+      ob.visible = vivo; g.attributes.position.needsUpdate = g.attributes.gota.needsUpdate = true;
+    },
+    vaciar() { D.fill(0); ob.visible = false; g.attributes.gota.needsUpdate = true; },
+    liberar() { SANGRES.delete(api); ob.removeFromParent(); g.dispose(); mat.dispose(); },
+  };
+  SANGRES.add(api); return api;
 }

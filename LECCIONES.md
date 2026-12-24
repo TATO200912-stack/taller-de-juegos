@@ -88,6 +88,8 @@ el repositorio es público.
 ## 7. Sonido
 - Las pruebas de los agentes **siempre con `--mute-audio`**: un día sonaron por los altavoces del usuario.
 - Medir con `OfflineAudioContext` (picos < 0,9, sin clics); limitador al final; volumen por buses.
+- (24/12) Sucesos violentos (mordida, cobro): el realismo está en el cuerpo del suceso (chasquido de mandíbula, golpe, rodar, jadeo después), no en el dolor; el chillido del animal, corto y bajo. Si una función ya existente cambia de sentido con un argumento nuevo (`cobro()` frente a `cobro(pos)`), mantener la llamada vieja tal cual y avisar en NOTAS.md.
+- (24/12) Sin altavoces no se puede escuchar: además de picos y RMS, pintar espectrogramas de cada sonido (página de prueba que manda el PNG) para ver formantes, ritmo y colas antes de darlo por bueno.
 
 ## 8. Forma de trabajar del taller
 - Cada agente es dueño de sus archivos; lo ajeno se pide en `NOTAS.md`.
