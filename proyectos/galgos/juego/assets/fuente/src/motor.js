@@ -408,7 +408,7 @@ class Marcha {
     for (let i = 0; i < B.length; i++) { this.aMundoR(B[i], _t); tg[i * 3] = _t.x + ox; tg[i * 3 + 1] = _t.y; tg[i * 3 + 2] = _t.z + oz; }
     const Hs = this.H ? this.H : () => this.pos.y, vlx = (this.pos.x - p0.x) / h, vlz = (this.pos.z - p0.z) / h, ent = { H: Hs, mu: (ROCE[this.tS] || .8) * (est.charco > .3 ? .6 : 1), motor: 0, agita: 0, tira: null };
     if (R.fase === 'libre') {
-      ent.agita = R.tipo === 'caida' ? .5 * Math.max(0, 1 - R.t / .55) : Math.max(0, .5 - R.t); if (R.tipo === 'caida') { ent.tira = { x: this.pos.x, z: this.pos.z, vx: vlx, vz: vlz, k: 1.3 * suave(.45, 1.1, R.t) }; ent.rumbo = { yaw: this.yaw, ky: 12, kp: 16, kr: 14, max: .35 };
+      ent.agita = R.tipo === 'caida' ? .5 * Math.max(0, 1 - R.t / .55) : Math.max(0, .5 - R.t); if (R.tipo === 'caida') { ent.tira = { x: this.pos.x, z: this.pos.z, vx: vlx, vz: vlz, k: 1.3 * suave(.45, 1.1, R.t) }; ent.rumbo = { yaw: this.yaw, ky: 12, kp: 16, kr: 14, max: .35, ki: 5 * suave(.3, .6, R.t) };
         if (R.t > .4) { const u_ = m.endereza(0); if (u_ < -.05) m.endereza(3 * dt); } /* boca arriba no se queda: rueda hacia el costado (y así no hace el puente) */
         if (R.t < .3) { const id = this.defRag.id, g_ = -9 * dt * (1 - R.t / .3); for (const n of ['pelvis', 'lum1', 'femI', 'femD', 'tibI', 'tibD', 'tor1', 'est', 'cuerpo']) m.impulso(id[n], [0, g_, 0]); } } /* las patas fallan: los primeros 0,3 s el cuerpo cae más deprisa que con su peso solo */
       let vm = 0; for (let i = 0; i < m.n; i++) { const v = m.vel(i); vm = Math.max(vm, Math.hypot(v[0], v[1], v[2])); }
