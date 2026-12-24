@@ -40,6 +40,8 @@ el repositorio es público.
 - (24/12) Cámara de retransmisión: suavizar la posición **relativa** a los perros, no la absoluta (si no, a 17 m/s se queda 10 m atrás); comprobar la vista contra el suelo hacia los perros, no hacia el punto al que mira; si para meter a la liebre los perros quedan diminutos, encuadrar solo a los perros.
 - (24/12) Para encontrar qué objeto pinta un fallo: congelar la escena, esconder cada hijo de la escena por turno, pintar y contar píxeles del fallo en la misma tarea; ojo con objetos que se vuelven a hacer visibles solos en su `actualizar`.
 - (24/12) Un plano a ras de suelo en un rastrojo necesita ~0,7 m de altura: más bajo, la paja tapa todo.
+- (24/12) La bajada automática de calidad no debe tocar la resolución: emborrona y el jugador lo nota más que perder sombras o postprocesado; además se guarda y el juego queda borroso para siempre.
+- (24/12) Vaho al galope: en la realidad no se ve (la nube queda atrás); emitirlo a toda velocidad deja un reguero de bolas delante de la cámara que sigue.
 
 ## 4. Jugabilidad y equilibrio
 - Equilibrar con **simulaciones de cientos de partidas** y objetivos escritos (iguales ~50 %, mejor 65-75 %).

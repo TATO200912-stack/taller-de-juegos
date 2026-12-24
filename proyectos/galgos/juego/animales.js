@@ -2,6 +2,8 @@
 // Modulo ES sin dependencias: recibe THREE (r160). Uso y API: ../NOTAS.md. Creditos: assets/CREDITOS.md
 // La animacion no usa clips: cada fotograma se calcula la marcha, la columna y las patas por cinematica inversa,
 // con los pies anclados al terreno. Por eso el ritmo siempre coincide con la velocidad real.
+// Caidas, tropiezos, empujones y la liebre cobrada: muneco articulado con fisica de verdad (fisica.js).
+import { definirMuneco, Muneco, ROCE } from './fisica.js';
 // ===================== MOTOR DE MARCHA (sin clips: todo se calcula en cada fotograma) =====================
 // Marco de trabajo: posición del animal + rumbo visual. +z delante, +y arriba, +x izquierda. Giro +x = el morro baja / la pata va atrás.
 let T3 = null;
@@ -117,6 +119,7 @@ class Marcha {
     if (this.yaw === null) { this.pos.copy(p1); this.yaw = this.yawO = yaw1; this.ini = true; }
     const reini0 = this.ini; let reini = reini0; const p0 = _v0.copy(this.pos), y0 = this.yawO; if ((this.nuevo && dt > 0) || p0.distanceTo(p1) > .5 + (est.vel || 0) * dt * 4) { if (dt > 0) this.nuevo = false; p0.copy(p1); this.pos.copy(p1); this.yaw = this.yawO = yaw1; this.ini = reini = true; this.extra.set(0, 0, 0); }
     for (let i = 1; i <= n; i++) { const k = i / n; this.paso(_v1.copy(p0).lerp(p1, k), y0 + dAng(yaw1 - y0) * k, est, dt / n); }
+    if (reini && this.rag) this.rag = null; if (this.pideRag || this.rag) this.fisica(dt, est, p0); this.pideRag = null;
     dentro.rotation.y = dAng(this.yaw - yaw1) + 0; this.aplica(reini ? 0 : dt);
   }
 
@@ -149,7 +152,8 @@ class Marcha {
       this.patOv = ov; }
     // caída: se vence de manos, rueda sobre el lomo y se levanta; todo con tope de giro y articulaciones dentro de sus límites
     if (acc === 'levantarse' && this.tAcc > .75) acc = 'idle'; if (acc === 'marcar' && this.hembra) acc = 'marcarH'; if (acc === 'tumbarse') acc = 'tumbado';
-    if (acc === 'caer' && !F.cae && this.antes !== 'caer!') { F.cae = { t: 0, s: this.giro >= 0 ? 1 : -1, v: Math.max(this.vMax || 0, v), n: (this.vMax || v) > 6 ? 1 : 0 }; this.antes = 'caer!'; F.sucio = 1; this.evento('caida', 0, .2 * E, lim(F.cae.v / 13, .3, 1.3)); } if (acc !== 'caer' && this.antes === 'caer!') this.antes = 'caer';
+    if (acc === 'caer' && !F.cae && !this.rag && this.antes !== 'caer!') { const C_ = { t: 0, s: this.giro >= 0 ? 1 : -1, v: Math.max(this.vMax || 0, v), n: (this.vMax || v) > 6 ? 1 : 0 }; if (this.conFisica()) this.pideRag = { tipo: 'caida', s: C_.s, v: C_.v }; else F.cae = C_; this.antes = 'caer!'; F.sucio = 1; this.evento('caida', 0, .2 * E, lim(F.cae.v / 13, .3, 1.3)); } if (acc !== 'caer' && this.antes === 'caer!') this.antes = 'caer';
+    if (!galgo && acc === 'tumbado' && this.antes !== 'tumbado' && this.tAcc < .05 && (this.vMax || 0) > 3 && !this.rag && this.conFisica()) this.pideRag = { tipo: 'cobro', v: this.vMax };
     this.vMax = Math.max(v, (this.vMax || 0) - dt * 14); let rueda = 0, hund = 0, morro = 0, floja = 0; const eje = galgo ? (this.r.pecho || .374) + .175 * this.gordo : .185, canto = galgo ? .125 * this.gordo : .062, tendido = tipo_ => galgo ? tipo_ === 'madre' : tipo_ === 'tumbado';
     if (F.cae) { const C = F.cae; C.t += dt; const u = C.t, giraT = C.n ? .62 : .50; hund = suave(0, .16, u) * (1 - suave(giraT + .02, giraT + .42, u)); morro = .34 * suave(0, .12, u) * (1 - suave(.16, .40, u)); rueda = C.n ? TAU * suave(.10, giraT + .06, u) : 1.35 * suave(.08, .30, u) * (1 - suave(.34, giraT + .10, u)); rueda *= -C.s; floja = suave(-.03, .09, u) * (1 - suave(giraT - .04, giraT + .12, u)); if (u > giraT + .44) { F.cae = null; this.evento('levanta', 0, 0, .3); } }
     F.echado += ((tendido(acc) ? 1 : 0) - F.echado) * (1 - Math.exp(-dt * 7)); if (F.echado > .002) { rueda = (galgo ? -1.52 : -1.38) * F.echado; hund = Math.max(hund, F.echado); floja = Math.max(floja, F.echado); }
@@ -246,8 +250,8 @@ class Marcha {
     D.y = lim(D.y, -.05, .04); return D.y;
   }
   golpe(dx, dz, fuerza) { // empujón en coordenadas del mundo: el cuerpo acusa el golpe y se recompone solo
-    const f = lim(fuerza, 0, 1.5), l = Math.hypot(dx, dz) || 1, x = (dx * this.cy - dz * this.sy) / l; this.f.vx += x * f * .9 * this.E; this.f.vr += -x * f * 3.2; this.f.vy -= f * .35 * this.E; if (this.f.enf <= 0) { this.evento('choque', x * -.12, .1, f); this.f.enf = .5; } if (f > .8 && this.v > 5) this.tropieza(f); }
-  tropieza(f) { if (this.f.trop <= 0 && !this.f.cae) { this.f.trop = .42; this.f.ftrop = lim(f, .3, 1.3); this.evento('tropiezo', 0, .25 * this.E, f); } }
+    const f = lim(fuerza, 0, 1.5), l = Math.hypot(dx, dz) || 1, x = (dx * this.cy - dz * this.sy) / l; this.f.vx += x * f * .9 * this.E; this.f.vr += -x * f * 3.2; this.f.vy -= f * .35 * this.E; if (this.f.enf <= 0) { this.evento('choque', x * -.12, .1, f); this.f.enf = .5; if (f > .12 && !this.rag && this.conFisica()) this.pideRag = { tipo: 'empuje', dx, dz, f }; } if (f > .8 && this.v > 5) this.tropieza(f); }
+  tropieza(f) { if (this.f.trop <= 0 && !this.f.cae) { this.f.trop = .42; this.f.ftrop = lim(f, .3, 1.3); this.evento('tropiezo', 0, .25 * this.E, f); if (this.v > 6 && (!this.rag || this.rag.tipo === 'empuje') && this.conFisica()) { this.rag = null; this.pideRag = { tipo: 'tropiezo', f: lim(f, .3, 1.3) }; } } }
   pisa(c) { if (!this.ini && this.amp > .3) { const k = lim(this.v / 15, .1, 1.2); this.f.vy -= .07 * k * this.E; this['mus' + (c.del ? 'D' : 'T')] = (this['mus' + (c.del ? 'D' : 'T')] || 0) + k; this.evento('apoyo', c.pos.x, c.pos.z, k, { pata: c.i, mano: c.del, suelo: this.tS || 'rastrojo', vel: this.v * (this.kt || 1) }); } c.apoyo = true; c.espera = false; c.fi0 = undefined; c.dur = 0; c.pos.y = this.suelo(c.pos.x, c.pos.z); this.aMundo(c.pos, c.ancla); c.st = Math.atan2(this.suelo(c.pos.x, c.pos.z + .06) - this.suelo(c.pos.x, c.pos.z - .06), .12); }
 
   piernas(P, duty, Tc, dt, marcha, aire, tuck, S, acc) {
@@ -360,8 +364,66 @@ class Marcha {
     this.colaV += ((cl - this.colaY) * 70 - this.colaV * 11) * h; this.colaY += this.colaV * h; let pa = 'pelvis'; const cp = cabeceoDe('pelvis');
     for (let i = 1; i <= 7 && q['cola' + i]; i++) { hijo('cola' + i, pa, ct * (i < 3 ? .34 : .10) * (i > 4 ? -.3 : 1) - ovi_ * (i < 3 ? .34 : .46) - (i === 1 ? cp * .75 : 0) + wg * am * .16 * Math.cos(TAU * (f - .55 - i * .07)) * (i / 5), -this.colaY * (.16 + .03 * i), 0); pa = 'cola' + i; }
   }
+  // ---------- física (fisica.js): muñeco articulado para caídas, tropiezos, empujones y la liebre cobrada ----------
+  conFisica() { if (this.defRag === undefined) { try { this.defRag = definirMuneco(this.r.J, this.r.ex, this.r.dedo, this.tipo); } catch (e) { console.warn('[animales] sin física:', e && e.message); this.defRag = null; } } return !!this.defRag; }
+  // posiciones (marco del animal) de cada partícula del muñeco: con la pose mostrada (huesos) o con la que pide la animación (this.q, this.p)
+  poseRag(mostrada, out) {
+    const D = this.defRag, PQ = this._pq || (this._pq = {}), PP = this._pp || (this._pp = {}), b = this.b;
+    for (const n of this.r.orden) { const pa = this.padre[n], Q = PQ[n] || (PQ[n] = new T3.Quaternion()), P = PP[n] || (PP[n] = new T3.Vector3());
+      if (!pa) { if (mostrada) { P.copy(b[n].position); Q.copy(b[n].quaternion); } else { P.copy(this.p.cuerpo); Q.copy(this.q[n]); } }
+      else { P.copy(this.loc[n]).applyQuaternion(PQ[pa]).add(PP[pa]); if (mostrada) Q.copy(PQ[pa]).multiply(b[n].quaternion); else Q.copy(this.q[n]); } }
+    const ancla = { est: 'tor1', nariz: 'cabeza', colaF: null, pmI: 'dedI', pmD: 'dedD', ppI: 'dedpI', ppD: 'dedpD' }; let ult = 'cola1'; for (let i = 1; this.J['cola' + i]; i++) ult = 'cola' + i; ancla.colaF = ult;
+    D.P.forEach((p, i) => { const o = out[i] || (out[i] = new T3.Vector3()); if (PP[p.n] && !ancla[p.n]) { o.copy(PP[p.n]); return; } const a = ancla[p.n]; o.set(p.p[0] - this.J[a].x, p.p[1] - this.J[a].y, p.p[2] - this.J[a].z).applyQuaternion(PQ[a]).add(PP[a]); });
+    return out;
+  }
+  aMundoR(m, o) { return o.set(this.pos.x + m.x * this.cy + m.z * this.sy, this.pos.y + m.y, this.pos.z - m.x * this.sy + m.z * this.cy); }
+  fisica(dt, est, p0) {
+    const galgo = this.tipo === 'galgo', h = Math.max(dt, 1 / 240), lat = [this.cy, 0, -this.sy], fw = [this.sy, 0, this.cy], E = this.E; let R = this.rag;
+    if (this.pideRag) { // arranca desde la pose que se ve, con la velocidad de la carrera y la de cada parte del cuerpo
+      const pd = this.pideRag; if (!R || pd.tipo === 'caida' || pd.tipo === 'cobro' || pd.tipo === 'tropiezo') {
+        R = this.rag = { m: this.rag && this.rag.m || this.munecoGuardado || (this.munecoGuardado = new Muneco(T3, this.defRag)), tipo: pd.tipo, t: 0, fase: pd.tipo === 'caida' || pd.tipo === 'cobro' ? 'libre' : 'sigue', w: 1, off: [0, 0], pd };
+        const A = this.poseRag(true, this._ra || (this._ra = [])).map(v => this.aMundoR(v, new T3.Vector3())), B = this.poseRag(false, this._rb || (this._rb = [])).map(v => this.aMundoR(v, new T3.Vector3())), vb = Math.max(this.v, pd.v || 0);
+        const vx = Math.sin(this.yaw) * vb, vz = Math.cos(this.yaw) * vb, vy = lim(this.vy || 0, -3, 3), id = this.defRag.id, Hs = this.H ? (x, z) => this.H(x, z) : () => this.pos.y;
+        const V = A.map((a, i) => { const r = [lim((B[i].x - a.x) / h, -6, 6) * .5, lim((B[i].y - a.y) / h, -6, 6) * .5, lim((B[i].z - a.z) / h, -6, 6) * .5]; return [vx + r[0], vy + r[1], vz + r[2]]; });
+        const suma = (n, v, k = 1) => { const i = id[n]; if (i !== undefined) for (let j = 0; j < 3; j++) V[i][j] += v[j] * k; }, todo = (L, v, k) => L.forEach(n => suma(n, v, k));
+        const tronco = ['tor1', 'tor2', 'escI', 'escD', 'est', 'cuerpo', 'humI', 'humD', 'cue1'], grupa = ['pelvis', 'femI', 'femD', 'cola1', 'lum1', 'tibI', 'tibD'];
+        if (pd.tipo === 'caida') { // las manos se clavan, el pecho se va al suelo, la grupa sigue y el cuerpo vuelca hacia fuera de la curva
+          for (const n of ['pmI', 'pmD', 'dedI', 'dedD', 'carI', 'carD']) { const i = id[n]; if (A[i].y - Hs(A[i].x, A[i].z) < .06 * E) V[i] = [vx * .1, 0, vz * .1]; }
+          todo(tronco, [0, -1.8, 0]); todo(['cue1', 'cue2', 'cue3', 'cabeza', 'nariz'], [0, -1.2, 0]); todo(grupa, [0, 2.2 * lim(vb / 14, .4, 1.2), 0]);
+          const s = -(pd.s || 1) * lim(vb / 12, .4, 1.3); todo(['tor1', 'tor2', 'escI', 'escD', 'cue1'], lat, 1.6 * s); todo(['est', 'humI', 'humD'], lat, -.5 * s); todo(['pelvis', 'lum1'], lat, 1.1 * s); todo(['femI', 'femD'], lat, -.3 * s);
+        } else if (pd.tipo === 'tropiezo') { todo(tronco, [0, -1.6 * pd.f, 0]); todo(['cue2', 'cue3', 'cabeza', 'nariz'], [0, -1.9 * pd.f, 0]); todo(grupa, [0, .7 * pd.f, 0]); }
+        else if (pd.tipo === 'cobro') { const s = azar(this.t) < .5 ? 1 : -1; todo(['tor1', 'tor2', 'escI', 'escD', 'est', 'cue1', 'cabeza'], [0, 1.3, 0]); todo(['tor1', 'tor2', 'cabeza'], lat, .8 * s); todo(['pelvis', 'femI', 'femD'], [0, 2.0, 0]); }
+        R.m.empieza(i => [A[i].x, A[i].y, A[i].z], null, i => V[i]); R.m.roto = false;
+        if (pd.tipo === 'caida') this.evento('caida', 0, .2 * E, lim(vb / 13, .3, 1.3));
+      }
+      if (pd.tipo === 'empuje') { if (R.fase === 'sigue') { R.t = Math.min(R.t, .05); R.pd = pd; } const l = Math.hypot(pd.dx, pd.dz) || 1, f = lim(pd.f, 0, 1.5), id = this.defRag.id; for (const n of ['tor1', 'tor2', 'escI', 'escD', 'est', 'cuerpo', 'lum1', 'pelvis', 'femI', 'femD']) R.m.impulso(id[n], [pd.dx / l * 1.5 * f, .25 * f, pd.dz / l * 1.5 * f]); }
+    }
+    if (!R) return; R.t += dt; const m = R.m, F = this.f;
+    // dónde quiere estar la animación (con el desfase que haya al levantarse)
+    const B = this.poseRag(false, this._rb || (this._rb = [])), tg = m.tgt; let ox = 0, oz = 0; if (R.fase === 'sube') { const k = 1 - suave(0, 1, R.s); ox = R.off[0] * k; oz = R.off[1] * k; }
+    for (let i = 0; i < B.length; i++) { this.aMundoR(B[i], _t); tg[i * 3] = _t.x + ox; tg[i * 3 + 1] = _t.y; tg[i * 3 + 2] = _t.z + oz; }
+    const Hs = this.H ? this.H : () => this.pos.y, vlx = (this.pos.x - p0.x) / h, vlz = (this.pos.z - p0.z) / h, ent = { H: Hs, mu: (ROCE[this.tS] || .8) * (est.charco > .3 ? .6 : 1), motor: 0, agita: 0, tira: null };
+    if (R.fase === 'libre') {
+      ent.agita = R.tipo === 'caida' ? Math.max(0, 1 - R.t / .9) : Math.max(0, .6 - R.t); if (R.tipo === 'caida') ent.tira = { x: this.pos.x, z: this.pos.z, vx: vlx, vz: vlz, k: 2.4 * suave(.3, 1.1, R.t) };
+      let vm = 0; for (let i = 0; i < m.n; i++) { const v = m.vel(i); vm = Math.max(vm, Math.hypot(v[0], v[1], v[2])); }
+      if (R.tipo === 'caida' && ((R.t > .75 && vm < 1.6) || R.t > 2.1)) { const [c] = m.centro(); let cx = 0, cz = 0; for (let i = 0; i < B.length; i++) { cx += tg[i * 3] / B.length; cz += tg[i * 3 + 2] / B.length; } R.fase = 'sube'; R.s = 0; R.off = [c[0] - cx, c[2] - cz]; R.dur = lim(.55 + Math.hypot(R.off[0], R.off[1]) * .12, .55, 1.0); this.evento('levanta', 0, 0, .3); }
+      if (R.tipo === 'cobro' && R.t > 1.2 && vm < .25) R.fase = 'quieta';
+    } else if (R.fase === 'sube') { R.s = Math.min(1, R.s + dt / R.dur); ent.motor = 6 + 46 * suave(0, .7, R.s); R.w = 1 - suave(.45, 1, R.s); ent.mu *= 1.4; if (R.s >= 1) { this.rag = null; this.ragW = 0; return; } }
+    else if (R.fase === 'sigue') { const dur = R.tipo === 'tropiezo' ? .42 : .34; ent.motor = R.tipo === 'tropiezo' ? 16 + 30 * suave(.15, .42, R.t) : 26; R.w = 1 - suave(dur, dur + .22, R.t); if (R.t > dur + .22) { this.rag = null; this.ragW = 0; return; } }
+    // la liebre cobrada: si el juego la mueve lejos (vuelve a la cama), se suelta
+    if (R.fase === 'quieta') { if (this.acc !== 'tumbado' || this.v > .5) { this.rag = null; this.ragW = 0; return; } } else m.paso(dt, ent);
+    if (m.roto) { this.rag = null; this.ragW = 0; return; }
+    // sucesos de la física para Campo y Sonido (polvo, golpes)
+    for (const e of m.ev) { if (this.ev.length >= 24) break; const p = new T3.Vector3(e.x, e.y, e.z); this.ev.push(e.tipo === 'golpe' ? { tipo: 'golpe', pos: p, fuerza: e.fuerza, pata: e.pata, suelo: this.tS, dir: this.yaw, dx: Math.sin(this.yaw), dz: Math.cos(this.yaw) } : { tipo: 'derrape', pos: p, fuerza: e.fuerza, suelo: this.tS, arrastre: true, dir: Math.atan2(e.vx, e.vz), dx: e.vx / (Math.hypot(e.vx, e.vz) || 1), dz: e.vz / (Math.hypot(e.vx, e.vz) || 1) }); } m.ev.length = 0;
+    // de partículas a huesos, mezclado con la animación
+    const cy = this.cy, sy = this.sy, aSist = v => [v[0] * cy - v[2] * sy, v[1], v[0] * sy + v[2] * cy], Q = m.huesos(aSist), w = R.w, qA = this._qA || (this._qA = {});
+    for (const n of this.r.orden) (qA[n] || (qA[n] = new T3.Quaternion())).copy(this.q[n]);
+    for (const n of this.r.orden) { if (Q[n]) this.q[n].slerp(Q[n], w); else { const pa = this.padre[n]; if (pa) this.q[n].copy(qA[pa]).invert().multiply(qA[n]).premultiply(this.q[pa]); } }
+    { const i = this.defRag.id.cuerpo, x = m.x[i * 3] - this.pos.x, y = m.x[i * 3 + 1] - this.pos.y, z = m.x[i * 3 + 2] - this.pos.z; _t.set(x * cy - z * sy, y, x * sy + z * cy); this.p.cuerpo.lerp(_t, w); }
+    this.ragW = w; F.cae = null; F.trop = 0; if (w > .5) this.ev = this.ev.filter(e => e.tipo !== 'apoyo' && !(e.tipo === 'derrape' && !e.arrastre) || e.pos === undefined);
+  }
   aplica(dt) { // de giros en el marco a giros locales de cada hueso, con tope de velocidad angular (nada salta)
-    const q = this.q, b = this.b, pd = this.padre, tope = 24.9 * Math.PI / 180 * dt * 60 * (this.kt || 1); for (const n in b) { const pa = pd[n], o = b[n].quaternion; if (pa) _q2.copy(q[pa]).invert().multiply(q[n]); else _q2.copy(q[n]); if (dt > 0) { const a_ = o.angleTo(_q2); this.lag[n] = Math.max(0, a_ - tope); o.rotateTowards(_q2, tope); } else o.copy(_q2); }
+    const q = this.q, b = this.b, pd = this.padre, tope = this.ragW > .001 ? Math.PI : 24.9 * Math.PI / 180 * dt * 60 * (this.kt || 1); for (const n in b) { const pa = pd[n], o = b[n].quaternion; if (pa) _q2.copy(q[pa]).invert().multiply(q[n]); else _q2.copy(q[n]); if (dt > 0) { const a_ = o.angleTo(_q2); this.lag[n] = Math.max(0, a_ - tope); o.rotateTowards(_q2, tope); } else o.copy(_q2); }
     b.cuerpo.position.copy(this.p.cuerpo);
     // al rodar por el suelo ninguna pata puede quedar enterrada: el cuerpo pasa por encima de ella
     const F = this.f; if (F.cae || F.dor > .02 || (F.echado > .02 && this.tipo === 'galgo') || this.sube > .001) { let y = 0; for (const c of this.patas) { this.real(c, _p); y = Math.min(y, _p.y - this.suelo(_p.x, _p.z) + .006); } const n = Math.min(.2, -y - (F.cae ? 0 : .045)); this.sube = n > this.sube ? Math.min(n, this.sube + dt * 3.2) : Math.max(n, this.sube - dt * .7); b.cuerpo.position.y += this.sube; }

@@ -410,14 +410,17 @@ vec3 irr(vec3 n){ vec3 e=max(uSH[0]+uSH[1]*n.y+uSH[2]*n.z+uSH[3]*n.x+uSH[4]*n.x*
 uniform sampler2D uN0; uniform float uTn;
 ${GL_NUB}
 // sombra real cerca y, fuera de su alcance, la sombra larga pintada en el mapa
+// el mapa de sombras de three 0.160 es profundidad empaquetada en RGBA: se compara a mano, con nivel fijo (sin derivadas)
+#define SOMB(u,z) step(z,unpackRGBAToDepth(textureLod(directionalShadowMap[0],u,0.)))
 float sombraSol(float lejana){
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS>0
  vec3 s=vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w; vec2 e=min(s.xy,1.-s.xy); float b=smoothstep(0.,.05,min(e.x,e.y))*step(s.z,1.);
  if(b<=0.)return lejana; vec2 o=1./directionalLightShadows[0].shadowMapSize; float z=s.z+directionalLightShadows[0].shadowBias;
- // 8 muestras en disco de Poisson girado por píxel (cada una ya es PCF 2x2 por hardware): borde suave, sin dientes
+ // 8 muestras en disco de Poisson girado por píxel: borde suave, sin dientes
  const vec2 PO[8]=vec2[8](vec2(-.326,-.406),vec2(-.840,-.074),vec2(-.696,.457),vec2(-.203,.621),vec2(.962,-.195),vec2(.473,-.480),vec2(.519,.767),vec2(.185,-.893));
  float ag=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853; mat2 G=mat2(cos(ag),sin(ag),-sin(ag),cos(ag)); float r=0.;
- for(int i=0;i<8;i++) r+=texture2DCompare(directionalShadowMap[0],s.xy+G*PO[i]*o*1.6,z); r*=.125;
+ // desenrollado y con nivel fijo: sin derivadas dentro de un bucle
+r+=SOMB(s.xy+G*PO[0]*o*1.6,z); r+=SOMB(s.xy+G*PO[1]*o*1.6,z); r+=SOMB(s.xy+G*PO[2]*o*1.6,z); r+=SOMB(s.xy+G*PO[3]*o*1.6,z); r+=SOMB(s.xy+G*PO[4]*o*1.6,z); r+=SOMB(s.xy+G*PO[5]*o*1.6,z); r+=SOMB(s.xy+G*PO[6]*o*1.6,z); r+=SOMB(s.xy+G*PO[7]*o*1.6,z); r*=.125;
  return mix(lejana,r,b);
 #else
  return lejana;

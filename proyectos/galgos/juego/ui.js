@@ -55,7 +55,7 @@ export const DEF = {
   preset: 1, ...PRESETS[1], fps: 0, auto: 1, verFps: 0,
   vGeneral: 80, vMusica: 60, vEfectos: 100, vVoces: 100, vAmbiente: 100,
   subs: 1, sens: 1, sensMando: 1, invY: 0, camGalgos: 1, vibra: 1,
-  dalt: 0, texto: 1, hud: 0, calma: 0, teclas: {},
+  dalt: 0, texto: 1, hud: 0, calma: 0, teclas: {}, ver: 2,
 };
 export function cargaAjustes(LS) {
   let a = {}; try { a = JSON.parse(LS.g('ajustes', '{}')) || {} } catch (e) { a = {} }
@@ -63,6 +63,8 @@ export function cargaAjustes(LS) {
   // los de antes de esta versión: calidad, volumen y cámara de los galgos sueltos
   if (a.preset == null) { const c = +LS.g('cal', 1); if (c >= 0 && c <= 2) Object.assign(r, { preset: c }, PRESETS[c]); r.vGeneral = +LS.g('vol', 80) || 0; r.camGalgos = LS.g('camgalgos', '1') === '1' ? 1 : 0 }
   for (const k in DEF) if (typeof DEF[k] === 'number' && !Number.isFinite(+r[k])) r[k] = DEF[k]; else if (typeof DEF[k] === 'number') r[k] = +r[k];
+  // migración de una sola vez: el juego antiguo bajaba la resolución por su cuenta cuando iba lento; se devuelve al 100 %
+  if (!(+a.ver >= 2)) { if (r.resol < 100) { r.resol = 100; const IM = ['sombras', 'pelo', 'post', 'distancia', 'resol'], i = PRESETS.findIndex(P => IM.every(q => P[q] === r[q])); r.preset = i < 0 ? 3 : i } r.ver = 2; if (Object.keys(a).length) guardaAjustes(LS, r) }
   return r;
 }
 export const guardaAjustes = (LS, a) => LS.s('ajustes', JSON.stringify(a));
