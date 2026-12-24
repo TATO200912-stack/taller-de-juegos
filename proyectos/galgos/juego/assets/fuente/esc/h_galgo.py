@@ -53,7 +53,7 @@ from math import inf
 kk=lambda k,a,b:1-paso(dt[k],a,b)
 negro=np.maximum.reduce([kk('trufa',.0005,.002),kk('una',.0004,.0015),kk('alm',.0003,.0015),kk('rim',.0006,.0022)*.9])
 labio=(1-paso(np.abs(v0_-ran),g2+.0016,g2+.0030))*paso(u_,UC-.004,UC+.002)*bo;negro=np.maximum(negro,labio*.7)  # borde del labio negro, como en el galgo de verdad
-semi=np.interp(u_,[.098,.15,.2,.24],[.030,.0195,.0165,.010]);dentro=bo*(u_>UC)*(1-paso(np.abs(v0_-ran),.0011,.0016))*(1-paso(np.abs(x),semi-.007,semi-.003));negro=negro*(1-dentro)
+semi=np.interp(u_,[.098,.15,.2,.24],[.030,.0195,.0165,.010]);dentro=bo*(u_>UC)*(1-paso(np.abs(v0_-ran),.0011,.0016))*(1-paso(np.abs(x),semi-.011,semi-.007));negro=negro*(1-dentro)
 rosa=np.maximum(dentro,kk('pabellon',.0005,.003))
 hoc=paso(u_,.085,.215)*(np.abs(x)<.06)*(D['cabeza']<.03);dist_p=1-paso(y,.02,.24);dist_p[z<-.40]*=0
 punta=paso(-z,.50,.57)*(D['cola']<.01);vie=np.clip(-N[:,1]*1.2-.1,0,1)*((y>.30)&(y<.60));cuelloP=np.clip(N[:,2]*.9,0,1)*((z>.18)&(y>.34)&(y<.80));palido=np.clip(np.maximum(vie,cuelloP),0,1);intr=np.clip(-N[:,0]*np.sign(x),0,1)*(y<.45);palido=np.maximum(palido,intr*.7)
