@@ -144,6 +144,7 @@ export class Muneco {
         // motores: suben el muñeco hacia la postura animada
         if (kM > 0 && it === 0) { const km = this.km; for (let i = 0; i < n; i++) { const j = i * 3, f = kM * (km ? km[i] : 1); for (let k = 0; k < 3; k++) x[j + k] += (this.tgt[j + k] - x[j + k]) * f; } }
         this.forma(); this.torsion(0, 1, .22); this.torsion(2, 0, .9); this.distancias(); this.bisagras(); this.conos(); this.choques();
+        if (ent.pin) { const P = ent.pin, j = P.i * 3, u = (s + 1) / ns; x[j] = P.x0 + (P.x - P.x0) * u; x[j + 1] = P.y0 + (P.y - P.y0) * u; x[j + 2] = P.z0 + (P.z - P.z0) * u; if (it === 2) { o[j] = x[j] - (P.x - P.x0) / ns; o[j + 1] = x[j + 1] - (P.y - P.y0) / ns; o[j + 2] = x[j + 2] - (P.z - P.z0) / ns; } } // agarrada: va donde va la boca
         for (let i = 0; i < n; i++) { const j = i * 3, g = gy[i]; if (x[j + 1] < g) { if (it === 0) this.pen0[i] = g - x[j + 1]; x[j + 1] = g; } else if (it === 0) this.pen0[i] = 0; }
       }
       // suelo: no se atraviesa nunca; rozamiento de Coulomb con lo que se ha hundido en este subpaso
