@@ -413,8 +413,11 @@ ${GL_NUB}
 float sombraSol(float lejana){
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS>0
  vec3 s=vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w; vec2 e=min(s.xy,1.-s.xy); float b=smoothstep(0.,.05,min(e.x,e.y))*step(s.z,1.);
- if(b<=0.)return lejana; vec2 tm=directionalLightShadows[0].shadowMapSize,q=s.xy*tm-.5,f=fract(q); q=(floor(q)+.5)/tm; vec2 o=1./tm; float z=s.z+directionalLightShadows[0].shadowBias;
- float r=mix(mix(texture2DCompare(directionalShadowMap[0],q,z),texture2DCompare(directionalShadowMap[0],q+vec2(o.x,0.),z),f.x),mix(texture2DCompare(directionalShadowMap[0],q+vec2(0.,o.y),z),texture2DCompare(directionalShadowMap[0],q+o,z),f.x),f.y);
+ if(b<=0.)return lejana; vec2 o=1./directionalLightShadows[0].shadowMapSize; float z=s.z+directionalLightShadows[0].shadowBias;
+ // 8 muestras en disco de Poisson girado por píxel (cada una ya es PCF 2x2 por hardware): borde suave, sin dientes
+ const vec2 PO[8]=vec2[8](vec2(-.326,-.406),vec2(-.840,-.074),vec2(-.696,.457),vec2(-.203,.621),vec2(.962,-.195),vec2(.473,-.480),vec2(.519,.767),vec2(.185,-.893));
+ float ag=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853; mat2 G=mat2(cos(ag),sin(ag),-sin(ag),cos(ag)); float r=0.;
+ for(int i=0;i<8;i++) r+=texture2DCompare(directionalShadowMap[0],s.xy+G*PO[i]*o*1.6,z); r*=.125;
  return mix(lejana,r,b);
 #else
  return lejana;
@@ -490,7 +493,7 @@ void main(){
  float he=smoothstep(.4,1.05,esc*.7+som*.38+(r3.b-.5)*.3+(n2-.5)*.22+(nt.z-.5)*1.1)*(1.-.5*lej)*clamp(uEsc*1.6-(1.-som)*.6,0.,1.)*(1.-uTie.z); col=mix(col,vec3(.42,.43,.44),he*.5);
  N=normalize(N+vec3(nt.x,0.,-nt.y)*mix(.95,.18,lej));
  float ndl=max(dot(N,SOL),0.),sh=sombraSol(1.-som*.85)*propia; ndl=mix(ndl,luzTallo(V)*(.7+.6*nt.z),fv);
- sh*=nube(P,dis); vec3 sal=col*(uSolC*ndl*sh+irr(N)*ao);
+ sh*=nube(P,dis); vec3 sal=col*(uSolC*ndl*sh+irr(N)*ao+uSolC*SOL.y*.18*(1.-sh)*ao);
  if(hielo>.01){ vec3 Nh=normalize(vN+vec3(nt.x,0.,-nt.y)*.05),R=reflect(V,Nh); R.y=abs(R.y); float fr=.05+.95*pow(1.-max(dot(-V,Nh),0.),5.),gr=(smoothstep(.03,.0,abs(r3.g-.5))*.5+.25*n3)*uEsc*(1.-uTie.z); vec3 ch=mix(col*.35*(uSolC*.17*sh+irr(N)),vec3(.62,.68,.74)*(uSolC*.17*sh+irr(N)),gr)+cieloR(R)*fr+uSolC*pow(max(dot(R,SOL),0.),300.)*3.*sh; sal=mix(sal,ch,hielo); }
  gl_FragColor=vec4(sal,1.);
  ${GL_FIN}
@@ -574,7 +577,10 @@ void main(){
  wp+=vec3(dd.x,0.,dd.y)*position.x*ancho; wp.y=alt(wp.xz)-.015+s*al; wp.xz+=emp*fl*s*s*al;
  vec2 ce2=tipo==0.?vec2(2.,2.):tipo==1.?vec2(3.,2.):tipo==2.?vec2(2.,3.):tipo==3.?vec2(3.,3.):vec2(1.,3.); float ux=h2.z<.5?position.x+.5:.5-position.x; if(tipo>3.5)ux=(h2.y<.5?position.x+.5:.5-position.x)*.5+(h2.z<.5?0.:.5); vU=vec4((ce2+vec2(.015+ux*.97,.985-s*.965))*.25,tipo,s*al);
 #endif
- vC=vec4(tin,D.a); vW=wp; vNu=nube(p,di); vec3 nw=vec3(0.,1.,0.); vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mvPosition; ${GL_SOMV}
+ vC=vec4(tin,D.a); vW=wp; vNu=nube(p,di); vec3 nw=vec3(0.,1.,0.); vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mvPosition;
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS>0
+ vDirectionalShadowCoord[0]=directionalShadowMatrix[0]*vec4(vec3(p.x,y+.04,p.y)+SOL*.08,1.); // la sombra se lee en la base del tallo: todo el tallo a la vez, sin dientes
+#endif
 #include <fog_vertex>
 }`;
 const FS_HIERBA = a2c => `#include <common>
@@ -589,7 +595,7 @@ void main(){ vec3 V=normalize(vW-cameraPosition),col; float a=1.,ti=vU.z,s;
  ${a2c ? 'a=clamp((a-.42)/max(fwidth(a),.03)+.5,0.,1.); if(a<.05)discard;' : 'if(a<.4)discard; a=1.;'}
 #endif
  col*=vC.rgb; col=invierno(col,ti>1.5&&ti<2.5?.3:ti>3.5?.15:ti<1.5?.12:0.); float oc=mix(.42,1.,smoothstep(0.,.75,s)),sh=sombraSol(1.-vC.a*.85)*vNu,es=smoothstep(.55,1.,s)*(.10+.35*vC.a)*(ti==2.?.5:1.)*clamp(uEsc*1.6-(1.-vC.a)*.6,0.,1.)*(1.-uTie.z); col*=1.-.2*uTie.z; col=mix(col,vec3(.46,.47,.48),es*.5);
- gl_FragColor=vec4(col*(uSolC*luzTallo(V)*(.45+.75*s)*sh+irr(vec3(0.,1.,0.))*oc),a);
+ gl_FragColor=vec4(col*(uSolC*luzTallo(V)*(.45+.75*s)*sh+irr(vec3(0.,1.,0.))*oc+uSolC*SOL.y*.18*(1.-sh)*oc),a);
  ${GL_FIN}
 }`;
 // terrones del barbecho y piedras sueltas
