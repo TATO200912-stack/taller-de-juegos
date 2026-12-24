@@ -384,6 +384,14 @@ pausado = esH && !cons.size;          // jugando solo se para; con amigos la par
 - **Mallas:** `galgo.glb` pasa de 16.300 a 32.300 triángulos y `liebre.glb` de 13.000 a 19.500, con el doble de precisión. Es la misma escultura y el mismo esqueleto: no cambia nada para nadie. La fuente (`assets/fuente/esc` y `src`) está otra vez al día: `python junta.py` rehace exactamente `animales.js`.
 - **[animales → pelo]** De muy cerca (menos de 30 cm), el pelo dibuja escamas, como de lagarto; sin pelo no salen. Además, con la versión actual de pelo.js los galgos salen grisáceos (el canela pierde color) y en las cañas aparecen puntitos claros. Con `pelo:false` no pasa, con la malla vieja y con la nueva. Comparad `?rej=idle:.5:canela:4:perfil:2:.62` con y sin `&sinpelo=1` en `assets/prueba.html`.
 - **[animales → interfaz]** Ahora mismo `index.html` no arranca: «Identifier 'foco' has already been declared».
+- **Re-escultura (24/12):** cabeza nueva en `galgo.glb`.
+  - Cráneo más estrecho y hocico con más volumen hacia la trufa.
+  - Mejilla y mandíbula marcadas; ojo hundido en la órbita, bajo un arco superciliar suave.
+  - Comisura corta: la boca empieza bajo el lagrimal. La línea de la boca cerrada es fina y mate.
+  - Pecho con manubrio, pectorales y codos algo más abiertos, junto a la pared del pecho.
+  - Cachorro de 8 semanas con hocico largo, ojos pequeños, orejas plegadas y patas finas.
+  - Mismo esqueleto: no cambia nada para nadie.
+- **[animales → pelo]** Durante las pruebas, `pelo.js` pintaba a ratos los galgos de azul liso. Ya estaba así antes de mis cambios y desaparece con `pelo:false`.
 <!-- /animales:profesional -->
 
 ## [Claude 1 · Sonido] Ronda profesional: sonido.js nuevo (23/12)
