@@ -32,11 +32,20 @@ el repositorio es público.
 - Niveles de detalle por distancia (animar uno de cada 2-3 fotogramas de lejos, sin sombra a más de 80 m).
 - Sin topes de tiempo en las cargas: si caducan, salen modelos de respaldo y el jugador ve «todos iguales».
 - Partículas (vaho, polvo): borde difuso con ruido, poca opacidad y nunca pegadas a la cámara.
+- (24/12) Compilar el campo y los animales **a la vez** con `renderer.compileAsync` (no uno tras otro) bajó la carga completa de 17 s a 6-10 s; y se deja jugar antes con modelos sencillos que se cambian solos por los buenos al terminar.
+- (24/12) Partículas que «respiran» (vaho) junto a la cámara salen como bolas blancas enormes: no emitir a menos de ~1,5 m y reducir el tamaño de cerca.
+- (24/12) Postprocesado: una variante de material por calidad, con los uniformes compartidos y precompilada con `compileAsync` (con el destino de render correcto, pantalla o textura, porque cambia el programa): el primer paso a Alta bajó de 403 ms a 40 ms.
+- (24/12) Movimiento y profundidad de campo en una sola recogida de muestras: la mitad de coste (2,2 → 1,1 ms a 1080p) y casi igual de bonito.
+- (24/12) Resplandor (bloom): media de Karis en el primer nivel, o un brillo de un solo píxel (hielo, escarcha) se convierte en un borrón.
+- (24/12) Cámara de retransmisión: suavizar la posición **relativa** a los perros, no la absoluta (si no, a 17 m/s se queda 10 m atrás); comprobar la vista contra el suelo hacia los perros, no hacia el punto al que mira; si para meter a la liebre los perros quedan diminutos, encuadrar solo a los perros.
+- (24/12) Para encontrar qué objeto pinta un fallo: congelar la escena, esconder cada hijo de la escena por turno, pintar y contar píxeles del fallo en la misma tarea; ojo con objetos que se vuelven a hacer visibles solos en su `actualizar`.
+- (24/12) Un plano a ras de suelo en un rastrojo necesita ~0,7 m de altura: más bajo, la paja tapa todo.
 
 ## 4. Jugabilidad y equilibrio
 - Equilibrar con **simulaciones de cientos de partidas** y objetivos escritos (iguales ~50 %, mejor 65-75 %).
 - Si cambia la semilla del mapa o la física, **volver a medir** el equilibrio.
 - Lo que el usuario quiere suele ser «que pase solo y yo lo dirijo» (los galgos corren solos; el jugador suelta).
+- (24/12) En competición, el azar del día de cada galgo (`AJ.dia`) es el mando más limpio del equilibrio: 0,03 → 0,08 llevó «mejor contra peor» del 80 % al 70 % sin tocar a los iguales (50 %). Medir con 1000 duelos: con 300 la cifra baila ±3 puntos.
 
 ## 5. Interfaz
 - El ratón bloqueado (pointer lock): Esc solo **abre** la pausa, y solo se vuelve a bloquear con un clic del jugador.
@@ -44,10 +53,15 @@ el repositorio es público.
 - Lista para «profesional»: título con escena 3D, tutorial que se puede saltar, ajustes completos (gráficos por partes,
   volúmenes por canal, teclas, subtítulos, daltonismo), carga con barra real, pausa, resultados, guardado y reconexión.
 - Tiempo del menú a poder jugar: menos de 12 s con un perfil nuevo.
+- (24/12) Detectar el táctil al cargar **y al redimensionar** (`pointer: coarse`, `maxTouchPoints`, pantalla pequeña): si solo se mira al primer toque, en móvil salen ayudas de teclado.
+- (24/12) Un aviso tipo «haz clic para mirar» cuando el ratón no está bloqueado evita que el jugador crea que el juego se ha colgado.
+- (24/12) Al reasignar teclas, todos los textos que nombran teclas (ayuda, botones, tutorial, avisos) deben leer la tecla asignada, no la de serie.
+- (24/12) Los guiones de prueba de otros agentes usan los `id` de los botones: rehacer un menú sin cambiar esos `id`.
 
 ## 6. En línea
 - Un anfitrión que decide y valida todo; los demás solo mandan acciones.
 - Probar siempre con 2 y con 4 navegadores, incluido alguien que se va a media partida.
+- (24/12) Reconexión: que el invitado mande un identificador fijo de su pestaña; el anfitrión guarda 2 min sus puntos y se los devuelve si vuelve.
 
 ## 7. Sonido
 - Las pruebas de los agentes **siempre con `--mute-audio`**: un día sonaron por los altavoces del usuario.
