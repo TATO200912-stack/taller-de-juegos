@@ -26,8 +26,8 @@ const PLANOS = {
   cenital: { nombre: 'Cenital', dof: 2, fov: [22, 60], suave: .45, mov: .5 },
   cerca: { nombre: 'Persecución', dof: 3.1, fov: [24, 54], suave: .22, mov: .7 },
   // solo en la repetición: a ras, apuntando al punto del lance o de la mordida, y siguiéndolos si ruedan
-  lance: { nombre: 'El lance, a ras de suelo', dof: 4, fov: [16, 50], suave: .3, mov: .35 },
-  lanceB: { nombre: 'El lance, desde el otro lado', dof: 4, fov: [16, 50], suave: .3, mov: .35 },
+  lance: { nombre: 'El lance, a ras de suelo', dof: 4, fov: [16, 50], suave: .18, mov: .35 },
+  lanceB: { nombre: 'El lance, desde el otro lado', dof: 4, fov: [16, 50], suave: .18, mov: .35 },
 };
 
 export function crearCamaras(THREE, op = {}) {
@@ -168,7 +168,10 @@ export function crearCamaras(THREE, op = {}) {
     if (corte || S.nuevo) { S.ref.copy(fijo ? cero : cd); S.P.copy(dP); S.T.copy(dT); S.vP.set(0, 0, 0); S.vT.set(0, 0, 0); S.fov = fovD; S.vF = 0; S.nuevo = false }
     else {
       const ref = fijo ? cero : cd; dP.sub(ref); dT.sub(ref); S.P.sub(S.ref); S.T.sub(S.ref);
-      muelle(S.P, dP, S.vP, pl.suave * (R ? 1.6 : 1), dt); muelle(S.T, dT, S.vT, S.plano === 'lateral' ? .25 : .14, dt); S.P.add(ref); S.T.add(ref); S.ref.copy(ref); [S.fov, S.vF] = muelle1(S.fov, fovD, S.vF, .5, dt);
+      muelle(S.P, dP, S.vP, pl.suave * (R && !fijo ? 1.6 : 1), dt); S.P.add(ref);
+      let fovO = fovD; if (fijo) { // la cámara anclada mira desde donde está de verdad, no desde donde querría estar
+        const lp = S.plano !== 'ras', g = lp ? par() : null, e2 = lp ? encuadra(S.P, S.plano, 1, [g, g.slice(0, 1)]) : encuadra(S.P, S.plano, e.zoom || 1); dT.copy(S.P).addScaledVector(dirE, e2.dist); fovO = e2.fov } else dT.add(ref);
+      dT.sub(ref); muelle(S.T, dT, S.vT, S.plano === 'lateral' ? .25 : fijo ? .08 : .14, dt); S.T.add(ref); S.ref.copy(ref); [S.fov, S.vF] = muelle1(S.fov, fovO, S.vF, fijo ? .25 : .5, dt);
       if (!fijo || S.plano === 'ras') despeja(S.P, cd, S.plano === 'ras' ? .6 : .55); else S.P.y = max(S.P.y, H(S.P.x, S.P.z) + .4);
     }
     camera.position.copy(S.P); camera.up.copy(up); camera.lookAt(S.T);
