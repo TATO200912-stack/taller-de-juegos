@@ -269,7 +269,7 @@ class Marcha {
         const s = lim((fi - c.fi0) / (1 - c.fi0), 0, 1);
         // dónde pisará: medio apoyo por delante del punto natural y siguiendo la curva
         const Ta = D * Tc, md = v * Ta * .5, ga = lim(this.giro * Ta * .5, -.5, .5), sg = Math.sin(ga), cg = Math.cos(ga);
-        c.modo = 1; c.s = s; const xs = Math.sin(this.sl || 0) * md; c.obj.set(_n.x * cg + (_n.z + md) * sg + xs, P.alza[k] * (1 - suave(.45, 1, s)) * .8, _n.z * cg + md - _n.x * sg); c.fl = P.pl[k]; c.tarda = this.tipo !== 'galgo' ? (c.del ? 1 : mezcla(1, 1.42, this.w[2])) : c.del ? mezcla(1, 1.3, this.w[2]) : mezcla(1, 2.0, this.w[2]);
+        c.modo = 1; c.s = s; const xs = Math.sin(this.sl || 0) * md; c.obj.set(_n.x * cg + (_n.z + md) * sg + xs, P.alza[k] * (1 - suave(.45, 1, s)) * .8, _n.z * cg + md - _n.x * sg); c.fl = P.pl[k]; c.tarda = this.tipo !== 'galgo' ? (c.del ? 1 : mezcla(1, 1.42, this.w[2])) : c.del ? mezcla(1, 1.3, this.w[2]) : mezcla(1, globalThis.GAL_TARDA || 1.4, this.w[2]);
       } else { // parado: cada pata se recoloca con un pasito si está lejos de su sitio
         if (c.apoyo) {
           this.aMarco(c.ancla, c.pos); c.tau += (0 - c.tau) * (1 - Math.exp(-dt * 12)); c.pl += (0 - c.pl) * k45; c.fa = 0; const e = Math.hypot(c.pos.x - _n.x, c.pos.z - _n.z), manotea = acc === 'tirar' && c.del && Math.sin(this.t * 2.1 + c.i * 2.4 + this.sem) > .965;
