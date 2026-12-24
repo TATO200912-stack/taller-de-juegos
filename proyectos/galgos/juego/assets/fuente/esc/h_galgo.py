@@ -55,7 +55,7 @@ for dd,ww in((.010,.35),(.022,.40),(.040,.25)): conv+=ww*((S.eval((V+N*dd).astyp
 conv=difunde(np.clip(.5+conv*.9,0,1)[:,None],T,2,n)[:,0]
 RB=np.stack([hoc,conv,palido,np.maximum(punta,0)],1)
 # boca de verdad: fuera los triangulos que unian labio de arriba y de abajo (al abrir se estiraban como una rejilla)
-dom=W[:,id['mandibula']]>.5;mo=(u_>.112)&(u_<.27)&(np.abs(x)<.045)&(np.abs(v_-ran)<.012)
+dom=W[:,id['mandibula']]>.5;mo=(u_>.105)&(u_<.28)&(np.abs(x)<.05)&(np.abs(v_-ran)<.022)
 cruza=(dom[T].any(1)&~dom[T].all(1))&mo[T].all(1);T=T[~cruza];print('boca: triangulos cortados',int(cruza.sum()))
 piezas=[(V,N,T,W,RA,RB)]
 def pieza(P,Nn,Tt,hueso,tipo,ra=None,rb=None):
