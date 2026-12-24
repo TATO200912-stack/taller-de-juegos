@@ -518,23 +518,30 @@ void main(){ float an=aP.z/256.*PI; vec2 t=vec2(cos(an),sin(an)),n=vec2(-t.y,t.x
 
 // ---------- huellas: calcos en el suelo que siguen el relieve de los surcos ----------
 const VS_HUELLA = `${GL_VS0}
-attribute vec4 h0,h1; uniform float uT; uniform vec4 uZona; varying vec2 vQ; varying float vA,vK;
-void main(){ gl_Position=vec4(2.,2.,2.,1.); float e=uT-h0.w; if(e<0.||e>240.||h1.y<=0.)return; float s=h1.y,ca=cos(h0.z),sa=sin(h0.z); vec2 q=position.xz*s; vQ=position.xz; vK=h1.x;
+attribute vec4 h0,h1; uniform float uT,uSangre; uniform vec4 uZona; varying vec2 vQ; varying float vA,vK,vE,vS;
+void main(){ gl_Position=vec4(2.,2.,2.,1.); float e=uT-h0.w; if(e<0.||e>240.||h1.y<=0.)return; float s=h1.y,ca=cos(h0.z),sa=sin(h0.z); vec2 q=position.xz*s*vec2(1.,1.+h1.z); vQ=position.xz; vK=h1.x; vE=e; vS=fract(h0.w*7.31+h0.x*.137+h0.y*.291); if(vK>3.5&&uSangre<.5)return;
  vec2 p=h0.xy+vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca); float di=distance(p,cameraPosition.xz); if(di>90.)return; vec4 D=mapaD(p),I=mapaI(p); float d=D.r*12.75,c=abs((D.g*255.-127.)/10.),y=alt(p),bl;
  if(I.r==1.&&d>1.1){ float an=I.g/256.*PI; vec2 t=vec2(cos(an),sin(an)),n=vec2(-t.y,t.x); float u=dot(p,n),v=dot(p,t),k=smoothstep(1.1,2.4,d)*(1.-smoothstep(uZona.z*.72,uZona.z*.97,distance(p,uZona.xy))); vec4 r=textureLod(uR,vec2(u*.9,v*.55)/64.,0.); y+=(lomo(u)*(.8+.4*r.r)+(r.g-.5)*.045)*k; }
- bl=c<2.3?.75:d<1.25?.3:I.r==1.?1.:I.r==2.?.85:I.r==0.?.35:.5; vA=bl*h1.w*(1.-smoothstep(150.,240.,e))*(1.-smoothstep(60.,90.,di));
+ bl=h1.x>3.5?(c<2.3?.7:d<1.25?.6:I.r==1.?.45:I.r==2.?.75:I.r==0.?.95:.7):c<2.3?.75:d<1.25?.3:I.r==1.?1.:I.r==2.?.85:I.r==0.?.35:.5; vA=bl*h1.w*(1.-smoothstep(150.,240.,e))*(1.-smoothstep(60.,90.,di));
  vec4 mvPosition=viewMatrix*vec4(p.x,y+.03,p.y,1.); gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`;
 const FS_HUELLA = `#include <common>
 #include <fog_pars_fragment>
-uniform float uEsc; uniform vec4 uTie; varying vec2 vQ; varying float vA,vK;
+uniform float uEsc; uniform vec4 uTie; varying vec2 vQ; varying float vA,vK,vE,vS;
 float el(vec2 p,vec2 c,vec2 r){ vec2 d=(p-c)/r; return smoothstep(1.,.55,dot(d,d)); }
 void main(){ vec2 p=vQ; float m;
  if(vK<.5){ m=max(el(p,vec2(0.,-.12),vec2(.25,.19)),max(max(el(p,vec2(-.1,.24),vec2(.085,.1)),el(p,vec2(.1,.24),vec2(.085,.1))),max(el(p,vec2(-.27,.08),vec2(.08,.1)),el(p,vec2(.27,.08),vec2(.08,.1))))); }
  else if(vK<1.5){ m=max(el(p,vec2(0.,.05),vec2(.17,.42)),el(p,vec2(0.,-.33),vec2(.11,.1))*.8); }
  else if(vK<2.5){ float r=length(p*vec2(1.,.92)); m=smoothstep(.07,.0,abs(r-.36))*step(-.18,p.y)+el(p,vec2(0.),vec2(.3,.3))*.35; }
- else { m=max(el(p,vec2(0.,.17),vec2(.17,.28)),el(p,vec2(0.,-.3),vec2(.14,.15))); }
+ else if(vK<3.5){ m=max(el(p,vec2(0.,.17),vec2(.17,.28)),el(p,vec2(0.,-.3),vec2(.14,.15))); }
+ else { // sangre: mancha irregular con gotitas alrededor (4) o arrastre roto (5)
+  float g=atan(p.y,p.x),r=length(p)*2.,w=vS*40.;
+  if(vK<4.5) m=smoothstep(1.,.72,r*(1.+.28*sin(g*5.+w)+.16*sin(g*11.+w*1.7)))+.8*smoothstep(.13,.06,length(p-.36*vec2(cos(w),sin(w))))+.7*smoothstep(.09,.04,length(p+.3*vec2(sin(w*1.3),cos(w*.7))));
+  else m=smoothstep(.5,.2,abs(p.x)*(1.6+.9*sin(p.y*23.+w)))*smoothstep(.5,.38,abs(p.y))*(.45+.55*smoothstep(.3,.6,fract(sin(floor(p.y*14.+w)*43.7)*917.)));
+  float a=clamp(m,0.,1.)*vA*(.8+.25*uEsc); if(a<.01)discard; vec3 c=mix(vec3(.16,.012,.008),vec3(.055,.02,.012),smoothstep(10.,140.,vE)); gl_FragColor=vec4(c*(1.+.6*uEsc),a);
+#include <fog_fragment>
+  return; }
  float a=m*vA*(.38+.4*uEsc+.25*uTie.z); if(a<.01)discard; gl_FragColor=vec4(vec3(.045,.032,.02)*(1.-.5*uTie.z),a);
 #include <fog_fragment>
 }`;
@@ -858,7 +865,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   const U = {
     tD: { value: dat(DA, MP, MP) }, tI: { value: dat(ID, MP, MP, { n: 1 }) }, uR: { value: tR }, uN0: { value: tR }, tH: { value: dat(M.HH, NT + 1, NT + 1, { n: 1, f: THREE.RedFormat, t: THREE.FloatType }) }, tF: { value: tF },
     uCo: { value: capas(liso(l => [...COL0[l].map(s8), 255]), 4, 8, 1) }, uNo: { value: capas(liso(() => [128, 128, 150, 255]), 4, 8) }, uPl: { value: gris }, uPn: { value: dat(new Uint8Array([128, 128, 255, 255]), 1, 1) }, uBk: { value: null }, tC: { value: gris }, uListo: { value: 0 },
-    uSH: { value: vec([[.45, .54, .66], [.10, .15, .24], [.07, .05, .02], [.10, .07, .03], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]) }, uSolC: { value: new THREE.Vector3(4.1, 3.075, 2.01) }, uZona: { value: new THREE.Vector4(1e6, 0, 30, 0) }, uT: RELOJ, uTn: RELOJ, uRad: { value: 50 }, uCob: { value: .43 }, uTie: { value: new THREE.Vector4(0, 0, 0, .3) }, uEsc: { value: 1 }, uNubT: { value: 0 }, uLlu: { value: 0 }, uAz: { value: 0 }, uSol: { value: new THREE.Vector3(SOL.x, SOL.y, SOL.z) }, uCam: { value: new THREE.Vector3() }, uCam2: { value: new THREE.Vector2() }, uZoom: { value: 1 }, uPis: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1e6, 0, 0, .7)) },
+    uSH: { value: vec([[.45, .54, .66], [.10, .15, .24], [.07, .05, .02], [.10, .07, .03], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]) }, uSolC: { value: new THREE.Vector3(4.1, 3.075, 2.01) }, uZona: { value: new THREE.Vector4(1e6, 0, 30, 0) }, uT: RELOJ, uTn: RELOJ, uRad: { value: 50 }, uCob: { value: .43 }, uTie: { value: new THREE.Vector4(0, 0, 0, .3) }, uSangre: { value: 1 }, uEsc: { value: 1 }, uNubT: { value: 0 }, uLlu: { value: 0 }, uAz: { value: 0 }, uSol: { value: new THREE.Vector3(SOL.x, SOL.y, SOL.z) }, uCam: { value: new THREE.Vector3() }, uCam2: { value: new THREE.Vector2() }, uZoom: { value: 1 }, uPis: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1e6, 0, 0, .7)) },
   };
   const UL = { arbol: { value: new THREE.Vector4() }, mata: { value: new THREE.Vector4() } };
 
@@ -1033,6 +1040,18 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     if (!(Math.abs(x) < L - 2 && Math.abs(z) < L - 2)) return; const a = typeof dir === 'object' && dir ? Math.atan2(dir.z, dir.x) : +dir || 0, t = TIPOH[tipo] || TIPOH.galgo, k = hu.i++ % NHU;
     hu.A[0].array.set([x, z, a - Math.PI / 2, U.uT.value], k * 4); hu.g.instanceCount = Math.min(NHU, hu.i); hu.A[1].array.set([t[0], t[1] * (.92 + Math.random() * .16), 0, lim(.55 + .45 * fuerza, .3, 1.2)], k * 4); hu.lo = Math.min(hu.lo, k); hu.hi = Math.max(hu.hi, k);
   }
+  // sangre del lance: manchitas que se embeben en el barbecho y se ven más en escarcha y rastrojo; se borran como las huellas
+  function sangre(x, z, cantidad = 1) {
+    if (!sangre.activa || !(Math.abs(x) < L - 2 && Math.abs(z) < L - 2)) return; const q = lim(cantidad, 0, 3), n = 1 + Math.round(q * 3), R = Math.random;
+    for (let i = 0; i < n; i++) { const a = R() * 6.283, d = i ? Math.sqrt(R()) * (.05 + .18 * q) : 0, k = hu.i++ % NHU; hu.A[0].array.set([x + Math.cos(a) * d, z + Math.sin(a) * d, R() * 6.283, U.uT.value], k * 4); hu.A[1].array.set([4, (i ? .025 + R() * .05 : .05 + .07 * Math.min(q, 1.5)) * (.8 + R() * .4), R() * .4, 1], k * 4); hu.lo = Math.min(hu.lo, k); hu.hi = Math.max(hu.hi, k) }
+    hu.g.instanceCount = Math.min(NHU, hu.i);
+  }
+  sangre.activa = true;
+  function arrastre(x0, z0, x1, z1, cantidad = 1) { // rastro alargado si la liebre rueda o la arrastran
+    if (!sangre.activa) return; const l = Math.hypot(x1 - x0, z1 - z0); if (l < .05 || !(Math.abs(x0) < L - 2 && Math.abs(z0) < L - 2)) return; const k = hu.i++ % NHU, w = .05 + .05 * lim(cantidad, 0, 2);
+    hu.A[0].array.set([(x0 + x1) / 2, (z0 + z1) / 2, Math.atan2(z1 - z0, x1 - x0) - Math.PI / 2, U.uT.value], k * 4); hu.A[1].array.set([5, w, Math.min(l, 3) / w - 1, 1], k * 4); hu.lo = Math.min(hu.lo, k); hu.hi = Math.max(hu.hi, k); hu.g.instanceCount = Math.min(NHU, hu.i);
+  }
+  function verSangre(v) { sangre.activa = !!v; U.uSangre.value = v ? 1 : 0; return sangre.activa }
   const vd = { x: 0, z: 0 };
   function evento(e, tipo = 'galgo') { // los sucesos de animales.js / caballo.js: apoyo, derrape, caida, recepcion...
     if (!e || !e.pos) return; const x = e.pos.x, z = e.pos.z, f = e.fuerza == null ? 1 : e.fuerza; let d = e.dir; if (d && typeof d === 'object') { vd.x = d.x; vd.z = d.z; d = vd } else if (typeof d !== 'number') d = 0;
@@ -1199,5 +1218,5 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     } catch (e) { console.warn('Campo: compilación', e) } hito('listo'); av(1); return true;
   })();
   function liberar() { vivo = false; scene.remove(grupo); if (env) { if (scene.environment === env.texture) scene.environment = null; env.dispose() } scene.fog = nieblaAntes; for (const e of ESP) for (const m of e.mesh) m.dispose(); if (impo) impo.dispose(); if (sol.shadow.map) sol.shadow.map.dispose(); for (const d of des) d.dispose() }
-  return { H: Hf, Hd, tipoSuelo, charco, obstaculos: PB.obstaculos, perdederos: PB.perdederos, camas: PB.camas, limite: LIMITE, sol, dirSol, hora, tiempo, get estadoTiempo() { return estadoTiempo() }, viento, actualizar, calidad: ponCalidad, liberar, listo, polvo, pisadas, huella, evento, aves, vida: { rebano: vida.base, tractor: vida.tractor }, grupo, tiempos, cosas: PB.cosas, parcelas: M.hojas.filter(h => h.R < 900).map(h => ({ x: h.cx, z: h.cz, tipo: TIPOS[h.tipo], ang: h.ang })) };
+  return { H: Hf, Hd, tipoSuelo, charco, obstaculos: PB.obstaculos, perdederos: PB.perdederos, camas: PB.camas, limite: LIMITE, sol, dirSol, hora, tiempo, get estadoTiempo() { return estadoTiempo() }, viento, actualizar, calidad: ponCalidad, liberar, listo, polvo, pisadas, huella, evento, sangre, arrastre, verSangre, aves, vida: { rebano: vida.base, tractor: vida.tractor }, grupo, tiempos, cosas: PB.cosas, parcelas: M.hojas.filter(h => h.R < 900).map(h => ({ x: h.cx, z: h.cz, tipo: TIPOS[h.tipo], ang: h.ang })) };
 }
