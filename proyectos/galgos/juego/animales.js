@@ -53,7 +53,7 @@ const POSTURA = {
     jadear: { boca: .34, lengua: 1, resp: 1, cu: .10, ca: -.10, cola: -.02, dy: -.006 },
     cobrar: { dy: -.05, cab: .26, mz: .03, mx: .04, cu: 1.55, ca: .22, boca: .26, resp: .8, cola: .30 },
     tumbado: { dy: -.325, cab: -.02, flex: .12, mz: .255, mx: .012, pz: .235, px: .055, cu: -.05, ca: .04, cola: .75, colaL: .35, resp: .3 },
-    lanzar: { dy: -.055, cab: .10, cu: .42, ca: -.10, boca: .42, cola: .25, resp: .5 },
+    lanzar: { dy: -.055, cab: .10, cu: .42, ca: -.10, boca: .12, cola: .25, resp: .5 },
     derrapar: { dy: -.075, cab: -.13, flex: .42, mz: .10, pz: .13, mx: .035, px: .040, cu: -.10, ca: .08, cola: .55, resp: .6 },
     sentado: { dy: -.258, cab: -.72, flex: .34, mz: .01, pz: .245, px: .050, cu: -.02, ca: .02, cola: .95, resp: .3 },
     mirar: { cu: -.16, ca: .02, ore: .7, cola: .30, resp: .3 }, acariciar: { dy: -.010, cu: -.04, ca: -.10, ore: -.8, cola: .25, resp: .25, ojo: .72, lad: .10 },
@@ -419,7 +419,7 @@ class Marcha {
       R.tPin = (R.tPin || 0) + dt;
       const P = est.pinza, id = this.defRag.id, D_ = this.defRag.P, cu = P.parte === 'cuello', [n0, n1, n2] = cu ? ['cue1', 'cabeza', 'tor2'] : ['cuerpo', 'tor1', 'lum1'], L = P.lat || [1, 0, 0], an = this._pin || {};
       const dis = (a, b) => { const p = D_[id[a]].p, q = D_[id[b]].p; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }, d1 = dis(n0, n1), d2 = dis(n0, n2);
-      const kp = suave(0, .18, R.tPin || 0), pin = (i, x, y, z) => { const a = an[i]; if (kp < 1) { x = m.x[i * 3] + (x - m.x[i * 3]) * kp; y = m.x[i * 3 + 1] + (y - m.x[i * 3 + 1]) * kp; z = m.x[i * 3 + 2] + (z - m.x[i * 3 + 2]) * kp; } an[i] = { x, y, z }; return { i, x, y, z, x0: a ? a.x : m.x[i * 3], y0: a ? a.y : m.x[i * 3 + 1], z0: a ? a.z : m.x[i * 3 + 2] }; };
+      const kp = suave(0, .1, R.tPin || 0), pin = (i, x, y, z) => { const a = an[i]; if (kp < 1) { x = m.x[i * 3] + (x - m.x[i * 3]) * kp; y = m.x[i * 3 + 1] + (y - m.x[i * 3 + 1]) * kp; z = m.x[i * 3 + 2] + (z - m.x[i * 3 + 2]) * kp; } an[i] = { x, y, z }; return { i, x, y, z, x0: a ? a.x : m.x[i * 3], y0: a ? a.y : m.x[i * 3 + 1], z0: a ? a.z : m.x[i * 3 + 2] }; };
       // la boca la sujeta con el espinazo de través: solo puede girar sobre su propio eje (la barriga cuelga), no como un péndulo
       ent.pin = [pin(id[n0], P.x, P.y, P.z), pin(id[n1], P.x + L[0] * d1, P.y - .01 * E, P.z + L[2] * d1), pin(id[n2], P.x - L[0] * d2, P.y - .015 * E, P.z - L[2] * d2)]; if (!cu) { const t1 = D_[id.tor1].p, es = D_[id.est].p; ent.pin.push(pin(id.est, P.x + L[0] * d1, P.y - .01 * E - (t1[1] - es[1]), P.z + L[2] * d1)); } this._pin = an; // y la barriga hacia abajo
       if (R.fase === 'quieta') R.fase = 'libre'; ent.agita = Math.max(0, .7 * (1 - R.tPin / 1.2)); ent.tira = null; } else this._pin = null;
