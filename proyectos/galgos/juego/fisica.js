@@ -82,6 +82,7 @@ export class Muneco {
     let M = 0; def.P.forEach((p, i) => { this.w[i] = 1 / p.m; this.r[i] = p.r; M += p.m; for (let k = 0; k < 3; k++) this.rest[i * 3 + k] = p.p[k]; }); this.M = M;
     this.L = def.D.map(([a, b]) => len(sub(this.pr(a), this.pr(b)))); this.D = def.D;
     this.grp = def.GRP.map(L => { let m = 0; const c = [0, 0, 0]; for (const i of L) { const k = 1 / this.w[i]; m += k; for (let j = 0; j < 3; j++) c[j] += this.rest[i * 3 + j] * k; } for (let j = 0; j < 3; j++) c[j] /= m; return { L, c0: c, x0: L.map(i => sub(this.pr(i), c)), q: [0, 0, 0, 1], R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }; });
+    this.enG = new Uint8Array(n); for (const L of def.GRP) for (const i of L) this.enG[i] = 1;
     this.B0 = [0, 1, 2].map(g => this.cintura(g, true)); this.B0[3] = this.cintura(3, true); // bases de reposo de pecho, pelvis y cabeza
     // reposo de bisagras y conos
     this.bis = def.B.map(b => { const B = this.B0[b.g], d = nor(sub(this.pr(b.b), this.pr(b.a))), dp = b.pa < 0 ? null : nor(sub(this.pr(b.a), this.pr(b.pa))), r0 = envuelve(angulo(B, d) - (dp ? angulo(B, dp) : 0)); return { ...b, lo: r0 + b.lo, hi: r0 + b.hi, L: len(sub(this.pr(b.b), this.pr(b.a))) }; });
@@ -110,7 +111,7 @@ export class Muneco {
   torsion(ga, gb, max) {
     const A = this.grp[ga], Bg = this.grp[gb], x = this.x; if (!A.c || !Bg.c) return; const ax = nor(sub(A.c, Bg.c)), la = this.cintura(ga)[0], lb = this.cintura(gb)[0];
     const pa = nor(sub(la, ax.map(v => v * dot(la, ax)))), pb = nor(sub(lb, ax.map(v => v * dot(lb, ax)))), th = Math.atan2(dot(cruz(pb, pa), ax), dot(pa, pb)); if (Math.abs(th) <= max) return;
-    const ex = (Math.abs(th) - max) * Math.sign(th) * .5, giraG = (g, an) => { const c = Math.cos(an), s_ = Math.sin(an); for (const i of g.L) { const p = sub(this.p(i), g.c), k = dot(ax, p), cr = cruz(ax, p); for (let j = 0; j < 3; j++) x[i * 3 + j] = g.c[j] + p[j] * c + cr[j] * s_ + ax[j] * k * (1 - c); } };
+    const ex = (Math.abs(th) - max) * Math.sign(th) * .35, giraG = (g, an) => { const c = Math.cos(an), s_ = Math.sin(an); for (const i of g.L) { const p = sub(this.p(i), g.c), k = dot(ax, p), cr = cruz(ax, p); for (let j = 0; j < 3; j++) { const nv = g.c[j] + p[j] * c + cr[j] * s_ + ax[j] * k * (1 - c), d = nv - x[i * 3 + j]; x[i * 3 + j] = nv; this.o[i * 3 + j] += d * this.amort; } } };
     giraG(A, -ex * .5); giraG(Bg, ex * .5); this.forma(0);
   }
   cintura(g, reposo) { const id = this.def.id, P = reposo ? i => this.pr(i) : i => this.p(i);
@@ -134,7 +135,8 @@ export class Muneco {
       // correa: el centro del muñeco no se aleja demasiado de donde la carrera dice que está el perro
       if (ent.tira && ent.tira.k > 0) { const [c, v] = this.centro(), T = ent.tira, ax = (T.x - c[0]) * T.k * T.k - (v[0] - T.vx) * 2 * T.k * .7, az = (T.z - c[2]) * T.k * T.k - (v[2] - T.vz) * 2 * T.k * .7; for (let i = 0; i < n; i++) { o[i * 3] -= ax * h * h; o[i * 3 + 2] -= az * h * h; } }
       // integración de Verlet con algo de amortiguación del aire
-      for (let i = 0; i < n; i++) { const j = i * 3; for (let k = 0; k < 3; k++) { const v = (x[j + k] - o[j + k]) * .9985; o[j + k] = x[j + k]; x[j + k] += v + (k === 1 ? -G * h * h : 0); } }
+      if (s === 0) { const [, vc] = this.centro(), sp = Math.hypot(vc[0], vc[1], vc[2]); this.amAire = sp < 1.2 ? .985 + .0135 * sp / 1.2 : .9985; } // quieto: se apaga el temblor
+      for (let i = 0; i < n; i++) { const j = i * 3; for (let k = 0; k < 3; k++) { const v = (x[j + k] - o[j + k]) * this.amAire; o[j + k] = x[j + k]; x[j + k] += v + (k === 1 ? -G * h * h : 0); } }
       // patas que se agitan (pataleo) al rodar
       if (ent.agita > 0) for (const L of ['I', 'D']) for (const nm of ['car', 'met', 'pm', 'pp']) { const i = this.def.id[nm + L], j = i * 3, f = ent.agita * 9 * h * h, t = this.t * (nm === 'car' || nm === 'pm' ? 13 : 11) + i; x[j + 1] += Math.sin(t) * f * 1.2; x[j + 2] += Math.cos(t * 1.3) * f; }
       for (let it = 0; it < 3; it++) {
