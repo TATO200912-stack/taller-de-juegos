@@ -400,9 +400,9 @@ class Marcha {
     if (R.fase === 'libre') {
       ent.agita = R.tipo === 'caida' ? Math.max(0, 1 - R.t / .9) : Math.max(0, .6 - R.t); if (R.tipo === 'caida') ent.tira = { x: this.pos.x, z: this.pos.z, vx: vlx, vz: vlz, k: 2.4 * suave(.3, 1.1, R.t) };
       let vm = 0; for (let i = 0; i < m.n; i++) { const v = m.vel(i); vm = Math.max(vm, Math.hypot(v[0], v[1], v[2])); }
-      if (R.tipo === 'caida' && ((R.t > .75 && vm < 1.6) || R.t > 2.1)) { const [c] = m.centro(); let cx = 0, cz = 0; for (let i = 0; i < B.length; i++) { cx += tg[i * 3] / B.length; cz += tg[i * 3 + 2] / B.length; } R.fase = 'sube'; R.s = 0; R.off = [c[0] - cx, c[2] - cz]; R.dur = lim(.55 + Math.hypot(R.off[0], R.off[1]) * .12, .55, 1.0); this.evento('levanta', 0, 0, .3); }
+      if (R.tipo === 'caida' && ((R.t > .75 && vm < 1.6) || R.t > 2.1)) { const [c] = m.centro(); let cx = 0, cz = 0; for (let i = 0; i < B.length; i++) { cx += tg[i * 3] / B.length; cz += tg[i * 3 + 2] / B.length; } R.fase = 'sube'; R.s = 0; R.off = [c[0] - cx, c[2] - cz]; R.dur = lim(.8 + Math.hypot(R.off[0], R.off[1]) * .12, .8, 1.25); this.evento('levanta', 0, 0, .3); }
       if (R.tipo === 'cobro' && R.t > 1.2 && vm < .25) R.fase = 'quieta';
-    } else if (R.fase === 'sube') { R.s = Math.min(1, R.s + dt / R.dur); ent.motor = 6 + 46 * suave(0, .7, R.s); R.w = 1 - suave(.45, 1, R.s); ent.mu *= 1.4; if (R.s >= 1) { this.rag = null; this.ragW = 0; return; } }
+    } else if (R.fase === 'sube') { R.s = Math.min(1, R.s + dt / R.dur); ent.motor = 3 + 22 * suave(.05, .8, R.s); R.w = 1 - suave(.45, 1, R.s); ent.mu *= 1.4; if (R.s >= 1) { this.rag = null; this.ragW = 0; return; } }
     else if (R.fase === 'sigue') { const dur = R.tipo === 'tropiezo' ? .42 : .34; ent.motor = R.tipo === 'tropiezo' ? 16 + 30 * suave(.15, .42, R.t) : 26; R.w = 1 - suave(dur, dur + .22, R.t); if (R.t > dur + .22) { this.rag = null; this.ragW = 0; return; } }
     // la liebre cobrada: si el juego la mueve lejos (vuelve a la cama), se suelta
     if (R.fase === 'quieta') { if (this.acc !== 'tumbado' || this.v > .5) { this.rag = null; this.ragW = 0; return; } } else m.paso(dt, ent);

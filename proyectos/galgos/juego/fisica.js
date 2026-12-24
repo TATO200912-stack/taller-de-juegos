@@ -40,7 +40,7 @@ export function definirMuneco(J, ex, dedo, tipo) {
   // distancias: [a, b, mínimo, máximo] en fracción del largo de reposo
   const d = (a, b, lo = 1, hi = 1) => D.push([id[a], id[b], lo, hi]), todos = L => { for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) d(L[i], L[j]); };
   todos(['tor1', 'tor2', 'escI', 'escD', 'est']); todos(['pelvis', 'femI', 'femD', 'cola1']); todos(['cabeza', 'nariz', 'oreja1I', 'oreja1D']);
-  d('tor1', 'cuerpo'); d('cuerpo', 'lum1'); d('lum1', 'pelvis'); d('escI', 'femI', .9, 1.06); d('escD', 'femD', .9, 1.06); d('cuerpo', 'est', .92, 1.08); d('tor1', 'lum1', .86, 1.02);
+  d('tor1', 'cuerpo'); d('cuerpo', 'lum1'); d('lum1', 'pelvis'); d('escI', 'femI', .94, 1.04); d('escD', 'femD', .94, 1.04); d('escI', 'femD', .95, 1.04); d('escD', 'femI', .95, 1.04); d('cuerpo', 'est', .92, 1.08); d('tor1', 'lum1', .86, 1.02);
   d('tor2', 'cue1'); d('cue1', 'cue2'); d('cue2', 'cue3'); d('cue3', 'cabeza'); d('oreja1I', 'cue2', .85, 1.12); d('oreja1D', 'cue2', .85, 1.12);
   for (const L of ['I', 'D']) {
     d('esc' + L, 'hum' + L, .9, 1.05); d('hum' + L, 'tor2', .88, 1.1); d('hum' + L, 'est', .85, 1.15); d('hum' + L, 'tor1', .88, 1.12);
