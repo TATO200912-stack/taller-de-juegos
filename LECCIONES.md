@@ -34,6 +34,9 @@ el repositorio es público.
 - (24/12) Al levantarse tras una caída con física, el muñeco tiene que alcanzar al perro lógico: correa suave del centro de
   masas y motores hacia la pose animada; si no, se arrastra por el suelo a la velocidad de la carrera.
 - (24/12) Ojo con el código en una sola línea: un `//` a mitad de línea se comió la acumulación del tiempo del nivel de detalle y dejó a los animales con `dt = 0`. Para depurar animaciones, medir el `dt` que llega de verdad (`_dtA`).
+- (24/12) Para cambiar proporciones de un animal esculpido con SDF, deformar el espacio (envolver cada volumen con la deformación inversa) en vez de tocar decenas de coordenadas; pero todo lo que tenga posiciones de reposo escritas a mano (sombreador, pelo, edad) hay que pasarlo por la inversa, o el pelaje y las zonas quedan corridos (una banda oscura de la boca apareció 1,5 cm más arriba).
+- (24/12) Boca de un animal: no esculpir la ranura de los labios más fina que la rejilla de la malla (sale dentada): esculpirla ancha, cerrarla al hornear moviendo los bordes, fijar esos vértices al simplificar y no cortar triángulos detrás de la comisura (deja agujeros que se ven como un «hilo»). La comisura que se recoge al abrir sale gratis con una membrana de pesos graduados detrás.
+- (24/12) Un comentario `#`/`//` añadido en mitad de una línea con varias sentencias se come las que siguen sin dar error: pasó en Python (el labio negro no salía) igual que en JS. Comentarios siempre al final de la línea o en línea propia.
 
 ## 3. Gráficos y rendimiento
 - Medir fps **con la tarjeta libre**: con varios agentes probando a la vez, las cifras no valen.
