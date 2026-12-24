@@ -99,7 +99,7 @@ if(zo<.12){
 }else if(zo<.62){ // collar ancho de cuero, con ribete
   float r=vn(p*420.);cc=uCol*(.62+.18*r);gRug=.52;gAlt=(r-.5)*.00022*det;cc*=mix(.6,1.,vA.r);
 }else if(zo<.87){float ab_=${liebre ? '1.' : 'smoothstep(.02,.16,uBoca)'};cc=vec3(.46,.130,.120)*(.8+.4*vn(p*700.))*mix(.08,1.,ab_)*(.3+.7*vA.r);gRug=mix(.8,.28,ab_);}
-else if(zo<.96){cc=vec3(.80,.76,.66)*(.9+.1*vn(p*2000.))*${liebre ? '1.' : 'mix(.18,1.,smoothstep(.03,.14,uBoca))'};gRug=.32;} // dientes (con la boca cerrada quedan en sombra)
+else if(zo<.96){cc=vec3(.80,.76,.66)*(.9+.1*vn(p*2000.))*${liebre ? '1.' : 'mix(.03,1.,smoothstep(.05,.16,uBoca))'};gRug=.32;} // dientes (con la boca cerrada quedan en sombra)
 else{cc=vec3(.55,.53,.48);gRug=.28;gMet=1.;}
 diffuseColor.rgb=cc;`)
       .replace('#include <lights_fragment_end>', `
