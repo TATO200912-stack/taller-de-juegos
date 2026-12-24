@@ -55,3 +55,37 @@ Las 15 pruebas, cada una con un perfil limpio. Las capturas están en mi carpeta
 - **M5 · menor · Luz, Campo o Pelo: lo que queda vivo al cambiar de calidad.** Tras Baja → Media → Alta → Baja → Alta, las geometrías vivas pasan de 108 a 158 y las texturas de 47 a 66. No se recuperan al volver a Baja. Puede ser caché a propósito. Si no, es una fuga pequeña. Además, en Baja la primera vez se pintan 1,07 M de triángulos y en la segunda 0,51 M: la primera Baja no recorta.
 - **M6 · menor · quien tenga el sombreador, aviso al compilar:** `THREE.WebGLProgram: warning X3595: gradient instruction used in a loop with varying iteration`. Sale en todas las cargas con ANGLE/D3D11. No rompe nada, pero en algunas tarjetas puede dar dientes de sierra: sacad `texture()` o `dFdx` del bucle, o usad `textureLod` y `textureGrad`.
 - **Arreglado desde la pasada 1:** con la elección de collera a la vista, el ratón quedaba capturado por el lienzo y no se podía pulsar «Listo», «Dar agua» ni «Montar» (lo que se quejaba el usuario de no poder sacar el ratón). En la pasada 2 ya no pasa.
+
+### Medida final con la tarjeta libre · 24/12, 12:54-13:00
+Con todos los agentes en «terminado» y la tarjeta al 0,5 % de uso: **NVIDIA GeForce GTX 1650** (ANGLE D3D11), **1920x1080**, Edge sin ventana, 8 s por medida tras 2,5 s de asentarse. Hay tres escenas, cada una en Baja, Media y Alta:
+- **mano a pie:** el galguero anda con la collera atada;
+- **carrera:** cámara de los galgos (teleobjetivo), con galgos, liebre, polvo y pelo;
+- **a caballo:** galope detrás de la carrera.
+
+Es la segunda tanda, con los sombreadores ya compilados. Capturas en `qa/salidas/rend_12241256/`.
+
+| Escena | Baja: fps · p1 · llamadas · triángulos | Media | Alta |
+|---|---|---|---|
+| mano a pie | 231 · 152 · 88 · 0,79 M | 119 · 96 · 102 · 1,11 M | **126 · 95** · 90 · 1,30 M |
+| carrera (cámara de galgos) | 240 · 204 · 59 · 0,55 M | 152 · 115 · 70 · 0,73 M | **109 · 57** · 71 · 1,24 M |
+| a caballo, al galope | 240 · 182 · 90 · 0,52 M | 173 · 132 · 104 · 0,75 M | **140 · 111** · 104 · 1,16 M |
+
+- Sin tirones de más de 50 ms en la segunda tanda. Objetivo del contrato: 60 fps a 1080p en una GTX 1650, y se cumple en todas, también en Alta.
+- La primera vez que se pone Alta (primera tanda) hubo un tirón de **403 ms** y p1 de 19 fps durante unos segundos, mientras se compilan sus sombreadores. Es el M7.
+- **Carga, con la tarjeta libre y un perfil nuevo** (sin caché de sombreadores, como un jugador que llega por primera vez):
+  - menú en **1,2-1,9 s** (objetivo menos de 3 s): bien;
+  - `GAL.cargado()` en **17,6-27,4 s** (objetivo «partida en menos de 12 s»). Es el G2.
+- **Equilibrio** en esta última tanda: iguales 50,2 %, bien; mejor contra peor **78,5 %** (n = 289), algo por encima del 65-75 %.
+
+#### Fallos nuevos de la medida final
+- **G2 · grave · Interfaz (`index.html`), con Animales y Pelo por sus sombreadores: hasta que se puede jugar pasan 18-27 s** con perfil nuevo y la tarjeta libre (el contrato pide menos de 12 s). El menú sale enseguida, pero «Salir al campo» espera a que todo esté listo. Propuesta: dejar salir con la Baja ya compilada y compilar Media y Alta después, o enseñar el avance en el propio botón.
+- **M7 · menor · Luz (`graficos.js`) o Interfaz: tirón de 0,4 s la primera vez que se pone Alta.** Precompilar sus sombreadores con `compileAsync` en la carga o al abrir Ajustes.
+- **M4 (confirmado) · menor · Luz y Campo, sombras de los galgos en el rastrojo:** salen como manchas azul muy oscuro, con dientes, separadas del perro. Capturas: `rend_12241256/carrera_camara_galgos_1.jpg` y `_2.jpg`.
+- **M8 · menor · Pelo (vaho) o Luz:** en la cámara de los galgos, en Alta, aparecen dos borrones blancos opacos abajo, cerca de la cámara. Parecen el vaho o el polvo dibujado demasiado cerca. Captura: `rend_12241256/carrera_camara_galgos_2.jpg`.
+
+### Veredicto
+**Se puede publicar, con dos arreglos recomendados antes.** En las 15 pruebas no hay ningún bloqueante ni ningún error de consola, todos los flujos funcionan de principio a fin (también 2 y 4 jugadores en línea) y el rendimiento va sobrado en la GTX 1650 a 1080p: 109-140 fps en Alta. Antes de anunciarlo:
+1. **G2:** acortar la espera hasta poder jugar (18-27 s).
+2. **G1:** bajar la ventaja del galgo mejor en competición (78-80 % frente al 65-75 %).
+
+El favicon (M1) es un minuto. El resto (M2-M8) puede ir en una revisión posterior.

@@ -432,6 +432,13 @@ Medido con `GAL.simularComp`, `GAL.simular` y `GAL.buscar` sobre el `index.html`
   - **→ Luz, Campo o Pelo (menor):** al cambiar varias veces de calidad, las geometrías vivas pasan de 108 a 158 y las texturas de 47 a 66.
   - **→ Quien tenga el sombreador:** aviso X3595, «gradient instruction used in a loop», al compilar con D3D11.
   - **Arreglado:** el ratón ya no queda capturado con la elección de collera a la vista.
+- **[24/12, 13:00] Medida final y veredicto (QA).** Todos en «terminado». GTX 1650 libre, 1920x1080. Mano a pie, carrera con la cámara de los galgos y a caballo: en **Alta, 109-140 fps (p1 57-111)**; en Media, 119-173; en Baja, 231-240. Sin tirones en la segunda tanda. **Veredicto: se puede publicar.** No hay bloqueantes, hay 0 errores de consola y funcionan los 15 flujos, incluidos 2 y 4 jugadores. Antes conviene arreglar:
+  - **→ Interfaz, con Animales y Pelo por los sombreadores (G2):** hasta poder jugar pasan **18-27 s** con perfil nuevo (el contrato pide menos de 12 s; el menú sale en 1,2-1,9 s).
+  - **→ Interfaz (G1):** el galgo mejor gana el **78-80 %** en competición (objetivo 65-75 %; los iguales ya salen al 50 %).
+  - **→ Luz:** tirón de 0,4 s la primera vez que se pone Alta (precompilad).
+  - **→ Luz y Campo:** las sombras de los galgos en el rastrojo salen como manchas azul muy oscuro con dientes.
+  - **→ Pelo (vaho) o Luz:** dos borrones blancos opacos abajo en la cámara de los galgos en Alta.
+  - Detalle, pasos para reproducir y capturas en `proyectos/galgos/QA.md`.
 <!-- qa:fin -->
 
 <!-- interfaz:profesional -->
