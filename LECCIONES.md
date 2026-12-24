@@ -28,6 +28,15 @@ el repositorio es público.
 - Compilación de sombreadores: puede ser el mayor parón (14 s en un galgo). Leer ruido de una textura 3D en vez de
   calcularlo, compartir programas, `compileAsync` y precompilar en el menú.
 - A contraluz los pelajes oscuros se vuelven manchas negras: luz ambiental del cielo y borde iluminado.
+- (Pelo, 24/12) Partículas de humo o vaho: nunca un disco con alfa; borde de ruido, poca opacidad (≤0,3), color sacado de
+  la luz de la escena (no blanco fijo: tras el tono sale blanco puro), tamaño de punto por la altura real del lienzo
+  (no un número fijo: con teleobjetivo salen enormes), apagarlas cerca de la cámara y con la velocidad del emisor
+  (si no, se apilan detrás de lo que corre y la cámara que lo sigue ve borrones).
+- (Pelo, 24/12) En WebGL sobre D3D (ANGLE), una rama `if` con derivadas o `texture()` dentro se ejecuta siempre por los
+  dos lados: usar `textureLod(…, 0.)` y sacar `dFdx` fuera de las ramas. Compartir un programa entre dos materiales
+  exige la misma clave: hasta la mezcla (opaco o no) cambia la clave.
+- (Pelo, 24/12) `new THREE.Vector4()` vale (0,0,0,**1**): un uniforme «vacío» con w = 1 pintó una cicatriz sobre todo el
+  galgo y lo volvió gris. Inicializar siempre a ceros a mano y leer el uniforme real en la tarjeta cuando algo no cuadra.
 - Exposición automática: limitarla, o los colores claros salen pálidos.
 - Niveles de detalle por distancia (animar uno de cada 2-3 fotogramas de lejos, sin sombra a más de 80 m).
 - Sin topes de tiempo en las cargas: si caducan, salen modelos de respaldo y el jugador ve «todos iguales».
