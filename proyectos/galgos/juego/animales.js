@@ -128,7 +128,7 @@ class Marcha {
     // --- movimiento real: el ritmo sale del desplazamiento medido; si el objeto está quieto pero vel > 0 funciona como en una cinta
     const dx = pos.x - this.pos.x, dz = pos.z - this.pos.z, dyw = pos.y - this.pos.y, vm = Math.hypot(dx, dz) / h, ve = Math.max(0, est.vel || 0);
     if (dt > 0) this.sinMover = vm < ve * .1 && ve > .25 ? this.sinMover + dt : 0; this.pos.copy(pos);
-    const cinta = this.sinMover > .05 || (this.sinMover > 0 && this.v < .3), vr = est.vel === undefined || (ve < .3 && vm > 1.2 && dt > 0 && !this.ini) ? vm : ve; // si el juego mueve al animal sin decir su velocidad (repetición), se usa la medida this.v += (vr - this.v) * (1 - Math.exp(-dt * 14)); const v = this.v;
+    const cinta = this.sinMover > .05 || (this.sinMover > 0 && this.v < .3), vr = est.vel === undefined || (ve < .3 && vm > 1.2 && dt > 0 && !this.ini) ? vm : ve; /* si el juego mueve al animal sin decir su velocidad (repetición), se usa la medida */ this.v += (vr - this.v) * (1 - Math.exp(-dt * 14)); const v = this.v;
     const maxG = (galgo ? 11 : 16) * dt, dg = dAng(yawO - this.yaw), gm = dt > 0 ? dAng(yawO - this.yawO) / h : this.giro; this.yawO = yawO; this.yaw += lim(dg, -maxG, maxG);
     if (cinta) { this.extra.x += Math.sin(this.yaw) * ve * dt; this.extra.z += Math.cos(this.yaw) * ve * dt; }
     this.qx = pos.x + this.extra.x; this.qz = pos.z + this.extra.z; this.cy = Math.cos(this.yaw); this.sy = Math.sin(this.yaw);
