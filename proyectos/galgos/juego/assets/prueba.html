@@ -37,7 +37,7 @@ function escenaChoque(){r.autoClear=false;r.setClearColor(0xb9cbd8);r.clear();co
   if(t>=1.6+k*(+q.get('paso')||.07)&&k<N){const p=B[0].objeto.position.clone().add(B[1].objeto.position).multiplyScalar(.5),cam=new THREE.PerspectiveCamera(26,w/h,.05,200),d=new THREE.Vector3(...cams[q.get('cam')||'tres']).normalize();const o=p.clone().add(new THREE.Vector3(0,.42,0));cam.position.copy(o).addScaledVector(d,4.2*(+q.get('zoom')||1));cam.lookAt(o);luz(p);const x=k%col*w,y=Hh-((k/col|0)+1)*h;r.setViewport(x,y,w-2,h-2);r.setScissor(x,y,w-2,h-2);r.setScissorTest(true);r.render(s,cam);k++}}
  document.title='listo'}
 function escenaLance(){r.autoClear=false;r.setClearColor(0xb9cbd8);r.clear();const col=+q.get('col')||6,fil=+q.get('fil')||2,N=col*fil,w=W/col,h=Hh/fil,cobro=!!q.get('cobro'),EV=[];
- const g=A.crear('galgo',{pelaje:'barcino',semilla:5,color:0xb02818}),g2=A.crear('galgo',{pelaje:'negro',semilla:8,color:0xe8e8e8}),l=A.crear('liebre',{semilla:3}),gu=A.crear('galguero',{color:0x9a2020,semilla:2});[g,g2,l,gu].forEach(b=>s.add(b.objeto));
+ const g=A.crear('galgo',{pelaje:'barcino',semilla:5,color:0xb02818,sinLod:true}),g2=A.crear('galgo',{pelaje:'negro',semilla:8,color:0xe8e8e8,sinLod:true}),l=A.crear('liebre',{semilla:3,sinLod:true}),gu=A.crear('galguero',{color:0x9a2020,semilla:2});[g,g2,l,gu].forEach(b=>s.add(b.objeto));
  const H0=()=>0,dt=1/60,du={x:1.5,z:44};gu.objeto.position.set(du.x,0,du.z);gu.objeto.rotation.y=Math.PI;let t=0,k=0,gz=-4,lz=0,vg=16,vl=14,g2z=-9,g2x=-1.2,vg2=15,est='corre',tl=0,tlan=-1;
  const ini=+q.get('ini')||(cobro?3.2:1.55),paso=+q.get('paso')||(cobro?.45:.05);
  while(k<N&&t<30){t+=dt;
