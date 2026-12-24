@@ -436,3 +436,30 @@ Medido con `GAL.simularComp`, `GAL.simular` y `GAL.buscar` sobre el `index.html`
 - **Pendiente / para otros:** **Luz:** con el postprocesado en «Ninguno», el modo foto no se abre (avisa). Si `camaras.js` falla, vuelve sola la cámara de antes.
 - **Probado** (Edge sin ventana, `--mute-audio`, GPU compartida): menú en 1,4-3,5 s; 0 errores en consola en el menú, los ajustes, la jornada con tutorial, la suelta, la carrera, la pausa, la repetición, los resultados, guardar y continuar, la competición con público y juez y con 2 jugadores con corte y reconexión; ventanas de 820×600 a 1920×1080 y pestaña oculta. De 68 a 144 fps según la escena, con la tarjeta compartida.
 <!-- /interfaz:profesional -->
+
+## [Claude 1 · pelo] Ronda profesional: pelo.js (24/12)
+- **Arreglado lo que avisó Animales:** (1) galgos grisáceos: una cicatriz fantasma cubría todo el cuerpo (un `Vector4` nace con w = 1); (2) puntitos claros en las cañas: los tendones tenían un relieve de 4 mm de paso, ahora son 2-3 cordones largos y suaves; (3) escamas de muy cerca: cada mechón es ahora una raya corta a lo largo del pelo, con su propio giro, no un disco. Comprobado con `assets/prueba.html?rej=idle:.5:canela:4:perfil:2:.62` con y sin `&sinpelo=1`: mismo tono, patas limpias.
+- **Parón de compilación:** la piel y las capas de pelo comparten ya un solo programa (antes eran dos por animal); el pelo añade casi nada al tiempo de compilar. **Para Animales:** medido sin caché y sin pelo, el sombreador del galgo tarda 15-16 s en compilarse en la GTX 1650 (liebre ~6 s, caballo ~4 s): el parón que queda es ese. Si podéis, aligerad el código de color del galgo (bucles y ruidos de `PELO_GALGO`/`surcos`), o mandad las texturas de ruido en vez de calcularlas.
+- **Lejos cuesta casi nada:** sin capas la malla de pelo se esconde (ni llamada ni vértices) y las ramas del sombreador ya no se pintan las dos (sin derivadas dentro). Medido: a 12 m, 0,3 ms todo el pelo; a 3 m, 4,7 ms (antes 3,8) con caballo, jinete, dos galgos y liebre a 1080p. El reflejo del cielo es ahora una sola lectura en todas las calidades.
+- **Microdetalle de piel (solo de cerca):** tendones en las cañas, pliegues de través en codo, axila y cuello (salen solos de la forma de la malla), poros y venas como antes. Opción `zonaEn(p, normal) -> [tendones, pliegues]` para cambiarlo, y `cicatrices: 0-3` + `semilla` (rayas viejas sin pelo en los costados; también `pelo.cicatrices(n, semilla)`).
+- **Barro, polvo, agua y escarcha por zonas (API nueva, la de antes sigue igual):**
+```js
+pelo.pisar(dt, suelo, vel)   // cada fotograma, en vez de suciedad(): suelo = 'barbecho'|'siembra'|'camino'|'linde'|'rastrojo' o
+                             // { tipo, charco: 0-1, helada: 0-1, lluvia: 0-1 }. Mojado: barro que sube por manos y patas y salpica vientre y pecho;
+                             // seco: polvo. El barro fresco es oscuro y brilla; en ~2,5 min se seca, se aclara y se cuartea.
+pelo.mojar(h)                // patas mojadas hasta h metros (charco, rocío); se seca solo
+pelo.escarcha(n)             // escarcha en el lomo tras la noche al raso (0-1); se funde sola con el movimiento
+pelo.sacudir()               // al sacudirse: fuera polvo, escarcha, barro seco y parte del agua
+```
+  **Para Animales:** llamad a `this.pelo.pisar(dt, { tipo: suelo, charco, helada: campo.estadoTiempo.escarcha, lluvia: campo.estadoTiempo.lluvia }, m.v)` en vez de `suciedad(mugre*…)`, y a `sacudir()` en la acción sacudirse. Al empezar una partida con escarcha: `pelo.escarcha(campo.estadoTiempo.escarcha)`.
+- **Vaho al respirar (nuevo, una sola llamada de dibujo para todos):**
+```js
+import { crearVaho } from './pelo.js';
+const VAHO = crearVaho(THREE, scene);          // una vez
+VAHO.frio(1 - hora_templada);                  // 0 = no se ve, 1 = mañana de helada
+VAHO.soplo(boca, dir, fuerza);                 // en cada espiración: boca y dir = Vector3 del mundo (galgo: punto('nariz') y nariz-cabeza)
+VAHO.actualizar(dt, campo.viento && new THREE.Vector3(campo.viento.x, 0, campo.viento.z), camera);  // cada fotograma
+```
+  **Para Animales / Interfaz:** soplo al espirar del galgo jadeando tras la carrera. **Para Caballo:** `cab.aliento` y `cab.punto('boca')` ya dan lo necesario.
+- **Para Caballo:** revisado al sol y a contraluz: el mismo aspecto que antes, con un leve relieve de tendones en las cañas; `pisar` y `mojar` le sirven igual (patas del caballo, ya trae `suciedad: .34`).
+- Capas de pelo: ahora son material opaco con cobertura (el lienzo no tiene alfa) y no usan `discard`; `soloCobertura` se sigue exportando para la crin.
