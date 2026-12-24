@@ -135,7 +135,7 @@ export class Muneco {
       // correa: el centro del muñeco no se aleja demasiado de donde la carrera dice que está el perro
       if (ent.tira && ent.tira.k > 0) { const [c, v] = this.centro(), T = ent.tira, ax = (T.x - c[0]) * T.k * T.k - (v[0] - T.vx) * 2 * T.k * .7, az = (T.z - c[2]) * T.k * T.k - (v[2] - T.vz) * 2 * T.k * .7; for (let i = 0; i < n; i++) { o[i * 3] -= ax * h * h; o[i * 3 + 2] -= az * h * h; } }
       // integración de Verlet con algo de amortiguación del aire
-      if (s === 0) { const [, vc] = this.centro(), sp = Math.hypot(vc[0], vc[1], vc[2]); this.amAire = sp < 1.2 ? .985 + .0135 * sp / 1.2 : .9985; } // quieto: se apaga el temblor
+      if (s === 0) { const [, vc] = this.centro(), sp = Math.hypot(vc[0], vc[1], vc[2]); this.amAire = sp < 1.2 ? .985 + .0135 * sp / 1.2 : .9985; if (ent.pin) this.amAire = Math.min(this.amAire, .993); } // quieto: se apaga el temblor
       for (let i = 0; i < n; i++) { const j = i * 3; for (let k = 0; k < 3; k++) { const v = (x[j + k] - o[j + k]) * this.amAire; o[j + k] = x[j + k]; x[j + k] += v + (k === 1 ? -G * h * h : 0); } }
       // patas que se agitan (pataleo) al rodar
       if (ent.agita > 0) for (const L of ['I', 'D']) for (const nm of ['car', 'met', 'pm', 'pp']) { const i = this.def.id[nm + L], j = i * 3, f = ent.agita * 9 * h * h, t = this.t * (nm === 'car' || nm === 'pm' ? 13 : 11) + i; x[j + 1] += (Math.sin(t) - .6) * f * 1.2; x[j + 2] += Math.cos(t * 1.3) * f; }
@@ -144,7 +144,7 @@ export class Muneco {
         // motores: suben el muñeco hacia la postura animada
         if (kM > 0 && it === 0) { const km = this.km; for (let i = 0; i < n; i++) { const j = i * 3, f = kM * (km ? km[i] : 1); for (let k = 0; k < 3; k++) x[j + k] += (this.tgt[j + k] - x[j + k]) * f; } }
         this.forma(); this.torsion(0, 1, .22); this.torsion(2, 0, .9); this.distancias(); this.bisagras(); this.conos(); this.choques();
-        if (ent.pin) { const P = ent.pin, j = P.i * 3, u = (s + 1) / ns; x[j] = P.x0 + (P.x - P.x0) * u; x[j + 1] = P.y0 + (P.y - P.y0) * u; x[j + 2] = P.z0 + (P.z - P.z0) * u; if (it === 2) { o[j] = x[j] - (P.x - P.x0) / ns; o[j + 1] = x[j + 1] - (P.y - P.y0) / ns; o[j + 2] = x[j + 2] - (P.z - P.z0) / ns; } } // agarrada: va donde va la boca
+        if (ent.pin) for (const P of ent.pin) { const j = P.i * 3, u = (s + 1) / ns; x[j] = P.x0 + (P.x - P.x0) * u; x[j + 1] = P.y0 + (P.y - P.y0) * u; x[j + 2] = P.z0 + (P.z - P.z0) * u; if (it === 2) { o[j] = x[j] - (P.x - P.x0) / ns; o[j + 1] = x[j + 1] - (P.y - P.y0) / ns; o[j + 2] = x[j + 2] - (P.z - P.z0) / ns; } } // agarrada: va donde va la boca
         for (let i = 0; i < n; i++) { const j = i * 3, g = gy[i]; if (x[j + 1] < g) { if (it === 0) this.pen0[i] = g - x[j + 1]; x[j + 1] = g; } else if (it === 0) this.pen0[i] = 0; }
       }
       // suelo: no se atraviesa nunca; rozamiento de Coulomb con lo que se ha hundido en este subpaso

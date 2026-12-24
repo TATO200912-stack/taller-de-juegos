@@ -390,7 +390,7 @@ class Marcha {
           todo(tronco, [0, -.9, 0]); todo(['cue1', 'cue2', 'cue3', 'cabeza', 'nariz'], [0, -.7, 0]); todo(grupa, [0, .15 * lim(vb / 14, .4, 1.2), 0]);
           const s = -(pd.s || 1) * lim(vb / 12, .4, 1.3); todo(['tor1', 'tor2', 'escI', 'escD', 'cue1'], lat, 1.1 * s); todo(['est', 'humI', 'humD'], lat, -.4 * s); todo(['pelvis', 'lum1'], lat, .7 * s); todo(['femI', 'femD'], lat, -.2 * s);
         } else if (pd.tipo === 'tropiezo') { todo(tronco, [0, -2.4 * pd.f, 0]); todo(['cue2', 'cue3', 'cabeza', 'nariz'], [0, -2.8 * pd.f, 0]); todo(grupa, [0, 1.1 * pd.f, 0]); for (const n of ['pmI', 'pmD', 'dedI', 'dedD']) suma(n, [-vx * .5, 0, -vz * .5]); }
-        else if (pd.tipo === 'cobro') { const s = azar(this.t) < .5 ? 1 : -1; todo(['tor1', 'tor2', 'escI', 'escD', 'est', 'cue1', 'cabeza'], [0, 1.3, 0]); todo(['tor1', 'tor2', 'cabeza'], lat, .8 * s); todo(['pelvis', 'femI', 'femD'], [0, 2.0, 0]); }
+        else if (pd.tipo === 'cobro' && !pd.agarrada) { const s = azar(this.t) < .5 ? 1 : -1; todo(['tor1', 'tor2', 'escI', 'escD', 'est', 'cue1', 'cabeza'], [0, 1.3, 0]); todo(['tor1', 'tor2', 'cabeza'], lat, .8 * s); todo(['pelvis', 'femI', 'femD'], [0, 2.0, 0]); }
         R.m.empieza(i => [A[i].x, A[i].y, A[i].z], null, i => V[i]); R.m.roto = false;
         if (pd.tipo === 'caida') this.evento('caida', 0, .2 * E, lim(vb / 13, .3, 1.3));
       }
@@ -410,8 +410,10 @@ class Marcha {
       const km = m.km || (m.km = new Float64Array(m.n)), D = this.defRag; D.P.forEach((p, i) => { const tras = /^(pelvis|fem|tib|met|dedp|pp|cola|lum1)/.test(p.n); km[i] = .35 + .65 * (tras ? suave(.2, .7, R.s) : suave(0, .35, R.s)); tg[i * 3 + 1] -= R.hOff * (1 - (tras ? suave(.4, .9, R.s) : suave(.15, .65, R.s))); const y = m.x[i * 3 + 1] + 1.8 * dt; if (tg[i * 3 + 1] > y) tg[i * 3 + 1] = y; }); R.w = 1 - suave(.45, 1, R.s); ent.mu *= 1.4; if (R.s >= 1) { this.rag = null; this.ragW = 0; m.km = null; return; } }
     else if (R.fase === 'sigue') { const dur = R.tipo === 'tropiezo' ? .42 : .34; ent.motor = R.tipo === 'tropiezo' ? 16 + 30 * suave(.15, .42, R.t) : 26; R.w = 1 - suave(dur, dur + .22, R.t); if (R.t > dur + .22) { this.rag = null; this.ragW = 0; return; } }
     if (est.pinza && R.tipo === 'cobro') { // colgada de la boca del galgo: patalea al principio y luego cuelga
-      const P = est.pinza, i = this.defRag.id[P.parte === 'cuello' ? 'cue1' : 'cuerpo'], an = this._pin; ent.pin = { i, x: P.x, y: P.y, z: P.z, x0: an && an.i === i ? an.x : m.x[i * 3], y0: an && an.i === i ? an.y : m.x[i * 3 + 1], z0: an && an.i === i ? an.z : m.x[i * 3 + 2] }; this._pin = { i, x: P.x, y: P.y, z: P.z };
-      if (R.fase === 'quieta') R.fase = 'libre'; R.tPin = (R.tPin || 0) + dt; ent.agita = Math.max(0, 1.3 * (1 - R.tPin / 1.4)); ent.tira = null; } else this._pin = null;
+      const P = est.pinza, id = this.defRag.id, cu = P.parte === 'cuello', i1 = id[cu ? 'cue1' : 'cuerpo'], i2 = id[cu ? 'cabeza' : 'tor1'], L = P.lat || [1, 0, 0], d2 = cu ? -.07 * E : .11 * E, an = this._pin || {};
+      const pin = (i, x, y, z) => { const a = an[i]; an[i] = { x, y, z }; return { i, x, y, z, x0: a ? a.x : m.x[i * 3], y0: a ? a.y : m.x[i * 3 + 1], z0: a ? a.z : m.x[i * 3 + 2] }; };
+      ent.pin = [pin(i1, P.x, P.y, P.z), pin(i2, P.x + L[0] * d2, P.y + L[1] * d2 - .02 * E, P.z + L[2] * d2)]; this._pin = an; // la boca la sujeta de través: no gira como un péndulo
+      if (R.fase === 'quieta') R.fase = 'libre'; R.tPin = (R.tPin || 0) + dt; ent.agita = Math.max(0, .7 * (1 - R.tPin / 1.2)); ent.tira = null; } else this._pin = null;
     // la liebre cobrada: si el juego la mueve lejos (vuelve a la cama), se suelta
     if (R.fase === 'quieta') { if (this.acc !== 'tumbado' || this.v > .5 && !est.pinza) { this.rag = null; this.ragW = 0; return; } } else m.paso(dt, ent);
     if (m.roto) { this.rag = null; this.ragW = 0; return; }

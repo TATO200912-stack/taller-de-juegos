@@ -77,14 +77,14 @@ class Bicho {
       let mejor = null, dm = 3.2; for (const g of VIVOS) { if (g.tipo !== 'galgo' || g.presa_) continue; const d = g.objeto.position.distanceTo(o); if (d < dm && (g.marcha.v > .8 || g.marcha.acc === 'lanzar')) { dm = d; mejor = g; } }
       if (mejor) {
         const g = mejor, parte = azar(g.sem * 31 + this.sem) < .5 ? 'lomo' : 'cuello', p = g.punto('boca', new T3.Vector3()), dir = { x: Math.sin(g.marcha.yaw), y: .3, z: Math.cos(g.marcha.yaw) }; this.sujetaDe = g; this.sujT = 0; this.parte = parte; g.presa_ = this; g.marcha.sujeta = { t: 0 }; this.cobrada = true;
-        if (!m.rag && m.conFisica()) m.pideRag = { tipo: 'cobro', v: Math.max(m.vMax || 0, 4) };
+        if (m.conFisica()) { m.rag = null; m.pideRag = { tipo: 'cobro', v: g.marcha.v, agarrada: true }; }
         ev.push({ tipo: 'mordida', pos: p.clone(), fuerza: lim(g.marcha.v / 12, .3, 1.5), parte, galgo: g, dir: g.marcha.yaw, dx: dir.x, dz: dir.z });
         if (!sinSangre && (g.e_ || {}).sangre !== false) { ev.push({ tipo: 'sangre', pos: p.clone(), dir, cantidad: .8 }); try { this.pelo && this.pelo.manchar && this.pelo.manchar(parte, .05, .8); g.pelo && g.pelo.manchar && g.pelo.manchar('boca', .03, .55); } catch (x) { } }
         if (g.marcha.v > 11 && azar(this.sem * 7 + g.sem) < .4 && g.marcha.conFisica()) g.marcha.pideRag = { tipo: 'caida', s: g.marcha.giro >= 0 ? 1 : -1, v: g.marcha.v }; // a toda velocidad puede rodar con ella
       }
     }
     if (this.sujetaDe) { // va donde va la boca (en el sistema de la liebre: metros / su talla)
-      const g = this.sujetaDe, p = g.punto('boca', _w5), k = this.k; e.pinza = { x: p.x / k, y: p.y / k - .01, z: p.z / k, parte: this.parte }; const t0 = this.sujT; this.sujT += this._dtA || 0;
+      const g = this.sujetaDe, p = g.punto('boca', _w5), k = this.k; e.pinza = { x: p.x / k, y: p.y / k - .01, z: p.z / k, parte: this.parte, lat: [Math.cos(g.marcha.yaw + (g.marcha.sacude || 0) * .6), 0, -Math.sin(g.marcha.yaw + (g.marcha.sacude || 0) * .6)] }; const t0 = this.sujT; this.sujT += this._dtA || 0;
       const sj = g.marcha.sujeta; if (sj && !sinSangre && (g.e_ || {}).sangre !== false) for (const tt of [.5, .95]) if (sj.t >= tt && (sj.ant || 0) < tt) ev.push({ tipo: 'sangre', pos: p.clone(), dir: { x: Math.cos(g.marcha.yaw), y: .2, z: -Math.sin(g.marcha.yaw) }, cantidad: .4 });
       if (sj) sj.ant = sj.t;
     } else e.pinza = undefined;
