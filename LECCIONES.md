@@ -53,6 +53,7 @@ el repositorio es público.
 - (Pelo, 24/12) Sangre o suciedad sobre un pelaje: mezclarla según lo claro que sea el pelo (en negro casi solo se nota
   el brillo húmedo; si no, sale una mancha roja «pintada» encima), que envejezca (fresca brillante, seca oscura y mate),
   pocas gotas y un interruptor global que borre lo hecho al apagarlo.
+- (24/12) Para probar que un efecto apagado (sangre) no deja nada, leer el estado real y no fiarse de las capturas: búfer de gotas vivas, uniformes del material con `renderer.properties.get(mat).uniforms` y llamadas efectivas a las funciones del suelo, con una pasada de control con el efecto encendido.
 - Exposición automática: limitarla, o los colores claros salen pálidos.
 - Niveles de detalle por distancia (animar uno de cada 2-3 fotogramas de lejos, sin sombra a más de 80 m).
 - Sin topes de tiempo en las cargas: si caducan, salen modelos de respaldo y el jugador ve «todos iguales».
@@ -66,6 +67,7 @@ el repositorio es público.
 - (24/12) Cámara de retransmisión: suavizar la posición **relativa** a los perros, no la absoluta (si no, a 17 m/s se queda 10 m atrás); comprobar la vista contra el suelo hacia los perros, no hacia el punto al que mira; si para meter a la liebre los perros quedan diminutos, encuadrar solo a los perros.
 - (24/12) Para encontrar qué objeto pinta un fallo: congelar la escena, esconder cada hijo de la escena por turno, pintar y contar píxeles del fallo en la misma tarea; ojo con objetos que se vuelven a hacer visibles solos en su `actualizar`.
 - (24/12) Un plano a ras de suelo en un rastrojo necesita ~0,7 m de altura: más bajo, la paja tapa todo.
+- (24/12) Si la cámara se sube para no meterse en el suelo, hay que hacerlo **antes** de calcular hacia dónde mira: al revés, el primer fotograma tras un corte puede mirar por encima de los animales (plano vacío). Y vigilar cada fotograma que el protagonista sale en cuadro y sin nada delante; si no, cambiar de costado.
 - (24/12) Repetición de un lance: anclar la cámara al **punto del suceso** y de costado al rumbo que llevaba el animal **en ese instante** (no al de la cámara); mirar desde donde la cámara está de verdad tras suavizarla (si se calcula desde donde querría estar, se pierde al que pasa cerca); que nadie pase a menos de ~3 m; enfocar al más cercano.
 - (24/12) La bajada automática de calidad no debe tocar la resolución: emborrona y el jugador lo nota más que perder sombras o postprocesado; además se guarda y el juego queda borroso para siempre.
 - (24/12) Vaho al galope: en la realidad no se ve (la nube queda atrás); emitirlo a toda velocidad deja un reguero de bolas delante de la cámara que sigue.
@@ -90,6 +92,9 @@ el repositorio es público.
 - (24/12) Un aviso tipo «haz clic para mirar» cuando el ratón no está bloqueado evita que el jugador crea que el juego se ha colgado.
 - (24/12) Al reasignar teclas, todos los textos que nombran teclas (ayuda, botones, tutorial, avisos) deben leer la tecla asignada, no la de serie.
 - (24/12) Los guiones de prueba de otros agentes usan los `id` de los botones: rehacer un menú sin cambiar esos `id`.
+- (24/12) Probar el móvil con toques de verdad por CDP (`Emulation.setTouchEmulationEnabled` + `Input.dispatchTouchEvent`) y comprobar con `elementFromPoint` que nada tapa el botón: la palanca táctil tapaba «Listo» y en un móvil apaisado (390 px de alto) unos botones pisaban a otros. Esconder los mandos táctiles cuando hay un panel o una ventana delante.
+- (24/12) Con mando, los textos de los botones deben nombrar el botón del mando («Listo (A)»), y en táctil no nombrar teclas; la repetición tiene que poder saltarse con A/B, no solo con Espacio.
+- (24/12) El mando se prueba sin hardware sustituyendo `navigator.getGamepads` antes de cargar la página (`Page.addScriptToEvaluateOnNewDocument`) con botones y ejes que el guion cambia.
 
 ## 6. En línea
 - Un anfitrión que decide y valida todo; los demás solo mandan acciones.
