@@ -496,7 +496,7 @@ void main(){
  float he=smoothstep(.4,1.05,esc*.7+som*.38+(r3.b-.5)*.3+(n2-.5)*.22+(nt.z-.5)*1.1)*(1.-.5*lej)*clamp(uEsc*1.6-(1.-som)*.6,0.,1.)*(1.-uTie.z); col=mix(col,vec3(.42,.43,.44),he*.5);
  N=normalize(N+vec3(nt.x,0.,-nt.y)*mix(.95,.18,lej));
  float ndl=max(dot(N,SOL),0.),sh=sombraSol(1.-som*.85)*propia; ndl=mix(ndl,luzTallo(V)*(.7+.6*nt.z),fv);
- sh*=nube(P,dis); vec3 sal=col*(uSolC*ndl*sh+irr(N)*ao+uSolC*SOL.y*.18*(1.-sh)*ao);
+ sh*=nube(P,dis); vec3 sal=col*(uSolC*ndl*sh+irr(N)*ao+uSolC*SOL.y*.09*(1.-sh)*ao);
  if(hielo>.01){ vec3 Nh=normalize(vN+vec3(nt.x,0.,-nt.y)*.05),R=reflect(V,Nh); R.y=abs(R.y); float fr=.05+.95*pow(1.-max(dot(-V,Nh),0.),5.),gr=(smoothstep(.03,.0,abs(r3.g-.5))*.5+.25*n3)*uEsc*(1.-uTie.z); vec3 ch=mix(col*.35*(uSolC*.17*sh+irr(N)),vec3(.62,.68,.74)*(uSolC*.17*sh+irr(N)),gr)+cieloR(R)*fr+uSolC*pow(max(dot(R,SOL),0.),300.)*3.*sh; sal=mix(sal,ch,hielo); }
  gl_FragColor=vec4(sal,1.);
  ${GL_FIN}
@@ -598,7 +598,7 @@ void main(){ vec3 V=normalize(vW-cameraPosition),col; float a=1.,ti=vU.z,s;
  ${a2c ? 'a=clamp((a-.42)/max(fwidth(a),.03)+.5,0.,1.); if(a<.05)discard;' : 'if(a<.4)discard; a=1.;'}
 #endif
  col*=vC.rgb; col=invierno(col,ti>1.5&&ti<2.5?.3:ti>3.5?.15:ti<1.5?.12:0.); float oc=mix(.42,1.,smoothstep(0.,.75,s)),sh=sombraSol(1.-vC.a*.85)*vNu,es=smoothstep(.55,1.,s)*(.10+.35*vC.a)*(ti==2.?.5:1.)*clamp(uEsc*1.6-(1.-vC.a)*.6,0.,1.)*(1.-uTie.z); col*=1.-.2*uTie.z; col=mix(col,vec3(.46,.47,.48),es*.5);
- gl_FragColor=vec4(col*(uSolC*luzTallo(V)*(.45+.75*s)*sh+irr(vec3(0.,1.,0.))*oc+uSolC*SOL.y*.18*(1.-sh)*oc),a);
+ gl_FragColor=vec4(col*(uSolC*luzTallo(V)*(.45+.75*s)*sh+irr(vec3(0.,1.,0.))*oc+uSolC*SOL.y*.09*(1.-sh)*oc),a);
  ${GL_FIN}
 }`;
 // terrones del barbecho y piedras sueltas
