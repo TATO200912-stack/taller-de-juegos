@@ -36,17 +36,23 @@ for l,m in(('I',lado),('D',~lado)):
     for k in('esc','hum','rad','car','ded','fem','tib','met','dedp'): W[m,id[k+l]]+=G_[k][m]
     p1,p2=np.array(J['oreja1']),np.array(J['oreja_fin']);q=V.copy();q[:,0]=np.abs(q[:,0]);t=((q-p1)@(p2-p1))/((p2-p1)@(p2-p1));w2=paso(t,.12,.5);W[m,id['oreja1'+l]]+=(G_['oreja']*(1-w2))[m];W[m,id['oreja2'+l]]+=(G_['oreja']*w2)[m]
 # mandibula y craneo no se mezclan delante de la comisura
-u_=(V-G.HO)@G.HA;v_=(V-G.HO)@G.HV;ran=np.interp(u_,[.118,.128,.15,.2,.262],[-.0254,-.0250,-.0217,-.0165,-.0107]);bo=(u_>.122)&(D['cabeza']<.05)&(np.abs(x)<.05)
-W0=W.copy();W=difunde(W,T,5,n);f=paso(u_,.120,.136)*bo
-Wm=np.zeros_like(W);Wm[np.arange(n),np.where(v_<ran,id['mandibula'],id['cabeza'])]=1;W=W*(1-f[:,None])+Wm*f[:,None]
+# comisura bajo el ojo (UC). Delante, cada labio va con su hueso; detras, una membrana que se estira al abrir (la comisura se recoge hacia atras)
+UC=.100;RU=[.100,.110,.128,.15,.2,.262];RV=[-.0259,-.0256,-.0251,-.0218,-.0166,-.0108];RG=[.0007,.0016,.0019,.0019,.0019,.0019]
+u_=(V-G.HO)@G.HA;v_=(V-G.HO)@G.HV;ran=np.interp(u_,RU,RV);bo=(u_>UC-.035)&(u_<.27)&(D['cabeza']<.05)&(np.abs(x)<.05)
+W=difunde(W,T,5,n);anc=np.interp(u_,[UC-.030,UC,UC+.012],[.016,.005,.0012]);g=paso(ran-v_,-anc,anc);f=paso(u_,UC-.035,UC-.012)*bo
+Wm=np.zeros_like(W);Wm[:,id['mandibula']]=g;Wm[:,id['cabeza']]=1-g;W=W*(1-f[:,None])+Wm*f[:,None]
+# labios cerrados: la ranura de la escultura (3-4 mm, para que la malla la resuelva limpia) se cierra moviendo los bordes hasta 0,25 mm de la linea
+g2=np.interp(u_,RU,RG);dd=np.abs(v_-ran);sg=np.sign(v_-ran);EPS=.00025
+dn=np.where(dd<g2,EPS*dd/g2,np.where(dd<g2+.004,EPS+(dd-g2)*(g2+.004-EPS)/.004,dd));kq=bo*paso(u_,UC-.002,UC+.004)*(u_<.264)
+v0_=v_.copy();V=V+G.HV[None,:]*((ran+sg*dn-v_)*kq)[:,None];v_=(V-G.HO)@G.HV;z=V[:,2];y=V[:,1];x=V[:,0]
 # las patas distales (de una sola pieza) casi rigidas: difusion ya hecha
 W/=W.sum(1,keepdims=True)
 # --- zonas
 from math import inf
 kk=lambda k,a,b:1-paso(dt[k],a,b)
 negro=np.maximum.reduce([kk('trufa',.0005,.002),kk('una',.0004,.0015),kk('alm',.0003,.0015),kk('rim',.0006,.0022)*.9])
-labio=np.maximum(0,(1-paso(np.abs(v_-ran),.0010,.0030))*paso(u_,.120,.138))*bo;negro=np.maximum(negro,labio*.75)
-semi=np.interp(u_,[.098,.15,.2,.24],[.030,.0195,.0165,.010]);dentro=bo*(1-paso(np.abs(v_-ran),.0011,.0016))*(1-paso(np.abs(x),semi-.007,semi-.003));negro=negro*(1-dentro)
+labio=(1-paso(np.abs(v_-ran),.0004,.0016+np.maximum(0,UC-u_)*.10))*paso(u_,UC-.020,UC-.004)*bo;negro=np.maximum(negro,labio*.8)
+semi=np.interp(u_,[.098,.15,.2,.24],[.030,.0195,.0165,.010]);dentro=bo*(u_>UC)*(1-paso(np.abs(v0_-ran),.0011,.0016))*(1-paso(np.abs(x),semi-.007,semi-.003));negro=negro*(1-dentro)
 rosa=np.maximum(dentro,kk('pabellon',.0005,.003))
 hoc=paso(u_,.085,.215)*(np.abs(x)<.06)*(D['cabeza']<.03);dist_p=1-paso(y,.02,.24);dist_p[z<-.40]*=0
 punta=paso(-z,.50,.57)*(D['cola']<.01);vie=np.clip(-N[:,1]*1.2-.1,0,1)*((y>.30)&(y<.60));cuelloP=np.clip(N[:,2]*.9,0,1)*((z>.18)&(y>.34)&(y<.80));palido=np.clip(np.maximum(vie,cuelloP),0,1);intr=np.clip(-N[:,0]*np.sign(x),0,1)*(y<.45);palido=np.maximum(palido,intr*.7)
@@ -55,9 +61,10 @@ for dd,ww in((.010,.35),(.022,.40),(.040,.25)): conv+=ww*((S.eval((V+N*dd).astyp
 conv=difunde(np.clip(.5+conv*.9,0,1)[:,None],T,2,n)[:,0]
 RB=np.stack([hoc,conv,palido,np.maximum(punta,0)],1)
 # boca de verdad: fuera los triangulos que unian labio de arriba y de abajo (al abrir se estiraban como una rejilla)
-dom=W[:,id['mandibula']]>.5;mo=(u_>.105)&(u_<.28)&(np.abs(x)<.05)&(np.abs(v_-ran)<.022)
-wm=W[:,id['mandibula']][T];hen=(np.abs(v_-ran)<.0045)&(u_>.112)&(u_<.262)&(np.abs(x)<semi-.0015)  # paredes de la ranura (por dentro de los labios)
-cruza=(((wm.max(1)-wm.min(1))>.2)&mo[T].any(1))|hen[T].all(1);T=T[~cruza];print('boca: triangulos cortados',int(cruza.sum()))
+# solo se cortan los triangulos que cruzan la linea de los labios por delante de la comisura y las paredes de la ranura: nada detras (antes quedaba un agujero bajo la comisura)
+cerca=bo&(np.abs(v0_-ran)<g2+.006)&(u_>UC+.0015)&(u_<.266);arr=(v_>ran)[T];cruza=cerca[T].all(1)&arr.any(1)&~arr.all(1)
+hen=(np.abs(v0_-ran)<g2+.0006)&(u_>UC+.0015)&(u_<.262)&(np.abs(x)<semi-.0015);cruza|=hen[T].all(1);T=T[~cruza];print('boca: triangulos cortados',int(cruza.sum()))
+N=normales(V,T)  # los bordes de los labios se han movido
 piezas=[(V,N,T,W,RA,RB)]
 def pieza(P,Nn,Tt,hueso,tipo,ra=None,rb=None):
     w=np.zeros((len(P),len(hu)))
@@ -70,12 +77,12 @@ def pieza(P,Nn,Tt,hueso,tipo,ra=None,rb=None):
 for s in(1,-1):
     c=np.array(J['ojo'])*np.array([s,1,1]);P,Nn,Tt=esfera(c,.0112,24,18);m=G.HA*.55+G.HV*.10+np.array([s*.83,0,0]);m/=np.linalg.norm(m);rb=np.zeros((len(P),4));rb[:,0]=np.clip(Nn@m,0,1);pieza(P,Nn,Tt,'cabeza',.25,None,rb)
 # cavidad de la boca (paladar, encias, carrillos): un saco por dentro, la mitad de arriba va con el craneo y la de abajo con la mandibula
-ranf=lambda a:np.interp(a,[.118,.128,.15,.2,.262],[-.0254,-.0250,-.0217,-.0165,-.0107]);semf=lambda a:np.interp(a,[.098,.15,.2,.24],[.030,.0195,.0165,.010])
-u0=np.linspace(.112,.246,12);C_=np.array([H(a,ranf(a)) for a in u0]);R_=np.array([[max(.004,semf(a)-.0035),np.interp(a,[.112,.2,.246],[.013,.010,.005])] for a in u0]);P,Nn,Tt=tubo(C_,R_,[np.array([1.,0,0])]*12,14)
+ranf=lambda a:np.interp(a,RU,RV);semf=lambda a:np.interp(a,[.098,.15,.2,.24],[.030,.0195,.0165,.010])
+u0=np.linspace(UC-.004,.246,13);C_=np.array([H(a,ranf(a)) for a in u0]);R_=np.array([[max(.004,semf(a)-.0035)*np.interp(a,[UC-.004,UC+.02],[.72,1.]),np.interp(a,[UC-.004,UC+.012,.2,.246],[.009,.013,.010,.005])] for a in u0]);P,Nn,Tt=tubo(C_,R_,[np.array([1.,0,0])]*13,14)
 Tt=Tt[:,::-1];Nn=-Nn  # se ve por dentro
 sv=(P-G.HO)@G.HV-np.array([ranf(a) for a in (P-G.HO)@G.HA]);w=np.zeros((len(P),len(hu)));km=1-paso(sv,-.003,.003);w[:,id['mandibula']]=km;w[:,id['cabeza']]=1-km
 ra=np.zeros((len(P),3));ra[:,0]=.55+.45*paso(np.abs(sv),.0,.01)
-uP=(P-G.HO)@G.HA;atras=(uP[Tt]<.158).all(1);n_=len(P)
+uP=(P-G.HO)@G.HA;atras=(uP[Tt]<UC+.040).all(1);n_=len(P)
 P=np.concatenate([P,P]);Nn=np.concatenate([Nn,-Nn]);Tt=np.concatenate([Tt,Tt[atras][:,::-1]+n_]);w=np.concatenate([w,w]);ra=np.concatenate([ra,ra*.28]);pieza(P,Nn,Tt,w,.75,ra)  # la comisura (atras) se ve por las dos caras; delante se ve el interior y los dientes
 # dientes: colmillos y pocos incisivos, blancos y separados (zona .92)
 def diente(base,punta,r,hueso):

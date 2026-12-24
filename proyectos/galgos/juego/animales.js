@@ -207,7 +207,7 @@ class Marcha {
     F.alza = F.alza || 0; const suelta_ = F.cae || F.dor > 0 || (F.echado > .01 && galgo); if (suelta_ || F.alza > .001) { let nec = 0; if (suelta_) for (const c of this.patas) { this.real(c, _p); nec = Math.max(nec, (F.cae ? -.012 : -.05) - (_p.y - this.suelo(_p.x, _p.z)) ); } F.alza += (Math.min(.22, F.alza + nec) * (nec > 0 ? 1 : .0) + (nec > 0 ? 0 : F.alza * .8) - F.alza) * (1 - Math.exp(-dt * (nec > 0 ? 38 : 14))); }
     if (this.coj > .01 && marcha) { const c_ = this.patas[this.pc], b_ = c_.apoyo ? 1 : 0; this.bobC = (this.bobC || 0) + (b_ - (this.bobC || 0)) * (1 - Math.exp(-dt * 14)); dy += .022 * E * this.coj * this.bobC; this.cabC = .14 * this.coj * this.bobC * (this.pc < 2 ? 1 : -.5); } else this.cabC = 0;
     if (acc === 'tirar') dy += Math.sin(this.t * 71) * .0016 * E; // tiembla de ganas
-    dy += F.y - F.hundido + F.alza + .03 * E * lleva_; this.vyc = (dy - (this.dyP || 0)) / h; this.dyP = dy;
+    dy += F.y - F.hundido + F.alza + (.03 + (window.LLD||0)) * E * lleva_; this.vyc = (dy - (this.dyP || 0)) / h; this.dyP = dy;
     const jg = acc === 'jugar' ? suave(.3, .8, this.tAcc) : 0, mo_ = acc === 'morder' ? suave(.2, .7, this.tAcc) : 0; if (jg) dy += .020 * Math.abs(Math.sin(this.t * 7)) * jg; const lado = F.x + S.lad * .25 + jg * .03 * Math.sin(this.t * 5.1) + mo_ * .02 * Math.sin(this.t * 9) + .010 * E * peso + P.ondula * am * .10 * Math.cos(TAU * (f - .25)); this.asienta = [flex, cab, dy];
     // si una pata apoyada no llega, el cuerpo baja lo justo
     const baja = this.hund; this.tronco(flex, cab, dy - baja, lado, P, f, am);
