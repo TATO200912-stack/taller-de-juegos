@@ -13,10 +13,10 @@ def H(u,v,x=0): return tuple(HO+HA*u+HV*v+np.array([x,0,0]))
 RH=np.array([[1,0,0],HV,HA])  # filas: x, arriba, adelante
 # ---- tronco: caja toracica honda en quilla, lomo arqueado, vientre recogido
 # Galgo espanol: pecho en quilla que llega al codo pero estrecho y poco hondo, costillar largo y plano, cintura muy recogida
-S.loft(((0,0,0),(0,0,1),(0,1,0)),[(-.365,.612,.545,.029),(-.33,.642,.540,.042),(-.28,.669,.542,.050),(-.21,.690,.553,.050),(-.14,.700,.566,.047),(-.07,.697,.548,.050),(0,.686,.506,.057),(.06,.677,.458,.062),(.12,.674,.418,.063),(.18,.672,.402,.057),(.235,.648,.428,.050),(.275,.612,.458,.040),(.298,.585,.478,.027),(.312,.555,.490,.011),(.3155,.535,.503,.003)],hueso='tronco',huevo=.28)
+S.loft(((0,0,0),(0,0,1),(0,1,0)),[(-.365,.612,.545,.029),(-.33,.642,.540,.042),(-.28,.669,.542,.050),(-.21,.690,.553,.050),(-.14,.700,.566,.047),(-.07,.697,.548,.050),(0,.686,.510,.056),(.06,.677,.466,.060),(.12,.674,.432,.061),(.18,.672,.420,.055),(.235,.648,.442,.048),(.272,.612,.468,.038),(.293,.585,.485,.026),(.305,.555,.494,.011),(.308,.535,.505,.003)],hueso='tronco',huevo=.28)
 S.elip((.024,.655,-.255),(.028,.026,.055),.03,'tronco')               # punta del anca
-S.elip((0,.505,.284),(.016,.034,.018),.03,'tronco')                      # punta del esternon (poco saliente)
-S.elip((0,.490,.272),(.012,.030,.011),.015,'tronco')
+S.elip((0,.512,.278),(.015,.030,.016),.03,'tronco')                      # punta del esternon (poco saliente)
+S.elip((0,.500,.266),(.011,.026,.010),.015,'tronco')
 # ---- cuello largo y arqueado
 S.cadena([(0,.590,.205),(0,.655,.272),(0,.728,.322),(0,.800,.360),(0,.846,.392)],[.092,.069,.054,.046,.040],.035,'cuello',X,.70)
 S.cono((.016,.63,.285),(.020,.80,.372),.026,.020,.022,'cuello')      # esternocefalico
@@ -37,7 +37,7 @@ S.cadena([H(.0835,.0120,.0325),H(.090,.0060,.0328),H(.098,.0060,.0305),H(.1055,.
 S.elip(H(.2530,.0075,.0068),(.0024,.0028,.0058),.0025,'cabeza',RH,'r')     # ollares
 # mandibula con boca de verdad: ranura
 S.cadena([H(.050,-.034),H(.100,-.0330),H(.150,-.0275),H(.200,-.0225),H(.228,-.0190)],[.0215,.0190,.0160,.0138,.0108],.014,'mandibula',X,1.0,tag='jaw')
-S.loft((np.array(H(0,0)),HA,HV),[(.118,-.0245,-.0263,.05),(.128,-.0238,-.0262,.05),(.150,-.0205,-.0229,.05),(.200,-.0153,-.0177,.05),(.262,-.0095,-.0119,.05)],.0012,None,'r',tag='boca',expo=6)
+S.loft((np.array(H(0,0)),HA,HV),[(.100,-.0252,-.0266,.05),(.110,-.0240,-.0272,.05),(.128,-.0232,-.0270,.05),(.150,-.0199,-.0237,.05),(.200,-.0147,-.0185,.05),(.262,-.0089,-.0127,.05)],.0012,None,'r',tag='boca',expo=6)
 # ---- orejas en rosa: nacen altas y atras, dobladas hacia atras y afuera
 def oreja():
     P=[H(.030,.020,.026),H(.021,.036,.038),H(.004,.045,.049),H(-.020,.041,.057),H(-.044,.026,.060),H(-.064,.008,.058)]
@@ -50,9 +50,9 @@ S.cono((.041,.625,.155),(.053,.530,.240),.006,.006,.022,'esc')                  
 S.cadena([(.040,.590,.100),(.052,.490,.120),(.060,.390,.145)],[.038,.047,.022],.032,'hum',(1,0,.1),.44)      # triceps largo
 S.cono((.056,.505,.235),(.064,.390,.160),.031,.021,.022,'hum',(1,0,.2),.62)     # triceps lateral / humero
 S.elip((.046,.488,.258),(.017,.034,.030),.040,'hum')                                     # encuentro
-S.cono((.016,.440,.250),(.040,.405,.192),.018,.015,.028,'tronco')                      # pectoral
-S.elip((.027,.470,.262),(.016,.036,.014),.016,'tronco')                                   # pectoral descendente
-S.elip((0,.532,.302),(.013,.020,.015),.012,'tronco')                                    # manubrio del esternon, entre las espaldillas
+S.cono((.016,.452,.246),(.040,.422,.192),.016,.013,.028,'tronco')                      # pectoral
+S.elip((.027,.478,.256),(.014,.032,.012),.016,'tronco')                                   # pectoral descendente
+S.elip((0,.532,.296),(.012,.018,.013),.012,'tronco')                                    # manubrio del esternon, entre las espaldillas
 S.cono(J['rad'],(.063,.372,.136),.0185,.0105,.012,'rad')                              # olecranon
 S.cadena([(.060,.362,.166),(.0605,.310,.170),(.0585,.230,.174),(.0565,.165,.176),J['car']],[.0275,.0285,.0200,.0152,.0158],.018,'rad',X,.80)
 S.cono((.062,.345,.180),(.059,.245,.184),.0165,.008,.014,'rad')                        # extensor
@@ -91,7 +91,23 @@ COLA=[(0,.612,-.352),(0,.560,-.402),(0,.490,-.436),(0,.410,-.454),(0,.330,-.464)
 S.cadena(COLA,[.0225,.0165,.0132,.0112,.0095,.0078,.0060,.0036],.022,'cola')
 for i,c in enumerate(COLA[:-1]): J['cola%d'%(i+1)]=c
 J['cola_fin']=COLA[-1];J['mandibula']=H(.052,-.018);J['oreja1']=H(.022,.030,.032);J['oreja2']=H(-.004,.054,.055);J['oreja_fin']=H(-.066,.002,.066);J['nariz']=H(.255,0);J['ojo']=H(.0950,.0118,.0224);J['lengua']=H(.115,-.024)
+# ---- proporciones del galgo espanol (deformacion del espacio): tronco 3 cm mas largo (entre la cruz y el lomo)
+# y patas 1,5 cm mas cortas (por debajo del codo y la babilla). La cabeza y el cuello solo se trasladan.
+DZ,Z0,Z1=.030,-.140,.080;Y0,Y1,KY=.060,.460,.9625;DY=(Y1-Y0)*(1-KY);SZ=(Z1-Z0+DZ)/(Z1-Z0)
+def Wf(p):
+    p=np.array(p,float);x,y,z=p[...,0],p[...,1],p[...,2]
+    y2=np.where(y<Y0,y,np.where(y<Y1,Y0+(y-Y0)*KY,y-DY));z2=np.where(z>Z1,z,np.where(z>Z0,Z1+(z-Z1)*SZ,z-DZ))
+    return np.stack([x,y2,z2],-1)
+def Wi(p):
+    x,y,z=p[:,0],p[:,1],p[:,2];Y1w=Y0+(Y1-Y0)*KY;Z0w=Z1+(Z0-Z1)*SZ
+    y2=np.where(y<Y0,y,np.where(y<Y1w,Y0+(y-Y0)/KY,y+DY));z2=np.where(z>Z1,z,np.where(z>Z0w,Z1+(z-Z1)/SZ,z+DZ))
+    return np.stack([x,y2,z2],1).astype(F)
+def _envuelve(o):
+    fn,a,b=o[0],o[1],o[2];c=Wf(np.array([a,b]));return ((lambda p,fn=fn:fn(Wi(p))),np.minimum(c[0],c[1]).astype(F),np.maximum(c[0],c[1]).astype(F))+tuple(o[3:])
+S.ops=[_envuelve(o) for o in S.ops]
+J={k:tuple(map(float,Wf(v))) for k,v in J.items()};COLA=[tuple(map(float,Wf(c))) for c in COLA]
+HO=HO+np.array([0,-DY,0])   # H() da ya los puntos de la cabeza en el espacio deformado
 if __name__=='__main__':
     h=float(sys.argv[1]) if len(sys.argv)>1 else .003
-    t=time.time();V,T=malla(S,(-.13,-.01,-.60),(.13,.94,.68),h);print('malla',len(V),len(T),round(time.time()-t,1))
+    t=time.time();V,T=malla(S,(-.13,-.01,-.64),(.13,.94,.68),h);print('malla',len(V),len(T),round(time.time()-t,1))
     N=S.grad(V).astype(F);A=ao(S,V,N);print('ao',round(time.time()-t,1));np.savez('galgo_alta.npz',V=V,T=T,N=N,A=A);json.dump({k:list(map(float,v)) for k,v in J.items()},open('galgo_j.json','w'))
