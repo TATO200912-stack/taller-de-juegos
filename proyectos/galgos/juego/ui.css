@@ -256,3 +256,6 @@ html.calma *,html.calma *::before,html.calma *::after{animation-duration:.01ms!i
 
 #clic{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);z-index:12;padding:.5rem 1rem;border-radius:var(--rad);background:rgba(15,11,6,.62);color:var(--crema);font-weight:700;pointer-events:none;text-shadow:none}
 @media(max-height:480px){#pared{width:min(640px,100vw)}.mlista{display:grid;grid-template-columns:1fr 1fr;max-width:600px;column-gap:6px}.mlista .msep{display:none}.mi .sub{display:none}h1{font-size:1.7rem}#pie{display:none}}
+body.tac #plano{bottom:176px;left:22px;width:118px;height:118px}
+body.tac #perr,body.tac #carr{bottom:176px}
+@media(max-width:560px){body.tac #tPris{right:122px!important;bottom:240px!important}body.tac #izq{top:52px}}
