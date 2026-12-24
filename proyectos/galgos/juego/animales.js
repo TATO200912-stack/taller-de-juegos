@@ -389,7 +389,7 @@ class Marcha {
         const tronco = ['tor1', 'tor2', 'escI', 'escD', 'est', 'cuerpo', 'humI', 'humD', 'cue1'], grupa = ['pelvis', 'femI', 'femD', 'cola1', 'lum1', 'tibI', 'tibD'];
         if (pd.tipo === 'caida') { // las manos se clavan, el pecho se va al suelo, la grupa sigue y el cuerpo vuelca hacia fuera de la curva
           for (const n of ['pmI', 'pmD', 'dedI', 'dedD', 'carI', 'carD']) { const i = id[n]; if (A[i].y - Hs(A[i].x, A[i].z) < .06 * E) V[i] = [vx * .1, 0, vz * .1]; }
-          todo(tronco, [0, -1.1, 0]); todo(['cue1', 'cue2', 'cue3', 'cabeza', 'nariz'], [0, -.8, 0]); todo(grupa, [0, 1.0 * lim(vb / 14, .4, 1.2), 0]);
+          todo(tronco, [0, -1.1, 0]); todo(['cue1', 'cue2', 'cue3', 'cabeza', 'nariz'], [0, -.8, 0]); todo(grupa, [0, .45 * lim(vb / 14, .4, 1.2), 0]);
           const s = -(pd.s || 1) * lim(vb / 12, .4, 1.3); todo(['tor1', 'tor2', 'escI', 'escD', 'cue1'], lat, 1.1 * s); todo(['est', 'humI', 'humD'], lat, -.4 * s); todo(['pelvis', 'lum1'], lat, .7 * s); todo(['femI', 'femD'], lat, -.2 * s);
         } else if (pd.tipo === 'tropiezo') { todo(tronco, [0, -2.4 * pd.f, 0]); todo(['cue2', 'cue3', 'cabeza', 'nariz'], [0, -2.8 * pd.f, 0]); todo(grupa, [0, 1.1 * pd.f, 0]); for (const n of ['pmI', 'pmD', 'dedI', 'dedD']) suma(n, [-vx * .5, 0, -vz * .5]); }
         else if (pd.tipo === 'cobro') { const s = azar(this.t) < .5 ? 1 : -1; todo(['tor1', 'tor2', 'escI', 'escD', 'est', 'cue1', 'cabeza'], [0, 1.3, 0]); todo(['tor1', 'tor2', 'cabeza'], lat, .8 * s); todo(['pelvis', 'femI', 'femD'], [0, 2.0, 0]); }
@@ -404,11 +404,12 @@ class Marcha {
     for (let i = 0; i < B.length; i++) { this.aMundoR(B[i], _t); tg[i * 3] = _t.x + ox; tg[i * 3 + 1] = _t.y; tg[i * 3 + 2] = _t.z + oz; }
     const Hs = this.H ? this.H : () => this.pos.y, vlx = (this.pos.x - p0.x) / h, vlz = (this.pos.z - p0.z) / h, ent = { H: Hs, mu: (ROCE[this.tS] || .8) * (est.charco > .3 ? .6 : 1), motor: 0, agita: 0, tira: null };
     if (R.fase === 'libre') {
-      ent.agita = R.tipo === 'caida' ? Math.max(0, 1 - R.t / .9) : Math.max(0, .6 - R.t); if (R.tipo === 'caida') ent.tira = { x: this.pos.x, z: this.pos.z, vx: vlx, vz: vlz, k: 1.3 * suave(.45, 1.1, R.t) };
+      ent.agita = R.tipo === 'caida' ? Math.max(0, 1 - R.t / .55) : Math.max(0, .5 - R.t); if (R.tipo === 'caida') ent.tira = { x: this.pos.x, z: this.pos.z, vx: vlx, vz: vlz, k: 1.3 * suave(.45, 1.1, R.t) };
       let vm = 0; for (let i = 0; i < m.n; i++) { const v = m.vel(i); vm = Math.max(vm, Math.hypot(v[0], v[1], v[2])); }
       if (R.tipo === 'caida' && ((R.t > .7 && vm < 2.4) || R.t > 1.25)) { const [c] = m.centro(); let cx = 0, cz = 0; for (let i = 0; i < B.length; i++) { cx += tg[i * 3] / B.length; cz += tg[i * 3 + 2] / B.length; } R.fase = 'sube'; R.s = 0; R.off = [c[0] - cx, c[2] - cz]; R.dur = lim(.7 + Math.hypot(R.off[0], R.off[1]) * .08, .7, 1.1); this.evento('levanta', 0, 0, .3); }
       if (R.tipo === 'cobro' && R.t > 1.2 && vm < .25) R.fase = 'quieta';
-    } else if (R.fase === 'sube') { R.s = Math.min(1, R.s + dt / R.dur); ent.motor = 3 + 22 * suave(.05, .8, R.s); R.w = 1 - suave(.45, 1, R.s); ent.mu *= 1.4; if (R.s >= 1) { this.rag = null; this.ragW = 0; return; } }
+    } else if (R.fase === 'sube') { R.s = Math.min(1, R.s + dt / R.dur); ent.motor = 3 + 22 * suave(.05, .8, R.s);
+      const km = m.km || (m.km = new Float64Array(m.n)), D = this.defRag; D.P.forEach((p, i) => { const tras = /^(pelvis|fem|tib|met|dedp|pp|cola|lum1)/.test(p.n); km[i] = tras ? suave(.3, .75, R.s) : suave(0, .4, R.s); const y = m.x[i * 3 + 1] + 1.3 * dt; if (tg[i * 3 + 1] > y) tg[i * 3 + 1] = y; }); R.w = 1 - suave(.45, 1, R.s); ent.mu *= 1.4; if (R.s >= 1) { this.rag = null; this.ragW = 0; m.km = null; return; } }
     else if (R.fase === 'sigue') { const dur = R.tipo === 'tropiezo' ? .42 : .34; ent.motor = R.tipo === 'tropiezo' ? 16 + 30 * suave(.15, .42, R.t) : 26; R.w = 1 - suave(dur, dur + .22, R.t); if (R.t > dur + .22) { this.rag = null; this.ragW = 0; return; } }
     // la liebre cobrada: si el juego la mueve lejos (vuelve a la cama), se suelta
     if (R.fase === 'quieta') { if (this.acc !== 'tumbado' || this.v > .5) { this.rag = null; this.ragW = 0; return; } } else m.paso(dt, ent);
@@ -813,7 +814,7 @@ class Bicho {
     if (this.pelo) { try { this.pelo.liberar(); } catch (e) { } this.pelo = null; } if (!PELO || this.op.pelo === false) return; const geo = this.malla.geometry, cr = g ? suave(.22, 0, this.edad) : 0, vj = g ? suave(.75, 1, this.edad) : 0;
     try {
       this.pelo = PELO.aplicarPelo(T3, this.malla, g ? { clave: 'galgo' + (cr > .02 ? 'c' : ''), largo: .0072 + .0032 * cr + .0012 * vj, alto: .46 + .2 * cr, densidad: .62, brillo: .48 - .22 * cr - .16 * vj, suciedad: 0, barro: 0x6b4c33, calidad: PELO_CAL, patas: .33, cabeza: .42,
-        largoEn: (p, n) => { const x = Math.abs(p.x), hoc = suave(.47, .56, p.z), ore = p.y > .80 && p.z < .45 && p.z > .29 && x > .038 ? 1 : 0, cl = p.z < -.40 ? 1 : 0, pie = suave(.16, .05, p.y); return (ore ? .28 : p.y > .74 && p.z > .36 ? mezcla(.55, .20, hoc) : 1) * (1 - .55 * suave(.40, .22, p.y)) * (1 - .35 * pie) * (1 - .45 * suave(.35, .8, -n.y) * (p.y > .3 ? 1 : 0)) * (cl ? 1.25 : 1); },
+        largoEn: (p, n) => { const x = Math.abs(p.x), hoc = suave(.47, .56, p.z), ore = p.y > .80 && p.z < .45 && p.z > .29 && x > .038 ? 1 : 0, cl = p.z < -.40 ? 1 : 0, pie = suave(.16, .05, p.y); return (ore ? .28 : p.y > .74 && p.z > .36 ? mezcla(.55, .20, hoc) : 1) * (1 - .55 * suave(.40, .22, p.y)) * (1 - .85 * pie) * (1 - .45 * suave(.35, .8, -n.y) * (p.y > .3 ? 1 : 0)) * (cl ? 1.25 : 1); },
         pielEn: (p, n) => [(1 - cr) * (.22 * suave(.42, .30, p.y) * suave(.05, .14, p.y) + .22 * (p.z < .02 && p.z > -.2 && p.y < .6 ? 1 : 0) * suave(.2, .8, -n.y) + (p.y > .74 && p.z > .43 ? .22 : 0)), 0] }
         : { clave: 'liebre', largo: .012, alto: .46, densidad: .85, brillo: .35, suciedad: 0, barro: 0x6b4c33, calidad: PELO_CAL, patas: .10, cabeza: .155, largoEn: (p, n) => { const ore = p.y > .285 ? 1 : 0, cb = p.z > .16 ? 1 : 0; return ore ? .20 : (cb ? mezcla(.55, .22, suave(.19, .245, p.z)) : 1) * (1 - .5 * suave(.11, .05, p.y)) * (p.z < -.20 ? 1.5 : 1); } });
       const P = geo.attributes.peine, A = geo.attributes._ra; for (let i = 0; i < P.count; i++) if (A.getW(i) > .05 || A.getY(i) > .45 || A.getZ(i) > .6) P.setW(i, 0); P.needsUpdate = true; this.mat.userData.U.uPelo.value = 1; this.mugre = this.mugre || 0;

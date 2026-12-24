@@ -138,12 +138,12 @@ export class Muneco {
       if (s === 0) { const [, vc] = this.centro(), sp = Math.hypot(vc[0], vc[1], vc[2]); this.amAire = sp < 1.2 ? .985 + .0135 * sp / 1.2 : .9985; } // quieto: se apaga el temblor
       for (let i = 0; i < n; i++) { const j = i * 3; for (let k = 0; k < 3; k++) { const v = (x[j + k] - o[j + k]) * this.amAire; o[j + k] = x[j + k]; x[j + k] += v + (k === 1 ? -G * h * h : 0); } }
       // patas que se agitan (pataleo) al rodar
-      if (ent.agita > 0) for (const L of ['I', 'D']) for (const nm of ['car', 'met', 'pm', 'pp']) { const i = this.def.id[nm + L], j = i * 3, f = ent.agita * 9 * h * h, t = this.t * (nm === 'car' || nm === 'pm' ? 13 : 11) + i; x[j + 1] += Math.sin(t) * f * 1.2; x[j + 2] += Math.cos(t * 1.3) * f; }
+      if (ent.agita > 0) for (const L of ['I', 'D']) for (const nm of ['car', 'met', 'pm', 'pp']) { const i = this.def.id[nm + L], j = i * 3, f = ent.agita * 9 * h * h, t = this.t * (nm === 'car' || nm === 'pm' ? 13 : 11) + i; x[j + 1] += (Math.sin(t) - .6) * f * 1.2; x[j + 2] += Math.cos(t * 1.3) * f; }
       const gy = this.gy || (this.gy = new Float64Array(n)); for (let i = 0; i < n; i++) gy[i] = Hf(x[i * 3], x[i * 3 + 2]) + r[i]; // altura del suelo bajo cada partícula, una vez por subpaso
       for (let it = 0; it < 3; it++) {
         // motores: suben el muñeco hacia la postura animada
-        if (kM > 0) for (let i = 0; i < n; i++) { const j = i * 3; for (let k = 0; k < 3; k++) x[j + k] += (this.tgt[j + k] - x[j + k]) * kM * (it === 0 ? 1 : 0); }
-        this.forma(); this.torsion(0, 1, .42); this.torsion(2, 0, .9); this.distancias(); this.bisagras(); this.conos(); this.choques();
+        if (kM > 0 && it === 0) { const km = this.km; for (let i = 0; i < n; i++) { const j = i * 3, f = kM * (km ? km[i] : 1); for (let k = 0; k < 3; k++) x[j + k] += (this.tgt[j + k] - x[j + k]) * f; } }
+        this.forma(); this.torsion(0, 1, .22); this.torsion(2, 0, .9); this.distancias(); this.bisagras(); this.conos(); this.choques();
         for (let i = 0; i < n; i++) { const j = i * 3, g = gy[i]; if (x[j + 1] < g) { if (it === 0) this.pen0[i] = g - x[j + 1]; x[j + 1] = g; } else if (it === 0) this.pen0[i] = 0; }
       }
       // suelo: no se atraviesa nunca; rozamiento de Coulomb con lo que se ha hundido en este subpaso
