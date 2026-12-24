@@ -74,7 +74,8 @@ u0=np.linspace(.112,.246,12);C_=np.array([H(a,ranf(a)) for a in u0]);R_=np.array
 Tt=Tt[:,::-1];Nn=-Nn  # se ve por dentro
 sv=(P-G.HO)@G.HV-np.array([ranf(a) for a in (P-G.HO)@G.HA]);w=np.zeros((len(P),len(hu)));km=1-paso(sv,-.003,.003);w[:,id['mandibula']]=km;w[:,id['cabeza']]=1-km
 ra=np.zeros((len(P),3));ra[:,0]=.55+.45*paso(np.abs(sv),.0,.01)
-P=np.concatenate([P,P]);Nn=np.concatenate([Nn,-Nn]);Tt=np.concatenate([Tt,Tt[:,::-1]+len(Tt.max(1)*0+1)*0+len(P)//2]);w=np.concatenate([w,w]);ra=np.concatenate([ra,ra*.28]);pieza(P,Nn,Tt,w,.75,ra)  # se ve por las dos caras
+uP=(P-G.HO)@G.HA;atras=(uP[Tt]<.158).all(1);n_=len(P)
+P=np.concatenate([P,P]);Nn=np.concatenate([Nn,-Nn]);Tt=np.concatenate([Tt,Tt[atras][:,::-1]+n_]);w=np.concatenate([w,w]);ra=np.concatenate([ra,ra*.28]);pieza(P,Nn,Tt,w,.75,ra)  # la comisura (atras) se ve por las dos caras; delante se ve el interior y los dientes
 # dientes: colmillos y pocos incisivos, blancos y separados (zona .92)
 def diente(base,punta,r,hueso):
     P,Nn,Tt=tubo(np.array([base,(base*.4+punta*.6),punta]),np.array([[r,r],[r*.7,r*.7],[r*.12,r*.12]]),[np.array([1.,0,0])]*3,8);pieza(P,Nn,Tt,hueso,.92)
