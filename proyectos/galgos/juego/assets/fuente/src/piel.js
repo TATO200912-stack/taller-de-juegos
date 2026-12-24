@@ -2,7 +2,8 @@
 export const PELAJES = ['barcino', 'negro', 'canela', 'blanco', 'berrendo'];
 const RUIDO = `
 float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
-float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+// ruido de valor leído de una textura 3D (una lectura en vez de ocho hashes): el sombreador compila varias veces más rápido
+float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return textureLod(uRuidoA,(i+f+.5)*(1./64.),0.).r;}
 float fb(vec3 p){return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;}`;
 const PELO_GALGO = `
 float gPx;float gHe; // tamaño del píxel en la piel y hebra fina: lo que no cabe en un píxel se apaga, no parpadea
@@ -63,9 +64,15 @@ vec3 pelo(vec3 p,vec4 rb,int t,float s,out float bl){
   c=mix(c,vec3(.55,.43,.30),rb.r*.45);
   return c;
 }`;
+let RUIDO_T = null; // 64³ valores de h31 en la red entera, con repetición y filtro lineal: vn() da lo mismo que el ruido calculado
+function texRuido(THREE) {
+  if (RUIDO_T) return RUIDO_T; const N = 64, d = new Uint8Array(N * N * N), fr = x => x - Math.floor(x), f32 = Math.fround;
+  for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let a = fr(f32(x * .1031)), b = fr(f32(y * .1031)), c = fr(f32(z * .1031)); const k = a * c + b * b + c * a + 31.32 * (a + b + c); a += k; b += k; c += k; d[x + N * (y + N * z)] = Math.round(fr((a + b) * c) * 255); }
+  const t = new THREE.Data3DTexture(d, N, N, N); t.format = THREE.RedFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return RUIDO_T = t;
+}
 function creaPiel(THREE, tipo, o) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .72, metalness: 0 });
-  const U = { uTipo: { value: o.tipo | 0 }, uSem: { value: o.sem }, uCol: { value: new THREE.Color(o.color) }, uResp: { value: 0 }, uPiel: { value: 0 }, uBlanco: { value: o.blanco || 0 }, uTono: { value: o.tono === undefined ? .5 : o.tono }, uVeta: { value: o.veta === undefined ? .5 : o.veta }, uCana: { value: o.cana || 0 }, uCria: { value: o.cria || 0 }, uOjo: { value: 0 }, uBoca: { value: 0 }, uFlx: { value: 0 }, uRet: { value: 0 }, uSinCol: { value: 0 }, uPelo: { value: 0 }, uFz: { value: new THREE.Vector4() }, uMus: { value: new THREE.Vector2() } }; m.userData.U = U;
+  const U = { uRuidoA: { value: texRuido(THREE) }, uTipo: { value: o.tipo | 0 }, uSem: { value: o.sem }, uCol: { value: new THREE.Color(o.color) }, uResp: { value: 0 }, uPiel: { value: 0 }, uBlanco: { value: o.blanco || 0 }, uTono: { value: o.tono === undefined ? .5 : o.tono }, uVeta: { value: o.veta === undefined ? .5 : o.veta }, uCana: { value: o.cana || 0 }, uCria: { value: o.cria || 0 }, uOjo: { value: 0 }, uBoca: { value: 0 }, uFlx: { value: 0 }, uRet: { value: 0 }, uSinCol: { value: 0 }, uPelo: { value: 0 }, uFz: { value: new THREE.Vector4() }, uMus: { value: new THREE.Vector2() } }; m.userData.U = U;
   const liebre = tipo === 'liebre';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
@@ -75,7 +82,7 @@ attribute vec3 _p0;attribute vec4 _ra;attribute vec4 _rb;varying vec4 vA;varying
 if(_ra.a<.1){${liebre ? 'float k=smoothstep(-.02,.05,p0.z)*smoothstep(.16,.10,p0.z)*step(.08,p0.y);transformed+=normal*uResp*k*.003;vMus=0.;transformed.y+=uMus.y*.6*smoothstep(-.08,-.13,p0.z)*step(.10,p0.y);' : 'float k=smoothstep(-.12,.02,p0.z)*smoothstep(.17,.08,p0.z)*smoothstep(.34,.42,p0.y)*step(p0.y,.70);transformed+=normal*uResp*k*.006;float ks=smoothstep(.02,.16,p0.z)*smoothstep(.50,.36,p0.y)*step(.30,p0.y)+.6*smoothstep(-.12,-.22,p0.z)*smoothstep(.40,.48,p0.y)*smoothstep(.62,.55,p0.y)*smoothstep(.03,.07,abs(p0.x));transformed.y+=uPiel*ks;float mt=smoothstep(-.10,-.17,p0.z)*smoothstep(.36,.44,p0.y)*smoothstep(.64,.56,p0.y)*smoothstep(.025,.06,abs(p0.x)),mh=smoothstep(.04,.10,p0.z)*smoothstep(.30,.23,p0.z)*smoothstep(.38,.45,p0.y)*smoothstep(.65,.57,p0.y)*smoothstep(.03,.06,abs(p0.x));float fm=mt*(p0.x>0.?uFz.z:uFz.w)+mh*(p0.x>0.?uFz.x:uFz.y);vMus=min(fm,2.5);transformed+=normal*vMus*.0022;float kv=smoothstep(.53,.40,p0.y)*smoothstep(-.18,-.08,p0.z)*smoothstep(.14,.04,p0.z);transformed.y+=uFlx*kv*.05;transformed.x*=1.-.12*uFlx*kv;float kp=smoothstep(.09,.16,p0.z)*smoothstep(.35,.27,p0.z)*smoothstep(.56,.40,p0.y)*(1.-smoothstep(.08,.11,abs(p0.x)));transformed.y+=uRet*kp*.06;transformed.x*=1.-.10*uRet*kp;transformed.y+=uMus.y*mt+uMus.x*mh;'}}if(_ra.a>.4&&_ra.a<.6||_ra.a>.95)transformed.y+=uPiel*.9;if(uSinCol>.5&&(_ra.a>.4&&_ra.a<.6||_ra.a>.95))transformed=vec3(0.,.5,0.);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 #define TAU_ 6.2831853
-varying float vMus;varying vec4 vA;varying vec4 vB;varying vec3 vR;varying vec3 vNR;uniform int uTipo;uniform float uSem;uniform vec3 uCol;uniform float uBlanco;uniform float uTono;uniform float uVeta;uniform float uCana;uniform float uCria;uniform float uOjo;uniform float uBoca;uniform float uPelo;float gOre;float gSE;float gCav;float gRug;float gAlt;float gMet;float gBr;${RUIDO}${liebre ? PELO_LIEBRE : PELO_GALGO}
+uniform highp sampler3D uRuidoA;varying float vMus;varying vec4 vA;varying vec4 vB;varying vec3 vR;varying vec3 vNR;uniform int uTipo;uniform float uSem;uniform vec3 uCol;uniform float uBlanco;uniform float uTono;uniform float uVeta;uniform float uCana;uniform float uCria;uniform float uOjo;uniform float uBoca;uniform float uPelo;float gOre;float gSE;float gCav;float gRug;float gAlt;float gMet;float gBr;${RUIDO}${liebre ? PELO_LIEBRE : PELO_GALGO}
 #define SOL_PIEL ${liebre ? SOL_PIEL_L.toFixed(3) : SOL_PIEL_G.toFixed(3)}`)
       .replace('#include <color_fragment>', `
 gOre=0.;gSE=0.;gCav=0.;vec3 p=vR;float det=clamp(1.6-length(fwidth(p))*${liebre ? '900.' : '420.'},0.,1.),bl;gRug=.72;gAlt=0.;gMet=0.;gBr=0.;float zo=vA.a;vec3 cc;

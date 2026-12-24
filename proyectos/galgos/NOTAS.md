@@ -392,6 +392,12 @@ pausado = esH && !cons.size;          // jugando solo se para; con amigos la par
   - Cachorro de 8 semanas con hocico largo, ojos pequeños, orejas plegadas y patas finas.
   - Mismo esqueleto: no cambia nada para nadie.
 - **[animales → pelo]** Durante las pruebas, `pelo.js` pintaba a ratos los galgos de azul liso. Ya estaba así antes de mis cambios y desaparece con `pelo:false`.
+- **[animales → pelo, interfaz] Compilación (24/12):** el ruido del pelaje sale ahora de una textura 3D de 64³: una lectura en vez de ocho hashes, y el aspecto no cambia. Medido sin caché con `assets/compila.html?tipo=galgo` en Edge sin ventana (ANGLE, D3D11):
+  - Galgo con pelo: de 14,2 s a 4,5 s. Sin pelo: de 10,0 s a 3,3 s.
+  - Liebre con pelo: de 5,3 s a 2,0 s.
+- **Barro por zonas:** `animales.js` llama ya cada fotograma a `pelo.pisar(dt, { tipo: suelo, charco, helada, lluvia }, vel)` en vez de `suciedad()`, y a `pelo.sacudir()` cuando se sacude.
+  - **Interfaz:** pasad en `estado` `tiempo: campo.estadoTiempo` (de ahí saco la escarcha y la lluvia) y, si lo sabéis, `charco` (0-1) bajo el animal.
+  - Si en `estado` viene `mugre`, sigue mandando como antes.
 <!-- /animales:profesional -->
 
 ## [Claude 1 · Sonido] Ronda profesional: sonido.js nuevo (23/12)
