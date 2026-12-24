@@ -73,7 +73,8 @@ ranf=lambda a:np.interp(a,[.118,.128,.15,.2,.262],[-.0254,-.0250,-.0217,-.0165,-
 u0=np.linspace(.112,.246,12);C_=np.array([H(a,ranf(a)) for a in u0]);R_=np.array([[max(.004,semf(a)-.0035),np.interp(a,[.112,.2,.246],[.013,.010,.005])] for a in u0]);P,Nn,Tt=tubo(C_,R_,[np.array([1.,0,0])]*12,14)
 Tt=Tt[:,::-1];Nn=-Nn  # se ve por dentro
 sv=(P-G.HO)@G.HV-np.array([ranf(a) for a in (P-G.HO)@G.HA]);w=np.zeros((len(P),len(hu)));km=1-paso(sv,-.003,.003);w[:,id['mandibula']]=km;w[:,id['cabeza']]=1-km
-ra=np.zeros((len(P),3));ra[:,0]=.55+.45*paso(np.abs(sv),.0,.01);pieza(P,Nn,Tt,w,.75,ra)
+ra=np.zeros((len(P),3));ra[:,0]=.55+.45*paso(np.abs(sv),.0,.01)
+P=np.concatenate([P,P]);Nn=np.concatenate([Nn,-Nn]);Tt=np.concatenate([Tt,Tt[:,::-1]+len(Tt.max(1)*0+1)*0+len(P)//2]);w=np.concatenate([w,w]);ra=np.concatenate([ra,ra*.28]);pieza(P,Nn,Tt,w,.75,ra)  # se ve por las dos caras
 # dientes: colmillos y pocos incisivos, blancos y separados (zona .92)
 def diente(base,punta,r,hueso):
     P,Nn,Tt=tubo(np.array([base,(base*.4+punta*.6),punta]),np.array([[r,r],[r*.7,r*.7],[r*.12,r*.12]]),[np.array([1.,0,0])]*3,8);pieza(P,Nn,Tt,hueso,.92)

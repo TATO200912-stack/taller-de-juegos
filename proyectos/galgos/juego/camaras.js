@@ -26,8 +26,8 @@ const PLANOS = {
   cenital: { nombre: 'Cenital', dof: 2, fov: [22, 60], suave: .45, mov: .5 },
   cerca: { nombre: 'Persecución', dof: 3.1, fov: [24, 54], suave: .22, mov: .7 },
   // solo en la repetición: a ras, apuntando al punto del lance o de la mordida, y siguiéndolos si ruedan
-  lance: { nombre: 'El lance, a ras de suelo', dof: 4, fov: [16, 50], suave: .18, mov: .35 },
-  lanceB: { nombre: 'El lance, desde el otro lado', dof: 4, fov: [16, 50], suave: .18, mov: .35 },
+  lance: { nombre: 'El lance, a ras de suelo', dof: 2.4, fov: [16, 50], suave: .18, mov: .35 },
+  lanceB: { nombre: 'El lance, desde el otro lado', dof: 2.4, fov: [16, 50], suave: .18, mov: .35 },
 };
 
 export function crearCamaras(THREE, op = {}) {
@@ -181,7 +181,8 @@ export function crearCamaras(THREE, op = {}) {
     camera.position.copy(S.P); camera.up.copy(up); camera.lookAt(S.T);
     if (abs(camera.fov - S.fov) > .01) { camera.fov = S.fov; camera.updateProjectionMatrix() }
     if (camera.near !== .14) { camera.near = .14; camera.updateProjectionMatrix() }
-    return { foco: S.P.distanceTo(S.T), dof: pl.dof, mov: calma() ? 0 : pl.mov, corte, plano: S.plano, nombre: pl.nombre };
+    let foco = S.P.distanceTo(S.T); if (S.plano === 'lance' || S.plano === 'lanceB') { foco = 1e9; for (const q of par()) foco = min(foco, hypot(q.x - S.P.x, q.y - S.P.y, q.z - S.P.z)); foco = max(1.5, foco) }  // enfocado al más cercano del lance
+    return { foco, dof: pl.dof, mov: calma() ? 0 : pl.mov, corte, plano: S.plano, nombre: pl.nombre };
   }
 
   // ---------- repetición del mejor lance ----------
