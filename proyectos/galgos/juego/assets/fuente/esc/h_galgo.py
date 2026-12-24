@@ -20,7 +20,7 @@ def cadena_z(x,nodos,anch):
     """reparte a lo largo de x (creciente) entre huesos cuyos limites son nodos; anch=semiancho de mezcla"""
     c=[paso(x,l-anch,l+anch) for l in nodos];c=[np.ones_like(x)]+c+[np.zeros_like(x)];return [c[i]-c[i+1] for i in range(len(nodos)+1)]
 z=V[:,2];y=V[:,1];x=V[:,0]
-for w,k in zip(cadena_z(z,[-.215,-.125,.000,.110],.055),['pelvis','lum1','cuerpo','tor1','tor2']): W[:,id[k]]+=w*G_['tronco']
+for w,k in zip(cadena_z(z,[-.215,-.125,.000,.110],.075),['pelvis','lum1','cuerpo','tor1','tor2']): W[:,id[k]]+=w*G_['tronco']
 ax=np.array(J['cabeza'])-np.array(J['cue1']);s=((V-np.array(J['cue1']))@ax)/(ax@ax)
 for w,k in zip(cadena_z(s,[.02,.38,.72],.17),['tor2','cue1','cue2','cue3']): W[:,id[k]]+=w*G_['cuello']
 W[:,id['cabeza']]+=G_['cabeza'];W[:,id['mandibula']]+=G_['mandibula']
