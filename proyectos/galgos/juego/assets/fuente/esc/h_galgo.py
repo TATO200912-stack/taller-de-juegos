@@ -44,7 +44,7 @@ W=difunde(W,T,5,n);anc=np.interp(u_,[UC-.030,UC,UC+.012],[.016,.005,.0012]);g=pa
 Wm=np.zeros_like(W);Wm[:,id['mandibula']]=g;Wm[:,id['cabeza']]=1-g;W=W*(1-f[:,None])+Wm*f[:,None]
 # labios cerrados: la ranura de la escultura (3-4 mm, para que la malla la resuelva limpia) se cierra moviendo los bordes hasta la linea (0,15 mm)
 g2=np.interp(u_,RU,RG);dd=np.abs(v_-ran);sg=np.sign(v_-ran);EPS=.00015
-dn=np.where(dd<g2,EPS*dd/g2,np.where(dd<g2+.004,EPS+(dd-g2)*(g2+.004-EPS)/.004,dd));kq=bo*paso(u_,UC-.002,UC+.004)*(u_<.264)
+dn=np.where(dd<g2,EPS*dd/g2,np.where(dd<g2+.004,EPS+(dd-g2)*(g2+.004-EPS)/.004,dd));kq=bo*paso(u_,UC-.008,UC-.001)*(u_<.264)
 v0_=v_.copy();V=V+G.HV[None,:]*((ran+sg*dn-v_)*kq)[:,None];v_=(V-G.HO)@G.HV;z=V[:,2];y=V[:,1];x=V[:,0]
 # las patas distales (de una sola pieza) casi rigidas: difusion ya hecha
 W/=W.sum(1,keepdims=True)
@@ -52,7 +52,7 @@ W/=W.sum(1,keepdims=True)
 from math import inf
 kk=lambda k,a,b:1-paso(dt[k],a,b)
 negro=np.maximum.reduce([kk('trufa',.0005,.002),kk('una',.0004,.0015),kk('alm',.0003,.0015),kk('rim',.0006,.0022)*.9])
-labio=(1-paso(np.abs(v_-ran),.0003,.0012))*paso(u_,UC-.006,UC+.002)*bo;negro=np.maximum(negro,labio*.8)
+labio=(1-paso(np.abs(v0_-ran),g2+.0012,g2+.0030))*paso(u_,UC-.004,UC+.002)*bo  # borde del labio negro, como en el galgo de verdad;negro=np.maximum(negro,labio*.8)
 semi=np.interp(u_,[.098,.15,.2,.24],[.030,.0195,.0165,.010]);dentro=bo*(u_>UC)*(1-paso(np.abs(v0_-ran),.0011,.0016))*(1-paso(np.abs(x),semi-.007,semi-.003));negro=negro*(1-dentro)
 rosa=np.maximum(dentro,kk('pabellon',.0005,.003))
 hoc=paso(u_,.085,.215)*(np.abs(x)<.06)*(D['cabeza']<.03);dist_p=1-paso(y,.02,.24);dist_p[z<-.40]*=0
@@ -63,8 +63,8 @@ conv=difunde(np.clip(.5+conv*.9,0,1)[:,None],T,2,n)[:,0]
 RB=np.stack([hoc,conv,palido,np.maximum(punta,0)],1)
 # boca de verdad: fuera los triangulos que unian labio de arriba y de abajo (al abrir se estiraban como una rejilla)
 # solo se cortan los triangulos que cruzan la linea de los labios por delante de la comisura y las paredes de la ranura: nada detras (antes quedaba un agujero bajo la comisura)
-cerca=bo&(np.abs(v0_-ran)<g2+.006)&(u_>UC+.0015)&(u_<.266);arr=(v_>ran)[T];cruza=cerca[T].all(1)&arr.any(1)&~arr.all(1)
-hen=(np.abs(v0_-ran)<g2+.0006)&(u_>UC+.0015)&(u_<.262)&(np.abs(x)<semi-.0015);cruza|=hen[T].all(1);T=T[~cruza];print('boca: triangulos cortados',int(cruza.sum()))
+cerca=bo&(np.abs(v0_-ran)<g2+.006)&(u_>UC+.001)&(u_<.266);arr=(v_>ran)[T];cruza=cerca[T].all(1)&arr.any(1)&~arr.all(1)
+hen=(np.abs(v0_-ran)<g2+.0006)&(u_>UC+.001)&(u_<.262)&(np.abs(x)<semi-.0015);cruza|=hen[T].all(1);T=T[~cruza];print('boca: triangulos cortados',int(cruza.sum()))
 N=normales(V,T)  # los bordes de los labios se han movido
 piezas=[(V,N,T,W,RA,RB)]
 def pieza(P,Nn,Tt,hueso,tipo,ra=None,rb=None):
