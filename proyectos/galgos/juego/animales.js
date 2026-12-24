@@ -21,7 +21,7 @@ const MARCHA = {
     paso: v => ({ f: .92 + .60 * v, ap: [.62, .62], toques: [.25, .75, 0, .5], alza: [.060, .055], dy: -.004, bote: .007, fb: .12, cab: .012, fc: .1, flex: .02, ff: 0, desv: [0, 0], pl: [[0.08, 1.885, 2.478, 0.3], [-0.1, 1.885, 2.129, 0.22]], cuello: .16, cola: .05, ancho: [.82, .82], ondula: .045 }),
     trote: v => ({ f: 1.45 + .34 * v, ap: [.43, .43], toques: [.5, 0, 0, .5], alza: [.115, .090], dy: -.012, bote: .016, fb: .46, cab: .008, fc: .2, flex: .035, ff: .1, desv: [.02, .02], pl: [[0.14, 1.431, 2.059, 0.4], [-0.16, 1.501, 1.78, 0.32]], cuello: .22, cola: .30, ancho: [.66, .66], ondula: .03 }),
     // Galope rotatorio de doble suspensión: TD -> TI -> (suspensión extendida) -> DI -> DD -> (suspensión recogida)
-    galope: v => { const k = suave(4, 13, v); return { f: Math.min(3.9, 3.25 + .015 * v), ap: [.30, .30], toques: [.42, .55, .055, 0], alza: [.05, .05], dy: 0.018, bote: 0.024, fb: 0.25, cab: mezcla(0.077, 0.11, k), fc: 0.500, flex: mezcla(0.65, 1.3, k), ff: 0.939, desv: [-0.02, 0.16], pl: [[0.28, 0.95, 1.2, 0.6], [-0.32, 1.02, 1.42, 0.45]], cuello: mezcla(.45, .75, k), cola: .55, ancho: [.80, mezcla(1.0, 1.32, k)], ondula: 0 }; },
+    galope: v => { const k = suave(4, 13, v); return { f: Math.min(3.9, 3.25 + .015 * v), ap: [.30, .30], toques: [.42, .55, .055, 0], alza: [.05, .05], dy: 0.018, bote: 0.024, fb: 0.25, cab: mezcla(0.077, 0.11, k), fc: 0.500, flex: mezcla(0.65, 1.3, k), ff: 0.939, desv: [-0.02, 0.16], pl: [[0.28, 0.95, 1.2, 0.6], [-0.32, 1.02, 1.42, 0.45]], cuello: mezcla(.45, .75, k), cola: .55, ancho: [.80, mezcla(1.0, 1.32, k)], ondula: 0, ...(globalThis.GAL_GALOPE || {}) }; }, // GAL_GALOPE: solo para afinar en las pruebas
   },
   liebre: {
     umbral: [.01, .02], recorrido: [0.30, 0.42],
