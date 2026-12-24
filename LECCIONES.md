@@ -113,3 +113,6 @@ el repositorio es público.
 - Assets solo CC0 o CC-BY de fuentes oficiales, con créditos.
 - (24/12) La API de Wikimedia limita (429 y «search too busy»): buscar archivos por prefijo (`list=allimages`) y bajar despacio.
 - (24/12) La sincronización hace commit de todo cada 30 s: no dejar `__pycache__` ni temporales en el repositorio.
+- (24/12, campo) Relieve procedural: no sacarlo con `dFdx/dFdy` de una textura ampliada (sale un escalón por texel y por bloque de 2×2 píxeles, se ve pixelado); tomar 2-4 muestras de la textura en UV y pasar el gradiente a pantalla con `dFdx(uv)`.
+- (24/12, campo) Los rellenos interiores de copa (poliedros oscuros) deben desvanecerse de cerca y de canto: desde abajo asoman como bloques negros de aristas rectas. Con alpha-to-coverage el corte es duro en el umbral: degradar con la propia textura para que el borde sea orgánico.
+- (24/12, campo) Para medir fps en las pruebas: poner `auto=0` en los ajustes (si no, el juego baja calidad a mitad de la prueba), alternar antes/después en la misma sesión (se puede servir la versión vieja con CDP `Fetch.fulfillRequest` sin tocar el archivo) y mirar si otro programa usa la GPU.
