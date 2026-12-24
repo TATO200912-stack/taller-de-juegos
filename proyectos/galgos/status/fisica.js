@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["fisica"]={"nombre":"Física","estado":"trabajando","tarea":"Leyendo animales.js y referencias; plan de ragdoll, galope Muybridge y silueta","progreso":3,"log":["Empiezo: caídas con física, galope real y diseño más fino"],"t":1798113838672};
