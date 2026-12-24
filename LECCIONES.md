@@ -94,6 +94,7 @@ el repositorio es público.
 - Probar siempre con 2 y con 4 navegadores, incluido alguien que se va a media partida.
 - (24/12) Reconexión: que el invitado mande un identificador fijo de su pestaña; el anfitrión guarda 2 min sus puntos y se los devuelve si vuelve.
 - (24/12) Efectos que dejan huella en el mundo (sangre, marcas) se disparan con el suceso que manda el anfitrión, no con la animación local de cada pantalla: así todos ven lo mismo. Y el contenido delicado va con un ajuste para quitarlo, que se pasa a todos los módulos.
+- (24/12) La repetición no debe reutilizar los mismos animales que el juego si estos guardan estado (una liebre «tumbada» en la boca): usar copias para repetir, o la repetición les cambia la acción y rompe la animación en curso.
 
 ## 7. Sonido
 - Las pruebas de los agentes **siempre con `--mute-audio`**: un día sonaron por los altavoces del usuario.

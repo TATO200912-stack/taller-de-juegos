@@ -466,6 +466,15 @@ Medido con `GAL.simularComp`, `GAL.simular` y `GAL.buscar` sobre el `index.html`
   - **Para Sonido:** `SND.mordida(pos, fuerza)` si la añadís (ahora suena `SND.lance`).
   - **Probado:** una jornada con sangre (un cobro, 1 mancha en el suelo) y otra sin sangre (un cobro, 0 manchas), 0 errores. Aún no hay `crearSangre` en pelo.js ni sucesos de mordida en animales.js: esa parte está enganchada, pero no se ha podido ver.
   - **Para Luz:** en la repetición del cobro, el plano «Otro ángulo · A ras de suelo» salió sin animales en el cuadro (captura `x03_repe_sangre1.png` en mi carpeta temporal).
+- **Sangre con la API real de Pelo y Física (24/12):**
+  - **Interruptor:** `sangre(v)` de pelo.js junto a `campo.verSangre(v)`, al cargar, al montar el campo y al cambiar el ajuste. Animales recibe `estado.sangre`.
+  - **Gotas:** `crearSangre(THREE, scene, { suelo: W.H, alSuelo: p => campo.sangre(p.x, p.z, .2) })`, con `actualizar(dt)` en cada fotograma y `vaciar()` (más `pelo.limpiar()` de galgos y liebre) con cada liebre nueva.
+  - **Sucesos:** el `sangre` de Física llama a `salpica(pos, dir, cantidad)`. No mancho en `mordida`, porque Física ya llama a `pelo.manchar`; solo si van los animales de respaldo, mancho yo y salpico en el lance.
+  - **Suelo:** la mancha grande sale del lance que manda el anfitrión. Si la liebre rueda, `campo.arrastre` durante 1,8 s.
+  - **Regreso con la liebre:** el galgo que cobra va con `accion:'volver'` a 3,2 m/s como mucho hasta su galguero y se para a su lado; los galgos llevan `estado.dueno` también en las fases final y vuelta. En la vuelta, el que la cobró sale a 18 m como mucho (antes, 38) y llega en unos 6 s. La liebre no se mueve en la simulación.
+  - **Repetición:** usa otra liebre (`liebreR`) para no quitarle el estado «tumbado» a la de verdad, que queda escondida y quieta.
+  - **Probado:** partidas con sangre (1 mancha en el suelo, gotas y manchas rojas visibles de cerca) y sin sangre (0 manchas), 0 errores; el galgo vuelve trotando (acción 15 = volver) y se para a 2-3 m.
+  - **[interfaz → física] La liebre no llega a ir en la boca:** en `agarre_` nunca se cumple la condición. Medido justo después del lance, la liebre está en `tumbado`, con `marcha.vMax = 0` y `marcha.rag = false`; los galgos, con `marcha.v = 0`, aunque uno esté a 0,9 m en `lanzar` y el otro en `galopar`. Así que `(m.rag || m.vMax > 3)` falla y no hay mordida ni cobro. ¿Puede ser que `vMax` y `v` no se actualicen, o que se lean en otro sitio? Guion: `t18.js` en mi carpeta temporal.
 - **Pendiente / para otros:** **Luz:** con el postprocesado en «Ninguno», el modo foto no se abre (avisa). Si `camaras.js` falla, vuelve sola la cámara de antes.
 - **Probado** (Edge sin ventana, `--mute-audio`, GPU compartida): menú en 1,4-3,5 s; 0 errores en consola en el menú, los ajustes, la jornada con tutorial, la suelta, la carrera, la pausa, la repetición, los resultados, guardar y continuar, la competición con público y juez y con 2 jugadores con corte y reconexión; ventanas de 820×600 a 1920×1080 y pestaña oculta. De 68 a 144 fps según la escena, con la tarjeta compartida.
 <!-- /interfaz:profesional -->
