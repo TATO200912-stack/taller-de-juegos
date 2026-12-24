@@ -15,6 +15,8 @@
      actualizar(dt, st)              cada fotograma. st:{x,y?,z,yaw, vcam, viento, hora?, pueblo?:{x,z}, perros:[{x,z,v,jad,suelo}],
                                      liebre?:{x,z,v}, pasos:0|1|2, suelo, trailla?, sucesos, caballo:{x,z,v,mon,ag,suelo,al?}}
      suelta() golpeTrailla() voz(q, {x,z}?) salta({x,z}) derrape({x,z},fuerza) lance({x,z},acierto) cobro() salva() aviso() boton()
+     mordida(pos, fuerza)            el galgo muerde la liebre (sobrio: chasquido, golpe, rodar, gruñido, chillido breve, jadeo)
+     cobro(pos)                      con posición: el galgo sujeta la liebre, jadeo fuerte y voz de ánimo del galguero (sin posición: aviso de guitarra)
        voz q: 'eh' 'anima' 'llama' 'canta' 'celebra' 'silba' (galguero) · 'soltador' · 'juez' · 'pito' (silbato del juez)
      pisa(pos, fuerza, suelo, quien?)  una pisada (quien 'galgo' por defecto, 'liebre', 'caballo', 'humano')
      casco(pos, fuerza, suelo)       un casco del caballo desde un evento (si llega, se apaga el ritmo interno)
@@ -230,6 +232,11 @@
     return acaba(suma(n, [[cr, 1], [sw, .45], [pa, .7]]), sr, .8);
   }
   function genMontar(sr) { const n = Math.ceil(sr * 1), c1 = genCuero(sr), c2 = genCuero(sr), e = genEstribo(sr), go = comp(n, y => { const lp = bq('lp', 170, .7, sr), k = .62 * sr | 0; for (let i = k; i < n; i++) y[i] = bqs(lp, no()) * env((i - k) / sr, .004, .05) }), x = new Float32Array(n); for (let i = 0; i < c1.length && i < n; i++) x[i] += c1[i] * .9; const o2 = .3 * sr | 0; for (let i = 0; i < c2.length && i + o2 < n; i++) x[i + o2] += c2[i] * .8; const o3 = .1 * sr | 0; for (let i = 0; i < e.length && i + o3 < n; i++) x[i + o3] += e[i] * .35; return acaba(suma(n, [[x, 1], [go, .9]]), sr, .8) }
+  // mordida: chasquido de mandíbula (dientes que cierran) con golpe sordo de hocico
+  function genMordida(sr) { const n = Math.ceil(sr * .14), cl1 = comp(n, y => { const q = bq('bp', rr(2300, 3200), 3, sr), q2 = bq('bp', rr(900, 1300), 4, sr); for (const o of [0, rr(.006, .012)]) { const k = o * sr | 0; for (let j = 0; j < sr * .0012; j++) y[k + j] += no() * (1 - j / (sr * .0012)) } for (let i = 0; i < n; i++) { const v = y[i]; y[i] = bqs(q, v) + .7 * bqs(q2, v) } }), go = comp(n, y => { const lp = bq('lp', 320, .7, sr); for (let i = 0; i < n; i++) y[i] = bqs(lp, no()) * env(i / sr, .002, .02) }); return acaba(suma(n, [[cl1, 1], [go, .6]]), sr, .8, .0002) }
+  function genGrunido(sr) { const d = rr(.3, .45), b = rr(.9, 1.1); return acaba(sintVoz(sr, d + .05, { f0: t => b * (105 + 25 * Math.sin(Math.PI * t / d)) * (1 + .08 * sin(TAU * 23 * t)), F: () => [520, 1150, 2400, 3400], amp: t => t < d ? Math.min(1, t / .03) * (1 - .3 * t / d) * (.7 + .3 * sin(TAU * 18 * t)) : 0, asp: () => .45, oq: .45, jit: .07, shim: .2, soplo: .2, bw: 1.5, tilt: 3500 }), sr, .8, .006) }
+  function genChillido(sr) { const d = rr(.16, .24), b = rr(.92, 1.08); return acaba(sintVoz(sr, d + .04, { f0: t => b * (1500 + 500 * Math.sin(Math.PI * cl(t / d, 0, 1))), F: () => [1700, 3000, 4200, 5200], amp: t => t < d ? Math.min(1, t / .015) * (1 - t / d) : 0, asp: () => .35, oq: .55, jit: .04, shim: .1, soplo: .15, bw: 1.6, tilt: 7000, suave: .004 }), sr, .7, .004) }
+  function genRueda(sr) { const d = rr(.55, .75), n = Math.ceil(sr * d), go = comp(n, y => { const lp = bq('lp', 240, .7, sr); for (const o of [0, rr(.12, .18), rr(.28, .36), rr(.42, .5)]) { const k = o * sr | 0, a = rr(.5, 1); for (let i = k; i < n && i < k + sr * .07; i++) y[i] += bqs(lp, no()) * env((i - k) / sr, .003, .02) * a } }), ra = comp(n, y => { const q = bq('bp', 1300, .7, sr); let am = 0; for (let i = 0; i < n; i++) { if ((i & 63) === 0) am = .3 + .7 * Math.pow(R(), 2); y[i] = bqs(q, no()) * am * env(i / sr, .03, d * .45) } }); return acaba(suma(n, [[go, 1], [ra, .55], [chasquidos(sr, n, 70, d * .8, 3200, .6, .0012, .01), .35]]), sr, .8) }
   function genTic(sr) { const n = Math.ceil(sr * .06), x = comp(n, y => { const q = bq('bp', 1900, 4, sr), q2 = bq('bp', 520, 3, sr); for (let i = 0; i < n; i++) { const e = i < sr * .0008 ? no() : 0; y[i] = bqs(q, e) + .7 * bqs(q2, e) } }); return acaba(x, sr, .8, .0002) }
   function genSilbido(sr) { const n = Math.ceil(sr * .8), x = new Float32Array(n), b = rr(.94, 1.06), q = bq('bp', 2200, 2, sr); let ph = 0; for (let i = 0; i < n; i++) { const t = i / sr, f = b * (t < .24 ? 1900 + 450 * t / .24 : t < .32 ? 0 : 2350 - 650 * (t - .32) / .38), a = t < .24 ? Math.sin(Math.PI * t / .24) : t > .32 && t < .7 ? Math.sin(Math.PI * (t - .32) / .38) : 0; if (f) ph += TAU * f * (1 + .006 * sin(TAU * 6 * t)) / sr; x[i] = (sin(ph) + .04 * sin(2 * ph)) * a + bqs(q, no()) * a * .08 } return acaba(x, sr, .7, .005) }
   function genPito(sr, largo) { const d = largo ? rr(.55, .75) : rr(.18, .26), n = Math.ceil(sr * (d + .05)), x = new Float32Array(n), f = rr(2850, 3150), q = bq('bp', f, 3, sr); let ph = 0; for (let i = 0; i < n; i++) { const t = i / sr, a = t < d ? Math.min(1, t / .015) * Math.min(1, (d - t) / .03) : 0, bo = sin(TAU * rr(45, 52) * t); ph += TAU * f * (1 + .03 * bo) / sr; x[i] = (sin(ph) * (.7 + .3 * bo) + .15 * sin(2 * ph)) * a + bqs(q, no()) * a * .15 } return acaba(x, sr, .7, .003) }
@@ -298,7 +305,7 @@
     ladrido: [4, sr => genLadrido(sr, 0)], perrolejos: [4, sr => genLadrido(sr, 1)], ganido: [3, genGanido], gemido: [4, genGemido], jadeo: [4, sr => genJadeo(sr, .3)], jadeoF: [4, sr => genJadeo(sr, 1)],
     relincho: [2, genRelincho], resoplido: [3, genResoplido], aliento: [4, genAliento], cuero: [5, genCuero], estribo: [4, genEstribo], cencerro: [6, genCencerro],
     campana: [1, sr => genCampana(sr, 233)], campanilla: [1, sr => genCampana(sr, 349)], alondra: [3, genAlondra], perdiz: [3, genPerdiz], arranque: [2, genArranque], grajo: [3, genGrajo],
-    suelta: [2, genSuelta], trailla: [3, genTrailla], derrape: [3, genDerrape], lance: [2, genLance], salta: [2, genSalta], montar: [1, genMontar], tic: [1, genTic], silba: [2, genSilbido], pito: [2, sr => genPito(sr, 1)], pitoC: [2, sr => genPito(sr, 0)],
+    suelta: [2, genSuelta], trailla: [3, genTrailla], derrape: [3, genDerrape], lance: [2, genLance], salta: [2, genSalta], montar: [1, genMontar], mordida: [4, genMordida], grunido: [3, genGrunido], chillido: [3, genChillido], rueda: [3, genRueda], tic: [1, genTic], silba: [2, genSilbido], pito: [2, sr => genPito(sr, 1)], pitoC: [2, sr => genPito(sr, 0)],
     sala: [1, genSala], menu: [1, genMenu], victoria: [1, genVictoria], armonicos: [1, genArmonicos], cobro: [1, genCobro], salva: [1, genSalva]
   };
   const BANCO = {};
@@ -392,7 +399,10 @@
       salta(p) { suena(ab('salta'), p, { v: .9, ref: 22 }); M.ansia(.25) },
       derrape(p, f) { suena(ab('derrape'), p, { v: .75 * (f || 1), ref: 16, rate: rr(.9, 1.1) }) },
       lance(p, ok) { suena(ab('lance'), p, { v: .85, ref: 18 }); if (ok) suena(ab('ganido'), p, { v: .25, ref: 14, t0: .25 }) },
-      cobro() { suena(ab('cobro'), null, { bus: 'efectos', v: .36 }) },
+      // cobro(): aviso de guitarra (sin posición, como antes). cobro(pos): el galgo sujeta la liebre, jadea fuerte y el galguero le anima
+      cobro(p) { if (!p || !Number.isFinite(p.x)) return suena(ab('cobro'), null, { bus: 'efectos', v: .36 }); suena(ab('grunido'), p, { v: .35, ref: 10, t0: .1 }); for (let i = 0; i < 4; i++) suena(ab('jadeoF'), p, { v: .55, ref: 8, t0: .7 + i * .34, rate: rr(.94, 1.06) }); suena(unico(genGrito(M.sr, 'celebra', 'galguero')), null, { bus: 'voces', v: .5, t0: .9 }) },
+      // mordida: chasquido de mandíbula, golpe y rodar juntos por el suelo, gruñido corto al sacudir, chillido breve y discreto, y jadeo fuerte
+      mordida(p, f) { if (!p || !Number.isFinite(p.x)) return; f = cl(f == null ? .8 : f, .2, 1.3); suena(ab('mordida'), p, { v: .9 * f, ref: 14, rate: rr(.95, 1.05) }); suena(ab('lance'), p, { v: .45 * f, ref: 16, t0: .02 }); if (f > .5) suena(ab('rueda'), p, { v: .75 * f, ref: 16, t0: .08 }); suena(ab('chillido'), p, { v: .16, ref: 10, t0: .12 }); suena(ab('grunido'), p, { v: .4, ref: 10, t0: .55 }); for (let i = 0; i < 3; i++) suena(ab('jadeoF'), p, { v: .5, ref: 8, t0: 1.3 + i * .33, rate: rr(.94, 1.06) }) },
       salva() { suena(ab('salva'), null, { bus: 'efectos', v: .32 }) },
       aviso() { suena(ab('armonicos'), null, { v: .45 }) },
       boton() { suena(ab('tic'), null, { v: .4, rate: rr(.95, 1.05) }) },
@@ -512,7 +522,7 @@
   N.campo = w => { W = w; if (M && w) { M.H = typeof w.H === 'function' ? w.H : null; M.obs = Array.isArray(w.obstaculos) ? w.obstaculos.filter(q => q && q.r > 1.5) : null } };
   N.musica = k => { if (!M) N.iniciar(); if (M) try { M.musica(k) } catch (e) { } };
   const listo = () => M && M.c.state === 'running';
-  for (const k of ['suelta', 'golpeTrailla', 'voz', 'salta', 'derrape', 'lance', 'cobro', 'salva', 'aviso', 'boton', 'montar', 'resoplido', 'pisa', 'casco', 'ladrido', 'gemido', 'relincho', 'arranque', 'campana', 'jadeo']) N[k] = (...a) => { if (listo()) try { M.S[k](...a) } catch (e) { } };
+  for (const k of ['suelta', 'golpeTrailla', 'voz', 'salta', 'derrape', 'lance', 'cobro', 'salva', 'aviso', 'boton', 'montar', 'resoplido', 'pisa', 'casco', 'ladrido', 'gemido', 'relincho', 'arranque', 'campana', 'jadeo', 'mordida']) N[k] = (...a) => { if (listo()) try { M.S[k](...a) } catch (e) { } };
   // eventos del caballo (cab.eventos de caballo.js): cada 'apoyo' o 'recepcion' es un casco; al llegar se apaga el ritmo simulado
   N.cascos = (ev, sueloDe) => { if (!listo() || !ev || !ev.length) return; try { for (const q of ev) { const p = q && q.pos; if (!p || !Number.isFinite(p.x) || (q.tipo !== 'apoyo' && q.tipo !== 'recepcion')) continue; const f = cl((q.fuerza == null ? .7 : q.fuerza) * (q.tipo === 'recepcion' ? 1.2 : 1), .2, 1.2), sl = q.suelo || (sueloDe ? sueloDe(p.x, p.z) : M.cab && M.cab.suelo); M.S.casco(p, f, sl) } } catch (e) { } };
   N.actualizar = (dt, st) => { if (!listo() || !st) return; try { M.paso(dt, st) } catch (e) { } };
@@ -526,7 +536,7 @@
   N.medir = async () => {
     const O = window.OfflineAudioContext, sal = {}, P = (x, z) => ({ x, z, y: 0 }), casos = {
       suelta: s => s.suelta(), golpeTrailla: s => s.golpeTrailla(), voz_eh: s => s.voz('eh'), voz_anima: s => s.voz('anima'), voz_llama: s => s.voz('llama'), voz_celebra: s => s.voz('celebra'), voz_soltador: s => s.voz('soltador'), voz_juez: s => s.voz('juez'), pito: s => s.voz('pito'),
-      salta_10m: s => s.salta(P(0, 10)), derrape_5m: s => s.derrape(P(0, 5), 1), lance_5m: s => s.lance(P(0, 5), true), cobro: s => s.cobro(), salva: s => s.salva(), aviso: s => s.aviso(), boton: s => s.boton(),
+      salta_10m: s => s.salta(P(0, 10)), derrape_5m: s => s.derrape(P(0, 5), 1), lance_5m: s => s.lance(P(0, 5), true), cobro: s => s.cobro(), mordida_5m: s => s.mordida(P(0, 5), 1), cobro_5m: s => s.cobro(P(0, 5)), salva: s => s.salva(), aviso: s => s.aviso(), boton: s => s.boton(),
       pisa_galgo_rastrojo_3m: s => s.pisa(P(0, 3), 1, 'rastrojo'), pisa_galgo_camino_3m: s => s.pisa(P(0, 3), 1, 'camino'), pisa_galgo_charco_3m: s => s.pisa(P(0, 3), 1, 'charco'), pisa_liebre_barbecho_3m: s => s.pisa(P(0, 3), 1, 'barbecho', 'liebre'),
       casco_camino_3m: s => s.casco(P(0, 3), 1, 'camino'), paso_siembra: s => s.paso('siembra', 1), jadeo_3m: s => s.jadeo(P(0, 3), 1, 1), ladrido_10m: s => s.ladrido(P(0, 10)), gemido_3m: s => s.gemido(P(0, 3)),
       relincho_5m: s => s.relincho(P(0, 5)), resoplido_2m: s => s.resoplido(P(0, 2), 1), montar: s => s.montar(), alondra: s => s.alondra(.8), perdiz: s => s.perdiz(.6), arranque_30m: s => s.arranque(P(20, 22)), campana: s => s.campana(1),
@@ -561,7 +571,7 @@
       una(t, 12.8, () => S.montar()); if (t > 13.6 && t < 25) { cab.mon = true; cab.v = Math.min(11, (t - 13.6) * 3); cab.suelo = t < 19 ? 'rastrojo' : 'camino' } else if (t >= 25) { cab.v = Math.max(0, cab.v - 5 * dt) }
       if (cab.mon) { yo.z += cab.v * dt * .2; cab.x = yo.x; cab.z = yo.z }
       una(t, 22.5, () => S.voz('pito')); una(t, 23.3, () => S.voz('juez'));
-      una(t, 24.2, () => S.cobro()); una(t, 24.9, () => S.voz('celebra')); una(t, 25.6, () => m.musica('victoria'));
+      una(t, 23.9, () => S.mordida({ x: perros[1].x, z: perros[1].z }, 1)); una(t, 24.2, () => S.cobro()); una(t, 24.9, () => S.voz('celebra')); una(t, 25.6, () => m.musica('victoria'));
       una(t, 26, () => S.ladrido({ x: perros[0].x, z: perros[0].z })); una(t, 27, () => S.arranque({ x: yo.x + 30, z: yo.z + 25 }));
       una(t, 28, () => { m.E.cenc = 6; m.E.tCencerro = 0 }); una(t, 29, () => { m.E.tL = 0 }); una(t, 30.2, () => { m.E.tG = 0 }); una(t, 31.5, () => { cab.mon = false; S.relincho({ x: yo.x + 4, z: yo.z - 3 }) }); una(t, 33, () => S.voz('llama'));
       m.paso(dt, { x: yo.x, z: yo.z, yaw: yo.yaw, viento: .55, vcam: 0, pasos, suelo, trailla: t < 12.2, sucesos: true, perros: perros.map(p => ({ ...p })), caballo: { ...cab }, hora: t > 5 ? 14.01 : 13.98 });

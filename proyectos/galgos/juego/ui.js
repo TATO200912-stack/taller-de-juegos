@@ -55,7 +55,7 @@ export const DEF = {
   preset: 1, ...PRESETS[1], fps: 0, auto: 1, verFps: 0,
   vGeneral: 80, vMusica: 60, vEfectos: 100, vVoces: 100, vAmbiente: 100,
   subs: 1, sens: 1, sensMando: 1, invY: 0, camGalgos: 1, vibra: 1,
-  dalt: 0, texto: 1, hud: 0, calma: 0, teclas: {}, ver: 2,
+  dalt: 0, texto: 1, hud: 0, calma: 0, sangre: 1, teclas: {}, ver: 2,
 };
 export function cargaAjustes(LS) {
   let a = {}; try { a = JSON.parse(LS.g('ajustes', '{}')) || {} } catch (e) { a = {} }
@@ -99,7 +99,8 @@ export const SECCIONES = [
     { t: 'tit', n: 'Teclas' },
     { t: 'teclas' },
   ] },
-  { id: 'acceso', n: 'Accesibilidad', ic: 'ojo', filas: [
+  { id: 'acceso', n: 'Accesibilidad y contenido', ic: 'ojo', filas: [
+    { k: 'sangre', n: 'Sangre en el cobro', t: 'opc', v: [1, 0], e: ['Sí', 'No'], d: 'Manchas en el suelo y en el pelo cuando el galgo muerde y cobra la liebre. Con «No» el cobro se ve sin sangre.' },
     { k: 'texto', n: 'Tamaño del texto', t: 'opc', v: [.9, 1, 1.15, 1.3], e: ['Pequeño', 'Normal', 'Grande', 'Muy grande'] },
     { k: 'dalt', n: 'Collares para daltónicos', t: 'opc', v: [0, 1], e: ['No', 'Sí'], d: 'En competición, el collar rojo pasa a azul fuerte y los marcadores llevan además una forma: disco lleno el azul, aro el blanco.' },
     { k: 'hud', n: 'Marcadores en pantalla (HUD)', t: 'opc', v: [0, 1, 2], e: ['Completos', 'Mínimos', 'Ocultos'], d: 'También con H durante la partida.' },

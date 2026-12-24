@@ -67,8 +67,8 @@ float bordeP=1.;
  if(uCapaP>.5&&bordeP<.002)gl_Position.z=gl_Position.w*1.5; // capa que mira de frente: detrás del plano lejano, se recorta`;
 const F_COMUN = `varying vec3 vPR;varying vec3 vPN;varying vec3 vPT;varying vec3 vPV;varying float vPL;varying vec4 vPZ;varying vec2 vPQ;varying float vPH;varying float vPB;
 uniform float uVisP;uniform float uBriP;uniform float uHumP;uniform vec4 uSucP;uniform float uCelP;uniform float uTumP;uniform float uLarP;uniform highp sampler3D uRuP;uniform float uAgoP;uniform float uPolP;uniform float uCalP;uniform vec4 uTraP;
-uniform float uCapaP;uniform float uMojP;uniform float uSecP;uniform float uEscP;uniform vec4 uCicA[3];uniform vec4 uCicB[3];
-float tonP=1.,altP=0.,polP=0.,cobP=1.,humP=0.,barP=0.,cicP=0.,escP=0.,pxP=1.;vec3 tonV=vec3(1.);
+uniform float uCapaP;uniform float uMojP;uniform float uSecP;uniform float uEscP;uniform vec4 uCicA[3];uniform vec4 uCicB[3];uniform vec4 uSanA[4];uniform vec4 uSanB[4];
+float tonP=1.,altP=0.,polP=0.,cobP=1.,humP=0.,barP=0.,cicP=0.,escP=0.,pxP=1.,sanP=0.,sanF=0.;vec3 tonV=vec3(1.);
 float hsP(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 vec3 hs3P(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
 float vnP(vec3 x){return textureLod(uRuP,x*.03125,0.).r;} // sin derivadas: así las ramas por uCapaP son saltos de verdad y no se pintan las dos
@@ -84,7 +84,10 @@ float segP(vec3 p,vec3 a,vec3 b){vec3 ab=b-a;float t=clamp(dot(p-a,ab)/max(dot(a
 // lo que se decide una vez por píxel: mojado de charco por las patas, cicatrices y escarcha
 void prepP(){pxP=max(length(dFdx(vPR)),length(dFdy(vPR)));humP=uHumP;float n1=vnP(vPR*20.);if(uMojP>.001)humP=max(humP,smoothstep(uMojP+.015,uMojP-.03,vPR.y+(n1-.5)*.035)*.9);
  if(uCicA[0].w>0.){float c=0.;for(int i=0;i<3;i++){float w=uCicA[i].w;if(w>0.)c=max(c,smoothstep(w,w*.3,segP(vPR,uCicA[i].xyz,uCicB[i].xyz)));}cicP=c*(.75+.25*n1);}
- if(uEscP>.001)escP=uEscP*smoothstep(-.1,.6,normalize(vPN).y)*(1.-humP)*smoothstep(.3,.7,vnP(vPR*55.)+.25);}`;
+ if(uEscP>.001)escP=uEscP*smoothstep(-.1,.6,normalize(vPN).y)*(1.-humP)*smoothstep(.3,.7,vnP(vPR*55.)+.25);
+ // sangre: manchas irregulares (uSanA: centro en reposo y radio; uSanB: cantidad, edad 0 fresca-1 seca, semilla)
+ if(uSanA[0].w>0.){float n2=vnP(vPR*95.+7.)*.6+vnP(vPR*260.)*.4;for(int i=0;i<4;i++){float r=uSanA[i].w;if(r>0.){float d=length(vPR-uSanA[i].xyz)+(n2-.5)*r*.9;float m=smoothstep(r,r*.35,d)*uSanB[i].x;if(m>sanP){sanP=m;sanF=1.-uSanB[i].y;}}}
+  sanP=clamp(sanP*(.75+.4*n1),0.,1.);humP=max(humP,sanP*sanF*.85);}}`;
 // cuánto pelo hay en la piel p a la altura h (0 raíz, 1 punta). El mechón crece por octavas con la distancia para no bajar de ~2 px
 const F_MECHA = `
 vec3 mechaP(vec3 p,vec3 tP,vec3 nP,float h,float c0,float fo,float w){vec3 q=GIRP*(p-tP*uLarP*vPL*uTumP*h*(1.-.35*h)),tG=GIRP*tP;float gr=.50*(1.-.30*humP); // mojado: mechones apelmazados con piel entre ellos
@@ -117,6 +120,8 @@ const F_COLOR = `{
    barP=clamp(max(pa,max(vi*.85,sa))*(.55+.65*n2),0.,1.);}
   barP=max(barP,vPZ.y);
   if(barP>.001){float n3=vnP(vPR*140.);vec3 bc=uSucP.rgb*(.7+.5*n3),bs=mix(bc,vec3(dot(bc,vec3(.33))),.45)*1.7+.012;bc=mix(bc*.62,bs,uSecP*(.55+.45*smoothstep(.35,.6,vnP(vPR*260.))));diffuseColor.rgb=mix(diffuseColor.rgb,bc,barP*.88);}}
+ // sangre: roja oscura y algo traslúcida fresca, casi marrón negruzca al secar; en un pelaje negro apenas cambia el tono
+ if(sanP>.001){vec3 sc=mix(vec3(.105,.012,.010),vec3(.045,.016,.012),1.-sanF)*(.8+.4*vnP(vPR*330.));diffuseColor.rgb=mix(diffuseColor.rgb,min(diffuseColor.rgb,sc*1.6)*.55+sc*.45,sanP*.9);}
  // cicatriz: raya sin pelo, de piel más clara y algo rosada
  diffuseColor.rgb*=mix(tonV,vec3(1.),cicP*.8)*mix(1.,.50,humP);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.17,.155),cicP*.7);
@@ -128,7 +133,7 @@ const F_COLOR = `{
 #include <alphatest_fragment>`;
 const F_NORMAL = `#include <clearcoat_normal_fragment_begin>
 {float bm=barP*(1.-uSecP); // barro fresco: liso y brillante
- roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.80-.35*humP),smoothstep(.03,.25,vPL));roughnessFactor=mix(roughnessFactor,.35,bm*.8);roughnessFactor=mix(roughnessFactor,.95,barP*uSecP);}
+ roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.80-.35*humP),smoothstep(.03,.25,vPL));roughnessFactor=mix(roughnessFactor,.35,bm*.8);roughnessFactor=mix(roughnessFactor,.95,barP*uSecP);roughnessFactor=mix(roughnessFactor,.28,sanP*sanF*.85);}
 {vec3 tv=normalize(vPV-normal*dot(vPV,normal));
  float al=0.;
  if(uCapaP>.5)normal=normalize(normal+tv*.35*vPH*uVisP);
@@ -147,7 +152,7 @@ const F_NORMAL = `#include <clearcoat_normal_fragment_begin>
 const F_LUZ = `
 vec3 fibP=vec3(0.);
 #if NUM_DIR_LIGHTS>0
-{vec3 lc=directLight.color,lu=directionalLights[NUM_DIR_LIGHTS-1].color,L=directLight.direction,V=normalize(vViewPosition);float pel=smoothstep(.03,.25,vPL)*(1.-.75*barP)*(1.-cicP),nl=dot(normal,L),nv=saturate(dot(normal,V));
+{vec3 lc=directLight.color,lu=directionalLights[NUM_DIR_LIGHTS-1].color,L=directLight.direction,V=normalize(vViewPosition);float pel=smoothstep(.03,.25,vPL)*(1.-.75*barP)*(1.-cicP)*(1.-.6*sanP),nl=dot(normal,L),nv=saturate(dot(normal,V));
  vec3 T=vPV-normal*dot(vPV,normal);T=dot(T,T)>1e-8?normalize(T):normalize(cross(normal,vec3(0.,1.,0.))+1e-4);
  vec3 dc=diffuseColor.rgb,ab=clamp(dc*uTraP.x,.003,.92),sa=log(ab)*(1./5.89);sa*=sa;
  float jt=clamp(tonP-1.,-.5,.5)*.06,sI=clamp(dot(L,T),-.999,.999),sR=clamp(dot(V,T),-.999,.999),tI=sI*(1.+sI*sI*(.1667+.075*sI*sI)),tR=sR*(1.+sR*sR*(.1667+.075*sR*sR)),tH=.5*(tI+tR),cD=max(cos(.5*(tR-tI)),.05),cI=sqrt(1.-sI*sI);
@@ -163,7 +168,7 @@ vec3 fibP=vec3(0.);
  fibP=cI*uTraP.y*(lc*vis*(R*uBriP*(1.+.8*humP)+TRT*uBriP)*(1.-.75*polP)*(.75+.5*hsP(floor(vPR*900.)))+lT*visT*TT*(.12+rim*.88)*(1.+polP));
  reflectedLight.directSpecular=mix(reflectedLight.directSpecular,fibP,pel);
  // barro fresco y escarcha: brillo de agua y destellos de hielo
- float nh=saturate(dot(normal,H));reflectedLight.directSpecular+=lc*saturate(nl)*(barP*(1.-uSecP)*.06*pow(nh,70.)+escP*.9*step(.988,hsP(floor(vPR*2600.)))*pow(nh,8.));
+ float nh=saturate(dot(normal,H));reflectedLight.directSpecular+=lc*saturate(nl)*(sanP*sanF*.05*pow(nh,90.)+barP*(1.-uSecP)*.06*pow(nh,70.)+escP*.9*step(.988,hsP(floor(vPR*2600.)))*pow(nh,8.));
  // terminador suave y algo cálido: la luz se cuela entre el pelo y bajo la piel antes de la sombra
  float wr=saturate((nl+.38)/1.38)-saturate(nl);reflectedLight.directDiffuse+=lc*dc*wr*pel*vec3(.55,.42,.32);
  // orejas y pliegues finos a contraluz: la luz atraviesa la piel y sale rojiza (no la tapa la sombra de la propia oreja)
@@ -196,9 +201,9 @@ vec3 fibP=vec3(0.);
 export function aplicarPelo(THREE, malla, o = {}) {
   const liebre = /^liebre/.test(o.clave || ''), { alto = .35, densidad = .8, brillo = .8, humedad = 0, suciedad = 0, barro = 0x5a4330, calidad = 1, moteado = liebre ? .9 : 0, polvo = 0 } = o, largo = (o.largo ?? .005) * (liebre && !o.largoFijo ? 1.3 : 1), base = malla.material, geo = malla.geometry; if (o.clave === undefined) o.clave = 'pelo' + (++ID);
   const z = peinaMalla(THREE, geo, o), p0 = geo.attributes._p0 ? '_p0' : 'position', bc = new THREE.Color(barro);
-  const CA = [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)), CB = [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)); // ojo: w = 1 por defecto cicatrices(geo, z, o.cicatrices | 0, o.semilla ?? 1, CA, CB);
+  const SA = [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)), SB = [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)), CA = [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)), CB = [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)); // ojo: w = 1 por defecto cicatrices(geo, z, o.cicatrices | 0, o.semilla ?? 1, CA, CB);
   const U = { uVientoP: { value: new THREE.Vector3() }, uNP: { value: 8 }, uAltoP: { value: largo * alto }, uVisP: { value: 0 }, uBorP: { value: 0 }, uTP: { value: 0 }, uBriP: { value: brillo }, uHumP: { value: humedad }, uSucP: { value: new THREE.Vector4(bc.r, bc.g, bc.b, suciedad) }, uCelP: { value: .001 / densidad }, uTumP: { value: Math.sqrt(Math.max(0, 1 - alto * alto)) }, uLarP: { value: largo }, uRuP: { value: ruido3(THREE) }, uAgoP: { value: moteado }, uPolP: { value: polvo }, uCalP: { value: 1 }, uTraP: { value: new THREE.Vector4(...(o.luz || LUZ)) },
-    uMojP: { value: 0 }, uSecP: { value: 1 }, uEscP: { value: 0 }, uCicA: { value: CA }, uCicB: { value: CB } };
+    uMojP: { value: 0 }, uSecP: { value: 1 }, uEscP: { value: 0 }, uCicA: { value: CA }, uCicB: { value: CB }, uSanA: { value: SA }, uSanB: { value: SB } };
   geo.setAttribute('peine', z.peine); geo.setAttribute('pielP', z.piel); geo.setAttribute('zonaP', z.zona);
   // la piel y las capas comparten programa: misma clave y mismo texto; solo cambia uCapaP, que va aparte en cada material
   const compila0 = base.onBeforeCompile, clave0 = base.customProgramCacheKey, claveB = clave0.call(base), viste = (mat, capa) => {
@@ -223,11 +228,11 @@ export function aplicarPelo(THREE, malla, o = {}) {
     U.uVisP.value = vis; U.uBorP.value = bor; U.uNP.value = Math.max(n, 1); g.instanceCount = Math.min(CAPAS_MAX, Math.ceil(n)); m.visible = n > 0 && malla.visible; mc.uniformsNeedUpdate = base.uniformsNeedUpdate = true;
   };
   const ponBarro = h => { U.uSucP.value.w = h; U.uPolP.value = Math.max(pol0, polA, sv(.0, .3, h) * .35 * U.uSecP.value); };
-  return {
+  const api = {
     malla: m, material: mc, uniforms: U,
     actualizar(dt, viento, vel) { // viento y vel: Vector3 del mundo (m/s); el pelo se tumba y tiembla con el aire que recibe. El barro se seca y el agua se va
       U.uTP.value = (U.uTP.value + dt * (1 + .12 * (vel ? vel.length() : 0))) % 1e3; v.set(0, 0, 0); if (viento) v.add(viento); if (vel) v.sub(vel); const l = v.length(); if (l > 1e-4) v.multiplyScalar(Math.min(1.1, l * .09) / l); vs.lerp(v.applyMatrix3(mi.setFromMatrix4(malla.matrixWorld).invert()), 1 - Math.exp(-dt * 7)); U.uVientoP.value.copy(vs);
-      U.uSecP.value = Math.min(1, U.uSecP.value + dt / 150); U.uMojP.value = Math.max(0, U.uMojP.value - dt * .0012); U.uEscP.value = Math.max(0, U.uEscP.value - dt * .004 * (1 + (vel ? vel.length() : 0) * .3));
+      U.uSecP.value = Math.min(1, U.uSecP.value + dt / 150); for (const b of SB) if (b.x > 0) b.y = Math.min(1, b.y + dt / 100); // la sangre se seca en minuto y medio U.uMojP.value = Math.max(0, U.uMojP.value - dt * .0012); U.uEscP.value = Math.max(0, U.uEscP.value - dt * .004 * (1 + (vel ? vel.length() : 0) * .3));
     },
     nivel(n) { activo = n >= 0; q = lim(n | 0, 0, 2); U.uCalP.value = q; },
     suciedad(h) { h0 = h; ponBarro(h); }, polvo(n) { pol0 = lim(n, 0, 1); U.uPolP.value = Math.max(pol0, polA); }, humedad(h) { U.uHumP.value = lim(h, 0, 1); },
@@ -239,6 +244,11 @@ export function aplicarPelo(THREE, malla, o = {}) {
       if (s.charco) U.uMojP.value = Math.max(U.uMojP.value, s.charco * (.07 + .16 * Math.min(vel / 9, 1))); if (s.helada) U.uMojP.value = Math.max(U.uMojP.value, s.helada * .06 * Math.min(vel / 4, 1));
       ponBarro(h0);
     },
+    /** mancha de sangre en el pelo. donde: punto del mundo (Vector3) o zona: 'hocico' | 'boca' | 'cuello' | 'lomo'.
+     *  radio en metros (0,015-0,05), cantidad 0-1. Hasta 4 manchas; la más vieja se sustituye. Con sangre(false) no hace nada */
+    manchar(donde, radio = .03, cantidad = .8) { if (!SANGRE) return; const r = zonaReposo(THREE, malla, z, donde); if (!r) return; let k = SA.findIndex(a => a.w === 0); if (k < 0) { k = 0; for (let i = 1; i < 4; i++) if (SB[i].y > SB[k].y) k = i; }
+      SA[k].set(r.x, r.y, r.z, lim(radio, .005, .08)); SB[k].set(lim(cantidad, 0, 1), 0, Math.random(), 0); },
+    limpiar() { SA.forEach(a => a.set(0, 0, 0, 0)); SB.forEach(b => b.set(0, 0, 0, 0)); }, // al lavarlo o al empezar otra partida
     cicatrices(n, semilla = 1) { CA.forEach(x => x.set(0, 0, 0, 0)); cicatrices(geo, z, n | 0, semilla, CA, CB); }, // 0-3 rayas viejas sin pelo, por semilla
     mojar(h) { U.uMojP.value = Math.max(U.uMojP.value, h); }, // patas mojadas hasta h metros (charco, rocío); se seca solo
     escarcha(n) { U.uEscP.value = lim(n, 0, 1); }, // escarcha en el lomo tras la noche al raso; se funde sola con el movimiento
