@@ -833,7 +833,7 @@ class Bicho {
   animar(estado, dt) {
     this._n = (this._n || 0) + 1; if (this._visto !== undefined && !this.op.sinLod) { const fuera = performance.now() - this._visto > 250, d = this._dc || 0, pn = this._pant === undefined ? 1 : this._pant, paso = fuera ? 6 : pn > .05 ? 1 : pn > .02 ? 2 : 3; // por tamaño en pantalla, no por distancia: con el tele de la retransmisión se anima cada fotograma this._acu = (this._acu || 0) + (dt || 0); const somb = !fuera && d < LOD.sombra; if (this.malla.castShadow !== somb) this.malla.castShadow = somb;
       if (paso > 1 && (this._n % paso) && this._acu < .1) { this.marcha.ev.length = 0; return; } dt = Math.min(this._acu, .1); this._acu = 0; this.marcha.barato = paso > 1; } else this.marcha.barato = false;
-    const k = this.k, t = Math.sqrt(k), e = Object.assign(this.e_, estado || {}), m = this.marcha; if (estado) estado.dt_ = dt || 0; for (const c in e) if (!estado || !(c in estado)) e[c] = undefined; if (Math.abs(k - 1) > 1e-4) { e.vel = (e.vel || 0) / t; e.giro = (e.giro || 0) * t; if (e.H) { const H = estado.H; e.H = (x, z) => H(x * k, z * k) / k; } if (e.tipoSuelo) { const S = estado.tipoSuelo; e.tipoSuelo = (x, z) => S(x * k, z * k); } if (e.dueno) e.dueno = { x: e.dueno.x / k, z: e.dueno.z / k }; if (e.presa) e.presa = { x: e.presa.x / k, z: e.presa.z / k }; }
+    const k = this.k, t = Math.sqrt(k), e = Object.assign(this.e_, estado || {}), m = this.marcha; this._dtA = dt || 0; for (const c in e) if (!estado || !(c in estado)) e[c] = undefined; if (Math.abs(k - 1) > 1e-4) { e.vel = (e.vel || 0) / t; e.giro = (e.giro || 0) * t; if (e.H) { const H = estado.H; e.H = (x, z) => H(x * k, z * k) / k; } if (e.tipoSuelo) { const S = estado.tipoSuelo; e.tipoSuelo = (x, z) => S(x * k, z * k); } if (e.dueno) e.dueno = { x: e.dueno.x / k, z: e.dueno.z / k }; if (e.presa) e.presa = { x: e.presa.x / k, z: e.presa.z / k }; }
     if (e.animo !== undefined) this.animo = e.animo; m.kt = t; m.kr = k;
     const evx = this.tipo === 'liebre' ? this.agarre_(e, estado || {}) : this.tipo === 'galgo' ? this.compa_(e, estado || {}) : null; this.p_.position.copy(this.objeto.position).multiplyScalar(1 / k); m.actualizar(this.p_, this.dentro, e, (dt || 0) / t); for (const v of m.ev) v.pos.multiplyScalar(k); if (evx) for (const v of evx) m.ev.push(v); { const rg = m.ragW > 0; if (this._rg !== rg) { this._rg = rg; this.objeto.traverse(o => { if (o.isMesh) o.frustumCulled = !rg; }); } } // con la física el cuerpo puede salirse de su esfera if (this.alEvento) for (const v of m.ev) this.alEvento(v, this);
     if (this.pelo) { // aire de la carrera, polvo y barro que se pegan en las patas y se van al sacudirse
@@ -863,7 +863,7 @@ class Bicho {
       }
     }
     if (this.sujetaDe) { // va donde va la boca (en el sistema de la liebre: metros / su talla)
-      const g = this.sujetaDe, p = g.punto('boca', _w5), k = this.k; e.pinza = { x: p.x / k, y: p.y / k - .01, z: p.z / k, parte: this.parte }; const t0 = this.sujT; this.sujT += est.dt_ || 0;
+      const g = this.sujetaDe, p = g.punto('boca', _w5), k = this.k; e.pinza = { x: p.x / k, y: p.y / k - .01, z: p.z / k, parte: this.parte }; const t0 = this.sujT; this.sujT += this._dtA || 0;
       const sj = g.marcha.sujeta; if (sj && !sinSangre && (g.e_ || {}).sangre !== false) for (const tt of [.5, .95]) if (sj.t >= tt && (sj.ant || 0) < tt) ev.push({ tipo: 'sangre', pos: p.clone(), dir: { x: Math.cos(g.marcha.yaw), y: .2, z: -Math.sin(g.marcha.yaw) }, cantidad: .4 });
       if (sj) sj.ant = sj.t;
     } else e.pinza = undefined;
@@ -875,7 +875,7 @@ class Bicho {
   // el galgo que la lleva la suelta junto al galguero; el compañero se acerca a olerla
   compa_(e, est) {
     const p = this.presa_; if (p) { const du = est.dueno; if (du && p.sujT > 1.5 && this.marcha.v < .8 && Math.hypot(du.x - this.objeto.position.x, du.z - this.objeto.position.z) < 1.4) p.suelta_(true); return null; }
-    if ((est.vel || 0) < 1.2) for (const l of VIVOS) if (l.sujetaDe && l.sujetaDe !== this) { const h = l.sujetaDe.objeto.position, d = Math.hypot(h.x - this.objeto.position.x, h.z - this.objeto.position.z); if (d < 3.5) { this.huele = (this.huele || 0) + (est.dt_ || 0); if (this.huele < 3) e.accion = 'olfatear'; e.presa = { x: h.x / this.k, z: h.z / this.k }; return null; } }
+    if ((est.vel || 0) < 1.2) for (const l of VIVOS) if (l.sujetaDe && l.sujetaDe !== this) { const h = l.sujetaDe.objeto.position, d = Math.hypot(h.x - this.objeto.position.x, h.z - this.objeto.position.z); if (d < 3.5) { this.huele = (this.huele || 0) + (this._dtA || 0); if (this.huele < 3) e.accion = 'olfatear'; e.presa = { x: h.x / this.k, z: h.z / this.k }; return null; } }
     this.huele = 0; return null;
   }
   // sucesos de este fotograma: [{ tipo, pos, fuerza, dir }]
