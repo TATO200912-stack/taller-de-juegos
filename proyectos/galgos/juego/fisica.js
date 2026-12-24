@@ -137,6 +137,7 @@ export class Muneco {
       // integración de Verlet con algo de amortiguación del aire
       if (s === 0) { const [, vc] = this.centro(), sp = Math.hypot(vc[0], vc[1], vc[2]); this.amAire = sp < 1.2 ? .985 + .0135 * sp / 1.2 : .9985; if (ent.pin) this.amAire = Math.min(this.amAire, .993); } // quieto: se apaga el temblor
       for (let i = 0; i < n; i++) { const j = i * 3; for (let k = 0; k < 3; k++) { const v = (x[j + k] - o[j + k]) * this.amAire; o[j + k] = x[j + k]; x[j + k] += v + (k === 1 ? -G * h * h : 0); } }
+      if (ent.rumbo) this.rumbo(ent.rumbo, h);
       // agarrada: lo que no está sujeto va perdiendo su velocidad propia y toma la de la boca (sin tirones ni vuelos)
       if (ent.pinV && ent.amortPin > 0) { const V = ent.pinV, k = ent.amortPin; for (let i = 0; i < n; i++) { const j = i * 3; for (let q = 0; q < 3; q++) { const v = x[j + q] - o[j + q]; o[j + q] = x[j + q] - (v + (V[q] * h - v) * k); } } }
       // patas que se agitan (pataleo) al rodar
@@ -162,6 +163,18 @@ export class Muneco {
       const vt = 28 * h; for (let i = 0; i < n; i++) { const j = i * 3, dx = x[j] - o[j], dy = x[j + 1] - o[j + 1], dz = x[j + 2] - o[j + 2], v2 = dx * dx + dy * dy + dz * dz; if (v2 > vt * vt) { const k = vt / Math.sqrt(v2); o[j] = x[j] - dx * k; o[j + 1] = x[j + 1] - dy * k; o[j + 2] = x[j + 2] - dz * k; } }
       for (let i = 0; i < n * 3; i++) if (!isFinite(x[i])) { x[i] = o[i] = 0; this.roto = true; }
     }
+  }
+  // caída sin peonza ni voltereta: frena el giro del cuerpo alrededor de la vertical (ky) y del eje lateral (kp); deja libre el
+  // giro sobre el propio espinazo (rodar de costado). Y si el espinazo se aparta del rumbo más de «max», lo vuelve poco a poco.
+  rumbo(R, h) {
+    const x = this.x, o = this.o, n = this.n, [c, v] = this.centro(), lat = [Math.cos(R.yaw), 0, -Math.sin(R.yaw)]; let Ly = 0, Iy = 0, Ll = 0, Il = 0;
+    for (let i = 0; i < n; i++) { const j = i * 3, m = 1 / this.w[i], r = [x[j] - c[0], x[j + 1] - c[1], x[j + 2] - c[2]], u = [(x[j] - o[j]) / h - v[0], (x[j + 1] - o[j + 1]) / h - v[1], (x[j + 2] - o[j + 2]) / h - v[2]], L = cruz(r, u), rl = dot(r, lat);
+      Ly += m * L[1]; Iy += m * (r[0] * r[0] + r[2] * r[2]); Ll += m * dot(L, lat); Il += m * (dot(r, r) - rl * rl); }
+    const wy = Ly / (Iy || 1) * (1 - Math.exp(-(R.ky || 0) * h)), wl = Ll / (Il || 1) * (1 - Math.exp(-(R.kp || 0) * h)), W = [lat[0] * wl, wy, lat[2] * wl];
+    for (let i = 0; i < n; i++) { const j = i * 3, dv = cruz(W, [x[j] - c[0], x[j + 1] - c[1], x[j + 2] - c[2]]); o[j] += dv[0] * h; o[j + 1] += dv[1] * h; o[j + 2] += dv[2] * h; }
+    const id = this.def.id, a = this.p(id.tor1), b = this.p(id.pelvis), ps = Math.atan2(a[0] - b[0], a[2] - b[2]), dev = envuelve(ps - R.yaw), ex = Math.abs(dev) - (R.max || .5);
+    if (ex > 0 && Math.hypot(a[0] - b[0], a[2] - b[2]) > .3 * len(sub(a, b))) { const an = -Math.sign(dev) * ex * Math.min(1, 5 * h), cs = Math.cos(an), sn = Math.sin(an);
+      for (let i = 0; i < n; i++) { const j = i * 3; for (const P of [x, o]) { const dx = P[j] - c[0], dz = P[j + 2] - c[2]; P[j] = c[0] + dx * cs + dz * sn; P[j + 2] = c[2] - dx * sn + dz * cs; } } }
   }
   distancias() {
     const x = this.x, w = this.w, D = this.D, L = this.L;
