@@ -91,7 +91,7 @@ export function crearCamaras(THREE, op = {}) {
     for (const g of gr) {
       if (!g.length) continue; let cx = 0, cz = 0, cy = 0; for (const p of g) { cx += p.x; cy += p.y; cz += p.z } cx /= g.length; cy /= g.length; cz /= g.length;
       const y0 = atan2(cx - P.x, cz - P.z); let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9, dist = hypot(cx - P.x, cz - P.z);
-      for (const p of g) { const dx = p.x - P.x, dz = p.z - P.z, dh = max(.4, hypot(dx, dz)), ya = an(atan2(dx, dz) - y0), mh = atan(.85 / dh), pa = atan2(p.y - P.y, dh), mv = atan(.5 / dh); a0 = min(a0, ya - mh); a1 = max(a1, ya + mh); b0 = min(b0, pa - mv * .6); b1 = max(b1, pa + mv) }
+      for (const p of g) { const dx = p.x - P.x, dz = p.z - P.z, dh = max(.4, hypot(dx, dz)), ya = an(atan2(dx, dz) - y0), mh = atan((.85 + min(1.4, (p.v || 0) * .09)) / dh), pa = atan2(p.y - P.y, dh), mv = atan(.5 / dh); a0 = min(a0, ya - mh); a1 = max(a1, ya + mh); b0 = min(b0, pa - mv * .6); b1 = max(b1, pa + mv) }
       const yaw = y0 + (a0 + a1) / 2, pit = (b0 + b1) / 2, hh = (a1 - a0) / 2 * marg, hv = (b1 - b0) / 2 * marg;
       const vf = max(2 * atan(tan(min(hh, 1.4)) / asp), 2 * hv) * 180 / PI * (zoom || 1);
       res = { yaw, pit, fov: cl(vf, fa, fb * max(1, zoom || 1)), dist: max(dist, 1) }; if (vf <= fb * (g === gr[0] && gr.length > 1 ? exige : 1.02)) break;  // si para meter la liebre los galgos quedan diminutos, solo los galgos
@@ -130,7 +130,7 @@ export function crearCamaras(THREE, op = {}) {
       const g = par(); let gx = 0, gz = 0; for (const q of g) { gx += q.x; gz += q.z } gx /= max(1, g.length); gz /= max(1, g.length);
       // quieta mientras están a menos de 3 m del punto; si se alejan (llegan, ruedan o siguen), los acompaña
       const ox = gx - S.pu0.x, oz = gz - S.pu0.z, lo = hypot(ox, oz), k = lo > 3 ? 1 - 3 / lo : 0; dP.set(S.ancla.x + ox * k, 0, S.ancla.z + oz * k);
-      for (let it = 0; it < 2; it++) for (const q of pts) { const dx = dP.x - q.x, dz = dP.z - q.z, dd = hypot(dx, dz); if (dd < 2.6) { const f = (2.6 - dd) / max(dd, .05); dP.x += dx * f; dP.z += dz * f } }  // nadie pasa por encima de la cámara
+      for (let it = 0; it < 2; it++) for (const q of pts) { const dx = dP.x - q.x, dz = dP.z - q.z, dd = hypot(dx, dz); if (dd < 3.2) { const f = (3.2 - dd) / max(dd, .05); dP.x += dx * f; dP.z += dz * f } }  // nadie pasa por encima de la cámara
       dP.y = H(dP.x, dP.z) + (p === 'lance' ? .62 : .5);
       const e = encuadra(dP, p, 1, grLance()); dT.copy(dP).addScaledVector(dirE, e.dist); S.fovD = e.fov; despeja(dP, tmp.set(gx, H(gx, gz) + .3, gz), .45); return;
     }
@@ -175,7 +175,7 @@ export function crearCamaras(THREE, op = {}) {
       muelle(S.P, dP, S.vP, pl.suave * (R && !fijo ? 1.6 : 1), dt); S.P.add(ref);
       let fovO = fovD; if (fijo) { // la cámara anclada mira desde donde está de verdad, no desde donde querría estar
         const lp = S.plano !== 'ras', e2 = lp ? encuadra(S.P, S.plano, 1, grLance()) : encuadra(S.P, S.plano, e.zoom || 1); dT.copy(S.P).addScaledVector(dirE, e2.dist); fovO = e2.fov } else dT.add(ref);
-      dT.sub(ref); muelle(S.T, dT, S.vT, S.plano === 'lateral' ? .25 : fijo ? .08 : .14, dt); S.T.add(ref); S.ref.copy(ref); [S.fov, S.vF] = muelle1(S.fov, fovO, S.vF, fijo ? .25 : .5, dt);
+      dT.sub(ref); muelle(S.T, dT, S.vT, S.plano === 'lateral' ? .25 : fijo ? .035 : .14, dt); S.T.add(ref); S.ref.copy(ref); [S.fov, S.vF] = muelle1(S.fov, fovO, S.vF, fijo ? .25 : .5, dt);
       if (!fijo || S.plano === 'ras') despeja(S.P, cd, S.plano === 'ras' ? .6 : .55); else S.P.y = max(S.P.y, H(S.P.x, S.P.z) + .4);
     }
     camera.position.copy(S.P); camera.up.copy(up); camera.lookAt(S.T);

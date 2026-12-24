@@ -17,7 +17,7 @@ function reposoDe(gltf, tipo) {
 function creaHuesos(r) { const b = {}; for (const n of r.orden) { const h = new T3.Bone(); h.name = n; const p = r.J[n], q = r.padre[n] ? r.J[r.padre[n]] : [0, 0, 0]; h.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); b[n] = h; } for (const n of r.orden) if (r.padre[n]) b[r.padre[n]].add(b[n]); return b; }
 
 let PELO = null, PELO_CAL = 1; const VIVOS = new Set(), _lodV = { v: null, fr: 0 };
-// Nivel de detalle de la animación según la distancia a la cámara (medida en el propio render): de cerca, cada fotograma;
+// Nivel de detalle de la animación según el tamaño en pantalla (medido en el propio render): si se ve grande, cada fotograma (también con el tele de la retransmisión);
 // a 45-90 m, uno de cada dos; más lejos, uno de cada tres; si no se ha dibujado (fuera de cuadro), uno de cada seis. Sombra solo a menos de 80 m.
 const LOD = { cerca: 45, medio: 90, sombra: 80 };
 class Bicho {
