@@ -176,7 +176,7 @@ export function crearCamaras(THREE, op = {}) {
       let fovO = fovD; if (fijo) { // la cámara anclada mira desde donde está de verdad, no desde donde querría estar
         const lp = S.plano !== 'ras', e2 = lp ? encuadra(S.P, S.plano, 1, grLance()) : encuadra(S.P, S.plano, e.zoom || 1); dT.copy(S.P).addScaledVector(dirE, e2.dist); fovO = e2.fov } else dT.add(ref);
       dT.sub(ref); muelle(S.T, dT, S.vT, S.plano === 'lateral' ? .25 : fijo ? .035 : .14, dt); S.T.add(ref); S.ref.copy(ref); [S.fov, S.vF] = muelle1(S.fov, fovO, S.vF, fijo ? .25 : .5, dt);
-      if (!fijo || S.plano === 'ras') despeja(S.P, cd, S.plano === 'ras' ? .6 : .55); else S.P.y = max(S.P.y, H(S.P.x, S.P.z) + .4);
+      if (!fijo || S.plano === 'ras') despeja(S.P, cd, S.plano === 'ras' ? .6 : .55); else { const g = par(); let gx = 0, gz = 0; for (const q of g) { gx += q.x; gz += q.z } gx /= max(1, g.length); gz /= max(1, g.length); despeja(S.P, tmp.set(gx, H(gx, gz) + .35, gz), .45) }  // que ningún surco ni loma tape el lance
     }
     camera.position.copy(S.P); camera.up.copy(up); camera.lookAt(S.T);
     if (abs(camera.fov - S.fov) > .01) { camera.fov = S.fov; camera.updateProjectionMatrix() }
