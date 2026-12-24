@@ -21,6 +21,14 @@ el repositorio es público.
 - En terreno con surcos: el cuerpo sigue un suelo **suavizado** y solo los pies pisan el relieve fino (si no, vibra).
 - Galgo español: pecho estrecho y poco profundo, cintura muy recogida, cuello largo, patas finas. No confundir con el
   greyhound inglés.
+- (24/12) Muñeco articulado con partículas: los cuerpos rígidos de 4-5 puntos atados por distancias se dan la vuelta como un guante
+  y luego tiemblan sin parar; usar ajuste de forma (rotación por cuaternión) y limitar la torsión aparte.
+- (24/12) En PBD, los topes de ángulo que se pelean con el suelo meten energía: pasar parte de la corrección también a la
+  posición anterior (no se vuelve velocidad), limitar el paso y no poner bisagras en los dedos (pie rígido con la caña).
+- (24/12) Para calcar un galope: lámina de Muybridge recortada fase a fase y siluetas superpuestas con la misma escala
+  (fondo liso, sin suelo); una tira de 12 fases de una zancada se lee mucho mejor que mirar el juego en marcha.
+- (24/12) Al levantarse tras una caída con física, el muñeco tiene que alcanzar al perro lógico: correa suave del centro de
+  masas y motores hacia la pose animada; si no, se arrastra por el suelo a la velocidad de la carrera.
 
 ## 3. Gráficos y rendimiento
 - Medir fps **con la tarjeta libre**: con varios agentes probando a la vez, las cifras no valen.
@@ -41,6 +49,7 @@ el repositorio es público.
 - Niveles de detalle por distancia (animar uno de cada 2-3 fotogramas de lejos, sin sombra a más de 80 m).
 - Sin topes de tiempo en las cargas: si caducan, salen modelos de respaldo y el jugador ve «todos iguales».
 - Partículas (vaho, polvo): borde difuso con ruido, poca opacidad y nunca pegadas a la cámara.
+- (24/12) Un cuerpo que la física saca de su sitio se sale de la esfera de recorte: quitar el recorte de la malla mientras manda la física.
 - (24/12) Compilar el campo y los animales **a la vez** con `renderer.compileAsync` (no uno tras otro) bajó la carga completa de 17 s a 6-10 s; y se deja jugar antes con modelos sencillos que se cambian solos por los buenos al terminar.
 - (24/12) Partículas que «respiran» (vaho) junto a la cámara salen como bolas blancas enormes: no emitir a menos de ~1,5 m y reducir el tamaño de cerca.
 - (24/12) Postprocesado: una variante de material por calidad, con los uniformes compartidos y precompilada con `compileAsync` (con el destino de render correcto, pantalla o textura, porque cambia el programa): el primer paso a Alta bajó de 403 ms a 40 ms.
@@ -87,3 +96,5 @@ el repositorio es público.
 - Cada agente escribe su propio script de estado: compartirlo hizo que uno escribiera la ficha de otro.
 - Si se acaba el límite de uso, retomar a cada agente con un mensaje (no lanzar uno nuevo).
 - Assets solo CC0 o CC-BY de fuentes oficiales, con créditos.
+- (24/12) La API de Wikimedia limita (429 y «search too busy»): buscar archivos por prefijo (`list=allimages`) y bajar despacio.
+- (24/12) La sincronización hace commit de todo cada 30 s: no dejar `__pycache__` ni temporales en el repositorio.
