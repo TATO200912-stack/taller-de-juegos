@@ -27,6 +27,9 @@ el repositorio es público.
   posición anterior (no se vuelve velocidad), limitar el paso y no poner bisagras en los dedos (pie rígido con la caña).
 - (24/12) Para calcar un galope: lámina de Muybridge recortada fase a fase y siluetas superpuestas con la misma escala
   (fondo liso, sin suelo); una tira de 12 fases de una zancada se lee mucho mejor que mirar el juego en marcha.
+- (24/12) Algo que un animal lleva en la boca no se cuelga de un solo punto (gira como un péndulo y da vueltas): sujetarlo de través por 3-4 puntos y dejar que solo gire sobre su eje.
+- (24/12) El nivel de detalle de la animación debe ir por tamaño en pantalla, no por distancia: con el tele de una retransmisión, un animal lejano sale grande y a saltos.
+- (24/12) Las tiras quietas no bastan: en el juego hay que grabar ráfagas y medir cada fotograma (pies que patinan, saltos, frecuencia de zancada); y en las pruebas sintéticas, `sinLod`, o el nivel de detalle congela al animal.
 - (24/12) Al levantarse tras una caída con física, el muñeco tiene que alcanzar al perro lógico: correa suave del centro de
   masas y motores hacia la pose animada; si no, se arrastra por el suelo a la velocidad de la carrera.
 
