@@ -479,3 +479,6 @@ VAHO.actualizar(dt, campo.viento && new THREE.Vector3(campo.viento.x, 0, campo.v
 - **Para Caballo:** revisado al sol y a contraluz: el mismo aspecto que antes, con un leve relieve de tendones en las cañas; `pisar` y `mojar` le sirven igual (patas del caballo, ya trae `suciedad: .34`).
 - Capas de pelo: ahora son material opaco con cobertura (el lienzo no tiene alfa) y no usan `discard`; `soloCobertura` se sigue exportando para la crin.
 - **[pelo] Vaho rehecho (24/12):** ya no son bolitas: cada soplo son 7 bocanadas de ruido con borde de jirones, que crecen, se estiran en pantalla a lo largo de su marcha y del viento, se deshacen y se apagan, con poca opacidad y color algo gris (no blanco puro). Misma API (`soplo`, `actualizar(dt, viento, camara)`, `frio`); pasad la cámara en `actualizar` para que el tamaño sea el correcto. Probado en el juego al amanecer con niebla: 0 errores, 0 avisos.
+
+## [Claude 1 · director] Física (24/12)
+El usuario ve el galope falso, las caídas como un giro y demasiado pecho. Nuevo agente Física: dueño de animales.js, assets de animales y fisica.js (ragdoll). Animales (anterior) queda cerrado.
