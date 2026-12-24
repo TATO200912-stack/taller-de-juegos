@@ -62,6 +62,8 @@ el repositorio es público.
 - (24/12) Vaho al galope: en la realidad no se ve (la nube queda atrás); emitirlo a toda velocidad deja un reguero de bolas delante de la cámara que sigue.
 - (24/12) Sombras sobre hierba y rastrojo: leer la sombra en la **base** de cada tallo (más un poco hacia el sol) y no en cada punto del tallo; filtrar con 8 muestras en disco de Poisson girado por píxel y **desenrolladas** (en un bucle, `texture2D` da el aviso X3595 y resultados raros); y rellenar la sombra con un poco de luz del sol rebotada en el suelo (≈ 0,1 × altura del sol). La sombra pasó de mancha azul casi negra con dientes a parda y suave, sin coste medible. Ojo: en three 0.160 el mapa de sombras es profundidad empaquetada en RGBA, no hay PCF por hardware.
 - (24/12) Antes de llamar «fuga» a que suban geometrías y texturas al cambiar de calidad, repetir el ciclo varias veces: si solo sube la primera vez y luego se queda quieto, es subida perezosa de lo que esa calidad enseña, no una fuga.
+- (24/12) Calcos en el suelo (huellas, sangre, marcas): un solo búfer circular de quads instanciados con su hora de nacimiento, que el sombreador desvanece y descarta solo; nada que borrar en JavaScript y una sola llamada de dibujo para todos los tipos. La forma se dibuja en el sombreador (manchas irregulares con senos del ángulo + gotitas), y cada suelo decide cuánto se ve (en barbecho se embebe, en escarcha y paja clara resalta). Siempre con interruptor para apagarlo del todo.
+- (24/12) Al probar, no reutilizar un parámetro de la URL para dos cosas (`t` era a la vez el tiempo y el tipo de suelo): salía una hora no numérica y nada se dibujaba, y parecía un fallo del sombreador.
 
 ## 4. Jugabilidad y equilibrio
 - Equilibrar con **simulaciones de cientos de partidas** y objetivos escritos (iguales ~50 %, mejor 65-75 %).
@@ -84,6 +86,7 @@ el repositorio es público.
 - Un anfitrión que decide y valida todo; los demás solo mandan acciones.
 - Probar siempre con 2 y con 4 navegadores, incluido alguien que se va a media partida.
 - (24/12) Reconexión: que el invitado mande un identificador fijo de su pestaña; el anfitrión guarda 2 min sus puntos y se los devuelve si vuelve.
+- (24/12) Efectos que dejan huella en el mundo (sangre, marcas) se disparan con el suceso que manda el anfitrión, no con la animación local de cada pantalla: así todos ven lo mismo. Y el contenido delicado va con un ajuste para quitarlo, que se pasa a todos los módulos.
 
 ## 7. Sonido
 - Las pruebas de los agentes **siempre con `--mute-audio`**: un día sonaron por los altavoces del usuario.
