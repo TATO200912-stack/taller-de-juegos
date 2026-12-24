@@ -980,7 +980,7 @@ function abreFoto(){if(!CAM||!CAM.foto||!jugando||!GX){aviso('El modo foto neces
   try{CAM.foto.abrir({puntos:()=>[...V.D.map(d=>[d[0],W.H(d[0],d[1])+.45,d[1]]),...(V.L?[[V.L[0],W.H(V.L[0],V.L[1])+.3,V.L[1]]]:[]),[me.x,W.H(me.x,me.z)+1.2,me.z]],alCerrar:()=>{pausado=false;camInit=true;$('hud').style.visibility='';$('tuto').style.visibility='';candar()}})}catch(e){console.warn('modo foto',e);pausado=false;$('hud').style.visibility='';$('tuto').style.visibility=''}}
 // vaho al respirar en el frío (pelo.js); si no está, el de antes. Charcos, escarcha y sacudidas en el pelo
 let VAHO=null;const vDir=new THREE.Vector3(),vVie=new THREE.Vector3();
-function vaho(b,h,v){if(VAHO)try{VAHO.soplo(b,vDir.set(sin(h),-.15,cos(h)),min(1.3,.55+v*.06));return}catch(e){console.warn('vaho',e);VAHO=null}VAH.echa(b,h,v)}
+function vaho(b,h,v){if(VAHO)try{const d=b.distanceTo(camera.position);if(d<1.6)return;VAHO.soplo(b,vDir.set(sin(h),-.15,cos(h)),min(1.3,.55+v*.06)*cl((d-1.2)/5,.2,1));return}catch(e){console.warn('vaho',e);VAHO=null}VAH.echa(b,h,v)}
 function frio(){const t=campo&&campo.estadoTiempo||{},b={amanecer:1,manana:.85,mediodia:.35,atardecer:.6}[horaSel]??.85;return cl(b*(1-.25*(t.lluvia||0))+.2*(t.escarcha||0),0,1)}
 function pasoVaho(dt){if(!VAHO)return;try{const w=campo&&campo.viento;VAHO.frio(frio());VAHO.actualizar(dt,w?vVie.set(w.x||0,0,w.z||0):null,camera)}catch(e){console.warn('vaho',e);VAHO=null}}
 function charcoPelo(e,p,per,now){if(!e.pelo||!e.pelo.mojar||!campo.tipoSuelo||(e.mjT||0)>now)return;e.mjT=now+400;try{if(campo.tipoSuelo(p.x,p.z,true)==='charco')e.pelo.mojar(per?.16:.32)}catch(x){}}
