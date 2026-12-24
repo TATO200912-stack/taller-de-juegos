@@ -28,7 +28,7 @@ export function definirMuneco(J, ex, dedo, tipo) {
   const est = [0, med(J.tor1, J.radI, galgo ? .84 : .75)[1], (J.tor1[2] + J.tor2[2]) / 2 + .02 * E]; pon('est', est, 2.2, galgo ? .042 : .04);
   pon('cuerpo', J.cuerpo, 3.0, .058); pon('lum1', J.lum1, 2.4, .052); pon('pelvis', J.pelvis, 2.6, .050); pon('femI', J.femI, 1.6, .045); pon('femD', J.femD, 1.6, .045); pon('cola1', J.cola1, .35, .022);
   // cuello y cabeza
-  for (const n of ['cue1', 'cue2', 'cue3']) pon(n, J[n], n === 'cue1' ? .9 : .6, .034); pon('cabeza', J.cabeza, 1.0, .036); pon('nariz', ex.nariz, .35, .02); pon('oreja1I', J.oreja1I, .08, .016); pon('oreja1D', J.oreja1D, .08, .016);
+  for (const n of ['cue1', 'cue2', 'cue3']) pon(n, J[n], n === 'cue1' ? .9 : .6, .034); pon('cabeza', J.cabeza, 1.0, .036); pon('nariz', ex.nariz, .35, .02); pon('oreja1I', J.oreja1I, .15, .016); pon('oreja1D', J.oreja1D, .15, .016);
   // patas
   for (const L of ['I', 'D']) {
     const toe = [J['ded' + L][0], .012 * E, J['ded' + L][2] + dedo], toeP = [J['dedp' + L][0], .012 * E, J['dedp' + L][2] + dedo];
@@ -57,8 +57,8 @@ export function definirMuneco(J, ex, dedo, tipo) {
   // conos: el hueso a→b no se aparta más de «max» de donde lo llevaría su padre (cintura g o hueso pa0→pa1), con la lateral de la cintura gl
   const cono = (a, b, par, gl, max) => C.push({ a: id[a], b: id[b], g: typeof par === 'number' ? par : -1, p0: typeof par === 'number' ? -1 : id[par[0]], p1: typeof par === 'number' ? -1 : id[par[1]], gl, max: max * RAD });
   cono('tor1', 'cuerpo', 0, 0, 20); cono('cuerpo', 'lum1', ['tor1', 'cuerpo'], 0, 22); cono('lum1', 'pelvis', ['cuerpo', 'lum1'], 1, 22); cono('pelvis', 'cola1', ['lum1', 'pelvis'], 1, 24);
-  cono('tor2', 'cue1', 0, 0, 30); cono('cue1', 'cue2', ['tor2', 'cue1'], 0, 34); cono('cue2', 'cue3', ['cue1', 'cue2'], 0, 34); cono('cue3', 'cabeza', ['cue2', 'cue3'], 2, 34); cono('cabeza', 'nariz', ['cue3', 'cabeza'], 2, 40);
-  cono('cola1', cola[1], 1, 1, 45); for (let i = 1; i < cola.length - 1; i++) cono(cola[i], cola[i + 1], [cola[i - 1], cola[i]], 1, 40);
+  cono('tor2', 'cue1', 0, 0, 30); cono('cue1', 'cue2', ['tor2', 'cue1'], 0, 34); cono('cue2', 'cue3', ['cue1', 'cue2'], 0, 34); cono('cue3', 'cabeza', ['cue2', 'cue3'], 0, 34); cono('cabeza', 'nariz', ['cue3', 'cabeza'], 0, 40);
+  cono('cola1', cola[1], 1, 1, 55); for (let i = 1; i < cola.length - 1; i++) cono(cola[i], cola[i + 1], [cola[i - 1], cola[i]], 1, 50);
   // choques de las patas con el tronco (no atraviesan el pecho ni la barriga)
   for (const L of ['I', 'D']) for (const p of ['rad', 'car', 'ded', 'pm', 'met', 'dedp', 'pp']) for (const t of ['tor1', 'est', 'cuerpo', 'lum1', 'pelvis']) H.push([id[p + L], id[t]]);
   // huesos: [nombre, partícula inicio, fin, cintura de la lateral]; grupos: [nombre, cintura]
@@ -73,7 +73,7 @@ export function definirMuneco(J, ex, dedo, tipo) {
 export class Muneco {
   constructor(THREE, def) {
     this.T = THREE; this.def = def; const n = def.P.length; this.n = n; this.E = def.E;
-    this.x = new Float64Array(n * 3); this.o = new Float64Array(n * 3); this.w = new Float64Array(n); this.r = new Float64Array(n); this.rest = new Float64Array(n * 3); this.tgt = new Float64Array(n * 3); this.vg = new Float64Array(n); this.tc = new Float64Array(n);
+    this.x = new Float64Array(n * 3); this.o = new Float64Array(n * 3); this.w = new Float64Array(n); this.r = new Float64Array(n); this.rest = new Float64Array(n * 3); this.tgt = new Float64Array(n * 3); this.vg = new Float64Array(n); this.tc = new Float64Array(n); this.pen0 = new Float64Array(n);
     let M = 0; def.P.forEach((p, i) => { this.w[i] = 1 / p.m; this.r[i] = p.r; M += p.m; for (let k = 0; k < 3; k++) this.rest[i * 3 + k] = p.p[k]; }); this.M = M;
     this.L = def.D.map(([a, b]) => len(sub(this.pr(a), this.pr(b)))); this.D = def.D;
     this.B0 = [0, 1, 2, 3].map(g => this.cintura(g, true)); // bases de reposo de pecho, pelvis y cabeza
@@ -112,11 +112,12 @@ export class Muneco {
         // motores: suben el muñeco hacia la postura animada
         if (kM > 0) for (let i = 0; i < n; i++) { const j = i * 3; for (let k = 0; k < 3; k++) x[j + k] += (this.tgt[j + k] - x[j + k]) * kM * (it === 0 ? 1 : 0); }
         this.distancias(); this.bisagras(); this.conos(); this.choques();
+        for (let i = 0; i < n; i++) { const j = i * 3, g = Hf(x[j], x[j + 2]) + r[i]; if (x[j + 1] < g) { if (it === 0) this.pen0[i] = g - x[j + 1]; x[j + 1] = g; } else if (it === 0) this.pen0[i] = 0; }
       }
       // suelo: no se atraviesa nunca; rozamiento de Coulomb con lo que se ha hundido en este subpaso
       for (let i = 0; i < n; i++) {
-        const j = i * 3, g = Hf(x[j], x[j + 2]) + r[i], pen = g - x[j + 1]; if (pen <= 0) { this.cont[i] = 0; continue; }
-        const vn = (o[j + 1] - x[j + 1]) / h; x[j + 1] = g; const tx = x[j] - o[j], tz = x[j + 2] - o[j + 2], tl = Math.hypot(tx, tz), f = tl > 1e-9 ? Math.min(1, mu * (pen + Math.max(0, vn) * h * .6) / tl) : 0; x[j] -= tx * f; x[j + 2] -= tz * f;
+        const j = i * 3, g = Hf(x[j], x[j + 2]) + r[i], pen = Math.max(g - x[j + 1], this.pen0[i]); if (pen <= 1e-7 && x[j + 1] > g + 1e-5) { this.cont[i] = 0; continue; } if (x[j + 1] < g) x[j + 1] = g;
+        const vn = (o[j + 1] - (x[j + 1] - pen)) / h; const tx = x[j] - o[j], tz = x[j + 2] - o[j + 2], tl = Math.hypot(tx, tz), f = tl > 1e-9 ? Math.min(1, mu * (pen + Math.max(0, vn) * h * .6) / tl) : 0; x[j] -= tx * f; x[j + 2] -= tz * f;
         if (o[j + 1] < g - 1e-9 && vn < 0) o[j + 1] = x[j + 1]; // sin rebote
         // sucesos: golpe contra el suelo (fuerza = masa · velocidad) y arrastre del cuerpo
         this.tc[i] -= h; if (vn > 1.1 && this.tc[i] <= 0) { this.tc[i] = .18; const m = 1 / w[i]; this.ev.push({ tipo: 'golpe', x: x[j], y: x[j + 1] - r[i], z: x[j + 2], fuerza: lim(m * vn / (this.def.galgo ? 9 : .8), .05, 1.5), pata: /^(car|ded|pm|met|dedp|pp|rad|tib)/.test(this.def.P[i].n) }); }
@@ -142,7 +143,7 @@ export class Muneco {
     const Bc = [this.cintura(0), this.cintura(1)];
     for (const b of this.bis) {
       const B = Bc[b.g], A = this.p(b.a), d = sub(this.p(b.b), A), l = len(d) || 1e-9, u = [d[0] / l, d[1] / l, d[2] / l], ap = b.pa < 0 ? 0 : angulo(B, nor(sub(A, this.p(b.pa))));
-      let rel = envuelve(angulo(B, u) - ap), s = dot(u, B[0]); const sp = b.pa < 0 ? 0 : dot(nor(sub(A, this.p(b.pa))), B[0]), r2 = lim(rel, b.lo, b.hi), s2 = lim(s, sp - b.s, sp + b.s); if (r2 === rel && s2 === s) continue;
+      let rel = envuelve(angulo(B, u) - ap), s = dot(u, B[0]); const sp = b.pa < 0 ? 0 : dot(nor(sub(A, this.p(b.pa))), B[0]), r2 = rel >= b.lo && rel <= b.hi ? rel : Math.abs(envuelve(rel - b.lo)) < Math.abs(envuelve(rel - b.hi)) ? b.lo : b.hi, s2 = lim(s, sp - b.s, sp + b.s); if (r2 === rel && s2 === s) continue;
       const an = ap + r2, c = Math.sqrt(Math.max(0, 1 - s2 * s2)), nd = [0, 1, 2].map(k => B[2][k] * Math.sin(an) * c - B[1][k] * Math.cos(an) * c + B[0][k] * s2);
       this.mueve(b.a, b.b, [A[0] + nd[0] * l, A[1] + nd[1] * l, A[2] + nd[2] * l]);
     }

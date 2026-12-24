@@ -270,8 +270,8 @@ void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatr
  // hacia dónde se estira en pantalla: su marcha y el viento, proyectados
  vec3 m=marcha+uViento*.6;vec4 q=projectionMatrix*(mv+viewMatrix*vec4(m*.25,0.));vec2 d=q.xy/q.w-gl_Position.xy/gl_Position.w;float l=length(d*vec2(1.,.6))*3.;vE=vec3(l>1e-4?d/length(d):vec2(1.,0.),min(l,1.6)*smoothstep(0.,.35,t));
  float sz=(.05+.30*sqrt(t))*(.6+.4*vida.y)*(1.+vE.z*.7);gl_PointSize=t>0.&&t<1.?min(uEsc*sz/-mv.z,uEsc*.12):0.;
- // x: se apaga cerca de la cámara (nada a menos de 3 m) · y: contraluz, más claro mirando hacia el sol
- vec3 wp=(modelMatrix*vec4(position,1.)).xyz;vC=vec2(smoothstep(3.,5.,-mv.z),pow(max(dot(normalize(wp-cameraPosition),uSol),0.),5.));}`,
+ // x: se apaga cerca de la cámara (nada a menos de 1,2 m; el galope ya lo apaga la velocidad) · y: contraluz, más claro mirando hacia el sol
+ vec3 wp=(modelMatrix*vec4(position,1.)).xyz;vC=vec2(smoothstep(1.2,2.6,-mv.z),pow(max(dot(normalize(wp-cameraPosition),uSol),0.),5.));}`,
     fragmentShader: `varying vec4 vV;varying vec3 vE;varying vec2 vC;uniform float uFrio;uniform float uT;uniform vec3 uLuz;uniform vec3 uSolC;
 float hV(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float nV(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hV(i),hV(i+vec2(1,0)),f.x),mix(hV(i+vec2(0,1)),hV(i+1.),f.x),f.y);}
