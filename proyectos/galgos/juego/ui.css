@@ -267,3 +267,4 @@ body.tac #perr,body.tac #carr{bottom:176px}
  body.tac #tac button[data-t=KeyC]{right:20px!important;bottom:152px!important}body.tac #tac button[data-t=KeyG]{right:86px!important;bottom:152px!important}
  body.tac #tac #tPris{right:166px!important;bottom:16px!important}body.tac #tac button[data-t=Escape]{right:14px!important;top:14px!important;bottom:auto!important;width:46px!important;height:46px!important}
  body.tac #pal{left:18px;bottom:18px}}
+body.tac #carr{bottom:224px} /* interfaz: en táctil distancia y velocidad encima de las barras de los perros, no pisándolas */
