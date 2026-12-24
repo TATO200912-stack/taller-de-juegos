@@ -18,10 +18,11 @@ function reposoEdad(r, edad, hembra, ind) { // ind: rasgos propios de cada perro
   // deformación previa: hocico corto y cráneo abombado, barriga
   const previa = (p, wt, wc, o, wf = 0) => { // wf: peso de la pata delantera; los codos van algo más abiertos, junto a la pared del pecho
     if (wf > .01) { o.copy(p); o.x += Math.sign(p.x) * .02 * wf * suave(.08, .2, c.troW + .2); p = o.clone(); } o.copy(p); if (wc > .01) { v.copy(p).sub(HO); let u = v.dot(HA), a = v.dot(HV); const u2 = u > .088 ? .088 + (u - .088) * c.hoc : u, a2 = a + (a > 0 ? a * c.domo * 1.5 * suave(-.03, .02, u) * suave(.13, .06, u) : 0), an = 1 + (1 - c.hoc) * .35 * suave(.09, .20, u); v.x = p.x * an; v.y = 0; v.z = 0; v.addScaledVector(HA, u2).addScaledVector(HV, a2 * mezcla(1, an, suave(.09, .2, u))).add(HO); o.lerp(v, wc); }
-    if (wt > .01 && c.barr > 0) { const b = enTabla(VIENTRE, p.z), q = lim((.655 - p.y) / Math.max(.655 - b, .05), 0, 1.05), z = suave(-.30, -.14, p.z) * suave(.17, .08, p.z), baja = Math.max(0, b - .405) + .022; wt = wt * wt * (3 - 2 * wt); o.y -= wt * z * q * q * baja * c.barr; o.x *= 1 + wt * z * suave(.1, .6, q) * .42 * c.barr; }
-    if (wt > .01 && p.y < .60) o.y -= wt * (c.pecho - 1) * (.60 - p.y) * suave(-.08, .08, p.z);
+    const pd = desW(p); // zonas en coordenadas de diseño (ver piel.js)
+    if (wt > .01 && c.barr > 0) { const b = enTabla(VIENTRE, pd.z), q = lim((.655 - pd.y) / Math.max(.655 - b, .05), 0, 1.05), z = suave(-.30, -.14, pd.z) * suave(.17, .08, pd.z), baja = Math.max(0, b - .405) + .022; wt = wt * wt * (3 - 2 * wt); o.y -= wt * z * q * q * baja * c.barr; o.x *= 1 + wt * z * suave(.1, .6, q) * .42 * c.barr; }
+    if (wt > .01 && pd.y < .60) o.y -= wt * (c.pecho - 1) * (.60 - pd.y) * suave(-.08, .08, pd.z);
     // pecho de galgo: quilla honda y estrecha (no de tonel) y el esternón menos saliente por delante
-    if (wt > .01) { const w3 = wt * wt * (3 - 2 * wt), zq = suave(-.20, -.06, p.z) * suave(.40, .30, p.z), hq = suave(.60, .36, p.y); o.x *= 1 - .22 * w3 * zq * hq * (1 - .5 * c.barr); o.z -= .011 * w3 * suave(.22, .31, p.z) * suave(.58, .42, p.y); }
+    if (wt > .01) { const w3 = wt * wt * (3 - 2 * wt), zq = suave(-.20, -.06, pd.z) * suave(.40, .30, pd.z), hq = suave(.60, .36, pd.y); o.x *= 1 - .22 * w3 * zq * hq * (1 - .5 * c.barr); o.z -= .011 * w3 * suave(.22, .31, pd.z) * suave(.58, .42, pd.y); }
     return o; };
   const cero = new T3.Vector3(), J1 = {}; for (const n in J0) J1[n] = previa(J0[n], 0, CABEZA.has(n) ? 1 : 0, new T3.Vector3(), MANO.has(n) ? 1 : 0);
   const hijoDe = { esc: 'hum', hum: 'rad', rad: 'car', car: 'ded', fem: 'tib', tib: 'met', met: 'dedp' }, S = {}, seg = {};

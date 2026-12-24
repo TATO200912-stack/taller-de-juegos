@@ -259,3 +259,11 @@ html.calma *,html.calma *::before,html.calma *::after{animation-duration:.01ms!i
 body.tac #plano{bottom:176px;left:22px;width:118px;height:118px}
 body.tac #perr,body.tac #carr{bottom:176px}
 @media(max-width:560px){body.tac #tPris{right:122px!important;bottom:240px!important}body.tac #izq{top:52px}body.tac #feed{top:160px;width:62vw}}
+
+/* interfaz (24/12): móvil apaisado bajo (≤ 450 px de alto): botones táctiles más pequeños y recolocados para que no se pisen entre sí ni con la pausa */
+@media(max-height:450px){body.tac #tac button{width:56px!important;height:56px!important;font-size:.62rem}body.tac #tac button .ico{width:20px;height:20px}
+ body.tac #tac button[data-t=KeyR]{right:20px!important;bottom:20px!important}body.tac #tac button[data-t=KeyE]{right:20px!important;bottom:86px!important}
+ body.tac #tac button[data-t=KeyF]{right:86px!important;bottom:70px!important;width:72px!important;height:72px!important}
+ body.tac #tac button[data-t=KeyC]{right:20px!important;bottom:152px!important}body.tac #tac button[data-t=KeyG]{right:86px!important;bottom:152px!important}
+ body.tac #tac #tPris{right:166px!important;bottom:16px!important}body.tac #tac button[data-t=Escape]{right:14px!important;top:14px!important;bottom:auto!important;width:46px!important;height:46px!important}
+ body.tac #pal{left:18px;bottom:18px}}
