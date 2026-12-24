@@ -32,6 +32,7 @@ el repositorio es público.
 - (24/12) Las tiras quietas no bastan: en el juego hay que grabar ráfagas y medir cada fotograma (pies que patinan, saltos, frecuencia de zancada); y en las pruebas sintéticas, `sinLod`, o el nivel de detalle congela al animal.
 - (24/12) Al levantarse tras una caída con física, el muñeco tiene que alcanzar al perro lógico: correa suave del centro de
   masas y motores hacia la pose animada; si no, se arrastra por el suelo a la velocidad de la carrera.
+- (24/12) Ojo con el código en una sola línea: un `//` a mitad de línea se comió la acumulación del tiempo del nivel de detalle y dejó a los animales con `dt = 0`. Para depurar animaciones, medir el `dt` que llega de verdad (`_dtA`).
 
 ## 3. Gráficos y rendimiento
 - Medir fps **con la tarjeta libre**: con varios agentes probando a la vez, las cifras no valen.
