@@ -4,7 +4,9 @@ S,J,H=G.S,G.J,G.H;d=np.load('galgo_alta.npz');V=d['V'].astype(float);T=d['T']
 dt=dist(S,V,lambda o:o[6]) 
 fijo=1-paso(np.minimum.reduce([dt['trufa'],dt['rim'],dt['una'],dt['boca']]),.0,.004)*.9;fijo=np.minimum(fijo,.8)
 V=suaviza(V,T,12,fijo);N=normales(V,T);tri=int(sys.argv[1]) if len(sys.argv)>1 else 14000
-u,T=simplifica(V,N,T,tri);V,N,A=V[u],N[u],d['A'][u];dt={k:v[u] for k,v in dt.items()};n=len(V)
+UC=.100;RU=[.100,.110,.128,.15,.2,.262];RV=[-.0259,-.0256,-.0251,-.0218,-.0166,-.0108];RG=[.0007,.0016,.0019,.0019,.0019,.0019]
+uh=(V-G.HO)@G.HA;vh=(V-G.HO)@G.HV;fija=(uh>UC-.004)&(uh<.266)&(np.abs(vh-np.interp(uh,RU,RV))<np.interp(uh,RU,RG)+.0035)&(np.abs(V[:,0])<.05)&(V[:,1]>.6)  # los labios con toda la resolucion: bordes limpios
+u,T=simplifica(V,N,T,tri,fija=fija);V,N,A=V[u],N[u],d['A'][u];dt={k:v[u] for k,v in dt.items()};n=len(V)
 hz=lambda k,p,q:(k,p,q)
 hu=[('cuerpo',None,J['lum2']),('lum1','cuerpo',J['lum1']),('pelvis','lum1',J['pelvis']),('tor1','cuerpo',J['tor1']),('tor2','tor1',J['tor2']),('cue1','tor2',J['cue1']),('cue2','cue1',J['cue2']),('cue3','cue2',J['cue3']),('cabeza','cue3',J['cabeza']),('mandibula','cabeza',J['mandibula']),('lengua1','mandibula',J['lengua']),('lengua2','lengua1',H(.205,-.020)),('lengua3','lengua2',H(.232,-.018))]
 hu+=[('cola%d'%i,'pelvis' if i==1 else 'cola%d'%(i-1),J['cola%d'%i]) for i in range(1,8)]
@@ -37,12 +39,11 @@ for l,m in(('I',lado),('D',~lado)):
     p1,p2=np.array(J['oreja1']),np.array(J['oreja_fin']);q=V.copy();q[:,0]=np.abs(q[:,0]);t=((q-p1)@(p2-p1))/((p2-p1)@(p2-p1));w2=paso(t,.12,.5);W[m,id['oreja1'+l]]+=(G_['oreja']*(1-w2))[m];W[m,id['oreja2'+l]]+=(G_['oreja']*w2)[m]
 # mandibula y craneo no se mezclan delante de la comisura
 # comisura bajo el ojo (UC). Delante, cada labio va con su hueso; detras, una membrana que se estira al abrir (la comisura se recoge hacia atras)
-UC=.100;RU=[.100,.110,.128,.15,.2,.262];RV=[-.0259,-.0256,-.0251,-.0218,-.0166,-.0108];RG=[.0007,.0016,.0019,.0019,.0019,.0019]
 u_=(V-G.HO)@G.HA;v_=(V-G.HO)@G.HV;ran=np.interp(u_,RU,RV);bo=(u_>UC-.035)&(u_<.27)&(D['cabeza']<.05)&(np.abs(x)<.05)
 W=difunde(W,T,5,n);anc=np.interp(u_,[UC-.030,UC,UC+.012],[.016,.005,.0012]);g=paso(ran-v_,-anc,anc);f=paso(u_,UC-.035,UC-.012)*bo
 Wm=np.zeros_like(W);Wm[:,id['mandibula']]=g;Wm[:,id['cabeza']]=1-g;W=W*(1-f[:,None])+Wm*f[:,None]
-# labios cerrados: la ranura de la escultura (3-4 mm, para que la malla la resuelva limpia) se cierra moviendo los bordes hasta la linea (se solapan 0,1 mm: sin rendija)
-g2=np.interp(u_,RU,RG);dd=np.abs(v_-ran);sg=np.sign(v_-ran);EPS=-.00012
+# labios cerrados: la ranura de la escultura (3-4 mm, para que la malla la resuelva limpia) se cierra moviendo los bordes hasta la linea (0,15 mm)
+g2=np.interp(u_,RU,RG);dd=np.abs(v_-ran);sg=np.sign(v_-ran);EPS=.00015
 dn=np.where(dd<g2,EPS*dd/g2,np.where(dd<g2+.004,EPS+(dd-g2)*(g2+.004-EPS)/.004,dd));kq=bo*paso(u_,UC-.002,UC+.004)*(u_<.264)
 v0_=v_.copy();V=V+G.HV[None,:]*((ran+sg*dn-v_)*kq)[:,None];v_=(V-G.HO)@G.HV;z=V[:,2];y=V[:,1];x=V[:,0]
 # las patas distales (de una sola pieza) casi rigidas: difusion ya hecha

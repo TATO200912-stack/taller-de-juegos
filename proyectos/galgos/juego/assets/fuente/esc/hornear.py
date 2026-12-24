@@ -10,8 +10,12 @@ def normales(V,T):
     a,b,c=V[T[:,0]],V[T[:,1]],V[T[:,2]];n=np.cross(b-a,c-a);N=np.zeros_like(V)
     for k in range(3): np.add.at(N,T[:,k],n)
     return N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-12)
-def simplifica(V,N,T,tri,w=.5):
+def simplifica(V,N,T,tri,w=.5,fija=None):
+    """fija: mascara de vertices que no se tocan (p. ej. los bordes de los labios)"""
+    import os
     V.astype('f4').tofile('s_v.bin');N.astype('f4').tofile('s_n.bin');T.astype('u4').tofile('s_i.bin')
+    if fija is not None: np.asarray(fija,'u1').tofile('s_l.bin')
+    elif os.path.exists('s_l.bin'): os.remove('s_l.bin')
     print(subprocess.run(['node','simpl.mjs',str(tri),str(w)],capture_output=True,text=True).stdout.strip());I=np.fromfile('s_o.bin','u4').reshape(-1,3);u,inv=np.unique(I,return_inverse=True);return u,inv.reshape(-1,3)
 def dist(S,p,clave):
     """distancia minima por hueso o etiqueta. clave(op)->nombre o None"""
