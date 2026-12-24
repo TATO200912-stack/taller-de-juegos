@@ -178,6 +178,13 @@ export class Muneco {
     if (ex > 0 && Math.hypot(a[0] - b[0], a[2] - b[2]) > .3 * len(sub(a, b))) { const an = -Math.sign(dev) * ex * Math.min(1, 14 * h), cs = Math.cos(an), sn = Math.sin(an);
       for (let i = 0; i < n; i++) { const j = i * 3; for (const P of [x, o]) { const dx = P[j] - c[0], dz = P[j + 2] - c[2]; P[j] = c[0] + dx * cs + dz * sn; P[j + 2] = c[2] - dx * sn + dz * cs; } } }
   }
+  // antes de levantarse: rueda sobre el espinazo hasta quedar echado sobre el pecho (un perro no se levanta desde boca arriba). Devuelve lo erguido (−1..1)
+  endereza(an) {
+    const x = this.x, o = this.o, n = this.n, id = this.def.id; this.forma(0); const up = this.cintura(0)[1], up1 = this.cintura(1)[1], u = (up[1] + up1[1]) / 2; if (an <= 0 || u > .9) return u;
+    const f = nor(sub(this.p(id.tor1), this.p(id.pelvis))), sg = Math.sign(dot(cruz([up[0] + up1[0], up[1] + up1[1], up[2] + up1[2]], [0, 1, 0]), f)) || 1, a = sg * Math.min(an, Math.acos(lim(u, -1, 1))), [c] = this.centro(), cs = Math.cos(a), sn = Math.sin(a);
+    for (let i = 0; i < n; i++) for (const P of [x, o]) { const j = i * 3, p = [P[j] - c[0], P[j + 1] - c[1], P[j + 2] - c[2]], k = dot(f, p), cr = cruz(f, p); for (let q = 0; q < 3; q++) P[j + q] = c[q] + p[q] * cs + cr[q] * sn + f[q] * k * (1 - cs); }
+    return u;
+  }
   distancias() {
     const x = this.x, w = this.w, D = this.D, L = this.L;
     for (let c = 0; c < D.length; c++) {
