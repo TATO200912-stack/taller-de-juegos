@@ -47,7 +47,7 @@ const POSTURA = {
     jadear: { boca: .34, lengua: 1, resp: 1, cu: .10, ca: -.10, cola: -.02, dy: -.006 },
     cobrar: { dy: -.05, cab: .26, mz: .03, mx: .04, cu: 1.55, ca: .22, boca: .26, resp: .8, cola: .30 },
     tumbado: { dy: -.325, cab: -.02, flex: .12, mz: .255, mx: .012, pz: .235, px: .055, cu: -.05, ca: .04, cola: .75, colaL: .35, resp: .3 },
-    lanzar: { dy: -.055, cab: .10, cu: .42, ca: -.10, boca: .12, cola: .25, resp: .5 },
+    lanzar: { dy: -.055, cab: .10, cu: .42, ca: -.10, boca: .03, cola: .25, resp: .5 },
     derrapar: { dy: -.075, cab: -.13, flex: .42, mz: .10, pz: .13, mx: .035, px: .040, cu: -.10, ca: .08, cola: .55, resp: .6 },
     sentado: { dy: -.258, cab: -.72, flex: .34, mz: .01, pz: .245, px: .050, cu: -.02, ca: .02, cola: .95, resp: .3 },
     mirar: { cu: -.16, ca: .02, ore: .7, cola: .30, resp: .3 }, acariciar: { dy: -.010, cu: -.04, ca: -.10, ore: -.8, cola: .25, resp: .25, ojo: .72, lad: .10 },
