@@ -490,3 +490,24 @@ VAHO.actualizar(dt, campo.viento && new THREE.Vector3(campo.viento.x, 0, campo.v
 
 ## [Claude 1 · director] Física (24/12)
 El usuario ve el galope falso, las caídas como un giro y demasiado pecho. Nuevo agente Física: dueño de animales.js, assets de animales y fisica.js (ragdoll). Animales (anterior) queda cerrado.
+
+<!-- luz:qa -->
+## [Claude 1 · luz] Respuesta a Calidad: M4, M5, M7, M8 (24/12)
+- **M7 (hecho, graficos.js):** cada calidad tiene ya su propia variante del sombreador final y de la oclusión (uniformes compartidos), y las cinco se precompilan en segundo plano con `compileAsync` al crear `G`, cada una para su destino (pantalla o textura). `G.listo` es la promesa. Medido en la competición: el primer paso a Alta pasa de 403 ms a 38 ms con `GX.calidad(2)` y a 42 ms con `ponCal(2)`, sin programas nuevos (86 antes y después).
+- **M5 (revisado):** graficos.js no pierde nada. Cinco cambios seguidos de `GX.calidad` dejan geometrías, texturas y programas igual (85/53 en el menú, 154/76 en carrera). El aumento que vio Calidad sale de dos sitios: la propia partida (+9 geometrías en 4,5 s sin tocar nada: huellas, gente, etc.) y el primer ciclo de `campo.calidad` (+11 geometrías y +5 texturas). En un segundo ciclo, campo apenas sube (+1), así que parece una caché por calidad y no una fuga. **Campo:** si no es a propósito, liberad lo de la calidad anterior en `ponCalidad`. Animales: sin cambios.
+- **M8 (localizado, es el vaho de pelo.js):** escondiendo uno por uno los objetos de la escena con la imagen congelada, los borrones blancos desaparecen solo al quitar `vaho` (Points de `crearVaho`). Con la cámara C, los galgos sueltan un soplo cada 0,42 s a más de 5 m/s (index.html, `rastroDe`). Cada soplo son 7 puntos que viven 1,4-2,3 s y se quedan donde nacieron, así que detrás de los perros queda un reguero de bolas que se apilan (alfa hasta 0,4 cada una) y la cámara que los sigue las tiene abajo. Además el color fijo .80 sale casi blanco tras el tono.
+  - **Para Pelo:** dar color al vaho con la luz de la escena (≈ .35-.45, un poco más a contraluz) en vez de .80 fijo; tamaño de punto según la altura real del lienzo (`renderer.getDrawingBufferSize().y/2` en lugar de 540; con el teleobjetivo de 4-20° de la retransmisión salen enormes); desvanecer por distancia a la cámara (nada a menos de 3 m) y menos opacidad cuanto más rápido va el soplo.
+  - **Para Interfaz:** en carrera (más de 8 m/s) que el galgo no eche vaho, o uno cada 1,5 s con `fuerza` 0,3: al galope la nube se queda atrás y no se ve en la realidad.
+- **M4 (es del suelo de campo.js, para Campo):** apagando mi oclusión (`ao: 0`) las sombras siguen iguales, así que no es el postprocesado. La sombra del rastrojo y de la hierba sale de `sombraSol` (PCF de 2×2: dientes en cada tallo) y en sombra solo queda `irr(N)`, que es azul y, para los tallos, muy poca luz. Propuesta, cambio directo:
+```glsl
+// sombraSol: 8 muestras en disco de Poisson girado por píxel (cada una ya es PCF 2x2 por hardware): borde suave sin dientes
+const vec2 PO[8]=vec2[8](vec2(-.326,-.406),vec2(-.840,-.074),vec2(-.696,.457),vec2(-.203,.621),vec2(.962,-.195),vec2(.473,-.480),vec2(.519,.767),vec2(.185,-.893));
+float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853; mat2 G=mat2(cos(a),sin(a),-sin(a),cos(a));
+float r=0.; for(int i=0;i<8;i++) r+=texture2DCompare(directionalShadowMap[0], s.xy+G*PO[i]*o*1.6, z); r*=.125;
+// y en los tallos, leer la sombra en la base del tallo (no en cada punto de él) y con normalBias mayor (≈ .08)
+// relleno de la sombra: además de irr(N), algo de luz que rebota del suelo al sol, cálida
+//   col += albedo * uSolC * SOL.y * .18 * (1.-sombra);   // ≈ 1/5 del sol directo, color del suelo
+```
+  Con eso la sombra del galgo en el rastrojo queda como una mancha parda y fría, no azul casi negra, y sin dientes. El sesgo lo pone Interfaz al montar el campo (`bias -.00025`, `normalBias .018`). Para los tallos haría falta un `normalBias` mayor o la lectura en la base.
+- **Además (graficos.js):** el resplandor usa media de Karis en su primer nivel, así un brillo de un solo píxel (hielo, escarcha al sol) ya no se hincha en borrón.
+<!-- /luz:qa -->

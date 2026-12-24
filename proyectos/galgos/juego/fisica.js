@@ -1,0 +1,176 @@
+// Galgos en la llanura · fisica.js — muñeco articulado (partículas con restricciones, «PBD») del galgo y de la liebre.
+// Sin dependencias: recibe THREE solo para devolver cuaterniones. Lo usa animales.js para caídas, tropiezos, empujones y el cobro.
+// Cuerpo: cajas rígidas de pecho, pelvis y cabeza (nubes de partículas atadas por distancias), columna y cuello en cadena
+// con conos de giro, patas con bisagras de límites anatómicos (nada se dobla del revés) y suelo con rozamiento de Coulomb.
+// La masa va repartida como en el animal: pecho y cuartos traseros pesados, cañas y pies ligeros.
+// Unidades: metros, segundos; el sistema es el del mundo (de animales.js: dividido por la talla k).
+const lim = (x, a, b) => x < a ? a : x > b ? b : x, G = 9.81, RAD = Math.PI / 180;
+export const ROCE = { rastrojo: .82, barbecho: .66, siembra: .74, camino: .9, linde: .78, charco: .42 }; // rozamiento del cuerpo con cada suelo
+
+// ---- pequeñas operaciones con vectores [x,y,z]
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const len = a => Math.sqrt(dot(a, a)), nor = a => { const l = len(a) || 1e-9; return [a[0] / l, a[1] / l, a[2] / l]; };
+const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+// base ortonormal: z = dir exacta, x = lateral ortogonalizada, y = z × x (arriba)
+function base(dir, lat) { const z = nor(dir); let x = sub(lat, z.map(v => v * dot(lat, z))); if (len(x) < 1e-6) x = Math.abs(z[0]) < .9 ? [1, 0, 0] : [0, 1, 0]; x = nor(x); return [x, cruz(z, x), z]; }
+// lleva v (en la base de reposo B0) a la base actual B
+const gira = (B, B0, v) => { const a = dot(v, B0[0]), b = dot(v, B0[1]), c = dot(v, B0[2]); return [B[0][0] * a + B[1][0] * b + B[2][0] * c, B[0][1] * a + B[1][1] * b + B[2][1] * c, B[0][2] * a + B[1][2] * b + B[2][2] * c]; };
+const angulo = (B, d) => Math.atan2(dot(d, B[2]), -dot(d, B[1])); // 0 = hacia abajo, + = hacia delante (en el plano de la base)
+const envuelve = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+
+// ---- definición del muñeco a partir del esqueleto de reposo (J: nombre -> [x,y,z]; ex: puntos extra; dedo: largo del pie)
+export function definirMuneco(J, ex, dedo, tipo) {
+  const galgo = tipo === 'galgo', E = J.escI[1] / .64, P = [], id = {}, D = [], B = [], C = [], H = [];
+  const pon = (n, p, m, r) => { id[n] = P.length; P.push({ n, p: p.slice(), m: m * (galgo ? 1 : .09), r: r * E }); };
+  const Jn = n => J[n] || null, med = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  // tronco
+  pon('tor1', J.tor1, 2.6, .060); pon('tor2', J.tor2, 2.4, .055); pon('escI', J.escI, 1.0, .035); pon('escD', J.escD, 1.0, .035);
+  const est = [0, med(J.tor1, J.radI, galgo ? .84 : .75)[1], (J.tor1[2] + J.tor2[2]) / 2 + .02 * E]; pon('est', est, 2.2, galgo ? .042 : .04);
+  pon('cuerpo', J.cuerpo, 3.0, .058); pon('lum1', J.lum1, 2.4, .052); pon('pelvis', J.pelvis, 2.6, .050); pon('femI', J.femI, 1.6, .045); pon('femD', J.femD, 1.6, .045); pon('cola1', J.cola1, .35, .022);
+  // cuello y cabeza
+  for (const n of ['cue1', 'cue2', 'cue3']) pon(n, J[n], n === 'cue1' ? .9 : .6, .034); pon('cabeza', J.cabeza, 1.0, .036); pon('nariz', ex.nariz, .35, .02); pon('oreja1I', J.oreja1I, .08, .016); pon('oreja1D', J.oreja1D, .08, .016);
+  // patas
+  for (const L of ['I', 'D']) {
+    const toe = [J['ded' + L][0], .012 * E, J['ded' + L][2] + dedo], toeP = [J['dedp' + L][0], .012 * E, J['dedp' + L][2] + dedo];
+    pon('hum' + L, J['hum' + L], 1.2, .040); pon('rad' + L, J['rad' + L], .7, .026); pon('car' + L, J['car' + L], .3, .018); pon('ded' + L, J['ded' + L], .15, .016); pon('pm' + L, toe, .1, .013);
+    pon('tib' + L, J['tib' + L], 1.7, .036); pon('met' + L, J['met' + L], .6, .020); pon('dedp' + L, J['dedp' + L], .2, .016); pon('pp' + L, toeP, .1, .013);
+  }
+  // cola
+  const cola = []; for (let i = 1; J['cola' + i]; i++) cola.push('cola' + i); for (let i = 1; i < cola.length; i++) pon(cola[i], J[cola[i]], .1, .016 - .0012 * i); pon('colaF', ex.cola, .06, .01); cola.push('colaF');
+  // distancias: [a, b, mínimo, máximo] en fracción del largo de reposo
+  const d = (a, b, lo = 1, hi = 1) => D.push([id[a], id[b], lo, hi]), todos = L => { for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) d(L[i], L[j]); };
+  todos(['tor1', 'tor2', 'escI', 'escD', 'est']); todos(['pelvis', 'femI', 'femD', 'cola1']); todos(['cabeza', 'nariz', 'oreja1I', 'oreja1D']);
+  d('tor1', 'cuerpo'); d('cuerpo', 'lum1'); d('lum1', 'pelvis'); d('escI', 'femI', .9, 1.06); d('escD', 'femD', .9, 1.06); d('cuerpo', 'est', .92, 1.08); d('tor1', 'lum1', .86, 1.02);
+  d('tor2', 'cue1'); d('cue1', 'cue2'); d('cue2', 'cue3'); d('cue3', 'cabeza'); d('oreja1I', 'cue2', .85, 1.12); d('oreja1D', 'cue2', .85, 1.12);
+  for (const L of ['I', 'D']) {
+    d('esc' + L, 'hum' + L, .9, 1.05); d('hum' + L, 'tor2', .88, 1.1); d('hum' + L, 'est', .85, 1.15); d('hum' + L, 'tor1', .88, 1.12);
+    d('hum' + L, 'rad' + L); d('rad' + L, 'car' + L); d('car' + L, 'ded' + L); d('ded' + L, 'pm' + L);
+    d('fem' + L, 'tib' + L); d('tib' + L, 'met' + L); d('met' + L, 'dedp' + L); d('dedp' + L, 'pp' + L);
+  }
+  d('cola1', cola[1]); for (let i = 1; i < cola.length - 1; i++) d(cola[i], cola[i + 1]);
+  // bisagras de las patas: [cintura 0 pecho / 1 pelvis, articulación, extremo, inicio del hueso padre (-1 = la cintura), menos, más (grados respecto al reposo), lateral máx]
+  const bis = (g, a, b, pa, lo, hi, s) => B.push({ g, a: id[a], b: id[b], pa: pa ? id[pa] : -1, lo: lo * RAD, hi: hi * RAD, s: Math.sin(s * RAD) });
+  for (const L of ['I', 'D']) {
+    bis(0, 'hum' + L, 'rad' + L, null, -76, 99, 28); bis(0, 'rad' + L, 'car' + L, 'hum' + L, -36, 99, 10); bis(0, 'car' + L, 'ded' + L, 'rad' + L, -140, 32, 12); bis(0, 'ded' + L, 'pm' + L, 'car' + L, -55, 40, 15);
+    bis(1, 'tib' + L, 'met' + L, null, -94, 66, 28); bis(1, 'met' + L, 'dedp' + L, 'tib' + L, -79, 56, 10); bis(1, 'dedp' + L, 'pp' + L, 'met' + L, -31, 106, 12);
+  }
+  // el fémur va de fem a tib: su bisagra es la cadera (primer hueso de la pata trasera); el anterior era la rodilla
+  B.length = 0;
+  for (const L of ['I', 'D']) {
+    bis(0, 'hum' + L, 'rad' + L, null, -76, 99, 28); bis(0, 'rad' + L, 'car' + L, 'hum' + L, -36, 99, 10); bis(0, 'car' + L, 'ded' + L, 'rad' + L, -140, 32, 12); bis(0, 'ded' + L, 'pm' + L, 'car' + L, -55, 40, 15);
+    bis(1, 'fem' + L, 'tib' + L, null, -94, 66, 28); bis(1, 'tib' + L, 'met' + L, 'fem' + L, -79, 56, 10); bis(1, 'met' + L, 'dedp' + L, 'tib' + L, -31, 106, 12); bis(1, 'dedp' + L, 'pp' + L, 'met' + L, -55, 40, 15);
+  }
+  // conos: el hueso a→b no se aparta más de «max» de donde lo llevaría su padre (cintura g o hueso pa0→pa1), con la lateral de la cintura gl
+  const cono = (a, b, par, gl, max) => C.push({ a: id[a], b: id[b], g: typeof par === 'number' ? par : -1, p0: typeof par === 'number' ? -1 : id[par[0]], p1: typeof par === 'number' ? -1 : id[par[1]], gl, max: max * RAD });
+  cono('tor1', 'cuerpo', 0, 0, 20); cono('cuerpo', 'lum1', ['tor1', 'cuerpo'], 0, 22); cono('lum1', 'pelvis', ['cuerpo', 'lum1'], 1, 22); cono('pelvis', 'cola1', ['lum1', 'pelvis'], 1, 24);
+  cono('tor2', 'cue1', 0, 0, 30); cono('cue1', 'cue2', ['tor2', 'cue1'], 0, 34); cono('cue2', 'cue3', ['cue1', 'cue2'], 0, 34); cono('cue3', 'cabeza', ['cue2', 'cue3'], 2, 34); cono('cabeza', 'nariz', ['cue3', 'cabeza'], 2, 40);
+  cono('cola1', cola[1], 1, 1, 45); for (let i = 1; i < cola.length - 1; i++) cono(cola[i], cola[i + 1], [cola[i - 1], cola[i]], 1, 40);
+  // choques de las patas con el tronco (no atraviesan el pecho ni la barriga)
+  for (const L of ['I', 'D']) for (const p of ['rad', 'car', 'ded', 'pm', 'met', 'dedp', 'pp']) for (const t of ['tor1', 'est', 'cuerpo', 'lum1', 'pelvis']) H.push([id[p + L], id[t]]);
+  // huesos: [nombre, partícula inicio, fin, cintura de la lateral]; grupos: [nombre, cintura]
+  const S = [['cuerpo', 'lum1', 'tor1', 3], ['lum1', 'lum1', 'pelvis', 1], ['cue1', 'cue1', 'cue2', 0], ['cue2', 'cue2', 'cue3', 0], ['cue3', 'cue3', 'cabeza', 2]];
+  for (const L of ['I', 'D']) S.push(['esc' + L, 'esc' + L, 'hum' + L, 0], ['hum' + L, 'hum' + L, 'rad' + L, 0], ['rad' + L, 'rad' + L, 'car' + L, 0], ['car' + L, 'car' + L, 'ded' + L, 0], ['ded' + L, 'ded' + L, 'pm' + L, 0], ['fem' + L, 'fem' + L, 'tib' + L, 1], ['tib' + L, 'tib' + L, 'met' + L, 1], ['met' + L, 'met' + L, 'dedp' + L, 1], ['dedp' + L, 'dedp' + L, 'pp' + L, 1]);
+  for (let i = 0; i < cola.length - 1; i++) S.push([cola[i], cola[i], cola[i + 1], 1]);
+  const GR = [['tor1', 0], ['tor2', 0], ['pelvis', 1], ['cabeza', 2]];
+  return { P, id, D, B, C, H, S: S.map(s => [s[0], id[s[1]], id[s[2]], s[3]]), GR, E, galgo };
+}
+
+// ---- el muñeco
+export class Muneco {
+  constructor(THREE, def) {
+    this.T = THREE; this.def = def; const n = def.P.length; this.n = n; this.E = def.E;
+    this.x = new Float64Array(n * 3); this.o = new Float64Array(n * 3); this.w = new Float64Array(n); this.r = new Float64Array(n); this.rest = new Float64Array(n * 3); this.tgt = new Float64Array(n * 3); this.vg = new Float64Array(n); this.tc = new Float64Array(n);
+    let M = 0; def.P.forEach((p, i) => { this.w[i] = 1 / p.m; this.r[i] = p.r; M += p.m; for (let k = 0; k < 3; k++) this.rest[i * 3 + k] = p.p[k]; }); this.M = M;
+    this.L = def.D.map(([a, b]) => len(sub(this.pr(a), this.pr(b)))); this.D = def.D;
+    this.B0 = [0, 1, 2].map(g => this.cintura(g, true)); // bases de reposo de pecho, pelvis y cabeza
+    // reposo de bisagras y conos
+    this.bis = def.B.map(b => { const B = this.B0[b.g], d = nor(sub(this.pr(b.b), this.pr(b.a))), dp = b.pa < 0 ? null : nor(sub(this.pr(b.a), this.pr(b.pa))), r0 = envuelve(angulo(B, d) - (dp ? angulo(B, dp) : 0)); return { ...b, lo: r0 + b.lo, hi: r0 + b.hi, L: len(sub(this.pr(b.b), this.pr(b.a))) }; });
+    this.con = def.C.map(c => { const P0 = c.g >= 0 ? this.B0[c.g] : base(sub(this.pr(c.p1), this.pr(c.p0)), this.B0[c.gl][0]); return { ...c, v0: nor(sub(this.pr(c.b), this.pr(c.a))), P0 }; });
+    this.hue = def.S.map(([nom, a, b, g]) => ({ nom, a, b, g, B0: base(sub(this.pr(b), this.pr(a)), [1, 0, 0]) }));
+    this.ev = []; this.t = 0; this.k = 0; this.motor = 0; this.mu = .8; this.cont = new Uint8Array(n); this.tg = new Float64Array(n); this._m = new THREE.Matrix4(); this.q = {}; for (const h of this.hue) this.q[h.nom] = new THREE.Quaternion(); for (const [g] of def.GR) this.q[g] = new THREE.Quaternion();
+  }
+  pr(i) { return [this.rest[i * 3], this.rest[i * 3 + 1], this.rest[i * 3 + 2]]; }
+  p(i) { return [this.x[i * 3], this.x[i * 3 + 1], this.x[i * 3 + 2]]; }
+  cintura(g, reposo) { const id = this.def.id, P = reposo ? i => this.pr(i) : i => this.p(i);
+    if (g === 0) return base(sub(P(id.tor2), P(id.tor1)), sub(P(id.escI), P(id.escD)));
+    if (g === 1) return base(sub(P(id.pelvis), P(id.cola1)), sub(P(id.femI), P(id.femD)));
+    if (g === 2) return base(sub(P(id.nariz), P(id.cabeza)), sub(P(id.oreja1I), P(id.oreja1D)));
+    const a = this.cintura(0, reposo), b = this.cintura(1, reposo); return base(sub(P(id.tor1), P(id.lum1)), [a[0][0] + b[0][0], a[0][1] + b[0][1], a[0][2] + b[0][2]]);
+  }
+  // posiciones (y velocidad común) de arranque: pos(nombre) -> [x,y,z] del mundo
+  empieza(pos, vel, vAnt) { const P = this.def.P; for (let i = 0; i < this.n; i++) { const p = pos(P[i].n, i); for (let k = 0; k < 3; k++) { this.x[i * 3 + k] = p[k]; this.o[i * 3 + k] = p[k] - (vAnt ? vAnt(i)[k] : vel[k]) * (1 / 240); } } this.t = 0; this.h = 1 / 240; this.ev.length = 0; this.tc.fill(0); }
+  impulso(i, v) { const h = this.h || 1 / 240; for (let k = 0; k < 3; k++) this.o[i * 3 + k] -= v[k] * h; }
+  vel(i) { const h = this.h || 1 / 240; return [(this.x[i * 3] - this.o[i * 3]) / h, (this.x[i * 3 + 1] - this.o[i * 3 + 1]) / h, (this.x[i * 3 + 2] - this.o[i * 3 + 2]) / h]; }
+  centro() { const c = [0, 0, 0], v = [0, 0, 0]; for (let i = 0; i < this.n; i++) { const m = 1 / this.w[i], u = this.vel(i); for (let k = 0; k < 3; k++) { c[k] += this.x[i * 3 + k] * m; v[k] += u[k] * m; } } for (let k = 0; k < 3; k++) { c[k] /= this.M; v[k] /= this.M; } return [c, v]; }
+  // un fotograma: entorno = { H(x,z), mu, motor: 0.. (rigidez hacia tgt), tira: {x,z,vx,vz,k} correa suave del centro hacia la posición lógica, agita: 0..1 }
+  paso(dt, ent) {
+    dt = lim(dt, 0, .05); if (dt <= 0) return; const ns = Math.max(1, Math.ceil(dt * 240)), h = dt / ns, x = this.x, o = this.o, w = this.w, r = this.r, n = this.n, Hf = ent.H || (() => 0), mu = ent.mu || .8;
+    const kM = ent.motor ? 1 - Math.exp(-ent.motor * h) : 0;
+    for (let s = 0; s < ns; s++) {
+      this.h = h; this.t += h;
+      // correa: el centro del muñeco no se aleja demasiado de donde la carrera dice que está el perro
+      if (ent.tira && ent.tira.k > 0) { const [c, v] = this.centro(), T = ent.tira, ax = (T.x - c[0]) * T.k * T.k - (v[0] - T.vx) * 2 * T.k * .7, az = (T.z - c[2]) * T.k * T.k - (v[2] - T.vz) * 2 * T.k * .7; for (let i = 0; i < n; i++) { o[i * 3] -= ax * h * h; o[i * 3 + 2] -= az * h * h; } }
+      // integración de Verlet con algo de amortiguación del aire
+      for (let i = 0; i < n; i++) { const j = i * 3; for (let k = 0; k < 3; k++) { const v = (x[j + k] - o[j + k]) * .9985; o[j + k] = x[j + k]; x[j + k] += v + (k === 1 ? -G * h * h : 0); } }
+      // patas que se agitan (pataleo) al rodar
+      if (ent.agita > 0) for (const L of ['I', 'D']) for (const nm of ['car', 'met', 'pm', 'pp']) { const i = this.def.id[nm + L], j = i * 3, f = ent.agita * 9 * h * h, t = this.t * (nm === 'car' || nm === 'pm' ? 13 : 11) + i; x[j + 1] += Math.sin(t) * f * 1.2; x[j + 2] += Math.cos(t * 1.3) * f; }
+      for (let it = 0; it < 3; it++) {
+        // motores: suben el muñeco hacia la postura animada
+        if (kM > 0) for (let i = 0; i < n; i++) { const j = i * 3; for (let k = 0; k < 3; k++) x[j + k] += (this.tgt[j + k] - x[j + k]) * kM * (it === 0 ? 1 : 0); }
+        this.distancias(); this.bisagras(); this.conos(); this.choques();
+      }
+      // suelo: no se atraviesa nunca; rozamiento de Coulomb con lo que se ha hundido en este subpaso
+      for (let i = 0; i < n; i++) {
+        const j = i * 3, g = Hf(x[j], x[j + 2]) + r[i], pen = g - x[j + 1]; if (pen <= 0) { this.cont[i] = 0; continue; }
+        const vn = (o[j + 1] - x[j + 1]) / h; x[j + 1] = g; const tx = x[j] - o[j], tz = x[j + 2] - o[j + 2], tl = Math.hypot(tx, tz), f = tl > 1e-9 ? Math.min(1, mu * (pen + Math.max(0, vn) * h * .6) / tl) : 0; x[j] -= tx * f; x[j + 2] -= tz * f;
+        if (o[j + 1] < g - 1e-9 && vn < 0) o[j + 1] = x[j + 1]; // sin rebote
+        // sucesos: golpe contra el suelo (fuerza = masa · velocidad) y arrastre del cuerpo
+        this.tc[i] -= h; if (vn > 1.1 && this.tc[i] <= 0) { this.tc[i] = .18; const m = 1 / w[i]; this.ev.push({ tipo: 'golpe', x: x[j], y: x[j + 1] - r[i], z: x[j + 2], fuerza: lim(m * vn / (this.def.galgo ? 9 : .8), .05, 1.5), pata: /^(car|ded|pm|met|dedp|pp|rad|tib)/.test(this.def.P[i].n) }); }
+        else if (!this.cont[i] && tl / h > 3 && 1 / w[i] > (this.def.galgo ? 1 : .1) && this.tc[i] <= 0) { this.tc[i] = .09; this.ev.push({ tipo: 'arrastre', x: x[j], y: x[j + 1] - r[i], z: x[j + 2], fuerza: lim(tl / h / 12, .1, 1.3), vx: tx / h, vz: tz / h }); }
+        this.cont[i] = 1;
+      }
+      for (let i = 0; i < n * 3; i++) if (!isFinite(x[i])) { x[i] = o[i] = 0; this.roto = true; }
+    }
+  }
+  distancias() {
+    const x = this.x, w = this.w, D = this.D, L = this.L;
+    for (let c = 0; c < D.length; c++) {
+      const [a, b, lo, hi] = D[c], ja = a * 3, jb = b * 3, dx = x[jb] - x[ja], dy = x[jb + 1] - x[ja + 1], dz = x[jb + 2] - x[ja + 2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-9, l0 = L[c], m = l < l0 * lo ? l0 * lo : l > l0 * hi ? l0 * hi : l; if (m === l) continue;
+      const k = (l - m) / l / (w[a] + w[b]); x[ja] += dx * k * w[a]; x[ja + 1] += dy * k * w[a]; x[ja + 2] += dz * k * w[a]; x[jb] -= dx * k * w[b]; x[jb + 1] -= dy * k * w[b]; x[jb + 2] -= dz * k * w[b];
+    }
+  }
+  mueve(a, b, nuevo) { // lleva b a «nuevo» girando sobre a, repartido por masas
+    const x = this.x, w = this.w, ja = a * 3, jb = b * 3, d = [nuevo[0] - x[jb], nuevo[1] - x[jb + 1], nuevo[2] - x[jb + 2]], s = w[a] + w[b], ka = w[a] / s, kb = w[b] / s;
+    for (let k = 0; k < 3; k++) { x[jb + k] += d[k] * kb; x[ja + k] -= d[k] * ka; }
+  }
+  bisagras() {
+    const Bc = [this.cintura(0), this.cintura(1)];
+    for (const b of this.bis) {
+      const B = Bc[b.g], A = this.p(b.a), d = sub(this.p(b.b), A), l = len(d) || 1e-9, u = [d[0] / l, d[1] / l, d[2] / l], ap = b.pa < 0 ? 0 : angulo(B, nor(sub(A, this.p(b.pa))));
+      let rel = envuelve(angulo(B, u) - ap), s = dot(u, B[0]); const r2 = lim(rel, b.lo, b.hi), s2 = lim(s, -b.s, b.s); if (r2 === rel && s2 === s) continue;
+      const an = ap + r2, c = Math.sqrt(Math.max(0, 1 - s2 * s2)), nd = [0, 1, 2].map(k => B[2][k] * Math.sin(an) * c - B[1][k] * Math.cos(an) * c + B[0][k] * s2);
+      this.mueve(b.a, b.b, [A[0] + nd[0] * l, A[1] + nd[1] * l, A[2] + nd[2] * l]);
+    }
+  }
+  conos() {
+    const Bc = [this.cintura(0), this.cintura(1), this.cintura(2)];
+    for (const c of this.con) {
+      const A = this.p(c.a), d = sub(this.p(c.b), A), l = len(d) || 1e-9, u = [d[0] / l, d[1] / l, d[2] / l];
+      const Bp = c.g >= 0 ? Bc[c.g] : base(sub(this.p(c.p1), this.p(c.p0)), Bc[c.gl][0]), e = gira(Bp, c.P0, c.v0), cs = lim(dot(u, e), -1, 1), a = Math.acos(cs); if (a <= c.max) continue;
+      // gira u hacia e hasta quedar en el borde del cono
+      const t = (a - c.max) / a, m = nor([u[0] + (e[0] - u[0]) * t, u[1] + (e[1] - u[1]) * t, u[2] + (e[2] - u[2]) * t]); this.mueve(c.a, c.b, [A[0] + m[0] * l, A[1] + m[1] * l, A[2] + m[2] * l]);
+    }
+  }
+  choques() { const x = this.x, w = this.w, r = this.r; for (const [a, b] of this.def.H) { const ja = a * 3, jb = b * 3, dx = x[ja] - x[jb], dy = x[ja + 1] - x[jb + 1], dz = x[ja + 2] - x[jb + 2], d2 = dx * dx + dy * dy + dz * dz, rr = r[a] + r[b]; if (d2 >= rr * rr || d2 < 1e-12) continue; const d = Math.sqrt(d2), k = (rr - d) / d / (w[a] + w[b]); x[ja] += dx * k * w[a]; x[ja + 1] += dy * k * w[a]; x[ja + 2] += dz * k * w[a]; x[jb] -= dx * k * w[b]; x[jb + 1] -= dy * k * w[b]; x[jb + 2] -= dz * k * w[b]; } }
+  // empuje contra otro muñeco (galgos que se cierran): esferas del tronco de los dos
+  static separa(A, B) { const T = ['tor1', 'est', 'cuerpo', 'lum1', 'pelvis', 'femI', 'femD', 'escI', 'escD']; let f = 0; for (const na of T) for (const nb of T) { const a = A.def.id[na], b = B.def.id[nb], ja = a * 3, jb = b * 3, dx = A.x[ja] - B.x[jb], dy = A.x[ja + 1] - B.x[jb + 1], dz = A.x[ja + 2] - B.x[jb + 2], d2 = dx * dx + dy * dy + dz * dz, rr = A.r[a] + B.r[b] + .01; if (d2 >= rr * rr || d2 < 1e-12) continue; const d = Math.sqrt(d2), k = (rr - d) / d / (A.w[a] + B.w[b]); f = Math.max(f, rr - d); A.x[ja] += dx * k * A.w[a]; A.x[ja + 1] += dy * k * A.w[a]; A.x[ja + 2] += dz * k * A.w[a]; B.x[jb] -= dx * k * B.w[b]; B.x[jb + 1] -= dy * k * B.w[b]; B.x[jb + 2] -= dz * k * B.w[b]; } return f; }
+  // giros de los huesos en el sistema que da «aSist» (del mundo a ese sistema, solo direcciones)
+  huesos(aSist) {
+    const T = this.T, m = this._m, Bc = [0, 1, 2, 3].map(g => this.cintura(g).map(aSist)), B0 = [0, 1, 2, 3].map(g => this.B0[g] || (this.B0[3] = this.cintura(3, true)));
+    const pon = (q, B, R) => { // R: base de reposo; q = B · Rᵀ
+      const e = (i, j) => B[0][i] * R[0][j] + B[1][i] * R[1][j] + B[2][i] * R[2][j]; m.set(e(0, 0), e(0, 1), e(0, 2), 0, e(1, 0), e(1, 1), e(1, 2), 0, e(2, 0), e(2, 1), e(2, 2), 0, 0, 0, 0, 1); q.setFromRotationMatrix(m); };
+    for (const h of this.hue) { const B = base(aSist(sub(this.p(h.b), this.p(h.a))), Bc[h.g][0]); pon(this.q[h.nom], B, h.B0); }
+    for (const [g, c] of this.def.GR) pon(this.q[g], Bc[c], this.B0[c]);
+    return this.q;
+  }
+}
