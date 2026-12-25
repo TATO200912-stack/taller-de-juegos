@@ -681,7 +681,7 @@ varying vec3 vH; uniform sampler2D uN0; uniform float uTn; float r2(vec2 p){ vec
 const VS_POLVO = `${GL_VS0}
 attribute vec4 p0,p1,p2; uniform float uT; varying vec4 vC; varying vec2 vQ; varying float vK; void main(){ float e=uT-p0.w,du=p1.w<.5?1.5:.95,s=e/du; gl_Position=vec4(2.,2.,2.,1.); if(e<0.||s>=1.)return; vec3 wp=p0.xyz,nw=vec3(0.,1.,0.); float ta=p2.w; vec2 q=position.xy-vec2(0.,.5);
  if(p1.w<.5){ wp+=p1.xyz*(1.-exp(-e*3.2))/3.2+vec3(.35,.12,.2)*e; ta*=.5+2.6*sqrt(s); vC=vec4(p2.rgb,smoothstep(0.,.07,s)*(1.-s)*(1.-s)*.27); }
- else{ wp+=p1.xyz*e-vec3(0.,4.6*e*e,0.); float y=alt(p0.xz)+.01; if(wp.y<y){wp.y=y; ta*=max(0.,1.-(s-.5)*1.6);} float g=e*9.*(fract(p0.w*31.)-.5)+p0.w*50.; if(p1.w>1.5)q.x*=.13; q=vec2(q.x*cos(g)-q.y*sin(g),q.x*sin(g)+q.y*cos(g)); vC=vec4(p2.rgb,1.); }
+ else{ wp+=p1.xyz*e-vec3(0.,4.6*e*e,0.); float y=alt(p0.xz)+.01; if(wp.y<y){wp.y=y; ta*=max(0.,1.-(s-.5)*1.6);} float g=e*9.*(fract(p0.w*31.)-.5)+p0.w*50.; if(p1.w>1.5&&p1.w<2.5)q.x*=.13; q=vec2(q.x*cos(g)-q.y*sin(g),q.x*sin(g)+q.y*cos(g)); vC=vec4(p2.rgb,1.); }
  vQ=position.xy*2.-vec2(0.,1.); vK=p1.w; vec4 mvPosition=viewMatrix*vec4(wp,1.); mvPosition.xy+=q*ta; gl_Position=projectionMatrix*mvPosition; ${GL_SOMV}
 #include <fog_vertex>
 }`;
@@ -689,7 +689,7 @@ const FS_POLVO = `#include <common>
 #include <fog_pars_fragment>
 varying vec4 vC; varying vec2 vQ; varying float vK; ${GL_COL}
 ${GL_LUZ}
-uniform sampler2D uR; void main(){ float lz=.42; if(vK<.5)lz=.24+1.1*pow(max(dot(normalize(vNie),SOL),0.),4.); float a=vC.a,r=length(vQ); if(vK<.5)a*=smoothstep(1.,.1,r+(texture2D(uR,vQ*.012+vC.rg).r-.5)*.7)*smoothstep(-.95,-.1,vQ.y); else if(vK<1.5&&r>.8)discard; gl_FragColor=vec4(vC.rgb*(uSolC*lz*sombraSol(1.)+irr(vec3(0.,1.,0.))),a); ${GL_FIN} }`;
+uniform sampler2D uR; void main(){ float lz=.42; if(vK<.5)lz=.24+1.1*pow(max(dot(normalize(vNie),SOL),0.),4.); float a=vC.a,r=length(vQ); if(vK<.5)a*=smoothstep(1.,.1,r+(texture2D(uR,vQ*.012+vC.rg).r-.5)*.7)*smoothstep(-.95,-.1,vQ.y); else if((vK<1.5||vK>2.5)&&r>.8)discard; if(vK>2.5)lz=.42+1.6*pow(max(dot(reflect(normalize(vNie),vec3(0.,1.,0.)),SOL),0.),6.); gl_FragColor=vec4(vC.rgb*(uSolC*lz*sombraSol(1.)+irr(vec3(0.,1.,0.))),a); ${GL_FIN} }`;
 const GL_VERT = `
 attribute vec3 aC; attribute vec4 aD; uniform float uT; uniform vec4 uTie; uniform vec3 uCam; uniform float uZoom; uniform vec4 uL; uniform float uFijo; varying vec4 vV; varying vec2 vB; varying float vNub,vNuc; uniform sampler2D uN0; uniform float uTn;
 ${GL_NUB}`;
@@ -1017,16 +1017,22 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   }
 
   // ---------- polvo y barro del derrape ----------
-  const NPO = 360, po = { i: 0, t: 0, g: new THREE.InstancedBufferGeometry() }; po.g.setAttribute('position', tar.attributes.position); po.g.setIndex([0, 1, 2, 2, 1, 3]); po.g.instanceCount = NPO;
+  const NPO = 900, po = { i: 0, t: 0, g: new THREE.InstancedBufferGeometry() }; po.g.setAttribute('position', tar.attributes.position); po.g.setIndex([0, 1, 2, 2, 1, 3]); po.g.instanceCount = NPO;
   po.A = [0, 1, 2].map(k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(NPO * 4).fill(k ? 0 : -99), 4); a.setUsage(THREE.DynamicDrawUsage); po.g.setAttribute('p' + k, a); return a });
   // p0: origen y nacimiento · p1: velocidad y clase (0 polvo, 1 terrón, 2 brizna) · p2: color y tamaño
   po.m = malla1(po.g, sm(VS_POLVO, FS_POLVO, { transparent: true, depthWrite: false, side: THREE.DoubleSide }), 'polvo', { frustumCulled: false, renderOrder: 8 }); po.m.visible = false;
-  const POL = { barbecho: [.7, 0, [.34, .235, .145]], rastrojo: [.35, .45, [.50, .39, .24]], siembra: [.15, .2, [.27, .19, .115]], camino: [1, 0, [.52, .41, .28]], linde: [.3, .6, [.44, .35, .2]] };
-  function polvo(x, z, dir = 0, fuerza = 1) { // dir: ángulo en radianes (x=cos, z=sin) o {x,z}: hacia dónde sale despedido
-    const [dx, dz] = typeof dir === 'object' ? [dir.x, dir.z] : [Math.cos(dir), Math.sin(dir)], l = Math.hypot(dx, dz) || 1, f = lim(fuerza, 0, 1.5), y = Hd(x, z), n = Math.round(4 + 12 * f), P = POL[tipoSuelo(x, z)], R = Math.random;
+  // por suelo: [parte de polvo, parte de pajitas, color del polvo]; el resto son terrones
+  const POL = { barbecho: [.7, 0, [.34, .235, .145]], rastrojo: [.35, .45, [.50, .39, .24]], siembra: [.15, .2, [.27, .19, .115]], camino: [1, 0, [.52, .41, .28]], linde: [.3, .6, [.44, .35, .2]] }, BARRO = [.085, .062, .042];
+  const vdir = d => typeof d === 'object' && d ? [d.x, d.z] : [Math.sin(+d || 0), Math.cos(+d || 0)]; // número: rumbo en radianes como los animales (0 = +Z, x = sin, z = cos)
+  // polvo(x, z, dir, fuerza, {n, barro}): dir es hacia dónde sale despedido (vector {x,z} o rumbo). En tierra seca más polvo; mojada o en un charco, barro y gotas
+  function polvo(x, z, dir = 0, fuerza = 1, o) {
+    const [dx, dz] = vdir(dir), l = Math.hypot(dx, dz) || 1, f = lim(fuerza, 0, 1.5), y = Hd(x, z), R = Math.random, ch = (o && o.barro != null) ? o.barro : charco(x, z), su = tipoSuelo(x, z), P = POL[su] || POL.rastrojo;
+    const moj = Math.max(TI.M, lim((ch - .25) * 2, 0, 1)), seco = (1 - .85 * moj) * (1 - .5 * TI.E * (1 - TI.D)), n = o && o.n ? o.n : Math.round(4 + 12 * f), pPol = P[0] * .6 * seco, pPaja = P[1] * .6 * (1 - .5 * moj);
     for (let i = 0; i < n; i++) {
-      const k = po.i++ % NPO * 4, u = R(), cl = u < P[0] * .6 ? 0 : u < 1 - P[1] * .6 ? 1 : 2, v = f * (cl ? 1.6 + R() * 2.8 : 1 + R() * 1.6), a = (R() - .5) * 1.1, ca = Math.cos(a), sa = Math.sin(a), c = cl === 0 ? P[2] : cl === 1 ? TIE.map(e => e * (.55 + u)) : [.62, .45, .2];
-      po.A[0].array.set([x + (R() - .5) * .2, y + .03, z + (R() - .5) * .2, U.uT.value + R() * .05], k); po.A[1].array.set([(dx * ca - dz * sa) / l * v, (cl ? 1.1 + R() * 2 : .3 + R() * .6) * f, (dx * sa + dz * ca) / l * v, cl], k); po.A[2].array.set([...c, cl === 0 ? .28 + .3 * R() * f : cl === 1 ? .018 + R() * R() * .055 : .11 + R() * .1], k);
+      const k = po.i++ % NPO * 4, u = R(), cl = u < pPol ? 0 : u > 1 - pPaja ? 2 : (ch > .5 && R() < .45 ? 3 : 1), v = f * (cl ? 1.6 + R() * 2.8 : 1 + R() * 1.6) * (cl === 3 ? .8 : 1), a = (R() - .5) * 1.1, ca = Math.cos(a), sa = Math.sin(a);
+      const c = cl === 0 ? P[2] : cl === 1 ? (moj > .3 ? BARRO.map(e => e * (.7 + .6 * u)) : TIE.map(e => e * (.55 + u))) : cl === 3 ? [.5, .52, .5] : [.62, .45, .2];
+      const ta = cl === 0 ? .28 + .3 * R() * f : cl === 1 ? (.018 + R() * R() * .055) * (moj > .3 ? .8 : 1) : cl === 3 ? .008 + R() * .012 : .11 + R() * .1;
+      po.A[0].array.set([x + (R() - .5) * .2, y + .03, z + (R() - .5) * .2, U.uT.value + R() * .05], k); po.A[1].array.set([(dx * ca - dz * sa) / l * v, (cl ? 1.1 + R() * 2 : .3 + R() * .6) * f, (dx * sa + dz * ca) / l * v, cl], k); po.A[2].array.set([...c, ta], k);
     }
     for (const a of po.A) a.needsUpdate = true; po.t = U.uT.value + 1.7; po.m.visible = true;
   }
@@ -1038,8 +1044,8 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     hu.m = malla1(hu.g, sm(VS_HUELLA, FS_HUELLA, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, lights: false }), 'huellas', { frustumCulled: false, renderOrder: 3, receiveShadow: false });
   }
   const TIPOH = { galgo: [0, .085], liebre: [1, .11], caballo: [2, .2], galguero: [3, .3], jinete: [3, .3] };
-  function huella(x, z, dir = 0, tipo = 'galgo', fuerza = 1) { // dir: hacia dónde avanza (radianes, x=cos z=sin, o {x,z})
-    if (!(Math.abs(x) < L - 2 && Math.abs(z) < L - 2)) return; const a = typeof dir === 'object' && dir ? Math.atan2(dir.z, dir.x) : +dir || 0, t = TIPOH[tipo] || TIPOH.galgo, k = hu.i++ % NHU;
+  function huella(x, z, dir = 0, tipo = 'galgo', fuerza = 1) { // dir: hacia dónde avanza ({x,z} o rumbo en radianes como los animales: 0 = +Z, x = sin, z = cos)
+    if (!(Math.abs(x) < L - 2 && Math.abs(z) < L - 2)) return; const a = typeof dir === 'object' && dir ? Math.atan2(dir.z, dir.x) : Math.PI / 2 - (+dir || 0), t = TIPOH[tipo] || TIPOH.galgo, k = hu.i++ % NHU;
     hu.A[0].array.set([x, z, a - Math.PI / 2, U.uT.value], k * 4); hu.g.instanceCount = Math.min(NHU, hu.i); hu.A[1].array.set([t[0], t[1] * (.92 + Math.random() * .16), 0, lim(.55 + .45 * fuerza, .3, 1.2)], k * 4); hu.lo = Math.min(hu.lo, k); hu.hi = Math.max(hu.hi, k);
   }
   // sangre del lance: manchitas que se embeben en el barbecho y se ven más en escarcha y rastrojo; se borran como las huellas
@@ -1054,12 +1060,23 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     hu.A[0].array.set([(x0 + x1) / 2, (z0 + z1) / 2, Math.atan2(z1 - z0, x1 - x0) - Math.PI / 2, U.uT.value], k * 4); hu.A[1].array.set([5, w, Math.min(l, 3) / w - 1, 1], k * 4); hu.lo = Math.min(hu.lo, k); hu.hi = Math.max(hu.hi, k); hu.g.instanceCount = Math.min(NHU, hu.i);
   }
   function verSangre(v) { sangre.activa = !!v; U.uSangre.value = v ? 1 : 0; return sangre.activa }
-  const vd = { x: 0, z: 0 };
-  function evento(e, tipo = 'galgo') { // los sucesos de animales.js / caballo.js: apoyo, derrape, caida, recepcion...
-    if (!e || !e.pos) return; const x = e.pos.x, z = e.pos.z, f = e.fuerza == null ? 1 : e.fuerza; let d = e.dir; if (d && typeof d === 'object') { vd.x = d.x; vd.z = d.z; d = vd } else if (typeof d !== 'number') d = 0;
-    if (e.tipo === 'apoyo') { huella(x, z, d, tipo, f); if (f > .75 && Math.random() < (tipo === 'caballo' ? .5 : .3)) { const s = tipoSuelo(x, z); if (s === 'barbecho' || s === 'siembra') polvo(x, z, d, .12 + .1 * f) } }
-    else if (e.tipo === 'derrape') { polvo(x, z, d, Math.min(1.2, f * .7)); huella(x, z, d, tipo, 1.1) }
-    else if (e.tipo === 'caida' || e.tipo === 'recepcion' || e.tipo === 'tropiezo') polvo(x, z, d, Math.min(1.3, f));
+  const vd = { x: 0, z: 0 }, atras = { x: 0, z: 0 };
+  // sucesos de animales.js / caballo.js: apoyo, derrape, caida, recepcion, tropiezo, salto... Traen pos, fuerza y dir (rumbo) o dx,dz
+  function evento(e, tipo = 'galgo') {
+    if (!e || !e.pos) return; const x = e.pos.x, z = e.pos.z, f = e.fuerza == null ? 1 : e.fuerza, d = e.dir;
+    if (e.dx != null && e.dz != null) { vd.x = e.dx; vd.z = e.dz } else if (d && typeof d === 'object') { vd.x = d.x; vd.z = d.z } else { vd.x = Math.sin(+d || 0); vd.z = Math.cos(+d || 0) }
+    atras.x = -vd.x; atras.z = -vd.z; const cab = tipo === 'caballo', lie = tipo === 'liebre', R = Math.random;
+    if (e.tipo === 'apoyo') {
+      huella(x, z, vd, tipo, f); if (e.aire === 'paso') return;
+      // cada apoyo fuerte suelta tierra hacia atrás: poco en la paja, más en tierra suelta y caminos; barro si está mojado o en un charco
+      const k = cab ? f * 1.35 : lie ? f * .55 : f; if (k < .45 || Math.hypot(x - p1.x, z - p1.z) > 70) return; const s = tipoSuelo(x, z), sue = s === 'barbecho' || s === 'siembra' || s === 'camino' ? 1 : s === 'rastrojo' ? .6 : .35, ch = charco(x, z);
+      if (R() < (ch > .5 ? 1 : .45 + .45 * sue)) polvo(x, z, atras, (.12 + .16 * k) * (ch > .5 ? 1.3 : 1), { n: Math.max(1, Math.round((cab ? 3 : 1.5) + 4 * k * sue + (ch > .5 ? 4 : 0))), barro: ch });
+    }
+    else if (e.tipo === 'derrape') { // al frenar y girar, la tierra sale por delante y hacia fuera
+      const ch = charco(x, z); polvo(x, z, vd, Math.min(1.25, f * .75 + .1), { n: Math.round(6 + 10 * Math.min(1, f) + (cab ? 4 : 0)), barro: ch }); huella(x, z, vd, tipo, 1.1);
+    }
+    else if (e.tipo === 'caida' || e.tipo === 'recepcion' || e.tipo === 'tropiezo') polvo(x, z, vd, Math.min(1.3, f), { barro: charco(x, z) });
+    else if (e.tipo === 'salto' && f > .5) polvo(x, z, atras, .2 + .2 * f, { n: Math.round(3 + 4 * f), barro: charco(x, z) });
   }
 
   // ---------- fauna: solo adorno, no cuenta para el juego ----------
