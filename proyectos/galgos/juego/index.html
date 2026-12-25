@@ -1192,7 +1192,7 @@ async function calienta(){const g=new THREE.Group();try{const f=[...(PER?[PER.cr
 
 // ================= CARGA =================
 const respiro=()=>new Promise(r=>setTimeout(r,16)),barra=(p,t)=>{if(p!=null){$('cbar').style.width=p+'%';pon('cpor',round(p)+' %');$('mprogB').style.width=p+'%'}if(t){pon('ctxt',t);pon('mprogT',t)}};
-let cargado=false,cargando=null;const conTope=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(new Error('tarda demasiado')),ms))]);
+let cargado=false,cargando=null;const TC=window.__tc={};const conTope=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(new Error('tarda demasiado')),ms))]);
 // Los módulos y modelos se esperan lo que haga falta: un PC cargado puede tardar medio minuto y no por eso se cambia a los modelos de respaldo.
 // Solo si la descarga falla de verdad se reintenta, y si sigue fallando se avisa en pantalla y se prueba otra vez por detrás.
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -1201,7 +1201,7 @@ async function cargadores(){const[a,b]=await Promise.all([traer('three/addons/lo
 const FALTA={galgos:false,caballo:false,campo:false};
 async function traerCaballo(){try{const m=await traer('./caballo.js');let L={};try{L=await cargadores()}catch(e){}let c=null;for(let i=0;i<3;i++){c=await m.cargarCaballo(THREE,L,v=>prog('caballo',fr(v)*.95));if(!c.respaldo)break;await espera(1200)}CAB=c;FALTA.caballo=!!c.respaldo;prog('caballo',1);if(!jugando)for(const[k,e]of ENT)if(k[0]==='c'||k.startsWith('mc')){scene.remove(e.objeto);ENT.delete(k)}}catch(e){console.warn('caballo.js:',e.message);FALTA.caballo=true;prog('caballo',1)}}
 let PER=null;async function traerPersonajes(){try{const m=await traer('./personajes.js');let L={};try{L=await cargadores()}catch(e){}PER=await m.cargarPersonajes(THREE,L);if(!jugando)for(const[k,e]of[...ENT])if(k[0]==='g'||k==='mg'||k.startsWith('npc')||k==='pastor'){scene.remove(e.objeto);try{e.liberar&&e.liberar()}catch(x){}ENT.delete(k)}}catch(e){console.warn('personajes.js:',e.message);PER=null}}
-async function traerAnimales(){try{const m=await traer('./animales.js');let L={};try{L=await cargadores()}catch(e){}let a=null;for(let i=0;i<3;i++){a=await m.cargarAnimales(THREE,L,v=>prog('galgos',fr(v)*.95));if(!a.realista||a.realista.galgo&&a.realista.liebre)break;await espera(1200)}A=a;RESP.animales=false;FALTA.galgos=!!(a.realista&&!(a.realista.galgo&&a.realista.liebre))}catch(e){console.warn('animales.js:',e.message);FALTA.galgos=true}prog('galgos',1);
+async function traerAnimales(){try{const m=await traer('./animales.js');let L={};try{L=await cargadores()}catch(e){}let a=null;for(let i=0;i<3;i++){a=await m.cargarAnimales(THREE,L,v=>prog('galgos',fr(v)*.95));if(!a.realista||a.realista.galgo&&a.realista.liebre)break;await espera(1200)}A=a;RESP.animales=false;FALTA.galgos=!!(a.realista&&!(a.realista.galgo&&a.realista.liebre))}catch(e){console.warn('animales.js:',e.message);FALTA.galgos=true}prog('galgos',1);TC.animales=performance.now();
   if(!jugando)limpiaMundo()}
 // si algo no ha llegado: se dice, y se sigue intentando mientras se esté en el menú
 async function repara(){for(let n=0;FALTA.galgos||FALTA.caballo||FALTA.campo;n++){const q=[FALTA.galgos&&'los galgos',FALTA.caballo&&'el caballo',FALTA.campo&&'el campo'].filter(Boolean).join(' y ');if(!jugando)estado('No han llegado bien '+q+': van unos provisionales. Reintentando…');await espera(6000);if(jugando||CRIA&&CRIA.abierto)continue;
@@ -1220,8 +1220,8 @@ async function arranca(){
   // se compila para el destino de verdad: graficos.js pinta la escena en una textura de media precisión (sin tono ni sRGB),
   // y compilar para la pantalla daba otros programas que se compilaban luego de golpe en el primer fotograma (4-5 s parado)
   const compilaEn=o=>{const rt=renderer.getRenderTarget(),rc=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType});renderer.setRenderTarget(rc);let p;try{p=renderer.compileAsync(o,camera,scene)}finally{renderer.setRenderTarget(rt)}return Promise.resolve(p).finally(()=>rc.dispose())};
-  const cc=(renderer.compileAsync?conTope(compilaEn(scene),20000):Promise.resolve()).catch(e=>console.warn('compilar campo',e));
-  const cal=bichos.then(async()=>{try{A&&A.calidad&&A.calidad(calN)}catch(e){}prog('pelo',.1,'Peinando a los galgos…');await calienta();prog('pelo',1)});
+  TC.montado=performance.now();const cc=(renderer.compileAsync?conTope(compilaEn(scene),20000):Promise.resolve()).catch(e=>console.warn('compilar campo',e)).then(()=>TC.campo=performance.now());
+  const cal=bichos.then(async()=>{try{A&&A.calidad&&A.calidad(calN)}catch(e){}prog('pelo',.1,'Peinando a los galgos…');TC.calienta0=performance.now();await calienta();TC.calienta=performance.now();prog('pelo',1)});
   const cri=bichos.then(()=>montaCriadero());
   await cc;menuEscena(.016,0);try{campo.actualizar(.016,0,camera);pintar(0,.016)}catch(e){console.warn(e)}ult=pulso=performance.now();requestAnimationFrame(bucle);$('cv').style.opacity=1;prog('campo',1,'Despertando a los galgos…');tam();
   await bichos;await cri;basico=true;window.__basico=performance.now();yaBasico();prog('cria',1);
