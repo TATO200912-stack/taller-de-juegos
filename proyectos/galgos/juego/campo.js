@@ -578,11 +578,11 @@ void main(){
  float ra=.35+.65*sin(uT*.7-p.x*.09-p.y*.05+sin(p.y*.07)); vec2 emp=(vec2(.8,.45)*ra*.16+vec2(sin(uT*2.6+p.x*2.1+p.y*1.7),cos(uT*2.1+p.x*1.3))*.05)*(.45+2.*uTie.w); float cede=0.;
  for(int i=0;i<8;i++){ vec2 e=p-uPis[i].xy; float w=uPis[i].z*(1.-smoothstep(.12,uPis[i].w,length(e))); emp+=normalize(e+1e-4)*w*(tipo==2.?5.:1.4); cede=max(cede,w); }
  float pis=0.; vec2 pd=vec2(0.); if(uPisC.z>0.){ vec2 dc=abs(p-uPisC.xy); float dm=max(dc.x,dc.y); if(dm<15.5){ vec4 tp=textureLod(uPisT,p/32.,0.); // pisada que dura: los tallos quedan tumbados hacia donde iba el animal y se levantan poco a poco
-  pis=smoothstep(.02,.5,tp.b)*(1.-smoothstep(13.,15.5,dm))*(.7+.6*h2.y)*(tipo==4.?.4:1.); pd=tp.rg*2.-1.; pd=pd*(.8+.4*h.z)+vec2(-pd.y,pd.x)*(h2.w-.5)*.9; tin*=1.+.16*pis; } }
+  pis=smoothstep(.02,.5,tp.b)*(1.-smoothstep(13.,15.5,dm))*(.7+.6*h2.y)*(tipo==4.?.4:1.); pd=tp.rg*2.-1.; pd=pd*(.8+.4*h.z)+vec2(-pd.y,pd.x)*(h2.w-.5)*.9; tin*=1.+.3*pis; } }
 #ifdef BRIZNAS
- float s=position.y; if(tipo<1.5){ alto*=.55+.75*aB.z; } else alto*=.78+.44*aB.z; alto*=k*(1.-.6*cede)*(1.-.5*pis);
+ float s=position.y; if(tipo<1.5){ alto*=.55+.75*aB.z; } else alto*=.78+.44*aB.z; alto*=k*(1.-.6*cede)*(1.-.6*pis);
  vec2 of=tipo>1.5?t*aB.x*.13+vec2(-t.y,t.x)*aB.y*.028:aB.xy*.12; float w=max(tipo==2.?.0026:tipo==3.?.0042:.0034,di*.00062); w*=tipo==2.?1.:1.-s*s*.92;
- vec2 inc=vec2(cos(aB.w*DPI+h.w*9.),sin(aB.w*DPI+h.w*9.))*(tipo==2.?.12:tipo==3.?.5:.2); inc=(inc*mix(s,s*s,tipo==2.?0.:.8)*(1.-pis)+emp*fl*s*s+pd*pis*mix(s,s*s,.5)*(tipo==2.?1.5:1.2))*alto;
+ vec2 inc=vec2(cos(aB.w*DPI+h.w*9.),sin(aB.w*DPI+h.w*9.))*(tipo==2.?.12:tipo==3.?.5:.2); inc=(inc*mix(s,s*s,tipo==2.?0.:.8)*(1.-pis)+emp*fl*s*s+pd*pis*mix(s,s*s,.5)*(tipo==2.?1.9:1.3))*alto;
  wp+=vec3(of.x+inc.x,s*alto*(tipo==2.?1.:1.-.18*s),of.y+inc.y)+lat*position.x*w; vU=vec4(position.x,s,tipo,s*alto);
 #else
  float s=position.y,al=tipo==2.?alto*1.3:tipo==3.?alto*1.35:alto*1.35; al*=k*(1.-.6*cede)*(1.-.45*pis); float g=tipo>1.5?(h.w-.5)*.35:0.; vec2 dd=tipo>1.5?vec2(t.x*cos(g)-t.y*sin(g),t.x*sin(g)+t.y*cos(g)):t; if(tipo<1.5||tipo>3.5)dd=normalize(mix(dd,lat.xz*sign(dot(dd,lat.xz)),.55)); ancho*=tipo==2.?.8:tipo==3.?.72:1.; if(uG.w>.5){ancho*=1.35;}
