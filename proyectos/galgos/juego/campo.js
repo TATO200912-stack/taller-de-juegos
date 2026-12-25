@@ -549,7 +549,7 @@ void main(){ vec2 p=vQ; float m;
 // ---------- hierba, rastrojo y siembra: todo lo coloca la tarjeta gráfica ----------
 // Cada instancia es una casilla fija del mundo alrededor de la cámara: ni una operación en JavaScript al correr.
 const VS_HIERBA = `${GL_VS0}
-uniform vec2 uC0,uCam2; uniform vec4 uG; uniform int uN; uniform float uT; uniform vec4 uPis[8]; // uG: paso, radio, radio interior, solo lindes
+uniform vec2 uC0,uCam2; uniform vec4 uG; uniform int uN; uniform float uT; uniform vec4 uPis[8]; uniform sampler2D uPisT; uniform vec3 uPisC; // uG: paso, radio, radio interior, solo lindes · uPisT: hierba pisada (rg: hacia dónde cae, b: cuánto)
 varying vec4 vC; varying vec4 vU; varying vec3 vW; varying float vNu; uniform sampler2D uN0; uniform float uTn;
 ${GL_NUB}
 #ifdef BRIZNAS
@@ -577,6 +577,8 @@ void main(){
  // viento a rachas y tallos que ceden al paso
  float ra=.35+.65*sin(uT*.7-p.x*.09-p.y*.05+sin(p.y*.07)); vec2 emp=(vec2(.8,.45)*ra*.16+vec2(sin(uT*2.6+p.x*2.1+p.y*1.7),cos(uT*2.1+p.x*1.3))*.05)*(.45+2.*uTie.w); float cede=0.;
  for(int i=0;i<8;i++){ vec2 e=p-uPis[i].xy; float w=uPis[i].z*(1.-smoothstep(.12,uPis[i].w,length(e))); emp+=normalize(e+1e-4)*w*(tipo==2.?5.:1.4); cede=max(cede,w); }
+ if(uPisC.z>0.){ vec2 dc=abs(p-uPisC.xy); float dm=max(dc.x,dc.y); if(dm<15.5){ vec4 tp=textureLod(uPisT,p/32.,0.); float a=smoothstep(.02,.5,tp.b)*(1.-smoothstep(13.,15.5,dm))*(.75+.5*h2.y); // pisada que dura: los tallos quedan tumbados hacia donde iba el animal y se levantan poco a poco
+  emp+=(tp.rg*2.-1.)*a*(tipo==2.?3.6:tipo==3.?1.8:tipo==4.?1.2:2.); cede=max(cede,a*(tipo==4.?.45:.8)); } }
 #ifdef BRIZNAS
  float s=position.y; if(tipo<1.5){ alto*=.55+.75*aB.z; } else alto*=.78+.44*aB.z; alto*=k*(1.-.6*cede);
  vec2 of=tipo>1.5?t*aB.x*.13+vec2(-t.y,t.x)*aB.y*.028:aB.xy*.12; float w=max(tipo==2.?.0026:tipo==3.?.0042:.0034,di*.00062); w*=tipo==2.?1.:1.-s*s*.92;
@@ -861,11 +863,11 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   const capas = (D, w, n, srgb) => { const t = new THREE.DataArrayTexture(D, w, w, n); t.format = THREE.RGBAFormat; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(Q.aniso, cap.getMaxAnisotropy()); t.needsUpdate = true; des.push(t); return t };
   const liso = f => { const a = new Uint8Array(4 * 4 * 8 * 4); for (let l = 0; l < 8; l++) for (let i = 0; i < 16; i++) a.set(f(l), (l * 16 + i) * 4); return a };
   const gris = dat(new Uint8Array([90, 100, 60, 255]), 1, 1), COL0 = [TIE, HIE, CAM, HIE, [.45, .29, .15], [.29, .14, .08], [.32, .27, .21], [.48, .32, .12]], vec = a => a.map(v => new THREE.Vector3(...v));
-  const RELOJ = { value: 0 }, tR = dat(RU, 256, 256, { rep: 1, mip: 1 });
+  const RELOJ = { value: 0 }, tR = dat(RU, 256, 256, { rep: 1, mip: 1 }), NPT = 128, CPT = .25; // hierba pisada: 128×128 casillas de 25 cm (32 m) que siguen a la cámara
   const U = {
     tD: { value: dat(DA, MP, MP) }, tI: { value: dat(ID, MP, MP, { n: 1 }) }, uR: { value: tR }, uN0: { value: tR }, tH: { value: dat(M.HH, NT + 1, NT + 1, { n: 1, f: THREE.RedFormat, t: THREE.FloatType }) }, tF: { value: tF },
     uCo: { value: capas(liso(l => [...COL0[l].map(s8), 255]), 4, 8, 1) }, uNo: { value: capas(liso(() => [128, 128, 150, 255]), 4, 8) }, uPl: { value: gris }, uPn: { value: dat(new Uint8Array([128, 128, 255, 255]), 1, 1) }, uBk: { value: null }, tC: { value: gris }, uListo: { value: 0 },
-    uSH: { value: vec([[.45, .54, .66], [.10, .15, .24], [.07, .05, .02], [.10, .07, .03], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]) }, uSolC: { value: new THREE.Vector3(4.1, 3.075, 2.01) }, uZona: { value: new THREE.Vector4(1e6, 0, 30, 0) }, uT: RELOJ, uTn: RELOJ, uRad: { value: 50 }, uCob: { value: .43 }, uTie: { value: new THREE.Vector4(0, 0, 0, .3) }, uSangre: { value: 1 }, uEsc: { value: 1 }, uNubT: { value: 0 }, uLlu: { value: 0 }, uAz: { value: 0 }, uSol: { value: new THREE.Vector3(SOL.x, SOL.y, SOL.z) }, uCam: { value: new THREE.Vector3() }, uCam2: { value: new THREE.Vector2() }, uZoom: { value: 1 }, uPis: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1e6, 0, 0, .7)) },
+    uSH: { value: vec([[.45, .54, .66], [.10, .15, .24], [.07, .05, .02], [.10, .07, .03], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]) }, uSolC: { value: new THREE.Vector3(4.1, 3.075, 2.01) }, uZona: { value: new THREE.Vector4(1e6, 0, 30, 0) }, uT: RELOJ, uTn: RELOJ, uRad: { value: 50 }, uCob: { value: .43 }, uTie: { value: new THREE.Vector4(0, 0, 0, .3) }, uSangre: { value: 1 }, uEsc: { value: 1 }, uNubT: { value: 0 }, uLlu: { value: 0 }, uAz: { value: 0 }, uSol: { value: new THREE.Vector3(SOL.x, SOL.y, SOL.z) }, uCam: { value: new THREE.Vector3() }, uCam2: { value: new THREE.Vector2() }, uZoom: { value: 1 }, uPis: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1e6, 0, 0, .7)) }, uPisT: { value: dat(new Uint8Array(NPT * NPT * 4).fill(128), NPT, NPT, { rep: 1 }) }, uPisC: { value: new THREE.Vector3(1e6, 0, 0) },
   };
   const UL = { arbol: { value: new THREE.Vector4() }, mata: { value: new THREE.Vector4() } };
 

@@ -76,6 +76,7 @@ mix_=del_[T].all(1)&baj[T].any(1)&~baj[T].all(1);cruza|=mix_  # cualquier triang
 hen=(np.abs(v0_-ran)<g2+.0006)&(u_>UC-.006)&(u_<.262)&(np.abs(x)<semi-.0015);cruza|=hen[T].all(1);T=T[~cruza];print('boca: triangulos cortados',int(cruza.sum()))  # tambien las paredes y el fondo de la ranura (el fondo hacia la cuna oscura de la comisura)
 N=normales(V,T)  # los bordes de los labios se han movido
 piezas=[(V,N,T,W,RA,RB)]
+if _os.environ.get('DUMP'): np.savez(_os.environ['DUMP'],V=V,T=T,W=W,nom=np.array([h[0] for h in hu]))
 def pieza(P,Nn,Tt,hueso,tipo,ra=None,rb=None):
     w=np.zeros((len(P),len(hu)))
     if isinstance(hueso,str): w[:,id[hueso]]=1
