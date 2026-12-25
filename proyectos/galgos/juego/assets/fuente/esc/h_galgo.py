@@ -112,7 +112,8 @@ u0=np.linspace(UC-.004,.238,19);C_=np.array([H(a,ranf(a)) for a in u0]);R_=np.ar
 Tt=Tt[:,::-1];Nn=-Nn  # se ve por dentro
 sv=(P-G.HO)@G.HV-np.array([ranf(a) for a in (P-G.HO)@G.HA]);w=np.zeros((len(P),len(hu)));km=1-paso(sv,-.0022,.0022);w[:,id['mandibula']]=km;w[:,id['cabeza']]=1-km
 ra=np.zeros((len(P),3));ra[:,0]=paso(np.abs(sv),.0030,.0052);ra[:,2]=sv>.003  # lo que se estira (|sv|<2,5 mm) va todo liso y oscuro, sin paladar: las crestas estiradas eran las rayitas del fondo; r: 0 en la banda que se estira (pared del fondo, en sombra), 1 en paladar y suelo; b: paladar
-uP=(P-G.HO)@G.HA;atras=(uP[Tt]<UC+.006).all(1);n_=len(P)
+uP=(P-G.HO)@G.HA;Tt=Tt[~((np.abs(sv)[Tt]<.003).all(1)&(uP[Tt]>.165).all(1))]  # delante (sin carrillo) la pared que se estiraba de mandibula a craneo colgaba como una placa bajo la boca abierta: fuera; ahi, como en el perro, se ve de lado a lado entre los dientes
+atras=(uP[Tt]<UC+.006).all(1);n_=len(P)
 P=np.concatenate([P,P]);Nn=np.concatenate([Nn,-Nn]);Tt=np.concatenate([Tt,Tt[atras][:,::-1]+n_]);w=np.concatenate([w,w]);ra2=ra.copy();ra2[:,1]=1;ra=np.concatenate([ra,ra2]);pieza(P,Nn,Tt,w,.75,ra)  # la comisura (atras) se ve por las dos caras; delante se ve el interior y los dientes
 # piezas curvas (dientes, unas, bigotes): tubo a lo largo de una curva de Bezier; rb.r = 0 en la raiz .. 1 en la punta
 def curvo(base,ctrl,punta,ra,rb_,U,k=6,n=10,perfil=None,cerr=True):
@@ -129,12 +130,12 @@ for sx in(1,-1):
         U=nv(X1-G.HA*sl*sx);x=sx*x0
         P,Nn,Tt,tt=curvo(A_(u0,ranf(u0)+.0040,x),A_(u0+.0009,ranf(u0)+.0010,x),A_(u0+.0006,ranf(u0)-.0021,x),w,.00115,U,6,8,pf);pieza_c(P,Nn,Tt,tt,'cabeza',.92)
         u1=u0-.0027;x=sx*x0*.93;P,Nn,Tt,tt=curvo(A_(u1,ranf(u1)-.0040,x),A_(u1+.0007,ranf(u1)-.0012,x),A_(u1+.0004,ranf(u1)+.0016,x),w*.88,.00105,U,6,8,pf);pieza_c(P,Nn,Tt,tt,'mandibula',.92)
-    a=.2112;x=sx*(semf(a)-.0064);P,Nn,Tt,tt=curvo(A_(a,ranf(a)+.0052,x),A_(a+.0016,ranf(a)-.0020,x),A_(a-.0026,ranf(a)-.0098,x-sx*.0006),.0031,.0024,G.HA,7,12);pieza_c(P,Nn,Tt,tt,'cabeza',.92)          # colmillo de arriba
-    a=.2206;x=sx*(semf(a)-.0061);P,Nn,Tt,tt=curvo(A_(a,ranf(a)-.0050,x),A_(a+.0013,ranf(a)+.0016,x),A_(a-.0018,ranf(a)+.0084,x+sx*.0004),.0027,.0021,G.HA,7,12);pieza_c(P,Nn,Tt,tt,'mandibula',.92)  # de abajo, delante del de arriba
-    for a,al,r in((.128,.0040,.0044),(.147,.0036,.0027),(.164,.0034,.0025),(.180,.0031,.0022),(.194,.0028,.0018)):     # premolares de arriba (el primero, la muela carnicera); la punta no pasa de la linea de los labios: con la boca cerrada no asoma
-        x=sx*(semf(a)-.0074);P,Nn,Tt,tt=curvo(A_(a,ranf(a)+.0048,x),A_(a+.0006,ranf(a)+.0048-al*.5,x),A_(a+.0012,ranf(a)+.0048-al,x),r,.0013,G.HA,4,8,cuchilla);pieza_c(P,Nn,Tt,tt,'cabeza',.92)
-    for a,al,r in((.120,.0036,.0031),(.138,.0034,.0026),(.156,.0033,.0024),(.172,.0030,.0022),(.188,.0026,.0019)):     # de abajo, entre los de arriba
-        x=sx*(semf(a)-.0076);P,Nn,Tt,tt=curvo(A_(a,ranf(a)-.0044,x),A_(a-.0006,ranf(a)-.0044+al*.5,x),A_(a-.0012,ranf(a)-.0044+al,x),r,.0012,G.HA,4,8,cuchilla);pieza_c(P,Nn,Tt,tt,'mandibula',.92)
+    a=.2112;x=sx*(semf(a)-.0064);P,Nn,Tt,tt=curvo(A_(a,ranf(a)+.0052,x),A_(a+.0016,ranf(a)-.0020,x),A_(a-.0026,ranf(a)-.0098,x-sx*.0006),.0037,.0029,G.HA,7,12);pieza_c(P,Nn,Tt,tt,'cabeza',.92)          # colmillo de arriba
+    a=.2206;x=sx*(semf(a)-.0061);P,Nn,Tt,tt=curvo(A_(a,ranf(a)-.0050,x),A_(a+.0013,ranf(a)+.0016,x),A_(a-.0018,ranf(a)+.0084,x+sx*.0004),.0032,.0025,G.HA,7,12);pieza_c(P,Nn,Tt,tt,'mandibula',.92)  # de abajo, delante del de arriba
+    for a,al,r in((.128,.0042,.0062),(.147,.0038,.0046),(.164,.0036,.0044),(.180,.0033,.0040),(.194,.0029,.0032)):     # premolares de arriba (el primero, la muela carnicera); la punta no pasa de la linea de los labios: con la boca cerrada no asoma
+        x=sx*(semf(a)-.0074);P,Nn,Tt,tt=curvo(A_(a,ranf(a)+.0048,x),A_(a+.0006,ranf(a)+.0048-al*.5,x),A_(a+.0012,ranf(a)+.0048-al,x),r,.0016,G.HA,4,8,cuchilla);pieza_c(P,Nn,Tt,tt,'cabeza',.92)
+    for a,al,r in((.120,.0038,.0050),(.138,.0036,.0044),(.156,.0035,.0042),(.172,.0032,.0040),(.188,.0028,.0034)):     # de abajo, entre los de arriba
+        x=sx*(semf(a)-.0076);P,Nn,Tt,tt=curvo(A_(a,ranf(a)-.0044,x),A_(a-.0006,ranf(a)-.0044+al*.5,x),A_(a-.0012,ranf(a)-.0044+al,x),r,.0015,G.HA,4,8,cuchilla);pieza_c(P,Nn,Tt,tt,'mandibula',.92)
 # unas negras (zona .97): curvas, mas altas que anchas, salen de encima de cada dedo y la punta, gastada, casi toca el suelo
 for s_ in(1,-1):
     for cx,z,hu_ in((.056,.190,'ded'),(.057,-.316,'dedp')):

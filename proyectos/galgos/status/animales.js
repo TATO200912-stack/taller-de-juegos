@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["animales"]={"nombre": "Animales", "estado": "terminado", "tarea": "Más detalles: uñas, bigotes, trufa, dientes, venas, costillas, boca y pliegues", "progreso": 100, "log": ["Terminado: 0 errores; notas y lecciones escritas"], "t": 1798219033079};
+window.TALLER=window.TALLER||{};TALLER["animales"]={"nombre": "Animales", "estado": "trabajando", "tarea": "Arreglo: placa del saco bajo la mandíbula y dientes", "progreso": 90, "log": ["Revisión: quito la placa bajo la mandíbula y engordo los dientes"], "t": 1798219106107};
