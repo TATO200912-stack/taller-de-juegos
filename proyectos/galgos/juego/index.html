@@ -1162,7 +1162,7 @@ function anfitrion(dt){ // paso fijo: el tiempo es real aunque bajen los fotogra
   if(!esH||!G||pausado)return;acum=min(acum+dt*(rapido&&rapidoVale()?7:1),rapido?1.2:1);let k=0;while(acum>=STEP&&k++<90){pasoJuego(STEP);acum-=STEP}
   sucT-=dt;if(G.suc&&sucT<=0){G.suc=false;sucT=.15;emite(tabla())}
   fotoT-=dt;if(fotoT<=0&&cons.size){fotoT=.05;const f=foto();for(const c of cons.values())if(c.open)try{c.send(f)}catch(e){}}
-  const n=performance.now();for(const[id,c]of cons)if(n-c.ult>12000){try{c.close()}catch(e){}bajaJug(id)}}
+  const n=performance.now();/* interfaz: tras un parón nuestro no se echa a nadie, y el amigo tiene 25 s (montar la finca y compilar en su PC puede llevar más de 12) */if(n-(FPS.parado||-1e9)<2500)for(const c of cons.values())c.ult=max(c.ult||0,n-2000);for(const[id,c]of cons)if(n-c.ult>25000){try{c.close()}catch(e){}bajaJug(id)}}
 function bucle(now){requestAnimationFrame(bucle);if(AJS.fps&&now-ult<1000/AJS.fps-2)return;if(now-ult>250)FPS.parado=now;let dt=min(.1,(now-ult)/1000),real=min(1,(now-pulso)/1000);ult=now;pulso=now;dtR=dt;if(window.GAL_lento){dt*=window.GAL_lento;real*=window.GAL_lento}
   if(!jugando||bloq()||!$('col').hidden&&!candado||!$('cmp').hidden&&!candado)padUI();
   if(document.body.classList.contains('tac')){const tv=jugando&&$('col').hidden&&$('cmp').hidden&&!bloq()&&!repi;if($('tac').hidden===tv)$('tac').hidden=!tv}  /* interfaz: los mandos táctiles no tapan la elección de collera ni las ventanas */
