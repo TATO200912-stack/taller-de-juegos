@@ -146,10 +146,11 @@ if(uCapaP>.5)normal=normalize(vNormal)*faceDirection; // capas: normal lisa, sin
 {vec3 tv=normalize(vPV-normal*dot(vPV,normal));
  float al=0.;
 
+ if(uCapaP>.5){
 #if PDBG!=14
- if(uCapaP>.5)normal=normalize(normal+tv*.35*vPH*uVisP);
+normal=normalize(normal+tv*.35*vPH*uVisP);
 #endif
-
+}
  else{ // piel: poros, venas, tendones de las patas, pliegues del codo y del cuello, cicatrices y grumos de barro (relieve)
   float px=pxP,fd=smoothstep(.004,.0009,px);al=(vnP(vPR*650.)-.5)*.00022*smoothstep(.0012,.0004,px);
   if(vPZ.x>.01){vec3 qv=vPR*vec3(15.,11.,13.)+(vnP(vPR*9.)-.5)*3.2;float r1=1.-abs(vnP(qv)*2.-1.),r2=1.-abs(vnP(qv*2.1+9.)*2.-1.);al+=vPZ.x*(.0024*smoothstep(.80,1.,r1)+.0011*smoothstep(.84,1.,r2))*smoothstep(.012,.003,px);}
