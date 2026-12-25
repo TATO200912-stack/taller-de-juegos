@@ -90,6 +90,8 @@ export class Muneco {
     this.con = def.C.map(c => { const P0 = c.g >= 0 ? this.B0[c.g] : base(sub(this.pr(c.p1), this.pr(c.p0)), this.B0[c.gl][0]); return { ...c, v0: nor(sub(this.pr(c.b), this.pr(c.a))), P0 }; });
     // pecho, pelvis y cabeza siguen a su tramo de columna o cuello: [sólido, partícula de antes, partícula del sólido, máx. (rad)]
     const id = def.id; this.ali = [[1, id.lum1, id.pelvis, 26 * RAD], [0, id.cuerpo, id.tor1, 22 * RAD], [2, id.cue3, id.cabeza, def.galgo ? 38 * RAD : 34 * RAD]].map(([g, a, b, max]) => { const d0 = nor(sub(this.pr(b), this.pr(a))); return { g, a, b, max, Bs0: base(d0, this.B0[g][0]) }; });
+    // el cuello entero no se dobla más de «max» respecto a su dirección de reposo en el pecho (la cabeza no queda del revés)
+    this.cuF = def.galgo !== undefined ? [{ a: id.tor2, b: id.cabeza, L: ['cue1', 'cue2', 'cue3', 'cabeza', 'nariz', 'oreja1I', 'oreja1D'].map(k => id[k]), max: 72 * RAD }].map(c => ({ ...c, v0: nor(sub(this.pr(c.b), this.pr(c.a))) })) : [];
     this.hue = def.S.map(([nom, a, b, g]) => ({ nom, a, b, g, B0: base(sub(this.pr(b), this.pr(a)), [1, 0, 0]) }));
     this.ev = []; this.t = 0; this.k = 0; this.motor = 0; this.mu = .8; this.cont = new Uint8Array(n); this.tg = new Float64Array(n); this._m = new THREE.Matrix4(); this.q = {}; for (const h of this.hue) this.q[h.nom] = new THREE.Quaternion(); for (const [g] of def.GR) this.q[g] = new THREE.Quaternion();
   }
@@ -130,6 +132,12 @@ export class Muneco {
       // el sólido gira hacia el tramo (el 65 %) y el tramo hacia el sólido (el resto), girando la partícula de antes sobre la del sólido
       for (const i of G_.L) { const nv = rot(sub(this.p(i), G_.c), G_.c, ex * .65); for (let k = 0; k < 3; k++) { const dd = nv[k] - x[i * 3 + k]; x[i * 3 + k] = nv[k]; o[i * 3 + k] += dd * q; } }
       const pb = this.p(A.b), nv = rot(sub(this.p(A.a), pb), pb, ex * .35), ja = A.a * 3; for (let k = 0; k < 3; k++) { const dd = nv[k] - x[ja + k]; x[ja + k] = nv[k]; o[ja + k] += dd * q; }
+      toca = true;
+    }
+    for (const C of this.cuF) { // cuello: giro directo de toda la cadena sobre la cruz
+      const B = this.cintura(0), A0 = this.p(C.a), d = nor(sub(this.p(C.b), A0)), e = gira(B, this.B0[0], C.v0), an = Math.acos(lim(dot(d, e), -1, 1)); if (an <= C.max) continue;
+      let ax = cruz(d, e); const la = len(ax); if (la < 1e-6) continue; ax = [ax[0] / la, ax[1] / la, ax[2] / la]; const th = (an - C.max) * .6, cs_ = Math.cos(th), sn = Math.sin(th);
+      for (const i of C.L) { const P = sub(this.p(i), A0), k = dot(ax, P), cr = cruz(ax, P); for (let j = 0; j < 3; j++) { const nv = A0[j] + P[j] * cs_ + cr[j] * sn + ax[j] * k * (1 - cs_), dd = nv - x[i * 3 + j]; x[i * 3 + j] = nv; o[i * 3 + j] += dd * q; } }
       toca = true;
     }
     if (toca) this.forma(0);

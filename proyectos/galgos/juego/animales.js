@@ -545,13 +545,13 @@ function texRuido(THREE) {
 // interior de la boca del galgo. Saco: vA.r = 0 en la banda que se estira al abrir (fondo, en sombra) .. 1 en paladar y suelo; vA.g = 1 cara de atrás
 // (la comisura vista desde fuera); vA.b = 1 paladar. Lengua: vB.r = 1. Coordenadas de diseño de la cabeza: u hacia la trufa, desde el occipucio.
 const BOCA_GLSL = `float ab_=smoothstep(.02,.16,uBoca);vec3 d_=p-vec3(0.,.842,.385);float u_=dot(d_,vec3(0.,-.300,.954)),fo_=smoothstep(.097,.155,u_);
- if(vB.r>.5){float ce_=smoothstep(.0005,.0022,abs(p.x)),pa_=vn(p*2400.);cc=vec3(.55,.165,.155)*(.86+.22*pa_)*(.70+.30*ce_)*mix(.30,1.,fo_);gRug=.30;gAlt=((pa_-.5)*.00012-(1.-ce_)*.00030)*det;} // lengua: surco en medio, papilas, húmeda
+ if(vB.r>.5){float ce_=smoothstep(.0005,.0022,abs(p.x)),pa_=vn(p*2400.);cc=vec3(.60,.150,.140)*(.86+.22*pa_)*(.70+.30*ce_)*mix(.30,1.,fo_);gRug=.40;gAlt=((pa_-.5)*.00012-(1.-ce_)*.00030)*det;} // lengua: surco en medio, papilas, húmeda
  else if(vA.g>.5){cc=vec3(.045,.016,.014);gRug=.62;} // comisura por fuera: pliegue rojo muy oscuro, no un hueco negro
  else{float k_=vA.r,pl_=vA.b,cr_=sin((u_+abs(p.x)*.6)*TAU_/.0064),rg_=smoothstep(.15,.85,cr_)*smoothstep(.118,.135,u_)*smoothstep(.232,.212,u_)*smoothstep(.0010,.0028,abs(p.x));
   float pg_=smoothstep(.56,.74,vn(p*vec3(240.,480.,240.)+7.));vec3 cp_=mix(vec3(.44,.205,.195),vec3(.62,.36,.33),rg_);cp_=mix(cp_,vec3(.085,.062,.058),pg_*.75*k_); // paladar: crestas claras en V y manchas de pigmento
   cc=mix(vec3(.36,.105,.095),cp_,pl_);
-  float en_=smoothstep(.08,.30,k_)*smoothstep(.80,.50,k_);cc=mix(cc,mix(vec3(.40,.15,.14),vec3(.08,.055,.05),smoothstep(.45,.70,vn(vec3(p.x*700.,0.,u_*700.)+3.))),en_*.85); // encía junto a los dientes
-  cc*=mix(.07,1.,k_)*mix(.22,1.,fo_);gRug=mix(.62,.34,k_);gAlt=rg_*pl_*.00050*det;} // la pared que se estira y el fondo, en sombra
+  float en_=smoothstep(.30,.48,k_)*smoothstep(.92,.66,k_);cc=mix(cc,mix(vec3(.40,.15,.14),vec3(.08,.055,.05),smoothstep(.45,.70,vn(vec3(p.x*700.,0.,u_*700.)+3.))),en_*.85); // encía junto a los dientes
+  cc*=mix(.07,1.,smoothstep(.26,.9,k_))*mix(.22,1.,fo_);gRug=mix(.62,.34,k_);gAlt=rg_*pl_*.00050*det;} // la pared que se estira y el fondo, en sombra
  cc*=mix(.06,1.,ab_);gRug=mix(.8,gRug,ab_);`;
 function creaPiel(THREE, tipo, o) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .72, metalness: 0 });
