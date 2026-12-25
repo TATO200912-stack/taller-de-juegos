@@ -67,7 +67,7 @@ RB=np.stack([hoc,conv,palido,np.maximum(punta,0)],1)
 # solo se cortan los triangulos que cruzan la linea de los labios por delante de la comisura y las paredes de la ranura: nada detras (antes quedaba un agujero bajo la comisura)
 cerca=bo&(np.abs(v0_-ran)<g2+.006)&(u_>UC+.008)&(u_<.266);arr=(v_>ran)[T];cruza=cerca[T].all(1)&arr.any(1)&~arr.all(1)
 mix_=del_[T].all(1)&baj[T].any(1)&~baj[T].all(1);cruza|=mix_  # cualquier triangulo que una labio de arriba y de abajo delante de la comisura
-hen=(np.abs(v0_-ran)<g2+.0006)&(u_>UC-.006)&(u_<.262)&(np.abs(x)<semi-.0015)  # paredes y fondo de la ranura (el fondo hacia la cuna oscura de la comisura);cruza|=hen[T].all(1);T=T[~cruza];print('boca: triangulos cortados',int(cruza.sum()))
+hen=(np.abs(v0_-ran)<g2+.0006)&(u_>UC-.006)&(u_<.262)&(np.abs(x)<semi-.0015);cruza|=hen[T].all(1);T=T[~cruza];print('boca: triangulos cortados',int(cruza.sum()))  # tambien las paredes y el fondo de la ranura (el fondo hacia la cuna oscura de la comisura)
 N=normales(V,T)  # los bordes de los labios se han movido
 piezas=[(V,N,T,W,RA,RB)]
 def pieza(P,Nn,Tt,hueso,tipo,ra=None,rb=None):

@@ -198,14 +198,19 @@ export class Muneco {
       for (let i = 0; i < n; i++) { const j = i * 3; for (const P of [x, o]) { const dx = P[j] - c[0], dz = P[j + 2] - c[2]; P[j] = c[0] + dx * cs + dz * sn; P[j + 2] = c[2] - dx * sn + dz * cs; } } }
   }
   // antes de levantarse: rueda sobre el espinazo hasta quedar echado sobre el pecho (un perro no se levanta desde boca arriba). Devuelve lo erguido (−1..1)
-  endereza(an) {
-    const x = this.x, o = this.o, n = this.n, id = this.def.id; this.forma(0); const up = this.cintura(0)[1], up1 = this.cintura(1)[1], u = (up[1] + up1[1]) / 2; if (an <= 0 || u > .9) return u;
+  endereza(w) { // w: rapidez del giro (rad/s); con 0 solo mide
+    const x = this.x, o = this.o, n = this.n, id = this.def.id, h = this.h || 1 / 240; this.forma(0); const up = this.cintura(0)[1], up1 = this.cintura(1)[1], u = (up[1] + up1[1]) / 2; if (w <= 0 || u > .9) return u;
     const f = nor(sub(this.p(id.tor1), this.p(id.pelvis))), sl = dot(cruz([up[0] + up1[0], up[1] + up1[1], up[2] + up1[2]], [0, 1, 0]), f);
     /* el lado hacia el que rueda se elige una vez (el más cercano) y se mantiene: boca arriba el signo dudaba y rodaba a un lado y al otro sin acabar */
-    if (!this.sgE || Math.abs(sl) > .25) this.sgE = Math.sign(sl) || 1; const sg = this.sgE, a = sg * Math.min(an, Math.acos(lim(u, -1, 1))), [c] = this.centro(), cs = Math.cos(a), sn = Math.sin(a);
-    for (let i = 0; i < n; i++) for (const P of [x, o]) { const j = i * 3, p = [P[j] - c[0], P[j + 1] - c[1], P[j + 2] - c[2]], k = dot(f, p), cr = cruz(f, p); for (let q = 0; q < 3; q++) P[j + q] = c[q] + p[q] * cs + cr[q] * sn + f[q] * k * (1 - cs); }
+    if (!this.sgE || Math.abs(sl) > .25) this.sgE = Math.sign(sl) || 1;
+    /* rueda con velocidad, no moviendo posiciones: al girar las posiciones, las patas entraban en el suelo y el suelo, al sacarlas, lanzaba el cuerpo por el aire */
+    const [c, v] = this.centro(), wd = this.sgE * Math.min(w, Math.acos(lim(u, -1, 1)) * 5 + .5); let L = 0, I = 0;
+    for (let i = 0; i < n; i++) { const j = i * 3, m = 1 / this.w[i], r = [x[j] - c[0], x[j + 1] - c[1], x[j + 2] - c[2]], uu = [(x[j] - o[j]) / h - v[0], (x[j + 1] - o[j + 1]) / h - v[1], (x[j + 2] - o[j + 2]) / h - v[2]], rf = dot(r, f); L += m * dot(cruz(r, uu), f); I += m * (dot(r, r) - rf * rf); }
+    const dw = (wd - L / (I || 1)) * .35, W = [f[0] * dw, f[1] * dw, f[2] * dw];
+    for (let i = 0; i < n; i++) { const j = i * 3, dv = cruz(W, [x[j] - c[0], x[j + 1] - c[1], x[j + 2] - c[2]]); o[j] -= dv[0] * h; o[j + 1] -= dv[1] * h; o[j + 2] -= dv[2] * h; }
     return u;
   }
+
   distancias() {
     const x = this.x, w = this.w, D = this.D, L = this.L;
     for (let c = 0; c < D.length; c++) {
