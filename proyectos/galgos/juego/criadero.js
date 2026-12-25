@@ -288,6 +288,32 @@ const gen = (d, m, h) => d.sx === 'h' ? h : m, fem = (d, p) => gen(d, p, p.repla
 // Todo el texto entra como nodos de texto, nunca como HTML
 function h(t, p, ...k) { const [n, ...c] = t.split('.'), x = document.createElement(n || 'div'); if (c.length) x.className = c.join(' '); for (const [q, v] of Object.entries(p || {})) { if (v == null || v === false) continue; if (q.startsWith('on')) x.addEventListener(q.slice(2), v); else if (q === 'style') x.style.cssText = v; else if (q === 'value') x.value = v; else x.setAttribute(q, v === true ? '' : v) } for (const q of k.flat(9)) if (q != null && q !== false) x.append(q.nodeType ? q : String(q)); return x }
 
+// ---------- manta de abrigo: se cose a la malla del galgo (mismos huesos y pesos que su lomo) y se mueve con él ----------
+const TEXM = new Map();
+function texManta(THREE, hex) { if (TEXM.has(hex)) return TEXM.get(hex); const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), z = mulb(parseInt(hex.slice(1), 16) | 0), b = new THREE.Color(hex), rgb = k => `rgb(${[b.r, b.g, b.b].map(v => cl(round(Math.pow(v, 1 / 2.2) * 255 * k), 0, 255)).join(',')})`, cuad = hex === TIENDA.manCuadros.c;
+  x.fillStyle = rgb(1); x.fillRect(0, 0, n, n);
+  if (cuad) { for (const [k, w, a] of [[.55, 26, .55], [1.5, 6, .7], [.3, 3, .6]]) { x.fillStyle = rgb(k).replace('rgb', 'rgba').replace(')', `,${a})`); for (let i = 0; i < n; i += 64) { x.fillRect(i + 20, 0, w, n); x.fillRect(0, i + 20, n, w) } } x.fillStyle = 'rgba(210,170,60,.75)'; for (let i = 0; i < n; i += 64) { x.fillRect(i + 52, 0, 2, n); x.fillRect(0, i + 52, n, 2) } }
+  for (let i = 0; i < 2600; i++) { const v = .82 + z() * .36; x.fillStyle = rgb(v).replace('rgb', 'rgba').replace(')', ',.35)'); const a = z() * n, q = z() * n; x.fillRect(a, q, 1 + z() * 3, 1) } // lana: hebras sueltas
+  x.fillStyle = rgb(.45); x.fillRect(0, 0, n, 14); x.fillRect(0, n - 14, n, 14); x.fillRect(0, 0, 10, n); x.fillRect(n - 10, 0, 10, n); x.fillStyle = 'rgba(255,240,200,.35)'; for (let i = 0; i < n; i += 9) { x.fillRect(i, 16, 4, 2); x.fillRect(i, n - 18, 4, 2) } // ribete y pespunte
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; TEXM.set(hex, t); return t }
+export function quitarManta(g) { const m = g && g._manta; if (!m) return; m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); g._manta = null }
+export function vestirGalgo(THREE, g, hex) {
+  if (!g) return null; const m = g.malla; if (g._manta && (g._manta.userData.hex !== hex || g._manta.userData.malla !== m || !g._manta.parent)) quitarManta(g); if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return null; if (g._manta) return g._manta;
+  if (!m || !m.isSkinnedMesh || !m.skeleton || !g.hue || !m.parent) return null;
+  const P = m.geometry.attributes.position, SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight, bo = m.skeleton.bones, lomo = new Set(['cuerpo', 'lum1', 'pelvis', 'tor1', 'tor2', 'cue1'].map(k => bo.indexOf(g.hue[k])).filter(i => i >= 0)); if (!P || !SI || lomo.size < 3) return null;
+  const cand = []; for (let i = 0; i < P.count; i++) { let bi = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = SW.getComponent(i, k); if (w > bw) { bw = w; bi = SI.getComponent(i, k) } } if (lomo.has(bi)) cand.push(i) }
+  // perfil del lomo en el propio galgo (vale para cachorros, adultos y cada talla)
+  const Z0 = -.33, Z1 = .2, NZ = 22, perf = []; for (let s = 0; s <= NZ; s++) { const z = le(Z0, Z1, s / NZ); let top = -9, bot = 9, an_ = 0; for (const i of cand) { if (abs(P.getZ(i) - z) > .02) continue; const X = abs(P.getX(i)), Y = P.getY(i); if (X < .03) { top = max(top, Y); bot = min(bot, Y) } } for (const i of cand) { if (abs(P.getZ(i) - z) > .02) continue; if (P.getY(i) > top - .1) an_ = max(an_, abs(P.getX(i))) } perf.push(top > -9 ? [top, bot, an_] : null) }
+  for (let s = 0; s <= NZ; s++) if (!perf[s]) perf[s] = perf[s - 1] || perf.find(q => q) || [.66, .48, .07];
+  const lis = perf.map((q, s) => q.map((_, k) => { let a = 0, n = 0; for (let d = -2; d <= 2; d++) { const p = perf[s + d]; if (p) { a += p[k]; n++ } } return a / n }));
+  const NA_ = 18, TM = 2.02, OF = .017, pos = [], uv = [], idx = [];
+  for (let s = 0; s <= NZ; s++) { const [top, bot, an_] = lis[s], b = max(.04, (top - bot) / 2), yc = top - b, z = le(Z0, Z1, s / NZ), fin = min(s, NZ - s) / NZ; for (let j = 0; j <= NA_; j++) { const th = (j / NA_ * 2 - 1) * TM * (.93 + .07 * min(1, fin * 6)); pos.push(sin(th) * (an_ + OF), yc + cos(th) * (b + OF), z); uv.push(j / NA_, s / NZ) } }
+  for (let s = 0; s < NZ; s++) for (let j = 0; j < NA_; j++) { const a = s * (NA_ + 1) + j, b = a + NA_ + 1; idx.push(a, b, a + 1, a + 1, b, b + 1) }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const n = pos.length / 3, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); for (let v = 0; v < n; v++) { const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2]; let bi = cand[0], bd = 1e9; for (const i of cand) { const d = (P.getX(i) - x) ** 2 + (P.getY(i) - y) ** 2 + (P.getZ(i) - z) ** 2; if (d < bd) { bd = d; bi = i } } for (let k = 0; k < 4; k++) { si[v * 4 + k] = SI.getComponent(bi, k); sw[v * 4 + k] = SW.getComponent(bi, k) } }
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  const mat = new THREE.MeshStandardMaterial({ map: texManta(THREE, hex), roughness: .96, metalness: 0, side: THREE.DoubleSide }), sk = new THREE.SkinnedMesh(geo, mat); sk.name = 'manta'; sk.position.copy(m.position); sk.quaternion.copy(m.quaternion); sk.scale.copy(m.scale); sk.bindMode = m.bindMode; sk.bind(m.skeleton, m.bindMatrix); sk.castShadow = sk.receiveShadow = true; sk.frustumCulled = false; sk.userData = { hex, malla: m, propia: true }; m.parent.add(sk); g._manta = sk; return sk }
+
 export function crearCriadero(THREE, dep = {}) {
   const val = x => typeof x === 'function' ? x() : x, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { renderer } = dep, S = (k, ...a) => { try { const s = val(dep.sonido) || globalThis.GalgosSonido; s && s[k] && s[k](...a) } catch (e) { } };
   const calma = globalThis.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };

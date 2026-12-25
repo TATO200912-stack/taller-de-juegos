@@ -55,19 +55,20 @@ let FI = PFINCA.llanura, ES = PESTACION.otono; // como SEM: se fijan al crear ca
 
 // ================= mapa: relieve, parcelas, caminos, arroyo =================
 function hacerMapa() {
-  const r = rng(11), CA = Math.cos(.61), SA = Math.sin(.61), f1 = r() * 6.28, f2 = r() * 6.28, ax = FI.ax + r() * 90;
+  const FM = FI; // T0 se usa durante la partida: que no dependa del último campo creado
+  const r = rng(11), CA = Math.cos(.61), SA = Math.sin(.61), f1 = r() * 6.28, f2 = r() * 6.28, ax = FM.ax + r() * 90;
   const arroyoX = z => ax + 70 * Math.sin(z / 230 + f1) + 24 * Math.sin(z / 83 + f2) + 7 * Math.sin(z / 31 + f1 * 2);
   const dArroyo = (x, z) => { const h = 2, p = (arroyoX(z + h) - arroyoX(z - h)) / (2 * h); return Math.abs(x - arroyoX(z)) / Math.sqrt(1 + p * p) };
   // lomas largas; fuera del campo de juego crecen los cerros
-  const rl = rng(13), LOMAS = [], [nl, l0, l1, p0, p1, s0, s1] = FI.lomas; for (let i = 0; i < nl; i++) { const a = (i + rl() * .6) / nl * 6.283, d = l0 + rl() * l1, sg = s0 + rl() * s1; LOMAS.push([Math.cos(a) * d, Math.sin(a) * d, (p0 + rl() * p1) * sg / .607, 1 / (2 * sg * sg)]) } // lomas con laderas del 6-12 % (más el relieve de fondo)
+  const rl = rng(13), LOMAS = [], [nl, l0, l1, p0, p1, s0, s1] = FM.lomas; for (let i = 0; i < nl; i++) { const a = (i + rl() * .6) / nl * 6.283, d = l0 + rl() * l1, sg = s0 + rl() * s1; LOMAS.push([Math.cos(a) * d, Math.sin(a) * d, (p0 + rl() * p1) * sg / .607, 1 / (2 * sg * sg)]) } // lomas con laderas del 6-12 % (más el relieve de fondo)
   function T0(x, z) {
     const u = x * CA - z * SA, v = x * SA + z * CA, R = Math.hypot(x, z);
-    let h = ((vn(u / 430 + 20, v / 430 + 7) - .5) * 23 + (vn(v / 205 + 3, u / 205 + 31) - .5) * 9 + (vn(u / 88 + 50, v / 88 + 9) - .5) * 1.7) * FI.rel;
+    let h = ((vn(u / 430 + 20, v / 430 + 7) - .5) * 23 + (vn(v / 205 + 3, u / 205 + 31) - .5) * 9 + (vn(u / 88 + 50, v / 88 + 9) - .5) * 1.7) * FM.rel;
     for (const l of LOMAS) { const dx = x - l[0], dz = z - l[1], e = (dx * dx + dz * dz) * l[3]; if (e < 9) h += l[2] * Math.exp(-e) }
-    const d = dArroyo(x, z); h -= 6 * FI.vega * Math.exp(-(d * d) / (16000 * FI.vega)) + 1.15 * Math.exp(-(d * d) / 60);
+    const d = dArroyo(x, z); h -= 6 * FM.vega * Math.exp(-(d * d) / (16000 * FM.vega)) + 1.15 * Math.exp(-(d * d) / 60);
     if (R > 760) {
-      const e = sst(760, 1900, R); h += e * ((vn(u / 900 + 5, v / 900 + 2) - .35) * 46 + (vn(u / 330 + 8, v / 330) - .5) * 16) * FI.lejos - FI.caida * sst(800, 1500, R);
-      const m = Math.max(0, vn(u / 1150 + 71, v / 1150 + 13) - .42) * 2.4; h += sst(1500, 2700, R) * Math.min(1, m * 1.8) * 88 * FI.lejos; // páramos de cima llana
+      const e = sst(760, 1900, R); h += e * ((vn(u / 900 + 5, v / 900 + 2) - .35) * 46 + (vn(u / 330 + 8, v / 330) - .5) * 16) * FM.lejos - FM.caida * sst(800, 1500, R);
+      const m = Math.max(0, vn(u / 1150 + 71, v / 1150 + 13) - .42) * 2.4; h += sst(1500, 2700, R) * Math.min(1, m * 1.8) * 88 * FM.lejos; // páramos de cima llana
       const c = Math.hypot(x - CERRO.x, (z - CERRO.z) * 1.5); h += 46 * (1 - sst(60, 400, c));
       const p = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); h += 22 * (1 - sst(60, 330, p));
     }
@@ -88,7 +89,7 @@ function hacerMapa() {
     return o;
   }
   function parte(p, prof) {
-    let cx = 0, cz = 0; for (const q of p) { cx += q.x / p.length; cz += q.z / p.length } const A = area(p), R = Math.hypot(cx, cz), meta = (R < 900 ? 24000 + r() * 42000 : 90000 + r() * 160000) * FI.parc;
+    let cx = 0, cz = 0; for (const q of p) { cx += q.x / p.length; cz += q.z / p.length } const A = area(p), R = Math.hypot(cx, cz), meta = (R < 900 ? 24000 + r() * 42000 : 90000 + r() * 160000) * FM.parc;
     if (prof > 2 && A < meta || p.length > 9) { hojas.push({ p, cx, cz, A }); return { hoja: hojas.length - 1 } }
     let mejor = 0, th = 0; for (const q of [th0, th0 + Math.PI / 2]) { const c = Math.cos(q), s = Math.sin(q); let a = 1e9, b = -1e9; for (const v of p) { const d = v.x * c + v.z * s; a = Math.min(a, d); b = Math.max(b, d) } if (b - a > mejor) { mejor = b - a; th = q } }
     th += (r() - .5) * .2; const nx = Math.cos(th), nz = Math.sin(th); let a = 1e9, b = -1e9; for (const v of p) { const d = v.x * nx + v.z * nz; a = Math.min(a, d); b = Math.max(b, d) }
@@ -107,7 +108,7 @@ function hacerMapa() {
     Q.d = d; Q.c = c; Q.h = h; return Q;
   }
   // cultivo, dirección de labor y tinte
-  const c0 = FI.cult.map((q, i) => q * ES.cult[i]), sc = c0[0] + c0[1] + c0[2], CULT = Math.abs(sc - 1) < 1e-9 ? c0 : c0.map(q => q / sc);
+  const c0 = FM.cult.map((q, i) => q * ES.cult[i]), sc = c0[0] + c0[1] + c0[2], CULT = Math.abs(sc - 1) < 1e-9 ? c0 : c0.map(q => q / sc);
   const cuenta = [0, 0, 0]; let idx = 0; const centro = donde(0, 0).h;
   hojas.map(h => [Math.hypot(h.cx, h.cz), h]).sort((a, b) => a[0] - b[0]).forEach(([R, h]) => {
     const w = CULT.map((q, i) => q * (1.1 - (cuenta[i] / (cuenta[0] + cuenta[1] + cuenta[2] + 1)) / q * .8) + r() * .22); let t = w.indexOf(Math.max(...w)); if (h === centro) t = 0; cuenta[t]++;
@@ -887,7 +888,7 @@ function corteza(THREE) { // relieve de corteza en gris
 // ================= el campo =================
 export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, onProgreso, finca, estacion } = {}) {
   const T00 = performance.now(), tiempos = {}, hito = n => { tiempos[n] = Math.round(performance.now() - T00) };
-  const fiId = PFINCA[finca] ? finca : 'llanura', esId = PESTACION[estacion] ? estacion : 'otono'; FI = PFINCA[fiId]; ES = PESTACION[esId];
+  const fiId = PFINCA[finca] ? finca : 'llanura', esId = PESTACION[estacion] ? estacion : 'otono'; FI = PFINCA[fiId]; ES = PESTACION[esId]; const EST = ES;
   Object.assign(SOL, SOL0); SEM = (typeof semilla === 'string' ? [...semilla].reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0) | 0, 7) : semilla) | 0; const SEMI = SEM;
   const M = hacerMapa(), PB = poblar(M), { H, donde } = M, grupo = new THREE.Group(), des = []; grupo.name = 'campo'; scene.add(grupo); hito('mapa');
   const attr = renderer.getContext().getContextAttributes(), a2c = !!(attr && attr.antialias), cap = renderer.capabilities; let nq = NIVEL(calidad), Q = CALIDAD[nq];
@@ -923,7 +924,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     const c = PB.cosas; for (const m of c.majanos) som(m.x, m.z, 0, m.h, m.r, .8); for (const p of c.pacas) som(p.x, p.z, 0, 1.15, .75, .85); if (c.palomar) som(c.palomar.x, c.palomar.z, 0, 6.6, 4.2, .95); if (c.nave) som(c.nave.x, c.nave.z, 0, 5.4, 9, .95);
   }
   sombrasLargas();
-  const FA = new Uint8Array(FP * FP * 4), pal = [ORO, TIE, VER], s8 = v => 255 * Math.pow(lim(v, 0, 1), 1 / 2.2);
+  const FA = new Uint8Array(FP * FP * 4), pal = [ORO.map((v, i) => v * (EST.pri ? [.8, .78, .74][i] : 1)), TIE.map((v, i) => v * FI.suelo[i]), VER.map((v, i) => v * (EST.pri ? [1.15, 1.35, .9][i] : EST.inv ? [.95, .9, .95][i] : 1))], s8 = v => 255 * Math.pow(lim(v, 0, 1), 1 / 2.2);
   M.recorrer(FP, -LEJ, 2 * LEJ / FP, (i, j, x, z, q) => {
     const k = (j * FP + i) * 4, t = q.h.tipo, f = .78 + .4 * q.h.tinte / 255, c = Math.abs(q.c) < 4 ? CAM : q.d < 4 ? HIE.map(e => e * .8) : pal[t].map((e, i) => e * f * tonoJS(t, q.h.tinte / 255)[i]); for (let e = 0; e < 3; e++) FA[k + e] = s8(c[e]); FA[k + 3] = 255 * [.95, 0, .6][t];
   });
@@ -1252,10 +1253,10 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   }
   function tiempo(tipo) {
     if (tipo === 'azar') { const l = ['despejado', 'despejado', 'niebla', 'nublado', 'llovizna', 'ventoso']; tipo = l[(Math.imul(SEMI ^ 0x5bd1, 2654435761) >>> 0) % l.length] }
-    const o = TIEMPOS[tipo] || TIEMPOS.despejado; TI.tipo = TIEMPOS[tipo] ? tipo : 'despejado'; TI.o = o; TI.ta = 0; TI.N = o.N; TI.D = o.D; TI.L = o.L; TI.W = o.W; TI.M = o.L ? .3 : tipo === 'nublado' ? .1 : 0; TI.E = o.E * (horaH > 12.5 ? .3 : horaH > 11 ? .6 : 1); aplicaTiempo(); return estadoTiempo();
+    const o = TIEMPOS[tipo] || TIEMPOS.despejado; TI.tipo = TIEMPOS[tipo] ? tipo : 'despejado'; TI.o = o; TI.ta = 0; TI.N0 = Math.max(o.N, EST.inv ? .3 : 0); TI.lev = o.lev || EST.inv; TI.N = TI.N0; TI.D = o.D; TI.L = o.L; TI.W = o.W; TI.M = o.L ? .3 : tipo === 'nublado' ? .1 : 0; TI.E = o.E * (horaH > 12.5 ? .3 : horaH > 11 ? .6 : 1) * (EST.pri ? 0 : EST.inv ? 1.35 : 1); aplicaTiempo(); return estadoTiempo();
   }
   function pasoTiempo(dt) { // la niebla se levanta, la escarcha se funde al sol y los charcos crecen con la llovizna
-    if (!(dt > 0)) return; dt = Math.min(dt, .1); TI.ta += dt; const o = TI.o; TI.N = o.lev ? o.N * (.1 + .9 * (1 - sst(45, 420, TI.ta))) : o.N; TI.M = lim(TI.M + (o.L ? dt / 240 : -dt / 1200), 0, 1); TI.E = Math.max(0, TI.E - dt * (1 - TI.D) * (1 - .6 * TI.N) / 540); U.uNubT.value += dt * (1 + 4 * TI.W); aplicaTiempo();
+    if (!(dt > 0)) return; dt = Math.min(dt, .1); TI.ta += dt; const o = TI.o, N0 = TI.N0 ?? o.N, lev = TI.N0 == null ? o.lev : TI.lev; TI.N = lev ? N0 * (EST.inv ? .45 + .55 * (1 - sst(60, 600, TI.ta)) : .1 + .9 * (1 - sst(45, 420, TI.ta))) : N0; /* en invierno la niebla de los hondos no se va del todo */ TI.M = lim(TI.M + (o.L ? dt / 240 : -dt / 1200), 0, 1); TI.E = Math.max(0, TI.E - dt * (1 - TI.D) * (1 - .6 * TI.N) / (EST.inv ? 1700 : 540)); U.uNubT.value += dt * (1 + 4 * TI.W); aplicaTiempo();
   }
   const estadoTiempo = () => ({ tipo: TI.tipo, niebla: TI.N, nubes: TI.D, lluvia: TI.L, mojado: TI.M, viento: TI.W, escarcha: TI.E });
   function hora(h, s) {
@@ -1316,7 +1317,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     nq = NIVEL(n); Q = CALIDAD[nq]; UL.arbol.value.fromArray(Q.arbol); UL.mata.value.fromArray(Q.mata); MAT.arbol.uFijo.value = MAT.mata.uFijo.value = Q.sombraF; calHierba(); sx = 1e9; sucio = true;
     sol.shadow.mapSize.set(Q.mapa, Q.mapa >> 1); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null } return nq;
   }
-  U.uBk.value = corteza(THREE); des.push(U.uBk.value); ponCalidad(nq); ponSol([SOL0.x, SOL0.y, SOL0.z], false); hito('montado');
+  U.uBk.value = corteza(THREE); des.push(U.uBk.value); ponCalidad(nq); ponSol([SOL0.x, SOL0.y, SOL0.z], false); if (EST !== PESTACION.otono) tiempo('despejado'); hito('montado');
 
   // ---------- recursos ----------
   const img = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(n)); i.src = BASE + n }), av = f => onProgreso && onProgreso(f), pausa = () => new Promise(r => setTimeout(r, 0)); let env = null, vivo = true;
@@ -1340,5 +1341,5 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     } catch (e) { console.warn('Campo: compilación', e) } hito('listo'); av(1); return true;
   })();
   function liberar() { vivo = false; scene.remove(grupo); if (env) { if (scene.environment === env.texture) scene.environment = null; env.dispose() } scene.fog = nieblaAntes; for (const e of ESP) for (const m of e.mesh) m.dispose(); if (impo) impo.dispose(); if (sol.shadow.map) sol.shadow.map.dispose(); for (const d of des) d.dispose() }
-  return { H: Hf, Hd, tipoSuelo, charco, obstaculos: PB.obstaculos, perdederos: PB.perdederos, camas: PB.camas, limite: LIMITE, sol, dirSol, hora, tiempo, get estadoTiempo() { return estadoTiempo() }, viento, actualizar, calidad: ponCalidad, liberar, listo, polvo, pisadas, huella, evento, sangre, arrastre, verSangre, aves, vida: { rebano: vida.base, tractor: vida.tractor }, grupo, tiempos, cosas: PB.cosas, parcelas: M.hojas.filter(h => h.R < 900).map(h => ({ x: h.cx, z: h.cz, tipo: TIPOS[h.tipo], ang: h.ang })) };
+  return { H: Hf, Hd, tipoSuelo, charco, obstaculos: PB.obstaculos, perdederos: PB.perdederos, camas: PB.camas, limite: LIMITE, sol, dirSol, hora, tiempo, get estadoTiempo() { return estadoTiempo() }, viento, actualizar, calidad: ponCalidad, liberar, listo, polvo, pisadas, huella, evento, sangre, arrastre, verSangre, aves, vida: { rebano: vida.base, tractor: vida.tractor }, grupo, tiempos, cosas: PB.cosas, finca: fiId, estacion: esId, fincas: FINCAS, estaciones: ESTACIONES, parcelas: M.hojas.filter(h => h.R < 900).map(h => ({ x: h.cx, z: h.cz, tipo: TIPOS[h.tipo], ang: h.ang })) };
 }
