@@ -112,8 +112,7 @@ u0=np.linspace(UC-.004,.238,19);C_=np.array([H(a,ranf(a)) for a in u0]);R_=np.ar
 Tt=Tt[:,::-1];Nn=-Nn  # se ve por dentro
 sv=(P-G.HO)@G.HV-np.array([ranf(a) for a in (P-G.HO)@G.HA]);w=np.zeros((len(P),len(hu)));km=1-paso(sv,-.0022,.0022);w[:,id['mandibula']]=km;w[:,id['cabeza']]=1-km
 ra=np.zeros((len(P),3));ra[:,0]=paso(np.abs(sv),.0030,.0052);ra[:,2]=sv>.003  # lo que se estira (|sv|<2,5 mm) va todo liso y oscuro, sin paladar: las crestas estiradas eran las rayitas del fondo; r: 0 en la banda que se estira (pared del fondo, en sombra), 1 en paladar y suelo; b: paladar
-uP=(P-G.HO)@G.HA;Tt=Tt[~((np.abs(sv)[Tt]<.003).all(1)&(uP[Tt]>UC+.008).all(1))]  # sin la pared que se estira delante de la comisura: la piel se ve por las dos caras y esa pared tapaba la boca abierta; detras queda la cara de atras de la piel, oscura
-atras=(uP[Tt]<UC+.006).all(1);n_=len(P)
+uP=(P-G.HO)@G.HA;atras=(uP[Tt]<UC+.006).all(1);n_=len(P)
 P=np.concatenate([P,P]);Nn=np.concatenate([Nn,-Nn]);Tt=np.concatenate([Tt,Tt[atras][:,::-1]+n_]);w=np.concatenate([w,w]);ra2=ra.copy();ra2[:,1]=1;ra=np.concatenate([ra,ra2]);pieza(P,Nn,Tt,w,.75,ra)  # la comisura (atras) se ve por las dos caras; delante se ve el interior y los dientes
 # piezas curvas (dientes, unas, bigotes): tubo a lo largo de una curva de Bezier; rb.r = 0 en la raiz .. 1 en la punta
 def curvo(base,ctrl,punta,ra,rb_,U,k=6,n=10,perfil=None,cerr=True):
