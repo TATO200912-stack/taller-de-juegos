@@ -391,11 +391,11 @@ const NIVEL = c => { const n = typeof c === 'string' ? { baja: 0, media: 1, alta
 const F = v => { const s = (+v).toFixed(5); return v < 0 ? '(' + s + ')' : s }, V3 = a => `vec3(${a.map(F).join()})`;
 const ORO = [.40, .318, .198], TIE = [.185, .130, .084], VER = [.088, .128, .042], HIE = [.285, .225, .125], CAM = [.33, .262, .18];
 const GL_COL = `const vec3 ORO=${V3(ORO)},TIE=${V3(TIE)},VER=${V3(VER)},HIE=${V3(HIE)},CAM=${V3(CAM)},ZZ=vec3(0.);
-uniform vec3 uSol; uniform vec4 uTie; uniform float uEsc;
+uniform vec3 uSol; uniform vec4 uTie; uniform float uEsc; uniform vec4 uEst; uniform vec3 uSue; /* uEst: invierno, primavera, charcos de más, hielo · uSue: tinte de la tierra de la finca */
 #define SOL uSol
 #define SOLH normalize(vec3(uSol.x,0.,uSol.z))
 const float SURCO=${F(SURCO)},ASUR=${F(ASURCO)},HIL=${F(HILERA)},HSI=${F(HSIEMBRA)},DPI=6.2831853;
-vec3 invierno(vec3 c,float k){ float l=dot(c,vec3(.3,.55,.15)); return mix(vec3(l),c,1.-k)*vec3(.98,.985,1.03); }
+vec3 invierno(vec3 c,float k){ k=clamp(k+.14*uEst.x-.12*uEst.y,0.,1.); float l=dot(c,vec3(.3,.55,.15)); return mix(vec3(l),c,1.-k)*mix(vec3(.98,.985,1.03),vec3(.95,.97,1.05),uEst.x); }
 vec3 tonoP(float T,float ti){ float f=fract(ti*5.37); return T==0.?mix(vec3(1.10,1.06,1.),vec3(.80,.69,.54),f):T==1.?mix(vec3(1.40,1.,.76),vec3(.74,.76,.80),f):T==2.?mix(vec3(.72,.90,.72),vec3(1.28,1.16,.84),f):vec3(1.); }`;
 const tonoJS = (T, ti) => { const f = (ti * 5.37) % 1, m = (a, c) => a.map((v, i) => v + (c[i] - v) * f); return T === 0 ? m([1.10, 1.06, 1], [.80, .69, .54]) : T === 1 ? m([1.40, 1, .76], [.74, .76, .80]) : m([.72, .90, .72], [1.28, 1.16, .84]) };
 // Bruma: fina en todo el campo y espesa en los hondos (exponencial con la altura), del color del horizonte en esa dirección.
@@ -532,21 +532,22 @@ void main(){
    col=capa(1.,P,1.55,gx,gy,mz*(1.-lej)+lej*.7,nt).rgb*(.86+.3*ti); float kr=1.-smoothstep(.2,.6,fu/HIL),b=.5-.5*cos(u/HIL*DPI),p=abs(fract(u/5.4+n2*.04)-.5),cor=smoothstep(.13,.05,p),kp=1.-smoothstep(.15,.5,fu/5.4),rod=smoothstep(.03,.012,abs(p-.3))*kp;
    col*=mix(.9,mix(.62,1.12,b),kr); fv=mix(.25+.35*b*kr,.95,rel); col=mix(col,ORO*(.72+.36*ti)*(.8+.4*n3)*mix(1.,.72+.5*b,kr),rel*(.5+.45*(1.-abs(V.y)))); col=mix(col,vec3(.62,.47,.26),cor*kp*.32); col*=1.-rod*(.26+.22*step(.5,fract(v*2.7+abs(p-.3)*24.))*(1.-smoothstep(5.,22.,dis))); ao=mix(1.,.72+.28*(1.-b),kr*(1.-lej)); { vec2 sh2=normalize(SOL.xz); float us2=dot(P,vec2(-sh2.y,sh2.x)),vs2=dot(P,sh2),q=ruS(vec2(us2*26.+(ruS(P*2.3+17.)-.5)*5.,vs2*2.1))*.62+ruS(vec2(us2*43.+3.7,vs2*3.4+11.))*.38; propia=mix(1.,.5+.62*smoothstep(.28,.68,q),(1.-smoothstep(4.,22.,dis))); /* sombras de los tallos: dos octavas y con la fila torcida, que con una sola se veía la rejilla del ruido (cuadraditos de cerca) */ } esc=.35;
   }else if(T==1.){ // barbecho alzado: surcos hondos
-   col=capa(0.,P,1.35,gx,gy,mz*.7+lej*.25,nt).rgb*(.8+.34*ti)*vec3(.84,.93,1.04); float kr=1.-smoothstep(.22,.7,fu/SURCO),h=lomo(u),hp=0.,su=dot(SOL.xz,n);
+   col=capa(0.,P,1.35,gx,gy,mz*.7+lej*.25,nt).rgb*(.8+.34*ti)*vec3(.84,.93,1.04)*uSue; float kr=1.-smoothstep(.22,.7,fu/SURCO),h=lomo(u),hp=0.,su=dot(SOL.xz,n);
 #ifndef SURCOS
    N=normalize(N+vec3(n.x,0.,n.y)*sin(u/SURCO*DPI)*ASUR*DPI/SURCO*kr);
 #endif
    for(int i=1;i<5;i++){float q=float(i)*.13; hp=max(hp,lomo(u+su*q)-h-q*SOL.y);} propia=mix(.72,1.-.88*smoothstep(0.,.035,hp),kr); ao=mix(1.,.86+.3*smoothstep(-ASUR,ASUR,h),kr); col*=mix(.92,.74+.4*smoothstep(-ASUR,ASUR*.7,h),kr);
-   float pa=abs(fract(u/6.4)-.5); col*=1.-.16*smoothstep(.05,.0,pa)*(1.-smoothstep(.2,.6,fu/6.4)); esc=.25*smoothstep(-.02,ASUR,h); hielo=uTie.z*kr*smoothstep(-ASUR*.3,-ASUR*.85,h)*smoothstep(.62,.5,ruS(P/3.1+9.)*.7+n2*.3-uTie.z*.22);
+   float pa=abs(fract(u/6.4)-.5); col*=1.-.16*smoothstep(.05,.0,pa)*(1.-smoothstep(.2,.6,fu/6.4)); esc=.25*smoothstep(-.02,ASUR,h); float mo=max(uTie.z,uEst.z); hielo=mo*kr*smoothstep(-ASUR*.3,-ASUR*.85,h)*smoothstep(.62,.5,ruS(P/3.1+9.)*.7+n2*.3-mo*.22);
+   if(uEst.y>0.){ float hv=smoothstep(.42,.75,n2*.55+r3.g*.45)*uEst.y; col=mix(col,VER*(.9+.5*n3)*vec3(1.05,1.12,.9),hv*.55*kr+hv*.3*(1.-kr)); fv=max(fv,hv*.4); } /* primavera: hierba que nace en el barbecho */
   }else if(T==2.){ // cereal recién nacido
-   vec3 so=capa(0.,P,1.7,gx,gy,mz*.7+lej*.25,nt).rgb*vec3(.74,.82,.90); nt.xy*=.7; float kr=1.-smoothstep(.2,.6,fu/HSI),b=.5-.5*cos(u/HSI*DPI),man=.62+.76*smoothstep(.2,.8,n1*.5+n2*.5),p=abs(abs(fract(u/14.)-.5)-.066),rod=smoothstep(.016,.007,p)*(1.-smoothstep(.12,.4,fu/14.)); b=pow(b,2.5);
-   vec3 ve=VER*(.8+.5*ti)*(.75+.5*n3); float cob=mix(.40+.34*(1.-abs(V.y)),b*mix(.34,.7,smoothstep(8.,30.,dis))*(.4+.8*r3.g),kr)*man; cob=mix(cob*.8,cob*1.15,rel)*(1.-rod*.85); so*=1.-rod*(.2+.3*step(.5,fract(v*2.7+p*32.))*(1.-smoothstep(5.,22.,dis))); hielo=rod*smoothstep(.70-.2*uTie.z,.78-.2*uTie.z,ruS(P/1.7)*.8+n2*.2); col=mix(so*mix(1.,.82,b*kr),ve,clamp(cob,0.,.92)); fv=clamp(cob,0.,1.)*.85; esc=.55;
+   vec3 so=capa(0.,P,1.7,gx,gy,mz*.7+lej*.25,nt).rgb*vec3(.74,.82,.90)*uSue; nt.xy*=.7; float kr=1.-smoothstep(.2,.6,fu/HSI),b=.5-.5*cos(u/HSI*DPI),man=.62+.76*smoothstep(.2,.8,n1*.5+n2*.5),p=abs(abs(fract(u/14.)-.5)-.066),rod=smoothstep(.016,.007,p)*(1.-smoothstep(.12,.4,fu/14.)); b=pow(b,2.5);
+   vec3 ve=VER*(.8+.5*ti)*(.75+.5*n3)*mix(vec3(1.),vec3(1.12,1.3,.95),uEst.y)*mix(vec3(1.),vec3(.9,.86,.92),uEst.x); float cob=mix(.40+.34*(1.-abs(V.y)),b*mix(.34,.7,smoothstep(8.,30.,dis))*(.4+.8*r3.g),kr)*man; cob=mix(cob*.8,cob*1.15,rel)*(1.-rod*.85); cob=mix(cob,min(1.,cob*1.9+.25)*(1.-rod*.7),uEst.y)*(1.-.25*uEst.x); so*=1.-rod*(.2+.3*step(.5,fract(v*2.7+p*32.))*(1.-smoothstep(5.,22.,dis))); float mo=max(uTie.z,uEst.z); hielo=rod*smoothstep(.70-.2*mo,.78-.2*mo,ruS(P/1.7)*.8+n2*.2); col=mix(so*mix(1.,.82,b*kr),ve,clamp(cob,0.,.92)); fv=clamp(cob,0.,1.)*.85; esc=.55;
   }else{ col=capa(3.,P,1.9,gx,gy,mz,nt).rgb; fv=.4; esc=.4; }
   col*=tonoP(T,ti); if(T==0.)col=invierno(col,.28); else if(T==1.)col=invierno(col,.16);
   float wl=max(1.-smoothstep(.75,1.75,d+(n3-.5)*1.3),smoothstep(.35,.65,D.b+(n3-.5)*.5)); 
   if(wl>.003){ vec3 n4; vec3 q=capa(3.,P,1.9,gx,gy,mz,n4).rgb*mix(vec3(1.),vec3(.8,.92,.62),n2*.7); q=mix(q,HIE*(.7+.5*n3),lej*.7); col=mix(col,q,wl); nt=mix(nt,n4,wl); fv=mix(fv,.35+.5*lej,wl); ao=mix(ao,.85,wl); propia=mix(propia,1.,wl); esc=mix(esc,.5,wl); }
   float ac=abs(c),wc=1.-smoothstep(1.75,2.35,ac+(n3-.5)*.7);
-  if(wc>.003){ vec3 n4; vec3 q=capa(2.,P,2.1,gx,gy,mz,n4).rgb*(.86+.22*n2); float rr=exp(-pow((ac-.8)/.24,2.)),ce=1.-smoothstep(.12,.42,ac+(n3-.5)*.5); q*=1.-.24*rr; q=mix(q,HIE*vec3(.62,.72,.5)*(.8+.5*n3),ce*.65); n4.xy*=1.-.6*rr; col=mix(col,q,wc); nt=mix(nt,n4,wc); fv=mix(fv,ce*.3,wc); ao=mix(ao,1.-.12*rr,wc); propia=mix(propia,1.,wc); esc=mix(esc,.12+.3*ce,wc); hielo=max(hielo,wc*smoothstep(.25,.6,rr)*smoothstep(.62-.22*uTie.z,.72-.22*uTie.z,ruS(P/2.7+30.)*.7+n2*.3)); }
+  if(wc>.003){ vec3 n4; vec3 q=capa(2.,P,2.1,gx,gy,mz,n4).rgb*(.86+.22*n2); float rr=exp(-pow((ac-.8)/.24,2.)),ce=1.-smoothstep(.12,.42,ac+(n3-.5)*.5); q*=1.-.24*rr; q=mix(q,HIE*vec3(.62,.72,.5)*(.8+.5*n3),ce*.65); n4.xy*=1.-.6*rr; col=mix(col,q,wc); nt=mix(nt,n4,wc); fv=mix(fv,ce*.3,wc); ao=mix(ao,1.-.12*rr,wc); propia=mix(propia,1.,wc); esc=mix(esc,.12+.3*ce,wc); float mo=max(uTie.z,uEst.z); hielo=max(hielo,wc*smoothstep(.25,.6,rr)*smoothstep(.62-.22*mo,.72-.22*mo,ruS(P/2.7+30.)*.7+n2*.3)); }
  }else{ vec4 q=texture2D(tF,(P+${F(LEJ)})/${F(2 * LEJ)}); col=q.rgb*(.86+.28*n2); fv=q.a*.95; float md=smoothstep(.10,.3,1.-N.y); col=mix(col,vec3(.25,.20,.13)*(.8+.4*n2),md); }
  col*=(.86+.28*n1)*(1.-.24*uTie.z); ao*=mix(.62+.48*nt.z,1.,lej);
  // escarcha: aguanta donde no ha dado el sol y en los hondos
@@ -554,7 +555,17 @@ void main(){
  N=normalize(N+vec3(nt.x,0.,-nt.y)*mix(.95,.18,lej));
  float ndl=max(dot(N,SOL),0.),sh=sombraSol(1.-som*.85)*propia; ndl=mix(ndl,luzTallo(V)*(.7+.6*nt.z),fv);
  sh*=nube(P,dis); vec3 sal=col*(uSolC*ndl*sh+irr(N)*ao+uSolC*SOL.y*.09*(1.-sh)*ao);
- if(hielo>.01){ vec3 Nh=normalize(vN+vec3(nt.x,0.,-nt.y)*.05),R=reflect(V,Nh); R.y=abs(R.y); float fr=.05+.95*pow(1.-max(dot(-V,Nh),0.),5.),gr=(smoothstep(.03,.0,abs(r3.g-.5))*.5+.25*n3)*uEsc*(1.-uTie.z); vec3 ch=mix(col*.35*(uSolC*.17*sh+irr(N)),vec3(.62,.68,.74)*(uSolC*.17*sh+irr(N)),gr)+cieloR(R)*fr+uSolC*pow(max(dot(R,SOL),0.),300.)*3.*sh; sal=mix(sal,ch,hielo); }
+ if(hielo>.01){ vec3 Nh=normalize(vN+vec3(nt.x,0.,-nt.y)*.05),R=reflect(V,Nh); R.y=abs(R.y); float fr=.05+.95*pow(1.-max(dot(-V,Nh),0.),5.); vec3 Lh=uSolC*.17*sh+irr(N);
+  vec3 ag=col*.35*Lh+cieloR(R)*fr+uSolC*pow(max(dot(R,SOL),0.),300.)*3.*sh; /* agua: espejo oscuro */
+  float cg=clamp(max(uEst.w,smoothstep(.2,.7,uEsc)*(1.-uTie.z)),0.,1.)*(1.-uEst.y); vec3 hi=ag;
+  if(cg>.01){ /* hielo: placa casi blanca en el borde (poca agua y aire debajo), oscura y transparente en el centro, con grietas, burbujas y escarcha en granos */
+   float vis=1.-smoothstep(5.,24.,dis),f1=9.,f2=9.; vec2 cq=P*2.6+vec2(n2*1.7,n1*1.3),ci=floor(cq),cf=cq-ci;
+   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 o=vec2(float(i),float(j)),hh=fract(sin(vec2(dot(ci+o,vec2(127.1,311.7)),dot(ci+o,vec2(269.5,183.3))))*43758.5453); float d=length(o+hh-cf); if(d<f1){f2=f1;f1=d;}else if(d<f2)f2=d; }
+   float gri=(1.-smoothstep(0.,.03+pie*3.,f2-f1))*vis*smoothstep(.35,.7,hielo); vec2 bq=P*11.,bi=floor(bq),bh=fract(sin(vec2(dot(bi,vec2(41.3,289.1)),dot(bi,vec2(173.9,57.7))))*43758.5453); float bur=step(.84,bh.x)*smoothstep(.2,.1,length(bq-bi-.25-bh.yx*.5))*vis;
+   float bor=1.-smoothstep(.12,.82,hielo),lec=smoothstep(.42,.78,ruS(P*1.9+vec2(5.,3.))*.62+ruS(P*6.1+11.)*.38),gra=step(.93,fract(sin(dot(floor(P*70.),vec2(12.9898,78.233)))*43758.5453))*vis*uEsc;
+   float bl=clamp(max(max(bor*.9,lec*.5),max(gri*.8,bur*.75))+gra*.4,0.,1.); vec3 Rg=normalize(R+vec3(f1-.5,0.,f2-.5)*.12*gri);
+   hi=mix(col*vec3(.24,.27,.31)*Lh+vec3(.012,.016,.022)*Lh,vec3(.64,.68,.72)*Lh,bl)+cieloR(Rg)*fr*.55*(1.-.8*bl)+uSolC*pow(max(dot(Rg,SOL),0.),500.)*2.5*sh*(1.-bl); }
+  sal=mix(sal,mix(ag,hi,cg),hielo); }
  gl_FragColor=vec4(sal,1.);
  ${GL_FIN}
 }`;
@@ -623,13 +634,13 @@ void main(){
  float alto,ancho=1.,tipo; vec3 tin; vec2 t=vec2(cos(h.w*DPI),sin(h.w*DPI)); float fl=1.,cor=abs(c)<2.3?.3:1.;
  if(uG.w>.5&&!li)return; if((li||sec)&&uG.w<.5)k=uG.z>0.?k0*smoothstep(.6,1.7,di):k0; if(k<=.02)return;
  if(sec){ vec4 I=mapaI(p); if(!li&&(I.r!=0.||d<1.6))return; k*=1.-smoothstep(4.,10.,cameraPosition.y-alt(uCam2)); if(k<=.02)return; tipo=4.; alto=h2.z<.5?.42+.5*h2.w:.3+.22*h2.w; ancho=alto*(h2.z<.5?.62:.75); tin=vec3(.78,.72,.66)*(.8+.4*h2.y); fl=.35; }
- else if(li){ alto=(D.b>.5?.34:.42)+h2.z*h2.z*.6; alto*=cor; tipo=h2.w<.55?0.:1.; if(tipo>.5)alto*=.75; ancho=.8+h.z*.5; tin=mix(vec3(1.),vec3(.72,.92,.55),step(.78,h2.y)*.8)*(.8+.4*h2.w); if(uG.w<.5&&uG.z>0.&&h.z>.75)return; if(uG.z<=0.)alto=min(alto,.55)*.8; }
+ else if(li){ alto=(D.b>.5?.34:.42)+h2.z*h2.z*.6; alto*=cor; tipo=h2.w<.55?0.:1.; if(tipo>.5)alto*=.75; ancho=.8+h.z*.5; tin=mix(vec3(1.),vec3(.72,.92,.55),step(.78,h2.y)*.8)*(.8+.4*h2.w)*mix(vec3(1.),vec3(.8,1.04,.66),uEst.y*(.55+.45*h2.y))*mix(vec3(1.),vec3(.93,.92,.92),uEst.x); if(uG.w<.5&&uG.z>0.&&h.z>.75)return; if(uG.z<=0.)alto=min(alto,.55)*.8; }
  else{ if(uG.w>.5||abs(c)<2.4)return; vec4 I=mapaI(p); float T=I.r,ti=I.b/255.; t=vec2(cos(I.g/256.*PI),sin(I.g/256.*PI)); vec2 n=vec2(-t.y,t.x); float u=dot(p,n),pa=T==0.?HIL:HSI;
-  if(T==1.||T==3.){ if(T==1.?h.z>.035:h.z>.7)return; alto=.12+.22*h2.z; tipo=1.; tin=vec3(.75,.85,.6); }
+  if(T==1.||T==3.){ if(T==1.?h.z>.035+.2*uEst.y:h.z>.7)return; alto=(.12+.22*h2.z)*(1.-.25*uEst.x); tipo=1.; tin=mix(vec3(.75,.85,.6),vec3(.5,.9,.4),uEst.y); }
   else{ float us=(floor(u/pa)+.5)*pa; p+=n*(us-u+(h2.y-.5)*.05);
    if(uG.z>0.)k*=1.-smoothstep(3.,8.,cameraPosition.y-alt(uCam2)); if(k<=.02)return;
-   if(T==0.){ alto=(.135+.075*h.z)*(.86+.3*ti); tipo=2.; tin=mix(vec3(.86,.78,.68),vec3(1.12,1.02,.86),h2.z)*(.86+.3*ti)*tonoP(0.,ti); fl=.12; float pp=abs(fract(u/5.4)-.5); if(abs(pp-.3)<.022)alto*=.35; if(h2.w<.07){ if(textureLod(uR,p/70.+.6,0.).r+h.z*.3<.72)return; tipo=3.; alto=.05+.06*h2.z; tin=vec3(.78,.98,.74)*(.85+.3*h2.y); fl=.7; } }
-   else{ float man=.62+.76*smoothstep(.2,.8,textureLod(uR,p/1700.+.3,0.).g); alto=(.085+.075*h.z)*man; tipo=3.; tin=mix(vec3(.8,.95,.8),vec3(1.2,1.1,.8),h2.z)*(.85+.4*ti)*tonoP(2.,ti); fl=.7; float pp=abs(abs(fract(u/14.)-.5)-.066); if(pp<.013||h2.w>.75+.5*man)return; } } }
+   if(T==0.){ alto=(.135+.075*h.z)*(.86+.3*ti); tipo=2.; tin=mix(vec3(.86,.78,.68),vec3(1.12,1.02,.86),h2.z)*(.86+.3*ti)*tonoP(0.,ti); fl=.12; float pp=abs(fract(u/5.4)-.5); if(abs(pp-.3)<.022)alto*=.35; if(h2.w<.07+.16*uEst.y){ if(textureLod(uR,p/70.+.6,0.).r+h.z*.3<.72-.3*uEst.y)return; tipo=3.; alto=.05+.06*h2.z; tin=vec3(.78,.98,.74)*(.85+.3*h2.y); fl=.7; } }
+   else{ float man=.62+.76*smoothstep(.2,.8,textureLod(uR,p/1700.+.3,0.).g); alto=(.085+.075*h.z)*man*(1.+1.5*uEst.y-.2*uEst.x); tipo=3.; tin=mix(vec3(.8,.95,.8),vec3(1.2,1.1,.8),h2.z)*(.85+.4*ti)*tonoP(2.,ti)*mix(vec3(1.),vec3(1.05,1.18,.9),uEst.y); fl=.7+.4*uEst.y; float pp=abs(abs(fract(u/14.)-.5)-.066); if(pp<.013||h2.w>.75+.5*man+.4*uEst.y)return; } } }
  float y=alt(p); vec3 wp=vec3(p.x,y-.012,p.y),V=vec3(uCam2.x-p.x,0.,uCam2.y-p.y); vec3 lat=normalize(vec3(-V.z,0.,V.x)+1e-5);
  // viento a rachas y tallos que ceden al paso
  float ra=.35+.65*sin(uT*.7-p.x*.09-p.y*.05+sin(p.y*.07)); vec2 emp=(vec2(.8,.45)*ra*.16+vec2(sin(uT*2.6+p.x*2.1+p.y*1.7),cos(uT*2.1+p.x*1.3))*.05)*(.45+2.*uTie.w); float cede=0.;
@@ -669,12 +680,12 @@ void main(){ vec3 V=normalize(vW-cameraPosition),col; float a=1.,ti=vU.z,s;
 }`;
 // terrones del barbecho y piedras sueltas
 const VS_TERRON = `${GL_VS0}
-uniform vec2 uC0,uCam2; uniform vec4 uG; uniform int uN; varying vec3 vW,vN,vC; varying float vS;
+uniform vec2 uC0,uCam2; uniform vec4 uG; uniform int uN; uniform float uPied; varying vec3 vW,vN,vC; varying float vS;
 void main(){ ivec2 ce=ivec2(gl_InstanceID%uN,gl_InstanceID/uN); vec2 cel=uC0+vec2(ce); ivec2 q=ivec2(mod(cel,256.)); vec4 h=texelFetch(uR,(q+ivec2(31,7))%256,0),h2=texelFetch(uR,(q+ivec2(131,71))%256,0); vec2 p=(cel+h.xy)*uG.x;
  float k=1.-smoothstep(.7,1.,distance(p,uCam2)/uG.y+h2.x*.25); gl_Position=vec4(2.,2.,2.,1.); if(k<=.02)return; vec4 D=mapaD(p),I=mapaI(p); float d=D.r*12.75,c=(D.g*255.-127.)/10.,s; bool ba=I.r==1.&&d>1.6;
- if(ba)s=.012+.036*h.z*h.z*h.z; else if(abs(c)<2.6){ if(h2.w>.3||abs(abs(c)-.8)<.3)return; s=.012+.022*h.z*h.z; } else if(I.r==2.){ if(h2.w>.35)return; s=.008+.016*h.z*h.z; } else { if(h2.w>.14)return; s=.012+.055*h.z*h.z*h.z; }
+ if(ba)s=.012+.036*h.z*h.z*h.z; else if(abs(c)<2.6){ if(h2.w>.3||abs(abs(c)-.8)<.3)return; s=.012+.022*h.z*h.z; } else if(I.r==2.){ if(h2.w>.35)return; s=.008+.016*h.z*h.z; } else { if(h2.w>.14+.4*uPied)return; s=(.012+.055*h.z*h.z*h.z)*(1.+.8*uPied); }
  float an=I.g/256.*PI; vec2 n=vec2(-sin(an),cos(an)); float y=alt(p)+(ba?lomo(dot(p,n)):0.),g=h.w*DPI; vec3 b=position*(.72+.56*fract(sin(dot(position,vec3(12.9,78.2,37.7))+h.w*40.)*437.5)); b*=vec3(1.,.72,.8+.4*h2.y); vec2 cs=vec2(cos(g),sin(g)); b.xz=vec2(b.x*cs.x-b.z*cs.y,b.x*cs.y+b.z*cs.x); vec3 m=normalize(mix(normal,position,.75)); m.xz=vec2(m.x*cs.x-m.z*cs.y,m.x*cs.y+m.z*cs.x);
- vec3 wp=vec3(p.x,y+s*.25*k,p.y)+b*s*k,nw=normalize(m); vW=wp; vN=nw; vC=(ba||I.r==2.?TIE*vec3(1.1,1.02,.94):vec3(.27,.225,.165))*(.7+.6*h2.z); vS=D.a; vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mvPosition; ${GL_SOMV}
+ vec3 wp=vec3(p.x,y+s*.25*k,p.y)+b*s*k,nw=normalize(m); vW=wp; vN=nw; vC=(ba||I.r==2.?TIE*vec3(1.1,1.02,.94)*uSue:mix(vec3(.27,.225,.165),vec3(.46,.43,.38),uPied*step(.4,h2.y)))*(.7+.6*h2.z); vS=D.a; vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mvPosition; ${GL_SOMV}
 #include <fog_vertex>
 }`;
 const FS_TERRON = `#include <common>
@@ -886,10 +897,10 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   const bil = (A, u, v, c) => { const x0 = Math.floor(u), y0 = Math.floor(v), fx = u - x0, fy = v - y0, g = (i, j) => A[(((j & 255) * 256) + (i & 255)) * 4 + c] / 255; return (g(x0, y0) * (1 - fx) + g(x0 + 1, y0) * fx) * (1 - fy) + (g(x0, y0 + 1) * (1 - fx) + g(x0 + 1, y0 + 1) * fx) * fy };
   const ruJ = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j; return bil(RU, i + f * f * (3 - 2 * f), j + g * g * (3 - 2 * g), 0) };
   function charco(x, z) {
-    if (!(Math.abs(x) < L && Math.abs(z) < L)) return 0; SEM = SEMI; const q = donde(x, z), n2 = bil(RU, (x / 1700 + .3) * 256 - .5, (z / 1700 + .3) * 256 - .5, 1), M = U.uTie.value.z, ac = Math.abs(q.c); let h = 0;
+    if (!(Math.abs(x) < L && Math.abs(z) < L)) return 0; SEM = SEMI; const q = donde(x, z), n2 = bil(RU, (x / 1700 + .3) * 256 - .5, (z / 1700 + .3) * 256 - .5, 1), M = Math.max(U.uTie.value.z, U.uEst.value.z), ac = Math.abs(q.c); let h = 0;
     if (ac < 2.4) { const rr = Math.exp(-(((ac - .8) / .24) ** 2)), wc = 1 - sst(1.75, 2.35, ac); h = wc * sst(.25, .6, rr) * sst(.62 - .22 * M, .72 - .22 * M, ruJ(x / 2.7 + 30, z / 2.7 + 30) * .7 + n2 * .3) }
     else if (q.d > 1.25 && q.h.tipo === 2) { const u = -x * Math.sin(q.h.aq / 256 * Math.PI) + z * Math.cos(q.h.aq / 256 * Math.PI), p = Math.abs(Math.abs(((u / 14) % 1 + 1) % 1 - .5) - .066); h = sst(.016, .007, p) * sst(.70 - .2 * M, .78 - .2 * M, ruJ(x / 1.7, z / 1.7) * .8 + n2 * .2) }
-    else if (q.d > 1.25 && q.h.tipo === 1 && M > 0) { const u = -x * q.h.sin + z * q.h.cos, hh = lomoJS(u); h = M * sst(-ASURCO * .3, -ASURCO * .85, hh) * sst(.62, .5, ruJ(x / 3.1 + 9, z / 3.1 + 9) * .7 + n2 * .3 - M * .22) }
+    else if (q.d > 1.25 && q.h.tipo === 1 && M > 0) { /* mismo umbral que el sombreador: M ya cuenta los charcos de la estación */ const u = -x * q.h.sin + z * q.h.cos, hh = lomoJS(u); h = M * sst(-ASURCO * .3, -ASURCO * .85, hh) * sst(.62, .5, ruJ(x / 3.1 + 9, z / 3.1 + 9) * .7 + n2 * .3 - M * .22) }
     return h;
   }
   const Hf = (x, z) => { SEM = SEMI; return H(x, z) };
@@ -926,7 +937,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   const U = {
     tD: { value: dat(DA, MP, MP) }, tI: { value: dat(ID, MP, MP, { n: 1 }) }, uR: { value: tR }, uN0: { value: tR }, tH: { value: dat(M.HH, NT + 1, NT + 1, { n: 1, f: THREE.RedFormat, t: THREE.FloatType }) }, tF: { value: tF },
     uCo: { value: capas(liso(l => [...COL0[l].map(s8), 255]), 4, 8, 1) }, uNo: { value: capas(liso(() => [128, 128, 150, 255]), 4, 8) }, uPl: { value: gris }, uPn: { value: dat(new Uint8Array([128, 128, 255, 255]), 1, 1) }, uBk: { value: null }, tC: { value: gris }, uListo: { value: 0 },
-    uSH: { value: vec([[.45, .54, .66], [.10, .15, .24], [.07, .05, .02], [.10, .07, .03], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]) }, uSolC: { value: new THREE.Vector3(4.1, 3.075, 2.01) }, uZona: { value: new THREE.Vector4(1e6, 0, 30, 0) }, uT: RELOJ, uTn: RELOJ, uRad: { value: 50 }, uCob: { value: .43 }, uTie: { value: new THREE.Vector4(0, 0, 0, .3) }, uSangre: { value: 1 }, uEsc: { value: 1 }, uNubT: { value: 0 }, uLlu: { value: 0 }, uAz: { value: 0 }, uSol: { value: new THREE.Vector3(SOL.x, SOL.y, SOL.z) }, uCam: { value: new THREE.Vector3() }, uCam2: { value: new THREE.Vector2() }, uZoom: { value: 1 }, uPis: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1e6, 0, 0, .7)) }, uPisT: { value: dat(new Uint8Array(NPT * NPT * 4).map((_, i) => i % 4 === 2 ? 0 : 128), NPT, NPT, { rep: 1 }) }, uPisC: { value: new THREE.Vector3(1e6, 0, 0) },
+    uSH: { value: vec([[.45, .54, .66], [.10, .15, .24], [.07, .05, .02], [.10, .07, .03], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]) }, uSolC: { value: new THREE.Vector3(4.1, 3.075, 2.01) }, uZona: { value: new THREE.Vector4(1e6, 0, 30, 0) }, uT: RELOJ, uTn: RELOJ, uRad: { value: 50 }, uCob: { value: .43 }, uTie: { value: new THREE.Vector4(0, 0, 0, .3) }, uSangre: { value: 1 }, uEsc: { value: 1 }, uEst: { value: new THREE.Vector4(ES.inv, ES.pri, ES.inv ? .4 : ES.pri ? .3 : 0, ES.inv) }, uSue: { value: new THREE.Vector3(...FI.suelo) }, uPied: { value: FI.piedras ? 1 : 0 }, uNubT: { value: 0 }, uLlu: { value: 0 }, uAz: { value: 0 }, uSol: { value: new THREE.Vector3(SOL.x, SOL.y, SOL.z) }, uCam: { value: new THREE.Vector3() }, uCam2: { value: new THREE.Vector2() }, uZoom: { value: 1 }, uPis: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1e6, 0, 0, .7)) }, uPisT: { value: dat(new Uint8Array(NPT * NPT * 4).map((_, i) => i % 4 === 2 ? 0 : 128), NPT, NPT, { rep: 1 }) }, uPisC: { value: new THREE.Vector3(1e6, 0, 0) },
   };
   const UL = { arbol: { value: new THREE.Vector4() }, mata: { value: new THREE.Vector4() } };
 
