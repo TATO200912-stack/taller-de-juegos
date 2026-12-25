@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["criadero"]={"nombre":"Criadero","estado":"trabajando","tarea":"Leyendo el criadero y las notas para ampliarlo","progreso":3,"log":["Empiezo: fichas, tienda, veterinario, 2 minijuegos y logros"],"t":1798219587456};
+window.TALLER=window.TALLER||{};TALLER["criadero"]={"nombre":"Criadero","estado":"trabajando","tarea":"Diseñando fichas, tienda, veterinario, minijuegos y logros","progreso":8,"log":["Leído el criadero: 394 líneas, 5 entrenamientos","Cartera compartida con Temporada: la defino yo en NOTAS"],"t":1798219816980};
