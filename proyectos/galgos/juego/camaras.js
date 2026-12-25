@@ -115,7 +115,7 @@ export function crearCamaras(THREE, op = {}) {
   function lugarLibre(x, z) { return libre(x, z) || 0 }
   function iniciaPlano(nom) {
     S.plano = nom; S.t = 0; S.nuevo = true; S.anclaOK = false;
-    S.durar = { lateral: 6 + Math.random() * 3, caballo: 4 + Math.random() * 2, ras: 6, cenital: 2.4, cerca: 3.5 + Math.random() * 1.5, caida: 3.2 }[nom];
+    S.durar = { lateral: 6 + Math.random() * 3, caballo: 4 + Math.random() * 2, ras: 6, cenital: 2.4, cerca: 3.5 + Math.random() * 1.5, caida: 3.5 }[nom];
     if (nom === 'lateral' || nom === 'ras' || nom === 'cerca') { // lado con la vista más limpia
       const a = perp(1).clone(), d = nom === 'lateral' ? 30 : nom === 'ras' ? 4.5 : 4, x1 = lid.x + a.x * d, z1 = lid.z + a.z * d, x2 = lid.x - a.x * d, z2 = lid.z - a.z * d;
       const m1 = lugarLibre(x1, z1) + abs(H(x1, z1) - c.y) * .2, m2 = lugarLibre(x2, z2) + abs(H(x2, z2) - c.y) * .2; S.lado = m1 <= m2 ? (m1 === m2 ? -S.lado : 1) : -1;
@@ -183,7 +183,7 @@ export function crearCamaras(THREE, op = {}) {
     else if (S.man <= 0) {
       S.t += dt; let quiero = null;
       if (S.cae && S.plano !== 'caida' && !S.cae.visto) { S.cae.visto = true; S.pend = null; quiero = 'caida' }   // [interfaz] corte a la caída en cuanto pasa
-      else if (S.plano === 'caida') { const K = S.cae; if (!K || S.t > S.durar || (S.t > 2.2 && K.p && K.p.v > 9)) { S.cae = null; quiero = 'lateral' } }
+      else if (S.plano === 'caida') { const K = S.cae; if (!K || S.t > S.durar || (S.t > 2.7 && K.p && K.p.v > 9)) { S.cae = null; quiero = 'lateral' } }
       else if (S.pend) { const [tipo, t0] = S.pend; if (S.reloj - t0 > 1) S.pend = null; else if (S.t > 1.2) { quiero = tipo === 'quiebro' ? (S.reloj - S.ultCenital > 7 ? 'cenital' : null) : 'cerca'; if (quiero === S.plano) quiero = null; S.pend = null } }
       if (!quiero && S.plano !== 'caida' && (S.t > S.durar || !plano_vale())) quiero = siguiente();
       if (quiero) { if (quiero === 'cenital') S.ultCenital = S.reloj; iniciaPlano(quiero); corte = true }
