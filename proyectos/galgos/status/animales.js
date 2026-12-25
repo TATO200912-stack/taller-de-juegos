@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["animales"]={"nombre": "Animales", "estado": "trabajando", "tarea": "Más detalles: pesos de la axila, uñas, bigotes, trufa, dientes, venas", "progreso": 3, "log": ["Empiezo: leo notas y preparo pruebas"], "t": 1798213407460};
+window.TALLER=window.TALLER||{};TALLER["animales"]={"nombre": "Animales", "estado": "trabajando", "tarea": "Más detalles: pesos de la axila, uñas, bigotes, trufa, dientes, venas", "progreso": 60, "log": ["Boca: sin rayitas al fondo, sin agujero en la comisura, labio sin escalones"], "t": 1798216138599};
