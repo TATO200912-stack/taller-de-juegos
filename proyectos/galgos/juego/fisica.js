@@ -78,7 +78,7 @@ export function definirMuneco(J, ex, dedo, tipo) {
 export class Muneco {
   constructor(THREE, def) {
     this.T = THREE; this.def = def; const n = def.P.length; this.n = n; this.E = def.E;
-    this.x = new Float64Array(n * 3); this.o = new Float64Array(n * 3); this.w = new Float64Array(n); this.r = new Float64Array(n); this.rest = new Float64Array(n * 3); this.tgt = new Float64Array(n * 3); this.vg = new Float64Array(n); this.tc = new Float64Array(n); this.pen0 = new Float64Array(n); this.amort = .9;
+    this.x = new Float64Array(n * 3); this.o = new Float64Array(n * 3); this.w = new Float64Array(n); this.r = new Float64Array(n); this.rest = new Float64Array(n * 3); this.tgt = new Float64Array(n * 3); this.vg = new Float64Array(n); this.tc = new Float64Array(n); this.pen0 = new Float64Array(n); this.amort = .9; this.topeQ = .2; // giro máximo de un sólido en cada ajuste (rad; ~3 ajustes por subpaso de 1/240 s)
     let M = 0; def.P.forEach((p, i) => { this.w[i] = 1 / p.m; this.r[i] = p.r; M += p.m; for (let k = 0; k < 3; k++) this.rest[i * 3 + k] = p.p[k]; }); this.M = M;
     this.L = def.D.map(([a, b]) => len(sub(this.pr(a), this.pr(b)))); this.D = def.D;
     this.grp = def.GRP.map(L => { let m = 0; const c = [0, 0, 0]; for (const i of L) { const k = 1 / this.w[i]; m += k; for (let j = 0; j < 3; j++) c[j] += this.rest[i * 3 + j] * k; } for (let j = 0; j < 3; j++) c[j] /= m; return { L, c0: c, x0: L.map(i => sub(this.pr(i), c)), q: [0, 0, 0, 1], R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }; });
@@ -93,7 +93,7 @@ export class Muneco {
   pr(i) { return [this.rest[i * 3], this.rest[i * 3 + 1], this.rest[i * 3 + 2]]; }
   p(i) { return [this.x[i * 3], this.x[i * 3 + 1], this.x[i * 3 + 2]]; }
   // rotación de un grupo por ajuste de forma (método de Müller et al. 2016, con cuaternión: siempre una rotación propia)
-  forma(rig = 1) {
+  forma(rig = 1, tope = this.topeQ) {
     const x = this.x;
     for (const g of this.grp) {
       let m = 0; const c = [0, 0, 0]; for (const i of g.L) { const k = 1 / this.w[i]; m += k; for (let j = 0; j < 3; j++) c[j] += x[i * 3 + j] * k; } for (let j = 0; j < 3; j++) c[j] /= m;
@@ -103,6 +103,8 @@ export class Muneco {
         const R = qmat(q), om = [0, 0, 0]; let dn = 0; for (let b = 0; b < 3; b++) { const cr = cruz(R[b], A[b]); om[0] += cr[0]; om[1] += cr[1]; om[2] += cr[2]; dn += dot(R[b], A[b]); }
         const f = 1 / (Math.abs(dn) + 1e-9); om[0] *= f; om[1] *= f; om[2] *= f; const wv = len(om); if (wv < 1e-9) break; const s = Math.sin(wv / 2) / wv; q = qnor(qmul([om[0] * s, om[1] * s, om[2] * s, Math.cos(wv / 2)], q));
       }
+      // un sólido de verdad no gira media vuelta en un subpaso: si el ajuste salta a la otra solución (la pelvis, una nube pequeña, se «volteaba»), se queda en el giro máximo
+      if (tope < Math.PI) { const o_ = g.q, d_ = Math.abs(o_[0] * q[0] + o_[1] * q[1] + o_[2] * q[2] + o_[3] * q[3]), an = 2 * Math.acos(Math.min(1, d_)); if (an > tope) { const sg = o_[0] * q[0] + o_[1] * q[1] + o_[2] * q[2] + o_[3] * q[3] < 0 ? -1 : 1, t_ = tope / an, th = Math.acos(Math.min(1, d_)), s0 = Math.sin((1 - t_) * th) / Math.sin(th), s1 = Math.sin(t_ * th) / Math.sin(th) * sg; q = qnor([o_[0] * s0 + q[0] * s1, o_[1] * s0 + q[1] * s1, o_[2] * s0 + q[2] * s1, o_[3] * s0 + q[3] * s1]); } }
       g.q = q; g.R = qmat(q); g.c = c;
       if (rig > 0) g.L.forEach((i, n) => { const r = g.x0[n], R = g.R, gx = c[0] + R[0][0] * r[0] + R[1][0] * r[1] + R[2][0] * r[2], gy = c[1] + R[0][1] * r[0] + R[1][1] * r[1] + R[2][1] * r[2], gz = c[2] + R[0][2] * r[0] + R[1][2] * r[1] + R[2][2] * r[2]; x[i * 3] += (gx - x[i * 3]) * rig; x[i * 3 + 1] += (gy - x[i * 3 + 1]) * rig; x[i * 3 + 2] += (gz - x[i * 3 + 2]) * rig; });
     }
@@ -122,7 +124,7 @@ export class Muneco {
     const a = this.cintura(0, reposo), b = this.cintura(1, reposo); return base(sub(P(id.tor1), P(id.lum1)), [a[0][0] + b[0][0], a[0][1] + b[0][1], a[0][2] + b[0][2]]);
   }
   // posiciones (y velocidad común) de arranque: pos(nombre) -> [x,y,z] del mundo
-  empieza(pos, vel, vAnt) { for (let i = 0; i < this.n; i++) { const p = pos(i); for (let k = 0; k < 3; k++) { this.x[i * 3 + k] = p[k]; this.o[i * 3 + k] = p[k] - (vAnt ? vAnt(i)[k] : vel[k]) * (1 / 240); } } this.t = 0; this.ultG = -1; this.h = 1 / 240; this.ev.length = 0; this.tc.fill(0); for (const g of this.grp) g.q = [0, 0, 0, 1]; for (let i = 0; i < 4; i++) this.forma(0); }
+  empieza(pos, vel, vAnt) { for (let i = 0; i < this.n; i++) { const p = pos(i); for (let k = 0; k < 3; k++) { this.x[i * 3 + k] = p[k]; this.o[i * 3 + k] = p[k] - (vAnt ? vAnt(i)[k] : vel[k]) * (1 / 240); } } this.t = 0; this.ultG = -1; this.h = 1 / 240; this.ev.length = 0; this.tc.fill(0); for (const g of this.grp) g.q = [0, 0, 0, 1]; for (let i = 0; i < 4; i++) this.forma(0, 9); }
   impulso(i, v) { const h = this.h || 1 / 240; for (let k = 0; k < 3; k++) this.o[i * 3 + k] -= v[k] * h; }
   vel(i) { const h = this.h || 1 / 240; return [(this.x[i * 3] - this.o[i * 3]) / h, (this.x[i * 3 + 1] - this.o[i * 3 + 1]) / h, (this.x[i * 3 + 2] - this.o[i * 3 + 2]) / h]; }
   centro() { const c = [0, 0, 0], v = [0, 0, 0]; for (let i = 0; i < this.n; i++) { const m = 1 / this.w[i], u = this.vel(i); for (let k = 0; k < 3; k++) { c[k] += this.x[i * 3 + k] * m; v[k] += u[k] * m; } } for (let k = 0; k < 3; k++) { c[k] /= this.M; v[k] /= this.M; } return [c, v]; }
