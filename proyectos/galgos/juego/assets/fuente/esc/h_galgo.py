@@ -40,7 +40,13 @@ for l,m in(('I',lado),('D',~lado)):
 # mandibula y craneo no se mezclan delante de la comisura
 # comisura bajo el ojo (UC). Delante, cada labio va con su hueso; detras, una membrana que se estira al abrir (la comisura se recoge hacia atras)
 u_=(V-G.HO)@G.HA;v_=(V-G.HO)@G.HV;ran=np.interp(u_,RU,RV);bo=(u_>UC-.035)&(u_<.27)&(D['cabeza']<.05)&(np.abs(x)<.05)
-W=difunde(W,T,5,n);anc=np.interp(u_,[UC-.030,UC-.004,UC+.004],[.016,.004,.0006]);g=paso(ran-v_,-anc,anc);f=paso(u_,UC-.035,UC-.012)*bo
+W=difunde(W,T,5,n)
+# axila e ijada: la piel entre la pata y el tronco se reparte en una banda ancha para que al plegarse no se den la vuelta los triangulos
+import os as _os;AX_IT=int(_os.environ.get('AX_IT','20'));AX_K=float(_os.environ.get('AX_K','3'))
+for pata,cuerpo in((('humI','humD','escI','escD'),('tor1','tor2','cuerpo')),(('femI','femD'),('pelvis','lum1','cuerpo'))):
+    a_=W[:,[id[k] for k in pata]].sum(1);b_=W[:,[id[k] for k in cuerpo]].sum(1);m_=np.clip(np.minimum(a_,b_)*AX_K,0,1);m_=np.clip(difunde(m_[:,None],T,8,n)[:,0]*2,0,1)*(y<.62)
+    if AX_IT: W=W*(1-m_[:,None])+difunde(W,T,AX_IT,n)*m_[:,None]
+anc=np.interp(u_,[UC-.030,UC-.004,UC+.004],[.016,.004,.0006]);g=paso(ran-v_,-anc,anc);f=paso(u_,UC-.035,UC-.012)*bo
 Wm=np.zeros_like(W);Wm[:,id['mandibula']]=g;Wm[:,id['cabeza']]=1-g;W=W*(1-f[:,None])+Wm*f[:,None]
 # labios cerrados: la ranura de la escultura (3-4 mm, para que la malla la resuelva limpia) se cierra moviendo los bordes hasta la linea (0,15 mm)
 g2=np.interp(u_,RU,RG);dd=np.abs(v_-ran);sg=np.sign(v_-ran);EPS=.00015
