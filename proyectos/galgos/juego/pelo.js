@@ -159,9 +159,9 @@ normal=normalize(normal+tv*.35*vPH*uVisP);
  else{ // piel: poros, venas, tendones de las patas, pliegues del codo y del cuello, cicatrices y grumos de barro (relieve)
   float px=pxP,fd=smoothstep(.004,.0009,px);al=(vnP(vPR*650.)-.5)*.00022*smoothstep(.0012,.0004,px);
   if(vPZ.x>.01){vec3 qv=vPR*vec3(15.,11.,13.)+(vnP(vPR*9.)-.5)*3.2;float r1=1.-abs(vnP(qv)*2.-1.),r2=1.-abs(vnP(qv*2.1+9.)*2.-1.);al+=vPZ.x*(.0024*smoothstep(.80,1.,r1)+.0011*smoothstep(.84,1.,r2))*smoothstep(.012,.003,px);}
-  if(fd>.01&&vPQ.x+vPQ.y>.02){vec3 tP=normalize(vPT),nP=normalize(vPN),bP=normalize(cross(nP,tP)+1e-5);float u=dot(vPR,bP),v=dot(vPR,tP);
-   float te=1.-abs(vnP(vec3(u*48.,v*4.,3.7))*2.-1.);al+=vPQ.x*.0011*smoothstep(.55,1.,te)*fd; // tendones y venas largas de la caña
-   float pl=sin(v*1100.+vnP(vec3(u*40.,v*40.,1.))*7.);al-=vPQ.y*.0009*smoothstep(.2,1.,pl)*smoothstep(.35,.65,vnP(vec3(u*25.,v*9.,8.)))*fd;} // pliegues de través
+  if(fd>.01&&vPQ.x+vPQ.y>.02){vec3 tP=normalize(vPT),nP=normalize(vPN),bP=normalize(cross(nP,tP)+1e-5);float u=dot(vPR,bP),v=dot(vPR,tP),fu=length(vec2(dFdx(u),dFdy(u))),fv=length(vec2(dFdx(v),dFdy(v))); // cuánto cambian por píxel: donde el peinado gira (junto al ojo) las rayas se apagan antes de hacer muaré
+   float te=1.-abs(vnP(vec3(u*48.,v*4.,3.7))*2.-1.);al+=vPQ.x*.0011*smoothstep(.55,1.,te)*fd*smoothstep(.09,.03,fu*48.)*smoothstep(.9,.3,fv*4.); // tendones y venas largas de la caña
+   float pl=sin(v*1100.+vnP(vec3(u*40.,v*40.,1.))*7.);al-=vPQ.y*.0009*smoothstep(.2,1.,pl)*smoothstep(1.,.35,fv*1100.)*smoothstep(.35,.65,vnP(vec3(u*25.,v*9.,8.)))*fd;} // pliegues de través
   al-=cicP*.0007*fd;
 #if PDBG==27
 al=0.;
