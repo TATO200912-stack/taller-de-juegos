@@ -202,7 +202,7 @@ export class Muneco {
     const x = this.x, o = this.o, n = this.n, id = this.def.id; this.forma(0); const up = this.cintura(0)[1], up1 = this.cintura(1)[1], u = (up[1] + up1[1]) / 2; if (an <= 0 || u > .9) return u;
     const f = nor(sub(this.p(id.tor1), this.p(id.pelvis))), sl = dot(cruz([up[0] + up1[0], up[1] + up1[1], up[2] + up1[2]], [0, 1, 0]), f);
     /* el lado hacia el que rueda se elige una vez (el más cercano) y se mantiene: boca arriba el signo dudaba y rodaba a un lado y al otro sin acabar */
-    if (!this.sgE || (Math.abs(sl) > .35 && u > -.2)) this.sgE = Math.sign(sl) || 1; const sg = this.sgE, a = sg * Math.min(an, Math.acos(lim(u, -1, 1))), [c] = this.centro(), cs = Math.cos(a), sn = Math.sin(a);
+    if (!this.sgE || Math.abs(sl) > .25) this.sgE = Math.sign(sl) || 1; const sg = this.sgE, a = sg * Math.min(an, Math.acos(lim(u, -1, 1))), [c] = this.centro(), cs = Math.cos(a), sn = Math.sin(a);
     for (let i = 0; i < n; i++) for (const P of [x, o]) { const j = i * 3, p = [P[j] - c[0], P[j + 1] - c[1], P[j + 2] - c[2]], k = dot(f, p), cr = cruz(f, p); for (let q = 0; q < 3; q++) P[j + q] = c[q] + p[q] * cs + cr[q] * sn + f[q] * k * (1 - cs); }
     return u;
   }
