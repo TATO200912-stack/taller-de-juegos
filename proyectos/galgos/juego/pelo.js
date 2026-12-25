@@ -103,7 +103,7 @@ prepP();
 if(uCapaP>.5){if(vPL<.03){gl_FragColor=vec4(0.);return;}vec3 nP=normalize(vPN),tP=normalize(vPT);float c0,fo,w;escalaP(pxP,c0,fo,w);
  vec3 m=mechaP(vPR,tP,GIRP*nP,vPH,c0,fo,w);vec3 fx=dFdx(vViewPosition),fy=dFdy(vViewPosition),nF=cross(fx,fy);float nvF=abs(dot(nF,normalize(vViewPosition)))*inversesqrt(max(dot(nF,nF),1e-20)); // cara real del triángulo: si mira de frente (piel plegada, normal con piel torcida) no es contorno
  cobP=m.x*smoothstep(0.,.15,uVisP)*smoothstep(.02,.55,vPB)*(1.-cicP)*smoothstep(.55,.30,nvF);if(cobP<.07){gl_FragColor=vec4(0.);return;}
- float k=uVisP*(.4+.6*vPB)*(.25+.75*finoP(c0,fo));tonV=mix(vec3(1.),hebraP(m.z,m.y)*(.62+.76*vetaP(vPR,tP,1./(c0*3.))),k);tonP=dot(tonV,vec3(.3333));
+ float k=uVisP*(.4+.6*vPB)*(.25+.75*finoP(c0,fo));tonV=mix(vec3(.94),hebraP(m.z,m.y)*(.70+.50*vetaP(vPR,tP,1./(c0*3.)))*.88,k*.65); // el contorno, del tono del manto: poca variación entre hebras (si no, sal y pimienta)tonP=dot(tonV,vec3(.3333));
 #if PDBG==7||PDBG==9
 tonV=vec3(.8);
 #endif
@@ -179,7 +179,7 @@ vec3 fibP=vec3(0.);
  // en un pelaje solo se ve la cara de la hebra que mira hacia fuera: el brillo sigue las curvas del cuerpo, no todo el costado
  vec3 H=normalize(L+V),Hp=normalize(H-T*dot(H,T)+1e-5);float cara=saturate(dot(Hp,normal)),mR=pow(cara,mix(16.,30.,humP)),mT=pow(cara,5.);
  vec3 R=vec3(MR*.25*cH*fR*mR),TRT=MTRT*.9*fT*fR*aT*aT*mT,TT=MTT*NTT*fT*aT;
- fibP=cI*uTraP.y*(lc*vis*(R*uBriP*(1.+.8*humP)+TRT*uBriP)*(1.-.75*polP)*(.75+.5*hsP(floor(vPR*900.)))+lT*visT*TT*(.12+rim*.88)*(1.+polP));
+ fibP=cI*uTraP.y*(lc*vis*(R*uBriP*(1.+.8*humP)+TRT*uBriP)*(1.-.75*polP)*mix(.75+.5*hsP(floor(vPR*900.)),.55,uCapaP)+lT*visT*TT*(.12+rim*.88)*(1.+polP));
  reflectedLight.directSpecular=mix(reflectedLight.directSpecular,fibP,pel);
  // barro fresco y escarcha: brillo de agua y destellos de hielo
  float nh=saturate(dot(normal,H));reflectedLight.directSpecular+=lc*saturate(nl)*(sanP*sanF*.05*pow(nh,90.)+barP*(1.-uSecP)*.06*pow(nh,70.)+escP*.9*step(.988,hsP(floor(vPR*2600.)))*pow(nh,8.));
@@ -210,7 +210,7 @@ if(uCapaP<.5)
  vec3 R0=reflect(-V,normal);float tr=dot(R0,T);vec3 Rp=R0-T*tr,Rx=cross(T,Rp);float rg=mix(.62,.38,saturate(uBriP))*mix(1.,.6,humP)+.25*polP;
  vec3 e=textureCubeUV(envMap,inverseTransformDirection(R0,viewMatrix),rg).rgb*1.2;float pe=1.2;
 
- e*=envMapIntensity/max(pe,.2)*(.70+.6*saturate(tonP));float fr=.046+.954*pow(1.-nv,5.);
+ e*=envMapIntensity/max(pe,.2)*(.70+.6*saturate(tonP));float fr=uCapaP>.5?.046+.22*pow(1.-nv,3.):.046+.954*pow(1.-nv,5.); // capas: siempre de canto, con Fresnel entero el cielo las blanquea
  reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,min(e,vec3(2.5))*fr*uTraP.w*(.45+min(uBriP,1.))*(.10+1.40*(1.-smoothstep(.0,.06,dot(diffuseColor.rgb,vec3(.33))))) /* en un pelaje claro el cielo apenas se nota; en el negro es casi todo lo que se ve */*(1.+.6*humP)*(1.-.8*polP),pel);}}
 #endif`;
 

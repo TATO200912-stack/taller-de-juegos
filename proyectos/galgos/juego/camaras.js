@@ -129,7 +129,7 @@ export function crearCamaras(THREE, op = {}) {
     if (nom === 'caida' && S.cae) { // de costado al rumbo que traía, a 7 m, por el lado más limpio; quieta mientras rueda
       const K = S.cae, px = cos(K.h), pz = -sin(K.h), d = 5.5, x1 = K.x + px * d, z1 = K.z + pz * d, x2 = K.x - px * d, z2 = K.z - pz * d;
       const m1 = lugarLibre(x1, z1) + abs(H(x1, z1) - H(K.x, K.z)) * .3, m2 = lugarLibre(x2, z2) + abs(H(x2, z2) - H(K.x, K.z)) * .3, lado = m1 <= m2 ? 1 : -1;
-      S.ancla.set(K.x + px * d * lado + sin(K.h) * 4.5, 0, K.z + pz * d * lado + cos(K.h) * 4.5);   // algo por delante: a 17 m/s rueda unos 10 m S.pu0 = { x: K.x, z: K.z };
+      S.ancla.set(K.x + px * d * lado + sin(K.h) * 4.5, 0, K.z + pz * d * lado + cos(K.h) * 4.5); S.pu0 = { x: K.x, z: K.z };   /* algo por delante: a 17 m/s rueda unos 10 m */
     }
     if (nom === 'ras') { // un punto por delante, en la trayectoria, con la cámara quieta
       const ad = cl(S.vel * 2.1, 16, 34); S.ancla.copy(lid).addScaledVector(dirM, ad).addScaledVector(perp(S.lado), 4.2); S.ancla.y = H(S.ancla.x, S.ancla.z) + .68; S.anclaOK = true;
