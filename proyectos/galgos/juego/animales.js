@@ -241,7 +241,7 @@ class Marcha {
     if (marcha && a > mx) { const e = Math.min(a - mx, 42) / a * dt; sx -= ax * e; sz -= az * e; } else if (s0 > 0) { const q = Math.max(0, s0 - mx * .8 * dt) / s0; sx *= q; sz *= q; }
     const sl = this.sl || 0; if (Math.abs(sl) > .10 && marcha && v > 3) sx += (v * Math.sin(sl) * .6 - sx) * (1 - Math.exp(-dt * 15));
     else if (acc === 'derrapar' && marcha && v > 4 && s0 < .8) { const d = this.giro > .05 ? -1 : this.giro < -.05 ? 1 : 0; sx += d * 9 * dt; if (!d) sz += 9 * dt; }
-    const l = Math.hypot(sx, sz), tp = Math.min(4.5, v * .45); if (l > tp && l > 0) { sx *= tp / l; sz *= tp / l; } F.sx = marcha ? sx : 0; F.sz = marcha ? sz : 0; F.res = lim(Math.hypot(F.sx, F.sz) / 3, 0, 1.3);
+    const l = Math.hypot(sx, sz), tp = Math.min(4.5, v * .45); if (l > tp && l > 0) { sx *= tp / l; sz *= tp / l; } F.sx = marcha ? sx : 0; F.sz = marcha ? sz : 0; /* cerca del límite de agarre los pies ya resbalan un poco (hacia fuera en la curva, hacia delante al frenar) */ const um = mx * .74, kp = marcha && a > um && v > 4 ? suave(um, mx, a) : 0, kq = 1 - Math.exp(-dt * 8); F.px = (F.px || 0) + ((a > 0 ? -ax / a * .42 * kp : 0) - (F.px || 0)) * kq; F.pz = (F.pz || 0) + ((a > 0 ? -az / a * .36 * kp : 0) - (F.pz || 0)) * kq; F.res = lim(Math.hypot(F.sx + F.px, F.sz + F.pz) / 3, 0, 1.3);
   }
   // Altura del centro de masas: suma de las fuerzas de las patas apoyadas menos el peso. Entre apoyos no hay fuerza y el cuerpo vuela en parábola.
   // Reparto natural: 60 % manos, 40 % pies. Trabaja por unidad de masa, así que vale igual para 30 kg que para 2,5.
@@ -269,7 +269,7 @@ class Marcha {
       if (marcha) {
         if (fi >= D) c.espera = false;
         if (fi < D && !c.espera) {
-          if (!c.apoyo) { let l = 0; for (const n of c.nb) l += this.lag[n] || 0; if (l > .55 && this.v < 11) { c.espera = true; } else this.pisa(c); } if (c.espera) { c.fi0 = undefined; this.guarda(c); c.modo = 1; c.s = 0; c.tarda = 1; c.fl = P.pl[k]; c.obj.set(_n.x, 0, _n.z); continue; } { const F = this.f, q = c.del ? .65 : 1; c.patina = F.res > .08; if (c.patina) { const x = F.sx * q * dt, z = F.sz * q * dt; c.ancla.x += this.cy * x + this.sy * z; c.ancla.z += -this.sy * x + this.cy * z; } } this.aMarco(c.ancla, c.pos); c.fa = fi / D; const tr = (c.del ? .62 : .80) * suave(.50, 1.02, c.fa) * mezcla(.5, 1, this.w[2]); c.tau += (tr - c.tau) * k45; c.pl += (0 - c.pl) * k45; continue;
+          if (!c.apoyo) { let l = 0; for (const n of c.nb) l += this.lag[n] || 0; if (l > .55 && this.v < 11) { c.espera = true; } else this.pisa(c); } if (c.espera) { c.fi0 = undefined; this.guarda(c); c.modo = 1; c.s = 0; c.tarda = 1; c.fl = P.pl[k]; c.obj.set(_n.x, 0, _n.z); continue; } { const F = this.f, q = c.del ? .65 : 1; c.patina = F.res > .05; if (c.patina) { const x = (F.sx + (F.px || 0)) * q * dt, z = (F.sz + (F.pz || 0)) * q * dt; c.ancla.x += this.cy * x + this.sy * z; c.ancla.z += -this.sy * x + this.cy * z; } } this.aMarco(c.ancla, c.pos); c.fa = fi / D; const tr = (c.del ? .62 : .80) * suave(.50, 1.02, c.fa) * mezcla(.5, 1, this.w[2]); c.tau += (tr - c.tau) * k45; c.pl += (0 - c.pl) * k45; continue;
         }
         if (c.apoyo) this.levanta(c); if (c.fi0 === undefined || fi < c.fi0) { c.fi0 = Math.min(fi, .92); c.s0.copy(c.pos); this.guarda(c); }
         const s = lim((fi - c.fi0) / (1 - c.fi0), 0, 1);
