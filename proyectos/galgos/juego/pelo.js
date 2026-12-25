@@ -103,7 +103,14 @@ prepP();
 if(uCapaP>.5){if(vPL<.03){gl_FragColor=vec4(0.);return;}vec3 nP=normalize(vPN),tP=normalize(vPT);float c0,fo,w;escalaP(pxP,c0,fo,w);
  vec3 m=mechaP(vPR,tP,GIRP*nP,vPH,c0,fo,w);vec3 fx=dFdx(vViewPosition),fy=dFdy(vViewPosition),nF=cross(fx,fy);float nvF=abs(dot(nF,normalize(vViewPosition)))*inversesqrt(max(dot(nF,nF),1e-20)); // cara real del triángulo: si mira de frente (piel plegada, normal con piel torcida) no es contorno
  cobP=m.x*smoothstep(0.,.15,uVisP)*smoothstep(.02,.55,vPB)*(1.-cicP)*smoothstep(.55,.30,nvF);if(cobP<.07){gl_FragColor=vec4(0.);return;}
- float k=uVisP*(.4+.6*vPB)*(.25+.75*finoP(c0,fo));tonV=mix(vec3(1.),hebraP(m.z,m.y)*(.62+.76*vetaP(vPR,tP,1./(c0*3.))),k);tonP=dot(tonV,vec3(.3333));}
+ float k=uVisP*(.4+.6*vPB)*(.25+.75*finoP(c0,fo));tonV=mix(vec3(1.),hebraP(m.z,m.y)*(.62+.76*vetaP(vPR,tP,1./(c0*3.))),k);tonP=dot(tonV,vec3(.3333));
+#if PDBG==7
+tonV=vec3(.8);
+#endif
+#if PDBG==8
+tonV=vec3(.6);
+#endif
+}
 `;
 const F_COLOR = `{
  if(uCapaP<.5){vec3 tP=normalize(vPT);float px=pxP,cf=smoothstep(.03,.5,vPL)*uVisP;
