@@ -141,7 +141,7 @@ export class Muneco {
     const a = this.cintura(0, reposo), b = this.cintura(1, reposo); return base(sub(P(id.tor1), P(id.lum1)), [a[0][0] + b[0][0], a[0][1] + b[0][1], a[0][2] + b[0][2]]);
   }
   // posiciones (y velocidad común) de arranque: pos(nombre) -> [x,y,z] del mundo
-  empieza(pos, vel, vAnt) { for (let i = 0; i < this.n; i++) { const p = pos(i); for (let k = 0; k < 3; k++) { this.x[i * 3 + k] = p[k]; this.o[i * 3 + k] = p[k] - (vAnt ? vAnt(i)[k] : vel[k]) * (1 / 240); } } this.t = 0; this.ultG = -1; this.h = 1 / 240; this.ev.length = 0; this.tc.fill(0); for (const g of this.grp) g.q = [0, 0, 0, 1]; for (let i = 0; i < 4; i++) this.forma(0, 9); }
+  empieza(pos, vel, vAnt) { for (let i = 0; i < this.n; i++) { const p = pos(i); for (let k = 0; k < 3; k++) { this.x[i * 3 + k] = p[k]; this.o[i * 3 + k] = p[k] - (vAnt ? vAnt(i)[k] : vel[k]) * (1 / 240); } } this.t = 0; this.ultG = -1; this.sgE = 0; this.h = 1 / 240; this.ev.length = 0; this.tc.fill(0); for (const g of this.grp) g.q = [0, 0, 0, 1]; for (let i = 0; i < 4; i++) this.forma(0, 9); }
   impulso(i, v) { const h = this.h || 1 / 240; for (let k = 0; k < 3; k++) this.o[i * 3 + k] -= v[k] * h; }
   vel(i) { const h = this.h || 1 / 240; return [(this.x[i * 3] - this.o[i * 3]) / h, (this.x[i * 3 + 1] - this.o[i * 3 + 1]) / h, (this.x[i * 3 + 2] - this.o[i * 3 + 2]) / h]; }
   centro() { const c = [0, 0, 0], v = [0, 0, 0]; for (let i = 0; i < this.n; i++) { const m = 1 / this.w[i], u = this.vel(i); for (let k = 0; k < 3; k++) { c[k] += this.x[i * 3 + k] * m; v[k] += u[k] * m; } } for (let k = 0; k < 3; k++) { c[k] /= this.M; v[k] /= this.M; } return [c, v]; }
@@ -200,7 +200,9 @@ export class Muneco {
   // antes de levantarse: rueda sobre el espinazo hasta quedar echado sobre el pecho (un perro no se levanta desde boca arriba). Devuelve lo erguido (−1..1)
   endereza(an) {
     const x = this.x, o = this.o, n = this.n, id = this.def.id; this.forma(0); const up = this.cintura(0)[1], up1 = this.cintura(1)[1], u = (up[1] + up1[1]) / 2; if (an <= 0 || u > .9) return u;
-    const f = nor(sub(this.p(id.tor1), this.p(id.pelvis))), sg = Math.sign(dot(cruz([up[0] + up1[0], up[1] + up1[1], up[2] + up1[2]], [0, 1, 0]), f)) || 1, a = sg * Math.min(an, Math.acos(lim(u, -1, 1))), [c] = this.centro(), cs = Math.cos(a), sn = Math.sin(a);
+    const f = nor(sub(this.p(id.tor1), this.p(id.pelvis))), sl = dot(cruz([up[0] + up1[0], up[1] + up1[1], up[2] + up1[2]], [0, 1, 0]), f);
+    /* el lado hacia el que rueda se elige una vez (el más cercano) y se mantiene: boca arriba el signo dudaba y rodaba a un lado y al otro sin acabar */
+    if (!this.sgE || (Math.abs(sl) > .35 && u > -.2)) this.sgE = Math.sign(sl) || 1; const sg = this.sgE, a = sg * Math.min(an, Math.acos(lim(u, -1, 1))), [c] = this.centro(), cs = Math.cos(a), sn = Math.sin(a);
     for (let i = 0; i < n; i++) for (const P of [x, o]) { const j = i * 3, p = [P[j] - c[0], P[j + 1] - c[1], P[j + 2] - c[2]], k = dot(f, p), cr = cruz(f, p); for (let q = 0; q < 3; q++) P[j + q] = c[q] + p[q] * cs + cr[q] * sn + f[q] * k * (1 - cs); }
     return u;
   }
