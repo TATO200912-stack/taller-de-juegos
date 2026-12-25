@@ -68,7 +68,7 @@ float bordeP=1.;
 const F_COMUN = `varying vec3 vPR;varying vec3 vPN;varying vec3 vPT;varying vec3 vPV;varying float vPL;varying vec4 vPZ;varying vec2 vPQ;varying float vPH;varying float vPB;
 uniform float uVisP;uniform float uBriP;uniform float uHumP;uniform vec4 uSucP;uniform float uCelP;uniform float uTumP;uniform float uLarP;uniform highp sampler3D uRuP;uniform float uAgoP;uniform float uPolP;uniform float uCalP;uniform vec4 uTraP;
 uniform float uCapaP;uniform float uMojP;uniform float uSecP;uniform float uEscP;uniform vec4 uCicA[3];uniform vec4 uCicB[3];uniform vec4 uSanA[4];uniform vec4 uSanB[4];
-float tonP=1.,altP=0.,polP=0.,cobP=1.,humP=0.,barP=0.,cicP=0.,escP=0.,pxP=1.,sanP=0.,sanF=0.;vec3 tonV=vec3(1.);
+float tonP=1.,altP=0.,polP=0.,cobP=1.,humP=0.,barP=0.,cicP=0.,escP=0.,pxP=1.,sanP=0.,sanF=0.,plP=0.;vec3 tonV=vec3(1.);
 float hsP(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 vec3 hs3P(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
 float vnP(vec3 x){return textureLod(uRuP,x*.03125,0.).r;} // sin derivadas: así las ramas por uCapaP son saltos de verdad y no se pintan las dos
@@ -142,6 +142,7 @@ const F_COLOR = `{
 const F_NORMAL = `#include <clearcoat_normal_fragment_begin>
 {float bm=barP*(1.-uSecP); // barro fresco: liso y brillante
  roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.80-.35*humP),smoothstep(.03,.25,vPL));roughnessFactor=mix(roughnessFactor,.35,bm*.8);roughnessFactor=mix(roughnessFactor,.95,barP*uSecP);roughnessFactor=mix(roughnessFactor,.28,sanP*sanF*.85);}
+{vec3 fn=cross(dFdx(vViewPosition),dFdy(vViewPosition));plP=smoothstep(.30,-.15,dot(fn,normalize(vNormal)*faceDirection)*inversesqrt(max(dot(fn,fn),1e-20)));} // piel plegada: la cara se ve de frente y la normal con piel apunta a otro lado
 if(uCapaP>.5)normal=normalize(vNormal)*faceDirection; // capas: normal lisa, sin el relieve de la piel (de canto el relieve da puntos blancos y negros)
 {vec3 tv=normalize(vPV-normal*dot(vPV,normal));
  float al=0.;
@@ -203,6 +204,8 @@ if(uCapaP<.5)
 #endif
  reflectedLight.indirectDiffuse*=1.+.30*rim*pel;}
 #endif
+// en un pliegue (triángulos dados la vuelta) no hay brillo ni reflejo: es un hueco en sombra, no una cara al cielo
+reflectedLight.directSpecular*=1.-.8*plP;reflectedLight.indirectSpecular*=1.-.9*plP;reflectedLight.directDiffuse*=1.-.45*plP;reflectedLight.indirectDiffuse*=1.-.35*plP;
 #include <lights_fragment_end>
 // reflejo del cielo a lo largo del pelo: satinado, de lado a lado de cada mechón (una lectura, más borrosa a lo largo del mechón)
 #if defined(USE_ENVMAP)&&defined(ENVMAP_TYPE_CUBE_UV)
@@ -211,7 +214,7 @@ if(uCapaP<.5)
  vec3 e=textureCubeUV(envMap,inverseTransformDirection(R0,viewMatrix),rg).rgb*1.2;float pe=1.2;
 
  e*=envMapIntensity/max(pe,.2)*(.70+.6*saturate(tonP));float fr=uCapaP>.5?.046+.22*pow(1.-nv,3.):.046+.954*pow(1.-nv,5.); // capas: siempre de canto, con Fresnel entero el cielo las blanquea
- reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,min(e,vec3(2.5))*fr*uTraP.w*(.45+min(uBriP,1.))*(.10+1.40*(1.-smoothstep(.0,.06,dot(diffuseColor.rgb,vec3(.33))))) /* en un pelaje claro el cielo apenas se nota; en el negro es casi todo lo que se ve */*(1.+.6*humP)*(1.-.8*polP),pel);}}
+ reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,min(e,vec3(2.5))*fr*(1.-.9*plP)*uTraP.w*(.45+min(uBriP,1.))*(.10+1.40*(1.-smoothstep(.0,.06,dot(diffuseColor.rgb,vec3(.33))))) /* en un pelaje claro el cielo apenas se nota; en el negro es casi todo lo que se ve */*(1.+.6*humP)*(1.-.8*polP),pel);}}
 #endif`;
 
 /**
