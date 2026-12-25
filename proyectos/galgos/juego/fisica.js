@@ -91,7 +91,7 @@ export class Muneco {
     // pecho, pelvis y cabeza siguen a su tramo de columna o cuello: [sólido, partícula de antes, partícula del sólido, máx. (rad)]
     const id = def.id; this.ali = [[1, id.lum1, id.pelvis, 26 * RAD], [0, id.cuerpo, id.tor1, 22 * RAD], [2, id.cue3, id.cabeza, def.galgo ? 38 * RAD : 34 * RAD]].map(([g, a, b, max]) => { const d0 = nor(sub(this.pr(b), this.pr(a))); return { g, a, b, max, Bs0: base(d0, this.B0[g][0]) }; });
     // el cuello entero no se dobla más de «max» respecto a su dirección de reposo en el pecho (la cabeza no queda del revés)
-    this.cuF = def.galgo !== undefined ? [{ a: id.tor2, b: id.cabeza, L: ['cue1', 'cue2', 'cue3', 'cabeza', 'nariz', 'oreja1I', 'oreja1D'].map(k => id[k]), max: 72 * RAD }].map(c => ({ ...c, v0: nor(sub(this.pr(c.b), this.pr(c.a))) })) : [];
+    this.cuF = def.galgo !== undefined ? [{ a: id.tor2, b: id.cabeza, L: ['cue1', 'cue2', 'cue3', 'cabeza', 'nariz', 'oreja1I', 'oreja1D'].map(k => id[k]), max: 58 * RAD }].map(c => ({ ...c, v0: nor(sub(this.pr(c.b), this.pr(c.a))) })) : [];
     this.hue = def.S.map(([nom, a, b, g]) => ({ nom, a, b, g, B0: base(sub(this.pr(b), this.pr(a)), [1, 0, 0]) }));
     this.ev = []; this.t = 0; this.k = 0; this.motor = 0; this.mu = .8; this.cont = new Uint8Array(n); this.tg = new Float64Array(n); this._m = new THREE.Matrix4(); this.q = {}; for (const h of this.hue) this.q[h.nom] = new THREE.Quaternion(); for (const [g] of def.GR) this.q[g] = new THREE.Quaternion();
   }
@@ -170,6 +170,7 @@ export class Muneco {
       if (ent.pinV && ent.amortPin > 0) { const V = ent.pinV, k = ent.amortPin; for (let i = 0; i < n; i++) { const j = i * 3; for (let q = 0; q < 3; q++) { const v = x[j + q] - o[j + q]; o[j + q] = x[j + q] - (v + (V[q] * h - v) * k); } } }
       // patas que se agitan (pataleo) al rodar
       if (ent.agita > 0) for (const L of ['I', 'D']) for (const nm of ['car', 'met', 'pm', 'pp']) { const i = this.def.id[nm + L], j = i * 3, f = ent.agita * 9 * h * h, t = this.t * (nm === 'car' || nm === 'pm' ? 13 : 11) + i; x[j + 1] += (Math.sin(t) - .6) * f * 1.2; x[j + 2] += Math.cos(t * 1.3) * f; }
+      const xp = ent.sinRebote ? (this.xp || (this.xp = new Float64Array(n * 3))) : null; if (xp) xp.set(x); // lo predicho, antes de las restricciones
       const gy = this.gy || (this.gy = new Float64Array(n)); for (let i = 0; i < n; i++) gy[i] = Hf(x[i * 3], x[i * 3 + 2]) + r[i]; // altura del suelo bajo cada partícula, una vez por subpaso
       for (let it = 0; it < 3; it++) {
         // motores: suben el muñeco hacia la postura animada
@@ -188,6 +189,9 @@ export class Muneco {
         else if (!this.cont[i] && tl / h > 3 && 1 / w[i] > (this.def.galgo ? 1 : .1) && this.tc[i] <= 0) { this.tc[i] = .09; this.ev.push({ tipo: 'arrastre', x: x[j], y: x[j + 1] - r[i], z: x[j + 2], fuerza: lim(tl / h / 12, .1, 1.3), vx: tx / h, vz: tz / h }); }
         this.cont[i] = 1;
       }
+      // sin rebote: las restricciones (topes de las patas, sólidos, suelo) pueden parar el cuerpo pero no lanzarlo hacia arriba. Al caer el pecho
+      // sobre las manos dobladas, la suma de correcciones se volvía velocidad y el perro salía despedido medio metro y daba la vuelta en el aire
+      if (xp) { const ex = G * h * ent.sinRebote; for (let i = 0; i < n; i++) { const j = i * 3 + 1, vp = (xp[j] - o[j]) / h, vy = (x[j] - o[j]) / h, tope = Math.max(vp, 0) + ex; if (vy > tope) o[j] = x[j] - tope * h; } }
       const vt = 28 * h; for (let i = 0; i < n; i++) { const j = i * 3, dx = x[j] - o[j], dy = x[j + 1] - o[j + 1], dz = x[j + 2] - o[j + 2], v2 = dx * dx + dy * dy + dz * dz; if (v2 > vt * vt) { const k = vt / Math.sqrt(v2); o[j] = x[j] - dx * k; o[j + 1] = x[j + 1] - dy * k; o[j + 2] = x[j + 2] - dz * k; } }
       for (let i = 0; i < n * 3; i++) if (!isFinite(x[i])) { x[i] = o[i] = 0; this.roto = true; }
     }

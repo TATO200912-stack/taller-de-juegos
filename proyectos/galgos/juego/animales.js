@@ -414,7 +414,7 @@ class Marcha {
     for (let i = 0; i < B.length; i++) { this.aMundoR(B[i], _t); tg[i * 3] = _t.x; tg[i * 3 + 1] = _t.y; tg[i * 3 + 2] = _t.z; }
     if (R.fase === 'sube') { /* se levanta donde ha caído (aunque la carrera siga moviendo al perro) y luego alcanza su sitio */ let cx = 0, cz = 0; for (let i = 0; i < B.length; i++) { cx += tg[i * 3]; cz += tg[i * 3 + 2]; } cx /= B.length; cz /= B.length; const k = 1 - suave(0, 1, R.s), ox = (R.cb[0] - cx) * k, oz = (R.cb[1] - cz) * k; for (let i = 0; i < B.length; i++) { tg[i * 3] += ox; tg[i * 3 + 2] += oz; } }
     const Hs = this.H ? this.H : () => this.pos.y, vlx = (this.pos.x - p0.x) / h, vlz = (this.pos.z - p0.z) / h, ent = { H: Hs, mu: (ROCE[this.tS] || .8) * (est.charco > .3 ? .6 : 1), motor: 0, agita: 0, tira: null };
-    if (R.fase === 'libre') {
+    if (R.fase === 'libre') { ent.sinRebote = (globalThis.GXP || {}).sr || 1.5;
       ent.agita = R.tipo === 'caida' ? .5 * Math.max(0, 1 - R.t / .55) : Math.max(0, .5 - R.t); if (R.tipo === 'caida') { ent.tira = { x: this.pos.x, z: this.pos.z, vx: vlx, vz: vlz, k: 1.3 * suave(.45, 1.1, R.t) }; ent.rumbo = { yaw: this.yaw, ky: 12, kp: 16, kr: 14, max: .35, ki: 5 * suave(.3, .6, R.t) };
         if (R.t > .1 && m.endereza(0) > .35) { const id = this.defRag.id, yt = m.x[id.tor2 * 3 + 1] + .04 * E; for (const n of ['cue3', 'cabeza', 'nariz']) if (m.x[id[n] * 3 + 1] < yt) m.impulso(id[n], [0, 12 * dt * suave(.1, .3, R.t), 0]); } /* echado sobre el pecho, levanta la cabeza (no la deja hundida); de costado, no */
         if (R.t > .3) { const u_ = m.endereza(0); if (u_ < -.05) m.endereza(5); } /* boca arriba no se queda: rueda hacia el costado (y así no hace el puente) */
