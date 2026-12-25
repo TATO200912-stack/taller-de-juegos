@@ -75,7 +75,8 @@ RB=np.stack([hoc,conv,palido,np.maximum(punta,0)],1)
 # solo se cortan los triangulos que cruzan la linea de los labios por delante de la comisura y las paredes de la ranura: nada detras (antes quedaba un agujero bajo la comisura)
 cerca=bo&(np.abs(v0_-ran)<g2+.006)&(u_>UC+.008)&(u_<.266);arr=(v_>ran)[T];cruza=cerca[T].all(1)&arr.any(1)&~arr.all(1)
 mix_=del_[T].all(1)&baj[T].any(1)&~baj[T].all(1);cruza|=mix_  # cualquier triangulo que una labio de arriba y de abajo delante de la comisura
-hen=(np.abs(v0_-ran)<g2+.0006)&(u_>UC-.006)&(u_<.262)&(np.abs(x)<semi-.0015);cruza|=hen[T].all(1);T=T[~cruza];print('boca: triangulos cortados',int(cruza.sum()))  # tambien las paredes y el fondo de la ranura (el fondo hacia la cuna oscura de la comisura)
+hen=(np.abs(v0_-ran)<g2+.0006)&(u_>UC-.006)&(u_<.262)&(np.abs(x)<semi-.0015);cruza|=hen[T].all(1);wm_=W[:,id['mandibula']];wc_=W[:,id['cabeza']];cruza|=(wm_[T]>.9).any(1)&(wc_[T]>.9).any(1)&(u_[T]>UC+.01).all(1)&bo[T].all(1)  # tampoco ningun triangulo que una mandibula y craneo delante de la comisura (en la punta de la boca hacia una pua al abrir)
+T=T[~cruza];print('boca: triangulos cortados',int(cruza.sum()))  # tambien las paredes y el fondo de la ranura (el fondo hacia la cuna oscura de la comisura)
 # borde de los labios sin escalones: el corte deja el borde a saltos de una celda (3 mm) hacia dentro y hacia fuera; se lleva cada vertice del borde
 # a la profundidad mediana de sus vecinos del mismo labio (sin meterlo hacia los dientes): de perfil ya no hace diente de sierra
 E_=np.sort(np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]),1);ue_,ce_=np.unique(E_,axis=0,return_counts=True);bb_=np.unique(ue_[ce_==1])
