@@ -12,6 +12,7 @@
 //   const R = CAM.repeticion(REP, { clave: marca[0], tipo: 'quiebro' | 'lance' | 'cobro', alTerminar() {} });
 //   // cada fotograma: const p = R.paso(dt); if (!p) fin; si no, mezclad frames[p.i] y frames[p.i + 1] con p.k y llamad a CAM.tv(dt, { D, L, repeticion: R })
 //   R.saltar();   // Espacio, clic o el botón de la barra
+//   op.textoSaltar: () => 'Saltar (Espacio)' | 'Saltar' | 'Saltar (A)'   // opcional, texto del botón según se juegue (lo pide en cada fotograma)
 //
 //   // modo foto: el juego se pausa (eso lo hace index.html); aquí van la cámara libre, el panel y el PNG
 //   CAM.foto.abrir({ puntos: () => [[x, y, z], ...], alCerrar() {} });   // puntos: galgos y liebre, para el enfoque automático
@@ -226,7 +227,8 @@ export function crearCamaras(THREE, op = {}) {
     pista.onclick = ev => { ev.stopPropagation(); const r = pista.getBoundingClientRect(); R.t = cl((ev.clientX - r.left) / r.width, 0, .999) * total };
     barra.onmousedown = ev => ev.stopPropagation();
     document.body.append(barra); const tt = barra.querySelector('.t'), ff = barra.querySelector('.f');
-    function pinta(g) { ff.style.width = (R.t / total * 100).toFixed(1) + '%'; const s = `${g.txt} · ${PLANOS[g.plano].nombre}${g.vel < 1 ? ' · ×' + String(g.vel).replace('.', ',') : ''}`; if (tt.textContent !== s) tt.textContent = s }
+    const bs = barra.querySelector('button'), txS = () => { let x = 'Saltar (Espacio)'; try { if (op.textoSaltar) x = op.textoSaltar() || x } catch (e) { } if (bs.textContent !== x) bs.textContent = x }; txS(); // [interfaz] el texto lo da index.html: teclado, táctil o mando
+    function pinta(g) { txS(); ff.style.width = (R.t / total * 100).toFixed(1) + '%'; const s = `${g.txt} · ${PLANOS[g.plano].nombre}${g.vel < 1 ? ' · ×' + String(g.vel).replace('.', ',') : ''}`; if (tt.textContent !== s) tt.textContent = s }
     S.man = 0; return R;
   }
   function quitaBarra() { if (barra) { barra.remove(); barra = null } }
