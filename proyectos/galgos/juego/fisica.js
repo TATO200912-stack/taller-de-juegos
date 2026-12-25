@@ -115,6 +115,17 @@ export class Muneco {
       if (rig > 0) g.L.forEach((i, n) => { const r = g.x0[n], R = g.R, gx = c[0] + R[0][0] * r[0] + R[1][0] * r[1] + R[2][0] * r[2], gy = c[1] + R[0][1] * r[0] + R[1][1] * r[1] + R[2][1] * r[2], gz = c[2] + R[0][2] * r[0] + R[1][2] * r[1] + R[2][2] * r[2]; x[i * 3] += (gx - x[i * 3]) * rig; x[i * 3 + 1] += (gy - x[i * 3 + 1]) * rig; x[i * 3 + 2] += (gz - x[i * 3 + 2]) * rig; });
     }
   }
+  // cuerpo inerte que se acomoda: la postura animada (tgt) se encaja girada sobre el tronco tal como ha caído, y solo las patas, el cuello
+  // y la cola tienden hacia ella. El tronco queda donde lo deja la gravedad (de costado si así cayó), pero no se queda estirado ni con el cuello doblado
+  posa(f) {
+    const x = this.x, T = this.tgt, id = this.def.id, L = this.troncoI || (this.troncoI = ['tor1', 'tor2', 'escI', 'escD', 'est', 'cuerpo', 'lum1', 'pelvis', 'femI', 'femD'].map(n => id[n]));
+    const c = [0, 0, 0], ct = [0, 0, 0]; let m = 0; for (const i of L) { const k = 1 / this.w[i]; m += k; for (let j = 0; j < 3; j++) { c[j] += x[i * 3 + j] * k; ct[j] += T[i * 3 + j] * k; } } for (let j = 0; j < 3; j++) { c[j] /= m; ct[j] /= m; }
+    const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; for (const i of L) { const k = 1 / this.w[i]; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) A[b][a] += k * (x[i * 3 + a] - c[a]) * (T[i * 3 + b] - ct[b]); }
+    let q = this.qPosa || [0, 0, 0, 1];
+    for (let it = 0; it < 10; it++) { const R = qmat(q), om = [0, 0, 0]; let dn = 0; for (let b = 0; b < 3; b++) { const cr = cruz(R[b], A[b]); om[0] += cr[0]; om[1] += cr[1]; om[2] += cr[2]; dn += dot(R[b], A[b]); } const fk = 1 / (Math.abs(dn) + 1e-9); om[0] *= fk; om[1] *= fk; om[2] *= fk; const wv = len(om); if (wv < 1e-9) break; const sn = Math.sin(wv / 2) / wv; q = qnor(qmul([om[0] * sn, om[1] * sn, om[2] * sn, Math.cos(wv / 2)], q)); }
+    this.qPosa = q; const R = qmat(q), enT = this.enTr || (this.enTr = (() => { const u = new Uint8Array(this.n); for (const i of L) u[i] = 1; return u; })());
+    for (let i = 0; i < this.n; i++) { if (enT[i] || this.enG[i] && this.def.P[i].n !== 'cabeza' && this.def.P[i].n !== 'nariz' && !/^oreja/.test(this.def.P[i].n)) continue; const r = [T[i * 3] - ct[0], T[i * 3 + 1] - ct[1], T[i * 3 + 2] - ct[2]]; for (let j = 0; j < 3; j++) { const g = c[j] + R[0][j] * r[0] + R[1][j] * r[1] + R[2][j] * r[2]; x[i * 3 + j] += (g - x[i * 3 + j]) * f; } }
+  }
   // torsión entre dos sólidos (pecho y pelvis, pecho y cabeza) alrededor del eje que los une: como mucho «max» radianes
   torsion(ga, gb, max) {
     const A = this.grp[ga], Bg = this.grp[gb], x = this.x; if (!A.c || !Bg.c) return; const ax = nor(sub(A.c, Bg.c)), la = this.cintura(ga)[0], lb = this.cintura(gb)[0];
@@ -151,7 +162,7 @@ export class Muneco {
     const a = this.cintura(0, reposo), b = this.cintura(1, reposo); return base(sub(P(id.tor1), P(id.lum1)), [a[0][0] + b[0][0], a[0][1] + b[0][1], a[0][2] + b[0][2]]);
   }
   // posiciones (y velocidad común) de arranque: pos(nombre) -> [x,y,z] del mundo
-  empieza(pos, vel, vAnt) { for (let i = 0; i < this.n; i++) { const p = pos(i); for (let k = 0; k < 3; k++) { this.x[i * 3 + k] = p[k]; this.o[i * 3 + k] = p[k] - (vAnt ? vAnt(i)[k] : vel[k]) * (1 / 240); } } this.t = 0; this.ultG = -1; this.sgE = 0; this.h = 1 / 240; this.ev.length = 0; this.tc.fill(0); for (const g of this.grp) g.q = [0, 0, 0, 1]; for (let i = 0; i < 4; i++) this.forma(0, 9); }
+  empieza(pos, vel, vAnt) { for (let i = 0; i < this.n; i++) { const p = pos(i); for (let k = 0; k < 3; k++) { this.x[i * 3 + k] = p[k]; this.o[i * 3 + k] = p[k] - (vAnt ? vAnt(i)[k] : vel[k]) * (1 / 240); } } this.t = 0; this.ultG = -1; this.sgE = 0; this.qPosa = null; this.h = 1 / 240; this.ev.length = 0; this.tc.fill(0); for (const g of this.grp) g.q = [0, 0, 0, 1]; for (let i = 0; i < 4; i++) this.forma(0, 9); }
   impulso(i, v) { const h = this.h || 1 / 240; for (let k = 0; k < 3; k++) this.o[i * 3 + k] -= v[k] * h; }
   vel(i) { const h = this.h || 1 / 240; return [(this.x[i * 3] - this.o[i * 3]) / h, (this.x[i * 3 + 1] - this.o[i * 3 + 1]) / h, (this.x[i * 3 + 2] - this.o[i * 3 + 2]) / h]; }
   centro() { const c = [0, 0, 0], v = [0, 0, 0]; for (let i = 0; i < this.n; i++) { const m = 1 / this.w[i], u = this.vel(i); for (let k = 0; k < 3; k++) { c[k] += this.x[i * 3 + k] * m; v[k] += u[k] * m; } } for (let k = 0; k < 3; k++) { c[k] /= this.M; v[k] /= this.M; } return [c, v]; }
@@ -175,6 +186,7 @@ export class Muneco {
       const gy = this.gy || (this.gy = new Float64Array(n)); for (let i = 0; i < n; i++) gy[i] = Hf(x[i * 3], x[i * 3 + 2]) + r[i]; // altura del suelo bajo cada partícula, una vez por subpaso
       for (let it = 0; it < 3; it++) {
         // motores: suben el muñeco hacia la postura animada
+        if (ent.pose > 0 && it === 0) this.posa(1 - Math.exp(-ent.pose * h));
         if (kM > 0 && it === 0) { const km = this.km; for (let i = 0; i < n; i++) { const j = i * 3, f = kM * (km ? km[i] : 1); for (let k = 0; k < 3; k++) x[j + k] += (this.tgt[j + k] - x[j + k]) * f; } }
         const NO_ = (globalThis.GXP || {}).no || ''; this.forma(); if (!NO_.includes('ali')) this.alinea(); if (!NO_.includes('tor')) { this.torsion(0, 1, .22); this.torsion(2, 0, .9); } this.distancias(); if (!NO_.includes('bis')) this.bisagras(); if (!NO_.includes('con')) this.conos(); if (!NO_.includes('cho')) this.choques();
         if (ent.pin) for (const P of ent.pin) { const j = P.i * 3, u = (s + 1) / ns; x[j] = P.x0 + (P.x - P.x0) * u; x[j + 1] = P.y0 + (P.y - P.y0) * u; x[j + 2] = P.z0 + (P.z - P.z0) * u; if (it === 2) { o[j] = x[j] - (P.x - P.x0) / ns; o[j + 1] = x[j + 1] - (P.y - P.y0) / ns; o[j + 2] = x[j + 2] - (P.z - P.z0) / ns; } } // agarrada: va donde va la boca
