@@ -190,7 +190,7 @@ class Marcha {
     const obj = this.P[acc], seg = acc === 'sentado' ? mezcla(4.5, 13, this.cria) : acc === 'dormir' ? 3 : acc === 'jugar' ? 10 : acc === 'lanzar' || acc === 'derrapar' || acc === 'quiebro' ? 13 : acc === 'tumbado' ? 3.6 : this.antes === 'encamada' ? 15 : 7, quieta = marcha && !(acc === 'derrapar' || acc === 'quiebro' || acc === 'lanzar');
     for (const c in S) { let o = obj[c] !== undefined ? obj[c] : NEUTRO[c]; if (quieta && (c === 'am' || c === 'at' || c === 'pz' || c === 'mz' || c === 'mx' || c === 'px' || c === 'dy' || c === 'flex' || c === 'cab' || c === 'ovi' || c === 'lad')) o = 0; if (galgo && (c === 'boca' || c === 'lengua')) o = Math.max(o, fat * (c === 'boca' ? .30 : .9) * (v > 5 ? .6 : 1)); if (c === 'resp') o = Math.max(o, fat); if (galgo && c === 'dy' && o < -.2) o *= this.baja_; if (galgo && (c === 'mz' || c === 'pz') && Math.abs(o) > .05) o *= this.zanca; if (c === 'ore') o = lim(o + (an - .5) * 1.1 - this.cria * .55, -1, 1); if (c === 'cola') o += (an - .55) * .55; if (c === 'cu' && !quieta) o += (.5 - an) * .22 + this.viejo * .12 + cansa * .14; if (c === 'ojo') o = Math.max(o, cansa * .45); const ks = 1 - Math.exp(-dt * seg); this.dS[c] = (this.dS[c] || 0) + ((o - S[c]) - (this.dS[c] || 0)) * Math.min(1, ks * 2.2); S[c] += this.dS[c] * ks; }
     // --- cuerpo: giro + = hacia +x, el cuerpo cae hacia dentro de la curva
-    const incl = lim(Math.atan(lim(v * (this.wR || 0), -this.mu * G, this.mu * G) / G) * .85, -.72, .72); this.incl += (-incl - this.incl) * (1 - Math.exp(-dt * (galgo ? 11 : 17))); /* inclinación hacia dentro ∝ v²/r (v·ω); la liebre, más viva, con tope de ~41° */
+    const inF = Math.atan(lim(v * (this.wR || 0), -this.mu * G, this.mu * G) / G), incl = galgo ? lim(inF * .60, -.50, .50) : lim(inF * .85, -.72, .72), kI = 1 - Math.exp(-dt * (galgo ? 11 : 17)); this.incl += (-incl - this.incl) * kI; this.abre = (this.abre || 0) + ((galgo ? -(inF - incl) : 0) - (this.abre || 0)) * kI; /* galgo: tronco a 25-30° como en las fotos; el resto de la inclinación que pide v²/r lo ponen las patas, que pisan más hacia fuera */ /* inclinación hacia dentro ∝ v²/r (v·ω); la liebre, más viva, con tope de ~41° */
     this.curva += (lim(this.giro * .16, -.60, .60) - this.curva) * (1 - Math.exp(-dt * 11));
     this.resp += dt * mezcla(1.6, 17, S.resp * S.resp) * (galgo ? 1 : 1.4); const ra = Math.sin(this.resp), idle = 1 - am;
     const peso = galgo ? Math.sin(this.t * .55 + this.sem) * idle * (acc === 'idle' || acc === 'alerta' || acc === 'jadear' || acc === 'atraillado' ? 1 : .15) : 0;
@@ -224,7 +224,7 @@ class Marcha {
   }
 
   neutro(c, P, S, o) { // punto natural de apoyo de la punta de la pata (marco del animal, sin altura)
-    const am = this.amp; return o.set(c.punta.x * mezcla(1, P.ancho[c.del ? 0 : 1], am) + c.s * ((c.del ? S.mx : S.px) + this.f.res * (c.del ? .020 : .045) * this.E), 0, c.punta.z + (c.del ? S.mz : S.pz) + am * (c.del ? P.desv[0] : P.desv[1]));
+    const am = this.amp; return o.set(c.punta.x * mezcla(1, P.ancho[c.del ? 0 : 1], am) + c.s * ((c.del ? S.mx : S.px) + this.f.res * (c.del ? .020 : .045) * this.E) + (this.abre || 0) * am * .30 * this.E, 0, c.punta.z + (c.del ? S.mz : S.pz) + am * (c.del ? P.desv[0] : P.desv[1]));
   }
   levanta(c) { c.apoyo = false; c.s0.copy(c.pos); c.fi0 = undefined; c.dur = 0; c.fa = 0; this.guarda(c); }
   guarda(c) { c.nb.forEach((n, i) => c.L0[i].copy(this.b[n].quaternion)); }
