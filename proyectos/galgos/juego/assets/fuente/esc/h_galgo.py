@@ -112,19 +112,54 @@ sv=(P-G.HO)@G.HV-np.array([ranf(a) for a in (P-G.HO)@G.HA]);w=np.zeros((len(P),l
 ra=np.zeros((len(P),3));ra[:,0]=paso(np.abs(sv),.0006,.0045);ra[:,2]=sv>0  # r: 0 en la banda que se estira (pared del fondo, en sombra), 1 en paladar y suelo; b: paladar
 uP=(P-G.HO)@G.HA;atras=(uP[Tt]<UC+.006).all(1);n_=len(P)
 P=np.concatenate([P,P]);Nn=np.concatenate([Nn,-Nn]);Tt=np.concatenate([Tt,Tt[atras][:,::-1]+n_]);w=np.concatenate([w,w]);ra2=ra.copy();ra2[:,1]=1;ra=np.concatenate([ra,ra2]);pieza(P,Nn,Tt,w,.75,ra)  # la comisura (atras) se ve por las dos caras; delante se ve el interior y los dientes
-# dientes: colmillos y pocos incisivos, blancos y separados (zona .92)
-def diente(base,punta,r,hueso):
-    P,Nn,Tt=tubo(np.array([base,(base*.4+punta*.6),punta]),np.array([[r,r],[r*.7,r*.7],[r*.12,r*.12]]),[np.array([1.,0,0])]*3,8);pieza(P,Nn,Tt,hueso,.92)
+# piezas curvas (dientes, unas, bigotes): tubo a lo largo de una curva de Bezier; rb.r = 0 en la raiz .. 1 en la punta
+def curvo(base,ctrl,punta,ra,rb_,U,k=6,n=10,perfil=None,cerr=True):
+    base,ctrl,punta=map(np.asarray,(base,ctrl,punta));t=np.linspace(0,1,k);C=((1-t)**2)[:,None]*base+(2*t*(1-t))[:,None]*ctrl+(t**2)[:,None]*punta
+    f=perfil(t) if perfil else (1-t**1.7)**.55*.92+.08;P,Nn,Tt=tubo(C,np.stack([ra*f,rb_*f],1),[np.asarray(U,float)]*k,n,cerr)
+    tt=np.repeat(t,n);tt=np.concatenate([tt,[0.,1.]]) if cerr else tt;return P,Nn,Tt,tt
+def pieza_c(P,Nn,Tt,tt,hueso,tipo,g=0.):
+    rb=np.zeros((len(P),4));rb[:,0]=tt;rb[:,1]=g*tt;pieza(P,Nn,Tt,hueso,tipo,None,rb)
+# dientes de verdad (zona .92): incisivos juntos en arco, colmillos curvos y gruesos, premolares en cuchilla (antes eran conos finos sueltos)
+nv=lambda v:np.asarray(v,float)/np.linalg.norm(v);X1=np.array([1.,0,0]);A_=lambda u,v,x=0:np.array(H(u,v,x))
+cincel=lambda t:(1-t**3)**.5*.80+.20;cuchilla=lambda t:1-t*.86
 for sx in(1,-1):
-    a=.204;x_=sx*(semf(a)-.0055);diente(np.array(H(a,ranf(a)+.0045,x_)),np.array(H(a+.002,ranf(a)-.0060,x_)),.0021,'cabeza')        # colmillo de arriba
-    a=.214;x_=sx*(semf(a)-.0065);diente(np.array(H(a,ranf(a)-.0045,x_)),np.array(H(a-.001,ranf(a)+.0055,x_)),.0019,'mandibula')     # colmillo de abajo
-    for a,dx in((.236,.0028),(.233,.0068)):
-        x_=sx*dx;diente(np.array(H(a,ranf(a)+.0030,x_)),np.array(H(a+.001,ranf(a)-.0018,x_)),.0011,'cabeza')                    # incisivos de arriba
-        diente(np.array(H(a-.002,ranf(a)-.0030,x_*.9)),np.array(H(a-.001,ranf(a)+.0016,x_*.9)),.0010,'mandibula')               # de abajo
-    for a,al,r in((.128,.0042,.0016),(.147,.0036,.0014),(.164,.0034,.0013),(.180,.0030,.0012),(.193,.0026,.0011)):     # premolares de arriba (el primero, la muela carnicera)
-        x_=sx*(semf(a)-.0068);diente(np.array(H(a,ranf(a)+.0030,x_)),np.array(H(a+.0015,ranf(a)+.0030-al,x_)),r,'cabeza')
-    for a,al,r in((.120,.0034,.0015),(.138,.0032,.0013),(.156,.0031,.0012),(.172,.0029,.0012),(.188,.0026,.0011)):     # de abajo, entre los de arriba
-        x_=sx*(semf(a)-.0072);diente(np.array(H(a,ranf(a)-.0030,x_)),np.array(H(a-.0012,ranf(a)-.0030+al,x_)),r,'mandibula')
+    for x0,u0,w,sl,pf in((.0019,.2368,.0018,.3,cincel),(.0055,.2346,.0019,.9,cincel),(.0090,.2298,.0022,1.6,None)):   # incisivos: 3 por lado, arriba y abajo
+        U=nv(X1-G.HA*sl*sx);x=sx*x0
+        P,Nn,Tt,tt=curvo(A_(u0,ranf(u0)+.0040,x),A_(u0+.0009,ranf(u0)+.0010,x),A_(u0+.0006,ranf(u0)-.0021,x),w,.00115,U,6,10,pf);pieza_c(P,Nn,Tt,tt,'cabeza',.92)
+        u1=u0-.0027;x=sx*x0*.93;P,Nn,Tt,tt=curvo(A_(u1,ranf(u1)-.0040,x),A_(u1+.0007,ranf(u1)-.0012,x),A_(u1+.0004,ranf(u1)+.0016,x),w*.88,.00105,U,6,10,pf);pieza_c(P,Nn,Tt,tt,'mandibula',.92)
+    a=.2112;x=sx*(semf(a)-.0064);P,Nn,Tt,tt=curvo(A_(a,ranf(a)+.0052,x),A_(a+.0016,ranf(a)-.0020,x),A_(a-.0026,ranf(a)-.0098,x-sx*.0006),.0031,.0024,G.HA,7,12);pieza_c(P,Nn,Tt,tt,'cabeza',.92)          # colmillo de arriba
+    a=.2206;x=sx*(semf(a)-.0061);P,Nn,Tt,tt=curvo(A_(a,ranf(a)-.0050,x),A_(a+.0013,ranf(a)+.0016,x),A_(a-.0018,ranf(a)+.0084,x+sx*.0004),.0027,.0021,G.HA,7,12);pieza_c(P,Nn,Tt,tt,'mandibula',.92)  # de abajo, delante del de arriba
+    for a,al,r in((.128,.0047,.0044),(.147,.0037,.0027),(.164,.0035,.0025),(.180,.0031,.0022),(.194,.0026,.0018)):     # premolares de arriba (el primero, la muela carnicera)
+        x=sx*(semf(a)-.0068);P,Nn,Tt,tt=curvo(A_(a,ranf(a)+.0032,x),A_(a+.0006,ranf(a)+.0032-al*.5,x),A_(a+.0012,ranf(a)+.0032-al,x),r,.0013,G.HA,4,8,cuchilla);pieza_c(P,Nn,Tt,tt,'cabeza',.92)
+    for a,al,r in((.120,.0036,.0031),(.138,.0034,.0026),(.156,.0033,.0024),(.172,.0030,.0022),(.188,.0026,.0019)):     # de abajo, entre los de arriba
+        x=sx*(semf(a)-.0072);P,Nn,Tt,tt=curvo(A_(a,ranf(a)-.0032,x),A_(a-.0006,ranf(a)-.0032+al*.5,x),A_(a-.0012,ranf(a)-.0032+al,x),r,.0012,G.HA,4,8,cuchilla);pieza_c(P,Nn,Tt,tt,'mandibula',.92)
+# unas negras (zona .97): curvas, mas altas que anchas, salen de encima de cada dedo y la punta, gastada, casi toca el suelo
+for s_ in(1,-1):
+    for cx,z,hu_ in((.056,.190,'ded'),(.057,-.316,'dedp')):
+        l_='I' if s_>0 else 'D'
+        for dx,lz,sp in((-.0142,.028,-.003),(-.0050,.040,-.001),(.0050,.040,.001),(.0142,.028,.003)):
+            x=cx+dx+sp;b0=np.array([x,.0148,z+lz-.0015]);c0=np.array([x,.0160,z+lz+.0105]);p0=np.array([x+sp*.3,.0032,z+lz+.0152])
+            P,Nn,Tt,tt=curvo(b0,c0,p0,.0023,.0034,X1,7,10,lambda t:(1-t**2.2)**.55*.86+.14)
+            if s_<0: P[:,0]*=-1;Nn[:,0]*=-1;Tt=Tt[:,::-1]
+            P=G.Wf(P).astype(float);pieza_c(P,Nn,Tt,tt,hu_+l_,.97,1.)
+# bigotes (vibrisas) finos: en el hocico, sobre los ojos, en la mejilla y bajo la barbilla; nacen en la piel y se curvan
+rng=np.random.default_rng(7);uB=(V-G.HO)@G.HA;vB_=(V-G.HO)@G.HV
+def sobre_piel(u,v,sx,du=.004,dv=.003):
+    m=(np.abs(uB-u)<du)&(np.abs(vB_-v)<dv)&(np.sign(V[:,0])==sx)
+    if not m.any(): print('bigote sin piel',u,v,sx);m=(np.sign(V[:,0])==sx);i=np.flatnonzero(m)[np.argmin(np.linalg.norm(V[m]-A_(u,v,sx*.012),axis=1))];return V[i],N[i]
+    i=np.flatnonzero(m)[np.argmax(np.abs(V[m,0]))];return V[i],N[i]
+def bigote(u,v,sx,dir_,lg,hueso,r0=.00034):
+    b,nn=sobre_piel(u,v,sx);d=nv(nn*dir_[0]+G.HA*dir_[1]+G.HV*dir_[2]);ca=-G.HV*lg*(.10+.08*rng.random())
+    P,Nn,Tt,tt=curvo(b-nn*.0006,b+d*lg*.5+ca*.4,b+d*lg+ca,r0,r0,nv(np.cross(d,G.HV)),5,3,lambda t:(1-t)**1.2*.88+.12,False);pieza_c(P,Nn,Tt,tt,hueso,.97,0.)
+for sx in(1,-1):
+    for u in(.190,.201,.212,.223):
+        for j,dv in enumerate((.0040,.0075,.0110)):
+            if u>.22 and j==2: continue
+            bigote(u+rng.normal(0,.0015),ranf(u)+dv+rng.normal(0,.0006),sx,(.55,.80,-.10-.08*j),.030+.020*(u<.205)+.006*rng.random()-.004*j,'cabeza')
+    for u,v in((.084,.0255),(.092,.0262),(.100,.0250)): bigote(u,v,sx,(.55,.45,.75),.024+.008*rng.random(),'cabeza',.00030)   # sobre el ojo
+    for u,v in((.070,-.012),): bigote(u,v,sx,(.60,-.35,-.40),.020,'cabeza',.00028)                                        # mejilla
+    bigote(.212,-.031,sx*1,(.25,.50,-.85),.016,'mandibula',.00026)                                                       # barbilla
+
 # lengua: con cuerpo (gruesa en el centro, fina en la punta), echada en el suelo de la boca
 u0=np.linspace(.095,.236,15);C_=np.array([H(a,np.interp(a,[.098,.15,.2,.262],[-.0258,-.0217,-.0165,-.0107])-np.interp(a,[.095,.2,.236],[.0062,.0058,.0045])) for a in u0]);R_=np.array([[np.interp(a,[.095,.15,.21,.236],[.012,.0115,.0105,.006]),np.interp(a,[.095,.15,.21,.236],[.0032,.0040,.0034,.0022])] for a in u0]);P,Nn,Tt=tubo(C_,R_,[np.array([1.,0,0])]*15,18)
 s=(P-G.HO)@G.HA;w=np.zeros((len(P),len(hu)));c=cadena_z(s,[.150,.205],.03)
