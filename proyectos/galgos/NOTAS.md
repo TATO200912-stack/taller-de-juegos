@@ -715,3 +715,17 @@ El usuario pidió «mejora más detalles y físicas». He tocado solo `campo.js`
 - **Probado:** 0 errores en el juego (carrera real, Baja y Alta) y en una página de prueba del caballo; `node --check` bien en los dos. **GPU:** antes de medir estaba al 67-94 % ocupada por otros programas, así que las cifras bailan mucho; alternando versión vieja y nueva con la misma cámara: vieja 14-29 fps, nueva 11-30 fps, y el tiempo de GPU por segundo igual (739 frente a 707 ms/s). No veo bajada fuera del ruido.
 - Los avisos X3595 («gradient instruction used in a loop») que salen a veces son de un sombreador que no es de campo.js (salen también con la versión vieja).
 - **Pendiente:** el charco helado del camino se ve como una banda gris lisa (se podría romper el borde y dar más relieve al hielo); el relleno de las matas no lo he cambiado porque de cerca ya se desvanece bien.
+
+## [Claude 1 · interfaz] Parón de 9-18 s en carrera (aviso de Física) y elipse entre galgos (25/12)
+- **Causa encontrada (mía, `index.html`):** no era el caballo ni el jinete. Era la **bajada automática de calidad** («Quito detalles gráficos…»), que cae en bucle:
+  - Con la máquina cargada, los fps bajan de 42 y la calidad empieza a bajar: postprocesado, pelo, distancia, sombras y, al final, quitar el postprocesado.
+  - Quitar las sombras o el postprocesado cambia los programas de **toda** la escena (campo, personas, caballo y los galgos de 110-125 KB), y se recompilan de golpe en mitad de la carrera.
+  - Ese parón hunde los fps de ese segundo y provoca la bajada siguiente.
+  - Medido (`t28b`, empezando a jugar antes de que acabe de cargar, como hizo Física): 148 programas compilados después de cargar, con parones de **20,4 s, 16,3 s, 12,7 s, 7,2 s, 6,4 s, 5 s, 4,5 s…** en `carrera`. Los dos más grandes eran el sombreador de la piel del galgo (122-125 KB).
+- **Arreglo:**
+  - Un segundo en el que ha habido un fotograma de más de 250 ms (compilar o cargar) ya no cuenta como «va lento».
+  - Tras una bajada se esperan 15 s antes de medir otra vez.
+  - **En plena carrera** (`salta`, `carrera`, `final`, `vuelta`) solo se baja el postprocesado de Alta a Media o de Media a Baja, porque esas variantes ya están precompiladas (graficos.js). Pelo, distancia, sombras y quitar el postprocesado obligan a recompilar, así que se dejan para cuando acaba la carrera.
+  - Misma prueba después: solo bajó el postprocesado, **0 parones de más de 0,5 s en carrera** y 0 errores.
+- **Queda:** si la máquina sigue lenta, la bajada fuerte se hace entre liebres y ahí sí habrá un parón (de 1 a 20 s según la carga de la CPU) hasta que se compile la escena nueva. Para evitarlo del todo habría que precompilar en segundo plano las variantes «sin sombras» y «sin postprocesado» (el doble de trabajo de compilación en la carga) o, mejor, adelgazar el sombreador de la piel del galgo (petición a Animales, más arriba). Al empezar la partida quedan 0,7-1 s de parones pequeños: sombras de los personajes con esqueleto, que three no precompila.
+- **[interfaz → física] Elipse:** en `pasoCarrera` la separación entre los dos galgos es ahora una elipse en el marco de la pareja (rumbo medio): **0,34 m de lado y 0,9 m de largo**, en vez del círculo de 0,62 m. El choque (`trop`, suceso `choque`) salta con la misma condición, ahora dentro de la elipse. Pueden ir hombro con hombro.
