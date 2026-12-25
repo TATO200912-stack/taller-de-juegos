@@ -100,8 +100,8 @@ if(_ra.a<.1){${liebre ? 'float k=smoothstep(-.02,.05,p0.z)*smoothstep(.16,.10,p0
 uniform highp sampler3D uRuidoA;varying float vMus;varying vec4 vA;varying vec4 vB;varying vec3 vR;varying vec3 vNR;uniform int uTipo;uniform float uSem;uniform vec3 uCol;uniform float uBlanco;uniform float uTono;uniform float uVeta;uniform float uCana;uniform float uCria;uniform float uOjo;uniform float uBoca;uniform float uPelo;uniform float uResp;float gOre;float gSE;float gLab;float gLz;float gCav;float gRug;float gAlt;float gMet;float gBr;${RUIDO}${liebre ? PELO_LIEBRE : PELO_GALGO}
 #define SOL_PIEL ${liebre ? SOL_PIEL_L.toFixed(3) : SOL_PIEL_G.toFixed(3)}`)
       .replace('#include <color_fragment>', `
-gOre=0.;gSE=0.;gCav=0.;gLab=0.;gLz=0.;vec3 p=vR;${liebre ? '' : 'if(!gl_FrontFacing&&vA.a>.12)discard;'}float det=clamp(1.6-length(fwidth(p))*${liebre ? '900.' : '420.'},0.,1.),bl;gRug=.72;gAlt=0.;gMet=0.;gBr=0.;float zo=vA.a;vec3 cc;
-${liebre ? '' : 'if(!gl_FrontFacing){cc=vec3(.016,.011,.009);gRug=.95;gSE=1.;gHe=0.;}else '}if(zo<.12){
+gOre=0.;gSE=0.;gCav=0.;gLab=0.;gLz=0.;vec3 p=vR;float det=clamp(1.6-length(fwidth(p))*${liebre ? '900.' : '420.'},0.,1.),bl;gRug=.72;gAlt=0.;gMet=0.;gBr=0.;float zo=vA.a;vec3 cc;
+if(zo<.12){
   cc=pelo(p,vB,uTipo,uSem,bl);${liebre ? 'gOre=smoothstep(.283,.297,p.y);' : 'gOre=smoothstep(.047,.054,abs(p.x))*smoothstep(.825,.845,p.y)*step(.30,p.z)*step(p.z,.45);'}
   // hebras: el pelo va hacia atrás y hacia abajo
   vec3 e=vec3(p.x*620.,p.y*430.+p.z*170.,p.z*120.-p.y*90.);float he=vn(e)*.65+vn(e*2.3+5.)*.35;float pk_=1.-.75*uPelo;${liebre ? 'cc*=1.+(he-.5)*.42*det*pk_;' : ''}gAlt=(he-.5)*pk_*${liebre ? '.0011' : '.00042'}*det;
@@ -128,6 +128,7 @@ reflectedLight.indirectSpecular*=1.-gSE;reflectedLight.directDiffuse*=1.-gCav*.9
 }
 #endif
 #include <lights_fragment_end>`)
+      .replace('#include <clipping_planes_fragment>', liebre ? '#include <clipping_planes_fragment>' : '#include <clipping_planes_fragment>\nif(!gl_FrontFacing){if(vA.a>.12)discard;gl_FragColor=vec4(.005,.0035,.003,1.);return;} // cara de atras de un pliegue: oscura y sin luz (barata)')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRug;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gMet;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt_=dot(sx,r1)*faceDirection;vec3 gr=sign(dt_)*(dFdx(gAlt)*r1+dFdy(gAlt)*r2);normal=normalize(abs(dt_)*normal-gr);
