@@ -57,7 +57,7 @@ export function definirMuneco(J, ex, dedo, tipo) {
   // lateral: s grados hacia fuera y «si» hacia dentro (si se omite, igual): la pata no se cruza bajo el pecho ni la barriga (eso plegaba la piel de la axila y la ijada)
   const bis = (g, a, b, pa, lo, hi, s, si = s) => { const izq = /I$/.test(a); B.push({ g, a: id[a], b: id[b], pa: pa ? id[pa] : -1, lo: lo * RAD, hi: hi * RAD, sLo: -Math.sin((izq ? si : s) * RAD), sHi: Math.sin((izq ? s : si) * RAD) }); };
   for (const L of ['I', 'D']) {
-    bis(0, 'hum' + L, 'rad' + L, null, -64, 80, 28, 14); bis(0, 'rad' + L, 'car' + L, 'hum' + L, -36, 99, 10); bis(0, 'car' + L, 'ded' + L, 'rad' + L, -140, 32, 12);
+    bis(0, 'hum' + L, 'rad' + L, null, (globalThis.GXP || {}).hlo || -64, (globalThis.GXP || {}).hhi || 80, (globalThis.GXP || {}).hs || 28, 14); bis(0, 'rad' + L, 'car' + L, 'hum' + L, -36, 99, 10); bis(0, 'car' + L, 'ded' + L, 'rad' + L, -140, 32, 12);
     bis(1, 'fem' + L, 'tib' + L, null, -94, 56, 30, 10); bis(1, 'tib' + L, 'met' + L, 'fem' + L, -79, 56, 10); bis(1, 'met' + L, 'dedp' + L, 'tib' + L, -31, 106, 12);
   }
   // conos: el hueso a→b no se aparta más de «max» de donde lo llevaría su padre (cintura g o hueso pa0→pa1), con la lateral de la cintura gl
