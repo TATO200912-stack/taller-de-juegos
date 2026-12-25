@@ -560,12 +560,16 @@ void main(){
   vec3 ag=col*.35*Lh+cieloR(R)*fr+uSolC*pow(max(dot(R,SOL),0.),300.)*3.*sh; /* agua: espejo oscuro */
   float cg=clamp(max(uEst.w,smoothstep(.2,.7,uEsc)*(1.-uTie.z)),0.,1.)*(1.-uEst.y); vec3 hi=ag;
   if(cg>.01){ /* hielo: placa casi blanca en el borde (poca agua y aire debajo), oscura y transparente en el centro, con grietas, burbujas y escarcha en granos */
-   float vis=1.-smoothstep(5.,24.,dis),f1=9.,f2=9.; vec2 cq=P*2.6+vec2(n2*1.7,n1*1.3),ci=floor(cq),cf=cq-ci;
+   float vis=1.-smoothstep(5.,24.,dis),f1=9.,f2=9.; vec2 cq=P*1.15+vec2(n2,n1)*2.2+(vec2(ruS(P*3.1),ruS(P*3.1+40.))-.5)*.5,ci=floor(cq),cf=cq-ci;
    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 o=vec2(float(i),float(j)),hh=fract(sin(vec2(dot(ci+o,vec2(127.1,311.7)),dot(ci+o,vec2(269.5,183.3))))*43758.5453); float d=length(o+hh-cf); if(d<f1){f2=f1;f1=d;}else if(d<f2)f2=d; }
-   float gri=(1.-smoothstep(0.,.03+pie*3.,f2-f1))*vis*smoothstep(.35,.7,hielo); vec2 bq=P*11.,bi=floor(bq),bh=fract(sin(vec2(dot(bi,vec2(41.3,289.1)),dot(bi,vec2(173.9,57.7))))*43758.5453); float bur=step(.84,bh.x)*smoothstep(.2,.1,length(bq-bi-.25-bh.yx*.5))*vis;
-   float bor=1.-smoothstep(.12,.82,hielo),lec=smoothstep(.42,.78,ruS(P*1.9+vec2(5.,3.))*.62+ruS(P*6.1+11.)*.38),gra=step(.93,fract(sin(dot(floor(P*70.),vec2(12.9898,78.233)))*43758.5453))*vis*uEsc;
-   float bl=clamp(max(max(bor*.9,lec*.5),max(gri*.8,bur*.75))+gra*.4,0.,1.); vec3 Rg=normalize(R+vec3(f1-.5,0.,f2-.5)*.12*gri);
-   hi=mix(col*vec3(.24,.27,.31)*Lh+vec3(.012,.016,.022)*Lh,vec3(.64,.68,.72)*Lh,bl)+cieloR(Rg)*fr*.55*(1.-.8*bl)+uSolC*pow(max(dot(Rg,SOL),0.),500.)*2.5*sh*(1.-bl); }
+   float rq=ruS(P*.8+vec2(20.,7.)),gri=(1.-smoothstep(0.,.012+pie*1.6+.02*ruS(P*9.),f2-f1))*vis*smoothstep(.4,.75,hielo)*smoothstep(.5,.62,rq); /* grietas largas y sueltas, no una red entera */
+   float lec=ruS(P*2.3+vec2(5.,3.))*.5+ruS(P*7.7+11.)*.3+ruS(P*23.+3.)*.2*vis; lec=smoothstep(.36,.72,lec); /* hielo lechoso (aire atrapado) a manchas */
+   float bor=1.-smoothstep(.1+.25*ruS(P*4.3+9.),.92,hielo),lin=smoothstep(.75,1.,sin(hielo*34.+ruS(P*5.)*3.))*smoothstep(.2,.4,hielo)*(1.-smoothstep(.6,.95,hielo))*vis*.6; /* cerco blanco y líneas de crecimiento junto al borde */
+   vec2 bq=P*7.,bi=floor(bq),bh=fract(sin(vec2(dot(bi,vec2(41.3,289.1)),dot(bi,vec2(173.9,57.7))))*43758.5453); float bur=step(.955,bh.x)*smoothstep(.09+.08*bh.y,.02,length(bq-bi-.15-bh.yx*.7))*vis*.7;
+   float gra=step(.9,fract(sin(dot(floor(P*90.),vec2(12.9898,78.233)))*43758.5453))*vis*smoothstep(.3,.9,uEsc)*.35;
+   float bl=clamp(max(max(bor*.92,lec*.78),max(max(gri*.7,lin),bur))+gra,0.,1.); vec3 Rg=normalize(R+vec3(ruS(P*13.)-.5,0.,ruS(P*13.+5.)-.5)*.18*lec);
+   vec3 cla=col*vec3(.22,.25,.29)*Lh+vec3(.014,.018,.025)*Lh,bla=vec3(.60,.635,.67)*(.85+.3*ruS(P*17.))*Lh;
+   hi=mix(cla,bla,bl)+cieloR(Rg)*fr*.5*(1.-.85*bl)+uSolC*pow(max(dot(Rg,SOL),0.),500.)*2.5*sh*(1.-bl); }
   sal=mix(sal,mix(ag,hi,cg),hielo); }
  gl_FragColor=vec4(sal,1.);
  ${GL_FIN}
