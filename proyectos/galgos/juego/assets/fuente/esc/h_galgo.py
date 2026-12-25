@@ -179,7 +179,7 @@ for sx in(1,-1):
     bigote(.212,-.031,sx*1,(.35,.55,-.75),.011,'mandibula',.00024)                                                       # barbilla
 
 # lengua: con cuerpo (gruesa en el centro, fina en la punta), echada en el suelo de la boca
-u0=np.linspace(.095,.226,15);C_=np.array([H(a,np.interp(a,[.098,.15,.2,.262],[-.0258,-.0217,-.0165,-.0107])-np.interp(a,[.095,.2,.226],[.0062,.0060,.0052])) for a in u0]);R_=np.array([[np.interp(a,[.095,.15,.20,.226],[.0110,.0088,.0074,.0046]),np.interp(a,[.095,.15,.21,.226],[.0032,.0038,.0032,.0020])] for a in u0])  # lengua entre las dos filas de dientes y por detras de los incisivos (antes era mas ancha y los dientes la atravesaban);P,Nn,Tt=tubo(C_,R_,[np.array([1.,0,0])]*15,18)
+u0=np.linspace(.095,.226,15);C_=np.array([H(a,np.interp(a,[.098,.15,.2,.262],[-.0258,-.0217,-.0165,-.0107])-np.interp(a,[.095,.2,.226],[.0062,.0060,.0052])) for a in u0]);R_=np.array([[np.interp(a,[.095,.15,.20,.226],[.0110,.0088,.0074,.0046]),np.interp(a,[.095,.15,.21,.226],[.0032,.0038,.0032,.0020])] for a in u0]);P,Nn,Tt=tubo(C_,R_,[np.array([1.,0,0])]*15,18)  # lengua entre las dos filas de dientes y por detras de los incisivos (antes era mas ancha y los dientes la atravesaban)
 s=(P-G.HO)@G.HA;w=np.zeros((len(P),len(hu)));c=cadena_z(s,[.150,.205],.03)
 for a,k in zip(c,['lengua1','lengua2','lengua3']): w[:,id[k]]=a
 rb=np.zeros((len(P),4));rb[:,0]=1;pieza(P,Nn,Tt,w,.75,None,rb)  # rb.r=1: lengua (el sombreador la distingue del saco)

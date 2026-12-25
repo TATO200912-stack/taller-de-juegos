@@ -21,21 +21,53 @@ const SURCO = .8, ASURCO = .068, HILERA = .36, HSIEMBRA = .3; // separación y m
 const ELS = 10 * Math.PI / 180, SOL0 = { x: .80 * Math.cos(ELS), y: Math.sin(ELS), z: .60 * Math.cos(ELS) }, SOL = { ...SOL0 }; // SOL0: el sol del cielo horneado; SOL cambia con campo.hora()
 const CERRO = { x: 300, z: -1130 }, PUEBLO = { x: -1010, z: -430 };
 
+// ================= fincas y estaciones =================
+// crearCampo(THREE, {..., finca: 'dehesa', estacion: 'invierno'}). Sin finca ni estación sale la llanura de otoño de siempre, idéntica.
+export const FINCAS = [
+  { id: 'llanura', nombre: 'La Llanura', descripcion: 'Rastrojos y barbechos que no se acaban, lindes de monte, palomar y un arroyo con cañas. Llano: carreras largas y limpias.' },
+  { id: 'dehesa', nombre: 'La Dehesa', descripcion: 'Encinas sueltas sobre rastrojo y pasto, berrocales de granito y vacas a lo lejos. Lomas suaves; la liebre quiebra entre las encinas.' },
+  { id: 'olivar', nombre: 'El Olivar', descripcion: 'Lomas de olivos en marco sobre tierra roja labrada, con viñas y rastrojos entre medias. Cuestas que cansan y calles de olivos.' },
+  { id: 'campina', nombre: 'La Campiña', descripcion: 'Parcelas pequeñas de siembra y rastrojo en la vega de un arroyo con chopos, zarzas y cañaverales. La liebre busca el soto.' },
+  { id: 'paramo', nombre: 'El Páramo', descripcion: 'Llanura alta, pelada y pedregosa, con majanos de piedra y retamas. Casi sin cobertura: la liebre corre a los majanos.' },
+];
+export const ESTACIONES = [
+  { id: 'otono', nombre: 'Otoño', descripcion: 'Rastrojo, barbecho recién alzado y el cereal apenas nacido. Mañanas frescas con algo de escarcha.' },
+  { id: 'invierno', nombre: 'Invierno', descripcion: 'Escarcha que tarda en irse, niebla en los hondos y charcos helados. La siembra, corta y quemada por el frío.' },
+  { id: 'primavera', nombre: 'Principio de primavera', descripcion: 'La siembra verde y crecida, barbechos con hierba, almendros en flor y charcos de agua. Sin escarcha.' },
+];
+// rel: relieve dentro del campo · lomas: [número, distancia mín, más, pendiente mín, más, anchura mín, más] · ax: dónde corre el arroyo (x) · vega: hondo del arroyo
+// parc: tamaño de las parcelas · cult: peso de rastrojo, barbecho y siembra · lejos/caida: cerros del horizonte y caída del páramo · suelo: tinte de la tierra
+// perd: perdederos [tipo, número, radio, distancia a la linde, clase] · el resto, lo propio de cada finca
+const PFINCA = {
+  llanura: { rel: 1, lomas: [6, 250, 230, .06, .06, 70, 40], ax: 250, vega: 1, parc: 1, cult: [.44, .24, .32], lejos: 1, caida: 0, suelo: [1, 1, 1], perd: [['monte', 3, 20, 30, 'monte'], ['monte', 2, 22, 10, 'viña'], ['monte', 2, 26, 12, 'olivar'], ['monte', 2, 20, 8, 'chopera'], ['monte', 1, 24, 10, 'girasol'], ['vivar', 3, 5.5, 14], ['linde', 3, 9, 0]], canas: 2 },
+  dehesa: { rel: 1.45, lomas: [8, 120, 430, .05, .05, 80, 50], ax: 260, vega: 1, parc: 1.9, cult: [.62, .16, .22], lejos: 1, caida: 0, suelo: [.86, .84, .84], perd: [['monte', 3, 20, 30, 'monte'], ['vivar', 3, 5.5, 14], ['vivar', 3, 9, 14, 'berrocal'], ['linde', 2, 9, 0]], canas: 2, encinas: 2600, berrocal: 1, vacas: 1, chopos: 1 },
+  olivar: { rel: 1.5, lomas: [11, 60, 520, .09, .08, 55, 45], ax: 330, vega: 1.2, parc: .8, cult: [.4, .3, .3], lejos: 1.15, caida: 0, suelo: [1.18, .9, .78], perd: [['monte', 3, 20, 30, 'monte'], ['monte', 2, 22, 10, 'viña'], ['monte', 1, 20, 8, 'chopera'], ['vivar', 2, 5.5, 14], ['linde', 3, 9, 0]], canas: 1, olivares: .42, chopos: 2 },
+  campina: { rel: .75, lomas: [4, 300, 200, .04, .04, 70, 40], ax: 70, vega: 1.7, parc: .42, cult: [.32, .2, .48], lejos: .8, caida: 0, suelo: [.92, .92, .96], perd: [['monte', 2, 18, 30, 'monte'], ['monte', 2, 20, 8, 'chopera'], ['monte', 1, 22, 10, 'viña'], ['vivar', 2, 5.5, 14], ['linde', 4, 9, 0]], canas: 2, soto: 1, chopos: 6 },
+  paramo: { rel: .45, lomas: [3, 260, 220, .03, .03, 80, 40], ax: 1650, vega: 1, parc: 2.3, cult: [.5, .32, .18], lejos: .45, caida: 34, suelo: [1.12, 1.06, .98], perd: [['vivar', 5, 5.5, 14], ['vivar', 3, 4.2, 12, 'majano'], ['monte', 2, 15, 20, 'retamar'], ['linde', 2, 9, 0]], canas: 0, piedras: 1, majanos: 18, chopos: 0 },
+};
+// cult: lo que se ve en cada estación (rastrojo, barbecho, siembra) · esc: escarcha · nie: niebla mínima · charco: charcos de más · hielo: helados (1) o de agua (0)
+const PESTACION = {
+  otono: { cult: [1, 1, 1], inv: 0, pri: 0 },
+  invierno: { cult: [.72, 1, 1.4], inv: 1, pri: 0 },
+  primavera: { cult: [.22, .95, 2.2], inv: 0, pri: 1 },
+};
+let FI = PFINCA.llanura, ES = PESTACION.otono; // como SEM: se fijan al crear cada campo
+
 // ================= mapa: relieve, parcelas, caminos, arroyo =================
 function hacerMapa() {
-  const r = rng(11), CA = Math.cos(.61), SA = Math.sin(.61), f1 = r() * 6.28, f2 = r() * 6.28, ax = 250 + r() * 90;
+  const r = rng(11), CA = Math.cos(.61), SA = Math.sin(.61), f1 = r() * 6.28, f2 = r() * 6.28, ax = FI.ax + r() * 90;
   const arroyoX = z => ax + 70 * Math.sin(z / 230 + f1) + 24 * Math.sin(z / 83 + f2) + 7 * Math.sin(z / 31 + f1 * 2);
   const dArroyo = (x, z) => { const h = 2, p = (arroyoX(z + h) - arroyoX(z - h)) / (2 * h); return Math.abs(x - arroyoX(z)) / Math.sqrt(1 + p * p) };
   // lomas largas; fuera del campo de juego crecen los cerros
-  const rl = rng(13), LOMAS = []; for (let i = 0; i < 6; i++) { const a = (i + rl() * .6) / 6 * 6.283, d = 250 + rl() * 230, sg = 70 + rl() * 40; LOMAS.push([Math.cos(a) * d, Math.sin(a) * d, (.06 + rl() * .06) * sg / .607, 1 / (2 * sg * sg)]) } // lomas con laderas del 6-12 % (más el relieve de fondo)
+  const rl = rng(13), LOMAS = [], [nl, l0, l1, p0, p1, s0, s1] = FI.lomas; for (let i = 0; i < nl; i++) { const a = (i + rl() * .6) / nl * 6.283, d = l0 + rl() * l1, sg = s0 + rl() * s1; LOMAS.push([Math.cos(a) * d, Math.sin(a) * d, (p0 + rl() * p1) * sg / .607, 1 / (2 * sg * sg)]) } // lomas con laderas del 6-12 % (más el relieve de fondo)
   function T0(x, z) {
     const u = x * CA - z * SA, v = x * SA + z * CA, R = Math.hypot(x, z);
-    let h = (vn(u / 430 + 20, v / 430 + 7) - .5) * 23 + (vn(v / 205 + 3, u / 205 + 31) - .5) * 9 + (vn(u / 88 + 50, v / 88 + 9) - .5) * 1.7;
+    let h = ((vn(u / 430 + 20, v / 430 + 7) - .5) * 23 + (vn(v / 205 + 3, u / 205 + 31) - .5) * 9 + (vn(u / 88 + 50, v / 88 + 9) - .5) * 1.7) * FI.rel;
     for (const l of LOMAS) { const dx = x - l[0], dz = z - l[1], e = (dx * dx + dz * dz) * l[3]; if (e < 9) h += l[2] * Math.exp(-e) }
-    const d = dArroyo(x, z); h -= 6 * Math.exp(-(d * d) / 16000) + 1.15 * Math.exp(-(d * d) / 60);
+    const d = dArroyo(x, z); h -= 6 * FI.vega * Math.exp(-(d * d) / (16000 * FI.vega)) + 1.15 * Math.exp(-(d * d) / 60);
     if (R > 760) {
-      const e = sst(760, 1900, R); h += e * ((vn(u / 900 + 5, v / 900 + 2) - .35) * 46 + (vn(u / 330 + 8, v / 330) - .5) * 16);
-      const m = Math.max(0, vn(u / 1150 + 71, v / 1150 + 13) - .42) * 2.4; h += sst(1500, 2700, R) * Math.min(1, m * 1.8) * 88; // páramos de cima llana
+      const e = sst(760, 1900, R); h += e * ((vn(u / 900 + 5, v / 900 + 2) - .35) * 46 + (vn(u / 330 + 8, v / 330) - .5) * 16) * FI.lejos - FI.caida * sst(800, 1500, R);
+      const m = Math.max(0, vn(u / 1150 + 71, v / 1150 + 13) - .42) * 2.4; h += sst(1500, 2700, R) * Math.min(1, m * 1.8) * 88 * FI.lejos; // páramos de cima llana
       const c = Math.hypot(x - CERRO.x, (z - CERRO.z) * 1.5); h += 46 * (1 - sst(60, 400, c));
       const p = Math.hypot(x - PUEBLO.x, z - PUEBLO.z); h += 22 * (1 - sst(60, 330, p));
     }
@@ -56,7 +88,7 @@ function hacerMapa() {
     return o;
   }
   function parte(p, prof) {
-    let cx = 0, cz = 0; for (const q of p) { cx += q.x / p.length; cz += q.z / p.length } const A = area(p), R = Math.hypot(cx, cz), meta = R < 900 ? 24000 + r() * 42000 : 90000 + r() * 160000;
+    let cx = 0, cz = 0; for (const q of p) { cx += q.x / p.length; cz += q.z / p.length } const A = area(p), R = Math.hypot(cx, cz), meta = (R < 900 ? 24000 + r() * 42000 : 90000 + r() * 160000) * FI.parc;
     if (prof > 2 && A < meta || p.length > 9) { hojas.push({ p, cx, cz, A }); return { hoja: hojas.length - 1 } }
     let mejor = 0, th = 0; for (const q of [th0, th0 + Math.PI / 2]) { const c = Math.cos(q), s = Math.sin(q); let a = 1e9, b = -1e9; for (const v of p) { const d = v.x * c + v.z * s; a = Math.min(a, d); b = Math.max(b, d) } if (b - a > mejor) { mejor = b - a; th = q } }
     th += (r() - .5) * .2; const nx = Math.cos(th), nz = Math.sin(th); let a = 1e9, b = -1e9; for (const v of p) { const d = v.x * nx + v.z * nz; a = Math.min(a, d); b = Math.max(b, d) }
@@ -75,9 +107,10 @@ function hacerMapa() {
     Q.d = d; Q.c = c; Q.h = h; return Q;
   }
   // cultivo, dirección de labor y tinte
+  const c0 = FI.cult.map((q, i) => q * ES.cult[i]), sc = c0[0] + c0[1] + c0[2], CULT = Math.abs(sc - 1) < 1e-9 ? c0 : c0.map(q => q / sc);
   const cuenta = [0, 0, 0]; let idx = 0; const centro = donde(0, 0).h;
   hojas.map(h => [Math.hypot(h.cx, h.cz), h]).sort((a, b) => a[0] - b[0]).forEach(([R, h]) => {
-    const w = [.44, .24, .32].map((q, i) => q * (1.1 - (cuenta[i] / (cuenta[0] + cuenta[1] + cuenta[2] + 1)) / q * .8) + r() * .22); let t = w.indexOf(Math.max(...w)); if (h === centro) t = 0; cuenta[t]++;
+    const w = CULT.map((q, i) => q * (1.1 - (cuenta[i] / (cuenta[0] + cuenta[1] + cuenta[2] + 1)) / q * .8) + r() * .22); let t = w.indexOf(Math.max(...w)); if (h === centro) t = 0; cuenta[t]++;
     let ml = 0, an = 0; for (let i = 0; i < h.p.length; i++) { const a = h.p[i], b = h.p[(i + 1) % h.p.length], l = Math.hypot(b.x - a.x, b.z - a.z); if (l > ml) { ml = l; an = Math.atan2(b.z - a.z, b.x - a.x) } }
     h.tipo = t; h.aq = Math.round(((an + Math.PI * 2) % Math.PI) / Math.PI * 256) % 256; h.ang = h.aq / 256 * Math.PI; h.tinte = r() * 255 | 0; h.cos = Math.cos(h.ang); h.sin = Math.sin(h.ang); h.idx = R < 1500 && idx < 250 ? ++idx : 0; h.R = R;
   });
