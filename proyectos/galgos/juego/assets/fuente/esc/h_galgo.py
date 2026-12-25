@@ -83,7 +83,9 @@ for s in(1,-1):
     q=P[:,[2,1,0]]*np.array([1,1,1]);q=q*ab;P=G.OJ_C+q@E;Nn=(P[:,[2,1,0]]*0)+((q/ab**2)@E);Nn/=np.linalg.norm(Nn,axis=1,keepdims=True)
     loc=(P-G.OJ_C)@E.T;r=np.hypot(loc[:,0],loc[:,1]);rb=np.zeros((len(P),4));rb[:,0]=np.clip(.74+(.0070-r)*38.75,0,1)*(loc[:,2]>0)  # iris grande y redondo (r < 7 mm), pupila r < 3 mm
     if s<0: P[:,0]*=-1;Nn[:,0]*=-1;Tt=Tt[:,::-1]
-    if ((Nn*(P-P.mean(0))).sum(1)<0).mean()>.5: Tt=Tt[:,::-1]
+    fn=np.cross(P[Tt[:,1]]-P[Tt[:,0]],P[Tt[:,2]]-P[Tt[:,0]])
+    if ((fn*Nn[Tt].mean(1)).sum(1)<0).mean()>.5: Tt=Tt[:,::-1]
+    P=G.Wf(P).astype(float)  # al espacio de la postura real (la cabeza solo se traslada)
     pieza(P,Nn,Tt,'cabeza',.25,None,rb)
 # cavidad de la boca (paladar, encias, carrillos): un saco por dentro, la mitad de arriba va con el craneo y la de abajo con la mandibula
 ranf=lambda a:np.interp(a,RU,RV);semf=lambda a:np.interp(a,[.098,.15,.2,.24],[.030,.0195,.0165,.010])
