@@ -341,6 +341,7 @@ export function crearCamaras(THREE, op = {}) {
         if (i >= 0 && (!S.cae || S.reloj - S.cae.t0 > 1.5)) { S.cae = { i, x: pos.x, z: pos.z, h: pts[i].h, t0: S.reloj, visto: false }; return }
       }
       if (tipo === 'cobro' || tipo === 'lance' || tipo === 'caida' || tipo === 'alcanza' || tipo === 'quiebro') S.pend = [tipo === 'quiebro' ? 'quiebro' : 'cerca', S.reloj] },
+    estado() { return { plano: S.plano, t: S.t, cae: S.cae ? { i: S.cae.i, visto: S.cae.visto } : null, man: S.man } },   // [interfaz] para las pruebas
     reiniciar() { S.cae = null; S.primera = true; S.plano = 'caballo'; S.t = 0; S.durar = 3.5; S.man = 0; S.pend = null; S.ultCenital = -99 },
     get plano() { return S.plano }, get _estado() { return S }, forzar(p) { if (PLANOS[p]) { iniciaPlano(p); S.durar = 1e9 } }, soltar() { S.durar = 0 },
     repeticion,
