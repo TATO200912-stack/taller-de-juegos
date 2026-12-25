@@ -53,8 +53,8 @@ del_=bo&(u_>UC+.003)&(np.abs(v0_-ran)<.006);baj=v0_<ran;W[del_]=0;W[del_&baj,id[
 # --- zonas
 from math import inf
 kk=lambda k,a,b:1-paso(dt[k],a,b)
-negro=np.maximum.reduce([kk('trufa',.0005,.002),kk('una',.0004,.0015),kk('alm',.0003,.0015),kk('rim',.0002,.0010)*.45])
-labio=(1-paso(np.abs(v0_-ran),g2+.0016,g2+.0030))*paso(u_,UC-.004,UC+.002)*bo;negro=np.maximum(negro,labio*.7)  # borde del labio negro, como en el galgo de verdad
+negro=np.maximum.reduce([kk('trufa',.0005,.002),kk('una',.0004,.0015),kk('alm',.0003,.0015),kk('rim',.0002,.0010)*0])
+labio=(1-paso(np.abs(v0_-ran),g2+.0016,g2+.0030))*paso(u_,UC-.004,UC+.002)*bo;negro=np.maximum(negro,labio*.46)  # sin pelo en el borde del labio; el negro fino lo dibuja el sombreador  # borde del labio negro, como en el galgo de verdad
 semi=np.interp(u_,[.098,.15,.2,.24],[.030,.0195,.0165,.010]);dentro=bo*(u_>UC)*(1-paso(np.abs(v0_-ran),.0011,.0016))*(1-paso(np.abs(x),semi-.011,semi-.007));negro=negro*(1-dentro)
 rosa=np.maximum(dentro,kk('pabellon',.0005,.003))
 hoc=paso(u_,.085,.215)*(np.abs(x)<.06)*(D['cabeza']<.03);dist_p=1-paso(y,.02,.24);dist_p[z<-.40]*=0
@@ -86,7 +86,7 @@ u0=np.linspace(UC-.004,.246,19);C_=np.array([H(a,ranf(a)) for a in u0]);R_=np.ar
 Tt=Tt[:,::-1];Nn=-Nn  # se ve por dentro
 sv=(P-G.HO)@G.HV-np.array([ranf(a) for a in (P-G.HO)@G.HA]);w=np.zeros((len(P),len(hu)));km=1-paso(sv,-.0022,.0022);w[:,id['mandibula']]=km;w[:,id['cabeza']]=1-km
 ra=np.zeros((len(P),3));ra[:,0]=paso(np.abs(sv),.0006,.0045);ra[:,2]=sv>0  # r: 0 en la banda que se estira (pared del fondo, en sombra), 1 en paladar y suelo; b: paladar
-uP=(P-G.HO)@G.HA;atras=(uP[Tt]<UC+.040).all(1);n_=len(P)
+uP=(P-G.HO)@G.HA;atras=(uP[Tt]<UC+.006).all(1);n_=len(P)
 P=np.concatenate([P,P]);Nn=np.concatenate([Nn,-Nn]);Tt=np.concatenate([Tt,Tt[atras][:,::-1]+n_]);w=np.concatenate([w,w]);ra2=ra.copy();ra2[:,1]=1;ra=np.concatenate([ra,ra2]);pieza(P,Nn,Tt,w,.75,ra)  # la comisura (atras) se ve por las dos caras; delante se ve el interior y los dientes
 # dientes: colmillos y pocos incisivos, blancos y separados (zona .92)
 def diente(base,punta,r,hueso):

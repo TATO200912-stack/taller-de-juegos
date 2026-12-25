@@ -48,7 +48,7 @@ export function definirMuneco(J, ex, dedo, tipo) {
   d('tor1', 'cuerpo'); d('cuerpo', 'lum1'); d('lum1', 'pelvis'); d('escI', 'femI', .94, 1.04); d('escD', 'femD', .94, 1.04); d('escI', 'femD', .95, 1.04); d('escD', 'femI', .95, 1.04); d('cuerpo', 'est', .92, 1.08); d('tor1', 'lum1', .86, 1.02);
   d('tor2', 'cue1'); d('cue1', 'cue2'); d('cue2', 'cue3'); d('cue3', 'cabeza'); 
   for (const L of ['I', 'D']) {
-    d('esc' + L, 'hum' + L, .9, 1.05); d('hum' + L, 'tor2', .88, 1.1); d('hum' + L, 'est', .85, 1.15); d('hum' + L, 'tor1', .88, 1.12);
+    d('esc' + L, 'hum' + L, .95, 1.03); d('hum' + L, 'tor2', .94, 1.06); d('hum' + L, 'est', .93, 1.07); d('hum' + L, 'tor1', .94, 1.06); /* el hombro resbala poco sobre el pecho: más holgura estiraba la piel del pecho al primer golpe */
     d('hum' + L, 'rad' + L); d('rad' + L, 'car' + L); d('car' + L, 'ded' + L); d('ded' + L, 'pm' + L); d('car' + L, 'pm' + L);
     d('fem' + L, 'tib' + L); d('tib' + L, 'met' + L); d('met' + L, 'dedp' + L); d('dedp' + L, 'pp' + L); d('met' + L, 'pp' + L);
   }
@@ -56,13 +56,14 @@ export function definirMuneco(J, ex, dedo, tipo) {
   // bisagras de las patas: [cintura 0 pecho / 1 pelvis, articulación, extremo, inicio del hueso padre (-1 = la cintura), menos, más (grados respecto al reposo), lateral máx]
   const bis = (g, a, b, pa, lo, hi, s) => B.push({ g, a: id[a], b: id[b], pa: pa ? id[pa] : -1, lo: lo * RAD, hi: hi * RAD, s: Math.sin(s * RAD) });
   for (const L of ['I', 'D']) {
-    bis(0, 'hum' + L, 'rad' + L, null, -76, 99, 28); bis(0, 'rad' + L, 'car' + L, 'hum' + L, -36, 99, 10); bis(0, 'car' + L, 'ded' + L, 'rad' + L, -140, 32, 12);
+    bis(0, 'hum' + L, 'rad' + L, null, -76, 80, 24); bis(0, 'rad' + L, 'car' + L, 'hum' + L, -36, 99, 10); bis(0, 'car' + L, 'ded' + L, 'rad' + L, -140, 32, 12);
     bis(1, 'fem' + L, 'tib' + L, null, -94, 66, 28); bis(1, 'tib' + L, 'met' + L, 'fem' + L, -79, 56, 10); bis(1, 'met' + L, 'dedp' + L, 'tib' + L, -31, 106, 12);
   }
   // conos: el hueso a→b no se aparta más de «max» de donde lo llevaría su padre (cintura g o hueso pa0→pa1), con la lateral de la cintura gl
   const cono = (a, b, par, gl, max) => C.push({ a: id[a], b: id[b], g: typeof par === 'number' ? par : -1, p0: typeof par === 'number' ? -1 : id[par[0]], p1: typeof par === 'number' ? -1 : id[par[1]], gl, max: max * RAD });
   cono('tor1', 'cuerpo', 0, 0, 20); cono('cuerpo', 'lum1', ['tor1', 'cuerpo'], 0, 22); cono('lum1', 'pelvis', ['cuerpo', 'lum1'], 1, 22); cono('pelvis', 'cola1', ['lum1', 'pelvis'], 1, 24);
-  cono('tor2', 'cue1', 0, 0, 30); cono('cue1', 'cue2', ['tor2', 'cue1'], 0, 34); cono('cue2', 'cue3', ['cue1', 'cue2'], 0, 34); cono('cue3', 'cabeza', ['cue2', 'cue3'], 0, 34); cono('cabeza', 'nariz', ['cue3', 'cabeza'], 0, 40);
+  /* cuello: unos 95° en total, no más (con 34° por vértebra la cabeza quedaba doblada hacia atrás en ángulos imposibles) */
+  cono('tor2', 'cue1', 0, 0, 24); cono('cue1', 'cue2', ['tor2', 'cue1'], 0, 24); cono('cue2', 'cue3', ['cue1', 'cue2'], 0, 24); cono('cue3', 'cabeza', ['cue2', 'cue3'], 0, 26); cono('cabeza', 'nariz', ['cue3', 'cabeza'], 0, 30);
   cono('cola1', cola[1], 1, 1, 55); for (let i = 1; i < cola.length - 1; i++) cono(cola[i], cola[i + 1], [cola[i - 1], cola[i]], 1, 50);
   // choques de las patas con el tronco (no atraviesan el pecho ni la barriga)
   for (const L of ['I', 'D']) for (const p of ['rad', 'car', 'ded', 'pm', 'met', 'dedp', 'pp']) for (const t of ['tor1', 'est', 'cuerpo', 'lum1', 'pelvis']) H.push([id[p + L], id[t]]);
