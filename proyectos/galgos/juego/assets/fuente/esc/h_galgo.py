@@ -125,8 +125,8 @@ cincel=lambda t:(1-t**3)**.5*.80+.20;cuchilla=lambda t:1-t*.86
 for sx in(1,-1):
     for x0,u0,w,sl,pf in((.0019,.2368,.0018,.3,cincel),(.0055,.2346,.0019,.9,cincel),(.0090,.2298,.0022,1.6,None)):   # incisivos: 3 por lado, arriba y abajo
         U=nv(X1-G.HA*sl*sx);x=sx*x0
-        P,Nn,Tt,tt=curvo(A_(u0,ranf(u0)+.0040,x),A_(u0+.0009,ranf(u0)+.0010,x),A_(u0+.0006,ranf(u0)-.0021,x),w,.00115,U,6,10,pf);pieza_c(P,Nn,Tt,tt,'cabeza',.92)
-        u1=u0-.0027;x=sx*x0*.93;P,Nn,Tt,tt=curvo(A_(u1,ranf(u1)-.0040,x),A_(u1+.0007,ranf(u1)-.0012,x),A_(u1+.0004,ranf(u1)+.0016,x),w*.88,.00105,U,6,10,pf);pieza_c(P,Nn,Tt,tt,'mandibula',.92)
+        P,Nn,Tt,tt=curvo(A_(u0,ranf(u0)+.0040,x),A_(u0+.0009,ranf(u0)+.0010,x),A_(u0+.0006,ranf(u0)-.0021,x),w,.00115,U,6,8,pf);pieza_c(P,Nn,Tt,tt,'cabeza',.92)
+        u1=u0-.0027;x=sx*x0*.93;P,Nn,Tt,tt=curvo(A_(u1,ranf(u1)-.0040,x),A_(u1+.0007,ranf(u1)-.0012,x),A_(u1+.0004,ranf(u1)+.0016,x),w*.88,.00105,U,6,8,pf);pieza_c(P,Nn,Tt,tt,'mandibula',.92)
     a=.2112;x=sx*(semf(a)-.0064);P,Nn,Tt,tt=curvo(A_(a,ranf(a)+.0052,x),A_(a+.0016,ranf(a)-.0020,x),A_(a-.0026,ranf(a)-.0098,x-sx*.0006),.0031,.0024,G.HA,7,12);pieza_c(P,Nn,Tt,tt,'cabeza',.92)          # colmillo de arriba
     a=.2206;x=sx*(semf(a)-.0061);P,Nn,Tt,tt=curvo(A_(a,ranf(a)-.0050,x),A_(a+.0013,ranf(a)+.0016,x),A_(a-.0018,ranf(a)+.0084,x+sx*.0004),.0027,.0021,G.HA,7,12);pieza_c(P,Nn,Tt,tt,'mandibula',.92)  # de abajo, delante del de arriba
     for a,al,r in((.128,.0047,.0044),(.147,.0037,.0027),(.164,.0035,.0025),(.180,.0031,.0022),(.194,.0026,.0018)):     # premolares de arriba (el primero, la muela carnicera)
@@ -139,14 +139,15 @@ for s_ in(1,-1):
         l_='I' if s_>0 else 'D'
         for dx,lz,sp in((-.0142,.028,-.003),(-.0050,.040,-.001),(.0050,.040,.001),(.0142,.028,.003)):
             x=cx+dx+sp;b0=np.array([x,.0148,z+lz-.0015]);c0=np.array([x,.0160,z+lz+.0105]);p0=np.array([x+sp*.3,.0032,z+lz+.0152])
-            P,Nn,Tt,tt=curvo(b0,c0,p0,.0023,.0034,X1,7,10,lambda t:(1-t**2.2)**.55*.86+.14)
+            P,Nn,Tt,tt=curvo(b0,c0,p0,.0023,.0034,X1,6,8,lambda t:(1-t**2.2)**.55*.86+.14)
             if s_<0: P[:,0]*=-1;Nn[:,0]*=-1;Tt=Tt[:,::-1]
             P=G.Wf(P).astype(float);pieza_c(P,Nn,Tt,tt,hu_+l_,.97,1.)
 # bigotes (vibrisas) finos: en el hocico, sobre los ojos, en la mejilla y bajo la barbilla; nacen en la piel y se curvan
 rng=np.random.default_rng(7);uB=(V-G.HO)@G.HA;vB_=(V-G.HO)@G.HV
 def sobre_piel(u,v,sx,du=.004,dv=.003):
-    m=(np.abs(uB-u)<du)&(np.abs(vB_-v)<dv)&(np.sign(V[:,0])==sx)
-    if not m.any(): print('bigote sin piel',u,v,sx);m=(np.sign(V[:,0])==sx);i=np.flatnonzero(m)[np.argmin(np.linalg.norm(V[m]-A_(u,v,sx*.012),axis=1))];return V[i],N[i]
+    for k in range(6):
+        m=(np.abs(uB-u)<du*1.5**k)&(np.abs(vB_-v)<dv*1.5**k)&(V[:,0]*sx>.002)
+        if m.any(): break
     i=np.flatnonzero(m)[np.argmax(np.abs(V[m,0]))];return V[i],N[i]
 def bigote(u,v,sx,dir_,lg,hueso,r0=.00034):
     b,nn=sobre_piel(u,v,sx);d=nv(nn*dir_[0]+G.HA*dir_[1]+G.HV*dir_[2]);ca=-G.HV*lg*(.10+.08*rng.random())
