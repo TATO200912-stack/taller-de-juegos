@@ -202,11 +202,11 @@ export class Muneco {
     const x = this.x, o = this.o, n = this.n, id = this.def.id, h = this.h || 1 / 240; this.forma(0); const up = this.cintura(0)[1], up1 = this.cintura(1)[1], u = (up[1] + up1[1]) / 2; if (w <= 0 || u > .9) return u;
     const f = nor(sub(this.p(id.tor1), this.p(id.pelvis))), sl = dot(cruz([up[0] + up1[0], up[1] + up1[1], up[2] + up1[2]], [0, 1, 0]), f);
     /* el lado hacia el que rueda se elige una vez (el más cercano) y se mantiene: boca arriba el signo dudaba y rodaba a un lado y al otro sin acabar */
-    if (!this.sgE || Math.abs(sl) > .25) this.sgE = Math.sign(sl) || 1;
     /* rueda con velocidad, no moviendo posiciones: al girar las posiciones, las patas entraban en el suelo y el suelo, al sacarlas, lanzaba el cuerpo por el aire */
-    const [c, v] = this.centro(), wd = this.sgE * Math.min(w, Math.acos(lim(u, -1, 1)) * 5 + .5); let L = 0, I = 0;
+    const [c, v] = this.centro(); let L = 0, I = 0;
     for (let i = 0; i < n; i++) { const j = i * 3, m = 1 / this.w[i], r = [x[j] - c[0], x[j + 1] - c[1], x[j + 2] - c[2]], uu = [(x[j] - o[j]) / h - v[0], (x[j + 1] - o[j + 1]) / h - v[1], (x[j + 2] - o[j + 2]) / h - v[2]], rf = dot(r, f); L += m * dot(cruz(r, uu), f); I += m * (dot(r, r) - rf * rf); }
-    const dw = (wd - L / (I || 1)) * .35, W = [f[0] * dw, f[1] * dw, f[2] * dw];
+    const w0 = L / (I || 1); if (Math.abs(sl) > .25) this.sgE = Math.sign(sl); else if (!this.sgE || Math.abs(w0) > 1) this.sgE = Math.sign(w0) || this.sgE || 1; /* boca arriba: sigue hacia donde ya rodaba */
+    const wd = this.sgE * Math.min(w, Math.acos(lim(u, -1, 1)) * 5 + .5), dw = (wd - w0) * .35, W = [f[0] * dw, f[1] * dw, f[2] * dw];
     for (let i = 0; i < n; i++) { const j = i * 3, dv = cruz(W, [x[j] - c[0], x[j + 1] - c[1], x[j + 2] - c[2]]); o[j] -= dv[0] * h; o[j + 1] -= dv[1] * h; o[j + 2] -= dv[2] * h; }
     return u;
   }
