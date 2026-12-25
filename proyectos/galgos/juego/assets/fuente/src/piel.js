@@ -101,7 +101,7 @@ uniform highp sampler3D uRuidoA;varying float vMus;varying vec4 vA;varying vec4 
 #define SOL_PIEL ${liebre ? SOL_PIEL_L.toFixed(3) : SOL_PIEL_G.toFixed(3)}`)
       .replace('#include <color_fragment>', `
 gOre=0.;gSE=0.;gCav=0.;gLab=0.;gLz=0.;vec3 p=vR;${liebre ? '' : 'if(!gl_FrontFacing&&vA.a>.12)discard;'}float det=clamp(1.6-length(fwidth(p))*${liebre ? '900.' : '420.'},0.,1.),bl;gRug=.72;gAlt=0.;gMet=0.;gBr=0.;float zo=vA.a;vec3 cc;
-${liebre ? '' : 'if(!gl_FrontFacing){cc=vec3(.016,.011,.009);gRug=.95;gSE=1.;}else '}if(zo<.12){
+${liebre ? '' : 'if(!gl_FrontFacing){cc=vec3(.016,.011,.009);gRug=.95;gSE=1.;gHe=0.;}else '}if(zo<.12){
   cc=pelo(p,vB,uTipo,uSem,bl);${liebre ? 'gOre=smoothstep(.283,.297,p.y);' : 'gOre=smoothstep(.047,.054,abs(p.x))*smoothstep(.825,.845,p.y)*step(.30,p.z)*step(p.z,.45);'}
   // hebras: el pelo va hacia atrás y hacia abajo
   vec3 e=vec3(p.x*620.,p.y*430.+p.z*170.,p.z*120.-p.y*90.);float he=vn(e)*.65+vn(e*2.3+5.)*.35;float pk_=1.-.75*uPelo;${liebre ? 'cc*=1.+(he-.5)*.42*det*pk_;' : ''}gAlt=(he-.5)*pk_*${liebre ? '.0011' : '.00042'}*det;

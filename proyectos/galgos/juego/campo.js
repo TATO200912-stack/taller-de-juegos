@@ -278,7 +278,7 @@ const PELADOS = {
   almendro: { tronco: 1.15, n: 230, lar: .95, tipo: 4, prof: 2, hijas: 4, abre: .85, alza: .15, nudo: .3, sube: .06 },
 };
 // olivo: dos o tres troncos retorcidos que salen de una cepa ancha y copa abierta, de hoja pequeña
-const NO = 560;
+const NO = 680;
 function olivo(THREE, semilla, cerca) {
   const r = rng(semilla), G = malla(), aoM = p => lim(1.05 - sst(1.3, 3.1, p[1]) * .55, .3, 1) * (.68 + .32 * sst(0, .45, p[1])), nt = 2 + (r() * 2 | 0), a0 = r() * 6.28, cm = [], tope = [];
   tubo(G, [[0, -.4, 0], [0, .02, 0], [0, .22, 0]], [.62, .5, .36], cerca ? 12 : 6, 1, aoM, 4); // cepa
@@ -300,7 +300,7 @@ function olivo(THREE, semilla, cerca) {
     const [c, a, b] = cm[i], o = esf(q); if (o[1] < -.6) o[1] *= -.7; const f = .55 + .45 * Math.sqrt(q()), p = [c[0] + o[0] * a * f, c[1] + o[1] * b * f, c[2] + o[2] * a * f];
     const D = uni(sum(sum([o[0] * .8, o[1] * .5 + .05, o[2] * .8], esf(q), .9), [0, -.18, 0])), S = uni(cruz(D, sum(o, esf(q), .55))), lar = .42 + q() * .26, B = sum(p, D, -lar * .5);
     const no = uni(sum(sum(o, uni([p[0] - cen[0], (p[1] - cen[1]) * 1.3, p[2] - cen[2]]), 1.1), [0, .3, 0])), rr = Math.hypot(p[0], (p[1] - cen[1]) * 1.6, p[2]) / 2.2, ao = lim((.4 + .6 * sst(.4, 1, rr)) * (.6 + .4 * sst(2.2, 3.4, p[1])), .15, 1);
-    carta(G, B, D, S, lar, lar * .9, q() < .5 ? CEL.encina : CEL.encina2, k / NO, ao, .045, no, q, .1);
+    carta(G, B, D, S, lar, lar * .56, q() < .5 ? CEL.encina : CEL.encina2, k / NO, ao, .045, no, q, .1); // ramillete estrecho: la hoja de encina estirada parece la hoja larga y fina del olivo
   }
   return G.cerrar(THREE);
 }
