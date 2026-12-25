@@ -83,6 +83,9 @@ el repositorio es público.
 - (24/12) Antes de llamar «fuga» a que suban geometrías y texturas al cambiar de calidad, repetir el ciclo varias veces: si solo sube la primera vez y luego se queda quieto, es subida perezosa de lo que esa calidad enseña, no una fuga.
 - (24/12) Calcos en el suelo (huellas, sangre, marcas): un solo búfer circular de quads instanciados con su hora de nacimiento, que el sombreador desvanece y descarta solo; nada que borrar en JavaScript y una sola llamada de dibujo para todos los tipos. La forma se dibuja en el sombreador (manchas irregulares con senos del ángulo + gotitas), y cada suelo decide cuánto se ve (en barbecho se embebe, en escarcha y paja clara resalta). Siempre con interruptor para apagarlo del todo.
 - (24/12) Al probar, no reutilizar un parámetro de la URL para dos cosas (`t` era a la vez el tiempo y el tipo de suelo): salía una hora no numérica y nada se dibujaba, y parecía un fallo del sombreador.
+- (25/12) `compileAsync` solo sirve si se compila **para el mismo destino en que se va a pintar**: con postprocesado, la escena va a una textura (sin tono ni sRGB) y sus programas son otros. Si se precompila para la pantalla, el primer fotograma los compila todos de golpe (4,4 s con el menú congelado). Se hace con `setRenderTarget(textura de media precisión)` antes de `compileAsync` y devolviendo el destino después. Ojo: three no precompila los materiales de sombra.
+- (25/12) Para saber qué sombreador tarda: apagar `KHR_parallel_shader_compile` (sustituir `getExtension` antes de cargar la página) y medir `getProgramInfoLog`, que espera a que acabe cada programa. Con `#define SHADER_NAME`/`SHADER_TYPE` y los uniformes propios se sabe de quién es. En D3D11 un solo programa enorme (117 KB, el de la piel del galgo) tarda de 3 a 9 s según lo ocupada que esté la CPU, y la compilación en paralelo no lo reparte.
+- (25/12) Las cifras de carga en frío solo valen con un perfil nuevo en cada medida (sin caché de sombreadores) y con la máquina tranquila. El mismo código dio de 11,6 a 19 s según la carga de la CPU y la GPU.
 
 ## 4. Jugabilidad y equilibrio
 - Equilibrar con **simulaciones de cientos de partidas** y objetivos escritos (iguales ~50 %, mejor 65-75 %).
@@ -103,6 +106,8 @@ el repositorio es público.
 - (24/12) Probar el móvil con toques de verdad por CDP (`Emulation.setTouchEmulationEnabled` + `Input.dispatchTouchEvent`) y comprobar con `elementFromPoint` que nada tapa el botón: la palanca táctil tapaba «Listo» y en un móvil apaisado (390 px de alto) unos botones pisaban a otros. Esconder los mandos táctiles cuando hay un panel o una ventana delante.
 - (24/12) Con mando, los textos de los botones deben nombrar el botón del mando («Listo (A)»), y en táctil no nombrar teclas; la repetición tiene que poder saltarse con A/B, no solo con Espacio.
 - (24/12) El mando se prueba sin hardware sustituyendo `navigator.getGamepads` antes de cargar la página (`Page.addScriptToEvaluateOnNewDocument`) con botones y ejes que el guion cambia.
+- (25/12) Una prueba que «a veces» falla puede estar mirando un dato viejo: la prueba del caballo andaba hacia `G.cama` cuando la liebre ya había saltado (al pasar a caballo) y se había reencamado en otro sitio. Hay que apuntar al estado vivo (`G.Q`, la liebre más cercana), y repetir la prueba 10 veces o más, registrando la fase en cada segundo, en las condiciones de la batería (mismos tiempos, misma carga).
+- (25/12) Los textos de botones que crea otro módulo (como la barra de la repetición de camaras.js) deben pedir el texto a quien sabe cómo se juega (`op.textoSaltar()`), y leerlo en cada fotograma: el jugador puede coger el mando a mitad.
 
 ## 6. En línea
 - Un anfitrión que decide y valida todo; los demás solo mandan acciones.
