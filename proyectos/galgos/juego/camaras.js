@@ -68,6 +68,7 @@ export function crearCamaras(THREE, op = {}) {
     S.rad = 0; for (const p of pts) S.rad = max(S.rad, hypot(p.x - c.x, p.z - c.z));
     const pg = pts.filter(p => !p.liebre); cd.set(0, 0, 0); for (const p of pg.length ? pg : pts) cd.add(tmp.set(p.x, p.y, p.z)); cd.multiplyScalar(1 / (pg.length || pts.length)); S.radD = 0; for (const p of pg) S.radD = max(S.radD, hypot(p.x - cd.x, p.z - cd.z));
     lid.copy(c).addScaledVector(dirM, min(S.vel, 18) * .25);
+    if (S.cae && e.repeticion) S.cae = null;
     if (S.cae) { // [interfaz] el galgo caído: su cuerpo de verdad (la física lo deja atrás del perro lógico) o, si no, donde cayó
       const K = S.cae; let q = null; try { q = e.cuerpo ? e.cuerpo(K.i) : null } catch (x) { q = null }
       if (q && Number.isFinite(q.x)) { K.x = q.x; K.z = q.z } else if (S.reloj - K.t0 > 2.4 && D[K.i]) { K.x = le(K.x, D[K.i][0], .15); K.z = le(K.z, D[K.i][1], .15) }

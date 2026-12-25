@@ -612,7 +612,7 @@ function pintaMundo(dt){
     // collera: atraillada junto al dueño, o suelta en la carrera
     const duP={x,z};
     if(J.modo==='comp'&&!j.juez){const t=TRA.get(id);if(t)t.objeto.visible=false;continue}
-    const perros=[];for(let k=0;k<2;k++){const b=cols(j)[j.sel].g[k],kk=`d${id}:${j.sel}:${b.n}:${k}`;if(repi&&su&&VIVO.D[k]){const er=ENT.get(kk);if(er){const d=VIVO.D[k];er.cu=cuadro;er.objeto.visible=false;er.du=duP;mueve(er,d[0],d[1],d[2],d[3],d[4],d[5],d[9],1-d[6]/100,dt)}}const e=ent(repi&&su?kk+':R':kk,'galgo',{color:COLS_PERRO(j,k),pelaje:b.p,genes:b.g,sexo:b.sexo||(b.n.endsWith('a')?'h':'m'),semilla:b.g&&b.id?b.g.semilla:j.sel*2+k+1});perros.push(e);e.du=su&&V.ph!=='final'&&V.ph!=='vuelta'?undefined:duP;
+    const perros=[];for(let k=0;k<2;k++){const b=cols(j)[j.sel].g[k],kk=`d${id}:${j.sel}:${b.n}:${k}`;if(repi&&su&&VIVO.D[k]){const er=ENT.get(kk);if(er){const d=VIVO.D[k];er.cu=cuadro;er.objeto.visible=false;er.du=duP;mueve(er,d[0],d[1],d[2],d[3],d[4],d[5],d[9],1-d[6]/100,dt)}}const e=ent(repi&&su?kk+':R':kk,'galgo',{color:COLS_PERRO(j,k),pelaje:b.p,genes:b.g,sexo:b.sexo||(b.n.endsWith('a')?'h':'m'),semilla:b.g&&b.id?b.g.semilla:j.sel*2+k+1});perros.push(e);if(su&&!repi)CUE[k]=e;e.du=su&&V.ph!=='final'&&V.ph!=='vuelta'?undefined:duP;
       if(su&&V.D[k]){const d=V.D[k];mueve(e,d[0],d[1],d[2],d[3],d[4],d[5],d[9],1-d[6]/100,dt);e.nu=false;const s=d[3]>5&&(d[5]===AI.derrapar||d[5]===AI.caer)?dt*26:0;if(s&&rnd()<s)POL.echa(d[0],d[1],5,W.suelo(d[0],d[1]),sin(d[2])*d[3]*.5,cos(d[2])*d[3]*.5)}
       else{const la=(k?-1:1)*(mon?1.08:.5),sa=V.ph==='salta',L=sa?V.L:V.ph==='mano'?V.Q.reduce((a,q)=>!a||hypot(q[0]-x,q[1]-z)<hypot(a[0]-x,a[1]-z)?q:a,0):0,hu=!!L,dl=hu?hypot(L[0]-x,L[1]-z):999,vis=cols(j)[j.sel].g[k].c[3],alc=[44+vis*3,22+vis*4,8+vis*3][J.bus]+(J.bus<2?max(0,(performance.now()-tMano)/1000-20)*.6:0),ve=hu&&dl<(sa?150:alc),cer=sa?1:ve?cl(1.25-dl/alc,0,1):0,tira=hu&&(sa?dl<150:cer>.55),ad=1.4+.22*cer;
         const an0=hu?anle(ry,atan2(L[0]-x,L[1]-z),sa?.7:cer*.75):ry;const tx=x+sin(an0)*ad+cos(an0)*la,tz=z+cos(an0)*ad-sin(an0)*la,k1=e.nu||hypot(tx-e.x,tz-e.z)>7?1:1-exp(-dt*(tira?9:6)),ox=e.x,oz=e.z,nx=le(e.x,tx,k1),nz=le(e.z,tz,k1);
@@ -711,7 +711,7 @@ function camaraCarrera(dt){
   camera.rotation.order='YXZ';camera.rotation.set(CC.pit+vy,CC.aim+PI+vx,vx*.4);camInit=false}
 function camara(dt){
   const car=V.D.length>0,enG=repi||(me.cam==='galgos'&&car&&V.ph!=='vuelta');let fo=66;enCarrera=!!enG;const ne=enG?.14:.05;if(camera.near!==ne){camera.near=ne;camera.updateProjectionMatrix()}
-  if(enG){let ok=false;if(CAM&&!window.__sinCAM&&V.D.length){try{const r=CAM.tv(dt,{D:V.D,L:V.L,zoom:me.zo,orbita:me.oy,repeticion:repi&&repi.R||null});CC.foco=r.foco;CC.dof=r.dof;CC.mov=r.mov;CC.cortado=r.corte;fov=camera.fov;ok=true;camInit=false}catch(e){console.warn('camaras.js falla, uso la cámara de siempre:',e);CAM=null}}
+  if(enG){let ok=false;if(CAM&&!window.__sinCAM&&V.D.length){try{const r=CAM.tv(dt,{cuerpo:cuerpoDe,D:V.D,L:V.L,zoom:me.zo,orbita:me.oy,repeticion:repi&&repi.R||null});CC.foco=r.foco;CC.dof=r.dof;CC.mov=r.mov;CC.cortado=r.corte;fov=camera.fov;ok=true;camInit=false}catch(e){console.warn('camaras.js falla, uso la cámara de siempre:',e);CAM=null}}
     if(!ok){CC.dof=CC.mov=null;CC.cortado=false;camaraCarrera(dt)}
   }else{camInit=true;const y=W.H(me.x,me.z);
     if(me.ter&&!me.pris){const a=me.yaw+.16,R=3.4+me.ca.tr*2.2,cx=me.x-sin(a)*R,cz=me.z-cos(a)*R;camera.position.set(cx,max(y+1.9+me.ca.tr*.7-me.pit*1.8,W.H(cx,cz)+.4),cz)}
@@ -1180,6 +1180,8 @@ function camaraMenu(t){const M=MEN,a=M.a+(CALMA.matches?0:sin(t*.07)*.22),R=5.4,
 
 // retratos de los galgos para las fichas: se dibujan una vez con el modelo de verdad
 const RET={};
+// cuerpo de verdad de cada galgo que corre (al caer, la física lo deja atrás del perro lógico): para que la retransmisión no lo pierda
+const CUE=[],vCue=new THREE.Vector3(),cuerpoDe=i=>{const q=CUE[i];if(!q||!q.punto||!q.objeto||!q.objeto.visible||!q.r)return null;try{return q.punto('cuerpo',vCue)}catch(e){return null}};
 // lista: [{b, color}]
 function retratos(lista){if(!A)return;lista=lista||COLLERAS.flatMap((q,i)=>q.g.map((b,j)=>({b,color:COLLAR[i],s:i*2+j+1})));const k=document.createElement('canvas');k.width=258;k.height=192;const x=k.getContext('2d'),cv=renderer.domElement,M=MEN||{x:0,z:0,a:0},ec=enCarrera,tapa=[];
   // se retratan en el propio campo, con su luz: mismos sombreadores que en la carrera y ningún parón

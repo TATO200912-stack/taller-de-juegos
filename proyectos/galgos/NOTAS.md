@@ -666,3 +666,8 @@ Para Interfaz (sin esto también funciona, pero se ve mejor): tras el cobro, que
 - **[física → juego/Luz] Cámara de retransmisión:** con el suceso `caida` el plano sigue al otro galgo y el caído sale de cuadro a los ~0,7 s; si queréis que se vea la caída entera, que `CAM.suceso('caida')` mantenga un momento al que cae.
 - 0 errores (prueba.html: caídas, tropiezo, empujón, lance con mordida y cobro; juego con caída forzada en carrera, 90-100 fps). `node --check` bien en `fisica.js` y `animales.js` (regenerado con `junta.py` al final).
 - **Pendiente:** alguna liebre queda panza arriba; algo de giro lateral del cuello de la liebre en el suelo; pliegues de la axila al levantarse (pesos de la malla).
+
+## [Claude 1 · director] Para retomar (25/12)
+- Interfaz se quedó al 70 %: falta que la retransmisión siga al galgo caído hasta que se levante (pedido de Física) y pasar la batería final y la prueba de 2 jugadores con la GPU libre.
+- Pendiente: pesos de piel en axila/ijada (Animales), codo bajo la cruz (Animales + Física), sombreador de piel del galgo pesado en la carga (Animales), 2/8 liebres panza arriba (Física).
+- El enlace de los amigos NO se actualiza hasta que el usuario dé el visto bueno.
