@@ -4,6 +4,7 @@
 // suelo del mundo), así que el ritmo siempre coincide con la velocidad real.
 import { R as MALLA } from './assets_caballo/respaldo.js';
 import { aplicarPelo, soloCobertura } from './pelo.js';
+import { tinteRopa, vestir, ropaDe, zonasRopa, panuelo } from './personajes.js';
 const BASE = new URL('./assets_caballo/', import.meta.url).href;
 let T = null;
 const TAU = Math.PI * 2, G = 9.81, E = 1.16;
@@ -117,7 +118,7 @@ class Motor {
     const sube = lim(this.H ? this.vy * .14 : Math.cos(lim((this.tAcc - .15) / .5, 0, 1) * Math.PI) * .5, -.5, .5); this.sube = (this.sube || 0) + (sube - (this.sube || 0)) * ex(0, 10);
     // --- andadura
     const marcha = v > .22 || (this.anda && v > .12); let g = v < 2.3 ? 0 : v < 5 ? 1 : 2; if (acc === 'paso' && v < 2.8) g = 0; if (acc === 'trote' && v > 1.3 && v < 6.2) g = 1; if (acc === 'galope' && v > 2.8) g = 2; if (this.g === 2 && g === 1 && v > 4.4) g = 2; if (this.g === 1 && g === 0 && v > 2) g = 1; this.g = g;
-    const ws = this.w; for (let i = 0; i < 3; i++) ws[i] += ((i === g ? 1 : 0) - ws[i]) * (this.ini ? 1 : ex(0, 6)); const sw = ws[0] + ws[1] + ws[2], A = [ANDAR[0](Math.min(v, 2.8)), ANDAR[1](lim(v, 1, 6.2)), ANDAR[2](Math.max(v, 2.8))], P = this.P || (this.P = { alza: [0, 0], casco: [0, 0] });
+    const ws = this.w; for (let i = 0; i < 3; i++) ws[i] += ((i === g ? 1 : 0) - ws[i]) * (this.ini ? 1 : ex(0, 3.2)); /* cambio de aire en unos tres trancos, sin saltos */ const sw = ws[0] + ws[1] + ws[2], A = [ANDAR[0](Math.min(v, 2.8)), ANDAR[1](lim(v, 1, 6.2)), ANDAR[2](Math.max(v, 2.8))], P = this.P || (this.P = { alza: [0, 0], casco: [0, 0] });
     for (const k of NUM) { P[k] = 0; for (let i = 0; i < 3; i++) P[k] += A[i][k] * ws[i] / sw; } for (const k of PAR) for (let j = 0; j < 2; j++) { P[k][j] = 0; for (let i = 0; i < 3; i++) P[k][j] += A[i][k][j] * ws[i] / sw; }
     if (this.aire < .2 && g !== 2 || this.g2t === undefined) { if (this.giro > .12) this.mano = 1; else if (this.giro < -.12) this.mano = -1; this.g2t = 0; } else { const quiere = this.giro > .22 ? 1 : this.giro < -.22 ? -1 : this.mano; this.g2t = quiere !== this.mano ? this.g2t + dt : 0; if (this.g2t > .35 && frac(this.fase) > .72) { this.mano = quiere; this.g2t = 0; } }
     const tq = A[g].toques, to = g === 2 && this.mano < 0 ? [tq[1], tq[0], tq[3], tq[2]] : tq, D = P.D, f = marcha ? v / P.L : 0; this.f = f;
@@ -133,6 +134,8 @@ class Motor {
     for (let i = 0; i < 4; i++) { this.carneV[i] += (-this.carne[i] * 620 - this.carneV[i] * 13) * dt; this.carne[i] = lim(this.carne[i] + this.carneV[i] * dt, -.024, .024); } this.barrigaV += (-this.barriga * 210 - this.barrigaV * 8 - (this.ac * .25)) * dt; this.barriga = lim(this.barriga + this.barrigaV * dt, -.03, .03); this.pesoV += (-this.peso * 380 - this.pesoV * 24) * dt; this.peso += this.pesoV * dt;
     // aliento: al galope va acoplado a la zancada; en reposo, unas 14 veces por minuto y más hondo después de correr
     this.sofoco = (this.sofoco || 0) + (lim(v / 14, 0, 1) - (this.sofoco || 0)) * dt * (v > 6 ? .05 : .025); this.alien = frac(this.alien + dt * (.22 + 1.1 * this.sofoco)); this.soplo = Math.sin(TAU * (W(2) > .5 ? fi - .1 : this.alien)) * (.6 + .9 * this.sofoco);
+    // sudor: se moja corriendo (medio minuto de galope tendido lo empapa) y se seca despacio; la espuma sale con mucho sudor
+    this.sudor = lim((this.sudor || 0) + dt * (v > 6 ? .024 * v / 14 : v > 2.5 ? .002 : -.0035), 0, 1); if (est.sudor != null) this.sudor = lim(+est.sudor || 0, 0, 1); this.espuma = suave(.5, .9, this.sudor);
     const peso = (1 - this.amp) * Math.sin(t * .23 + this.sem) * .012, dy = this.peso + P.dy * this.amp + bob + resp - si * .075 - .075 * pas; this.bob = bobn; this.dy = dy;
     const q = this.q, p = this.p, eu = this.eu || (this.eu = new T.Euler()), X = (o, x, y = 0, z = 0) => o.setFromEuler(eu.set(x, y, z, 'ZYX')), tmp = this.tq || (this.tq = Q4()), hijo = (n, pa, x, y, z) => { q[n].copy(q[pa]).multiply(X(tmp, x, y, z)); p[n].copy(this.loc[n]).applyQuaternion(q[pa]).add(p[pa]); };
     X(q.cuerpo, cab - this.pend * .92, 0, rol); const hy = (this.suelo(0, zd) * -zt + this.suelo(0, zt) * zd) / (zd - zt), base = this.aire > .02 ? mez(hy, 0, this.aire) : hy;
@@ -146,15 +149,16 @@ class Motor {
     hijo('cue1', 'torax', c * .42 + pas * .62, l * .28, -rol * .4); hijo('cue2', 'cue1', c * .30, l * .28, -rol * .3); hijo('cue3', 'cue2', c * .20, l * .24, 0); hijo('cabeza', 'cue3', -c * (.55 - pas * .10) - nod * .3 + si * .22 + W(2) * .06 + pas * (.05 + .05 * Math.sin(t * 5.2)), l * .25, Math.sin(t * .7) * .015 * (1 - this.amp));
     // orejas: juegan de reposo, adelante al trote, algo atrás al galope
     for (let i = 0; i < 2; i++) { const k = Math.floor(t * .55 + i * .37), a = azar(k + i * 17 + this.sem), ob = this.amp > .5 ? mez(-.05, .55, suave(8, 15, v)) + (a > .75 ? .35 : 0) : a > .55 ? .55 : -.12; this.ore[i] += (ob - this.ore[i]) * ex(0, 9); const L = i ? 'D' : 'I', s = i ? -1 : 1; hijo('ore' + L, 'cabeza', -this.ore[i], this.ore[i] > .2 ? s * this.ore[i] * .9 : 0, 0); }
-    // --- cola y crin: muelles que arrastran detrás del movimiento
+    // --- cola y crin: muelles que arrastran detrás del movimiento; al arrancar se van atrás y al frenar se vienen adelante (inercia)
+    { const a0 = (v - (this.vAc ?? v)) / h; this.vAc = v; this.acc = (this.acc || 0) + (lim(a0, -12, 12) - (this.acc || 0)) * ex(0, 8); if (this.ini) this.acc = 0; }
     const lev = .10 + this.amp * (.10 + .75 * suave(2, 13, v)) * (1 + .12 * onda(fi, .3)) + this.aire * .3 + lim(-this.vy, -2, 2) * .15, aba = this.amp < .2 && azar(Math.floor(t / 3.1) + this.sem) > .55 ? Math.sin(t * 5.5) * .35 * suave(0, .5, frac(t / 3.1)) * suave(1, .6, frac(t / 3.1)) : 0; let pa = lev, pl = aba - this.giro * .30 - W(0) * .06 * onda(fi, .3);
-    for (let i = 0; i < 5; i++) { const s = this.cola[i], k = 90 - i * 12, d = 9 - i * .8; s.va += ((pa - s.a) * k - s.va * d + (bobn - (this.bAnt || 0)) / h * .35 * i) * dt; s.vl += ((pl - s.l) * k - s.vl * d) * dt; if (this.ini) { s.a = pa; s.va = 0; } s.a = lim(s.a + s.va * dt, -.4, 1.7); s.l = lim(s.l + s.vl * dt, -.8, .8); pa = s.a * .96; pl = s.l * 1.06; } this.bAnt = bobn;
+    for (let i = 0; i < 5; i++) { const s = this.cola[i], k = 90 - i * 12, d = 9 - i * .8; s.va += ((pa - s.a) * k - s.va * d + (bobn - (this.bAnt || 0)) / h * .35 * i + this.acc * (.25 + .08 * i)) * dt; s.vl += ((pl - s.l) * k - s.vl * d) * dt; if (this.ini) { s.a = pa; s.va = 0; } s.a = lim(s.a + s.va * dt, -.4, 1.7); s.l = lim(s.l + s.vl * dt, -.8, .8); pa = s.a * .96; pl = s.l * 1.06; } this.bAnt = bobn;
     X(q.col1, this.cola[0].a, 0, 0).premultiply(X(tmp, 0, 0, this.cola[0].l)); q.col1.premultiply(X(tmp, 0, 0, rol * .5)); p.col1.copy(this.loc.col1).applyQuaternion(q.pelvis).add(p.pelvis); for (let i = 2; i < 6; i++) { const s = this.cola[i - 1]; X(q['col' + i], s.a * (1 - .10 * (i - 1)), 0, s.l); p['col' + i].copy(this.loc['col' + i]).applyQuaternion(q['col' + (i - 1)]).add(p['col' + (i - 1)]); }
-    const cv = this.crinV, cr = this.crin, tx = -this.giro * .05 * v * .3, ty = lim(-(this.dy - (this.dyA ?? this.dy)) / h, -1.5, 1.5) * .10, tz = -lim(v * .012, 0, .16); this.dyA = this.dy; cv.x += ((tx - cr.x) * 120 - cv.x * 9) * dt; cv.y += ((ty - cr.y) * 160 - cv.y * 9) * dt; cv.z += ((tz - cr.z) * 90 - cv.z * 9) * dt; cr.addScaledVector(cv, dt); cr.x = lim(cr.x, -.12, .12); cr.y = lim(cr.y, -.05, .14); cr.z = lim(cr.z, -.2, .1); this.crinB.lerp(cr, ex(0, 9));
+    const cv = this.crinV, cr = this.crin, tx = -this.giro * .05 * v * .3, ty = lim(-(this.dy - (this.dyA ?? this.dy)) / h, -1.5, 1.5) * .10, tz = -lim(v * .012, 0, .16); this.dyA = this.dy; cv.x += ((tx - cr.x) * 120 - cv.x * 9) * dt; cv.y += ((ty - cr.y) * 160 - cv.y * 9) * dt; cv.z += ((tz - cr.z) * 90 - cv.z * 9 - this.acc * .6) * dt; cr.addScaledVector(cv, dt); cr.x = lim(cr.x, -.12, .12); cr.y = lim(cr.y, -.05, .14); cr.z = lim(cr.z, -.2, .1); this.crinB.lerp(cr, ex(0, 9));
     // --- patas
     const Tap = f > 0 ? D / f : 0, Tv = f > 0 ? (1 - D) / f : .4, w = this.wv || (this.wv = V3()), fin = this.fv || (this.fv = V3()); let libre = -1; for (const c of this.patas) if (c.paso >= 0) libre = c.i;
     for (const c of this.patas) {
-      const k = c.del ? 0 : 1; if (this.ini || !marcha && this.amp < .05) c.o = to[c.i]; else c.o = frac(c.o + lim(dAng((to[c.i] - c.o) * TAU) / TAU, -1.3 * dt * Math.max(1, f), 1.3 * dt * Math.max(1, f)));
+      const k = c.del ? 0 : 1; if (this.ini || !marcha && this.amp < .05) c.o = to[c.i]; else c.o = frac(c.o + lim(dAng((to[c.i] - c.o) * TAU) / TAU, -.8 * dt * Math.max(1, f), .8 * dt * Math.max(1, f)));
       const s = frac(fi - c.o); c.s = s; const casaZ = c.casa.z + (c.del ? -.03 - .05 * W(2) : -.02) * this.amp + si * (c.del ? .10 : .30), casaX = c.casa.x * mez(1, P.ancho, this.amp);
       const enApoyo = marcha ? s < D : c.paso < 0;
       if (this.ini) { c.pos.set(c.casa.x, 0, c.casa.z + (marcha ? P.L * (D / 2 - Math.min(s, D)) : 0)); c.pos.y = this.suelo(c.pos.x, c.pos.z); this.aMundo(c.pos, c.ancla); c.apoyo = true; c.h = 0; }
@@ -162,9 +166,9 @@ class Motor {
         const su = this.sube, ob = fin.set(casaX * .8, this.J[c.n[4]].y - c.hc, c.casa.z); if (c.del) { ob.z += mez(.38, .12, suave(-.2, .3, su)); ob.y = mez(.10, .58, suave(-.35, .1, su)); } else { ob.z += mez(.28, -.42, suave(-.25, .35, su)); ob.y = mez(.52, .16, suave(-.15, .35, su)); }
         c.pos.lerp(ob, ex(0, 14)); c.h += ((c.del ? mez(.1, 1.7, suave(-.35, .1, su)) : 1.1) - c.h) * ex(0, 12); c.hp = c.h * .8; c.rod = c.del ? mez(.1, 2, suave(-.3, .1, su)) : 0; c.apoyo = false; c.ini.copy(c.pos); c.u0 = 0; c.carga = 0; c.vuelo = true; this.pata(c, ex); continue;
       }
-      if (c.vuelo) { c.vuelo = false; c.pos.y = this.suelo(c.pos.x, c.pos.z); this.aMundo(c.pos, c.ancla); c.apoyo = true; c.h *= .3; c.libre = .12; } if (c.libre > 0) c.libre -= dt;
+      if (c.vuelo) { c.vuelo = false; this.pisa(c, .9, 'recepcion'); c.pos.y = this.suelo(c.pos.x, c.pos.z); this.aMundo(c.pos, c.ancla); c.apoyo = true; c.h *= .3; c.libre = .12; } if (c.libre > 0) c.libre -= dt;
       if (marcha) {
-        c.paso = -1; if (enApoyo || c.libre > 0) { if (!c.apoyo) { c.apoyo = true; const go = Math.min(1, v / 12); this.carneV[c.i] -= .10 + .42 * go; this.barrigaV -= .05 + .16 * go; this.pesoV -= .02 + .10 * go; c.pos.y = this.suelo(c.pos.x, c.pos.z); this.aMundo(c.pos, c.ancla); } } else if (c.apoyo) { c.apoyo = false; this.carneV[c.i] += .05 + .012 * v; c.ini.copy(c.pos); c.hi = c.h; c.s0 = s; }
+        c.paso = -1; if (enApoyo || c.libre > 0) { if (!c.apoyo) { c.apoyo = true; const go = Math.min(1, v / 12); this.pisa(c, .2 + .8 * go, 'apoyo'); this.carneV[c.i] -= .10 + .42 * go; this.barrigaV -= .05 + .16 * go; this.pesoV -= .02 + .10 * go; c.pos.y = this.suelo(c.pos.x, c.pos.z); this.aMundo(c.pos, c.ancla); } } else if (c.apoyo) { c.apoyo = false; this.carneV[c.i] += .05 + .012 * v; c.ini.copy(c.pos); c.hi = c.h; c.s0 = s; }
         if (c.apoyo) {
           this.aMarco(c.ancla, c.pos); const r = lim(s / D, 0, 1); c.carga = Math.sin(Math.PI * lim(r * 1.02, 0, 1)) ** .7; c.h += (.62 * suave(.74, 1, r) * (.5 + .5 * lim(v / 6, 0, 1)) - c.h) * ex(0, 40); c.hp = c.h * .5; c.rod = .07; c.u = 0;
         } else {
@@ -175,7 +179,7 @@ class Motor {
       } else { // parado: si un casco ha quedado lejos de su sitio, da un paso corto
         fin.set(c.casa.x + peso * .3, 0, c.casa.z + (pas > .5 && c.del ? (c.i ? .16 : -.10) : 0) + si * .2); if (!c.apoyo && c.paso < 0) { c.paso = 0; c.ini.copy(c.pos); c.pasoY = c.pos.y - this.suelo(c.pos.x, c.pos.z); } if (c.paso < 0) this.aMarco(c.ancla, c.pos);
         const lej = Math.hypot(c.pos.x - fin.x, c.pos.z - fin.z); if (c.paso < 0 && lej > .09 && libre < 0 && c.apoyo) { c.paso = 0; c.pasoY = 0; c.ini.copy(c.pos); libre = c.i; c.apoyo = false; }
-        if (c.paso >= 0) { c.paso += dt / .42; const u = Math.min(1, c.paso); c.pos.x = mez(c.ini.x, fin.x, suave(0, 1, u)); c.pos.z = mez(c.ini.z, fin.z, suave(0, 1, u)); c.pos.y = this.suelo(c.pos.x, c.pos.z) + .07 * Math.sin(Math.PI * u) + (c.pasoY || 0) * (1 - suave(0, .8, u)); c.h = mez(c.h, .55 * Math.sin(Math.PI * u), .4); c.rod = .07 + .55 * Math.sin(Math.PI * u); c.apoyo = false; if (u >= 1) { c.paso = -1; c.apoyo = true; this.aMundo(c.pos, c.ancla); } }
+        if (c.paso >= 0) { c.paso += dt / .42; const u = Math.min(1, c.paso); c.pos.x = mez(c.ini.x, fin.x, suave(0, 1, u)); c.pos.z = mez(c.ini.z, fin.z, suave(0, 1, u)); c.pos.y = this.suelo(c.pos.x, c.pos.z) + .07 * Math.sin(Math.PI * u) + (c.pasoY || 0) * (1 - suave(0, .8, u)); c.h = mez(c.h, .55 * Math.sin(Math.PI * u), .4); c.rod = .07 + .55 * Math.sin(Math.PI * u); c.apoyo = false; if (u >= 1) { c.paso = -1; c.apoyo = true; this.aMundo(c.pos, c.ancla); this.pisa(c, .12, 'apoyo'); } }
         else { c.h += (0 - c.h) * ex(0, 10); c.rod = .07; } c.hp = c.h * .5; c.carga += (.35 - c.carga) * ex(0, 8);
       }
       this.pata(c, ex);
@@ -184,6 +188,8 @@ class Motor {
     this.ini = false;
   }
 
+  // pisada: la recoge animar() en api.eventos (mismo formato que los galgos) para el sonido, las huellas y el polvo
+  pisa(c, f, tipo) { if (!this.ev || this.ini) return; const w = this.aMundo(c.pos, V3()); w.y = this.H ? this.H(w.x, w.z) : w.y - c.hc; this.ev.push({ tipo, pos: w, fuerza: lim(f, 0, 1), pata: c.i, mano: c.del, lado: c.L === 'I' ? 1 : -1, dir: Math.atan2(this.sy, this.cy), vel: this.v, aire: ['paso', 'trote', 'galope'][this.g] }); }
   // una pata: del casco hacia arriba (casco, cuartilla) y del cuerpo hacia abajo (dos segmentos que cierran en el menudillo)
   pata(c, ex) {
     const q = this.q, p = this.p, L = c.L, X1 = this.X1 || (this.X1 = Q4()), ej = this.ej || (this.ej = new T.Vector3(1, 0, 0)), ez = this.ez || (this.ez = new T.Vector3(0, 0, 1)), rx = (o, a) => o.setFromAxisAngle(ej, a), [a, b, m, cu] = c.l, [ra, rb, rm, rc] = c.r, pend = c.apoyo ? this.pend : 0;
@@ -221,6 +227,11 @@ const CAPAS = {
   tordo: { alto: 0xb4b1ab, bajo: 0xd2cec6, cabo: 0x45434a, cabos: .8, crin: [0x8f9094, 0xe2dfd8], calzado: 0, careta: 0, rodado: 1, brillo: .60, lustre: .7 },
   negro: { alto: 0x17130f, bajo: 0x231a13, cabo: 0x0b0908, cabos: .9, crin: [0x090706, 0x171210], calzado: 0, careta: .25, rodado: 0, brillo: .40, lustre: 1.1 },
   alazan: { alto: 0x74391c, bajo: 0x945a34, cabo: 0x582a14, cabos: .35, crin: [0x7a3d18, 0xa86a36], calzado: 1, careta: 1, rodado: 0, brillo: .48, lustre: 1.25 },
+  // más capas de campo: bayo con raya de mulo, isabelo de crin lavada, zaino (castaño muy oscuro) y pío castaño
+  bayo: { alto: 0x9c7a48, bajo: 0xbfa274, cabo: 0x16110d, cabos: 1, crin: [0x120d0a, 0x2a1d14], calzado: 0, careta: 0, rodado: 0, brillo: .52, lustre: 1.0, raya: 1 },
+  isabelo: { alto: 0xb88a48, bajo: 0xd2b27a, cabo: 0x9a7444, cabos: .25, crin: [0xd9ccb0, 0xf2ead8], calzado: .6, careta: .25, rodado: 0, brillo: .5, lustre: 1.2 },
+  zaino: { alto: 0x3a2112, bajo: 0x4e2d18, cabo: 0x0c0907, cabos: 1, crin: [0x0a0806, 0x17110c], calzado: 0, careta: 0, rodado: 0, brillo: .44, lustre: 1.2 },
+  pio: { alto: 0x6a3a1e, bajo: 0x86532e, cabo: 0x1a110b, cabos: .7, crin: [0x120c08, 0xd8d0c0], calzado: 1, careta: 1, rodado: 0, brillo: .5, lustre: 1.1, pio: 1 },
 };
 // el sol del campo es unas cuatro veces más fuerte que una luz de estudio: con estos factores el pelo y el cuero quedan como en una foto
 const SOLP = .46, SOLC = .55;
@@ -230,12 +241,12 @@ float rui(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(
 float celu(vec3 x){vec3 i=floor(x),f=fract(x);float d=9.;for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)for(int c=-1;c<=1;c++){vec3 g=vec3(a,b,c),o=vec3(h31(i+g),h31(i+g+7.7),h31(i+g+13.1));d=min(d,length(g+o*.8-f));}return d;}`;
 function matPelo(capa, tx, sem, M) {
   const c = CAPAS[capa], m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, ...(tx ? { map: tx.map, normalMap: tx.normal, normalScale: new T.Vector2(1.1, 1.1) } : {}) });
-  const u = { uAlto: { value: col(c.alto) }, uBajo: { value: col(c.bajo) }, uCabo: { value: col(c.cabo) }, uK: { value: new T.Vector4(c.cabos, c.calzado, c.careta, c.rodado) }, uBri: { value: c.brillo }, uSem: { value: sem % 97 }, uCarne: { value: M.carne }, uViva: { value: M.viva || (M.viva = new T.Vector2()) }, uCrC: { value: col(c.crin[0]).lerp(col(c.crin[1]), .35) } };
+  const u = { uAlto: { value: col(c.alto) }, uBajo: { value: col(c.bajo) }, uCabo: { value: col(c.cabo) }, uK: { value: new T.Vector4(c.cabos, c.calzado, c.careta, c.rodado) }, uE: { value: new T.Vector4(c.raya || 0, c.pio || 0, 0, 0) }, uBri: { value: c.brillo }, uSem: { value: sem % 97 }, uCarne: { value: M.carne }, uViva: { value: M.viva || (M.viva = new T.Vector2()) }, uSud: { value: M.sud || (M.sud = new T.Vector2()) }, uCrC: { value: col(c.crin[0]).lerp(col(c.crin[1]), .35) } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vR;varying vec3 vNr;uniform float uCarne[4];uniform vec2 uViva;float bul(vec3 p,vec3 c,vec3 r){vec3 q=(p-c)/r;return exp(-dot(q,q)*2.);}').replace('#include <begin_vertex>', `#include <begin_vertex>
 vR=position;vNr=normal;{vec3 p=position;float iz=step(0.,p.x),es=bul(p,vec3(sign(p.x)*.20,1.10,.42),vec3(.22,.34,.34)),gr=bul(p,vec3(sign(p.x)*.22,1.08,-.62),vec3(.24,.38,.36)),ba=bul(p,vec3(0.,.86,-.12),vec3(.32,.20,.52)),fl=bul(p,vec3(sign(p.x)*.26,1.10,-.34),vec3(.18,.26,.30));
  float cf=mix(uCarne[1],uCarne[0],iz),ct=mix(uCarne[3],uCarne[2],iz);transformed.y+=cf*es+ct*gr+uViva.x*ba;transformed+=normal*(uViva.y*.011*(fl+.45*bul(p,vec3(sign(p.x)*.26,1.05,.05),vec3(.2,.34,.36)))+(cf*es+ct*gr)*.35);}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR;varying vec3 vNr;uniform vec3 uAlto,uBajo,uCabo;uniform vec4 uK;uniform float uBri,uSem;uniform vec3 uCrC;float gBri;${RUIDO}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR;varying vec3 vNr;uniform vec3 uAlto,uBajo,uCabo;uniform vec4 uK,uE;uniform float uBri,uSem;uniform vec3 uCrC;uniform vec2 uSud;float gBri;float bul2(vec3 p,vec3 c,vec3 r){vec3 q=(p-c)/r;return exp(-dot(q,q)*2.);}${RUIDO}`)
       .replace('#include <map_fragment>', `float det=1.;${tx ? `{vec3 tm=texture2D(map,vMapUv).rgb;det=clamp(dot(tm,vec3(.3,.59,.11))/.066,.30,1.5);det=mix(1.,det,.85);}` : ''}
 {vec3 p=vR;float ax=abs(p.x),n1=rui(p*7.+uSem),n2=rui(p*31.),pel=rui(vec3(p.x*160.,p.y*42.,p.z*42.));
  vec3 c=mix(uBajo,uAlto,smoothstep(.75,1.45,p.y+n1*.22-.1));c=mix(c,uBajo,.35*(1.-smoothstep(.0,.30,length(vec2(p.y-1.02,p.z+.35)))));
@@ -244,10 +255,17 @@ vR=position;vNr=normal;{vec3 p=position;float iz=step(0.,p.x),es=bul(p,vec3(sign
  float ps=max(pata*uK.x,hoc*mix(uK.x,1.,.5)*.92);c=mix(c,uCabo,ps*(.90+.1*n2));c=mix(c,uCabo,.5*uK.x*smoothstep(1.86,1.98,p.y));
  float cal=uK.y*(1.-smoothstep(.0,.03,p.y-.30-.05*n1+(p.z>0.?.14:0.)-(p.x>0.?.05:0.))),car=0.;{float y=clamp((p.y-1.5)/.36,0.,1.);car=uK.z*smoothstep(.012,-.004,ax-mix(.030,.045,y)*(.75+.5*n1)*step(1.42,p.y))*smoothstep(1.90,1.84,p.y)*smoothstep(.94,1.0,p.z)*smoothstep(-.1,.35,vNr.z+vNr.y*.3);if(uK.z<.9)car*=smoothstep(1.74,1.77,p.y);}
  c=mix(c,vec3(.80,.77,.72),max(cal,car));
+ if(uE.x>0.)c=mix(c,uCabo,.75*uE.x*smoothstep(.034,.012,ax+(n1-.5)*.01)*smoothstep(1.2,1.32,p.y)*smoothstep(.45,.25,p.z)*smoothstep(-1.02,-.85,p.z));
+ if(uE.y>0.){float pi=smoothstep(.50,.54,rui(p*vec3(2.6,2.1,1.7)+uSem*.37)+.18*rui(p*9.)-.12*smoothstep(1.5,1.9,p.y)+.25*(1.-smoothstep(.45,.8,p.y)));c=mix(c,vec3(.82,.79,.74),uE.y*pi*(1.-hoc));car=max(car,uE.y*pi);}
  {float zr=p.z/1.16-.25,yr=p.y/1.16-.8807,yc=.468*(zr-.395)*(zr-.735)/.216125+.677*(zr-.07)*(zr-.735)/-.1105+.805*(zr-.07)*(zr-.395)/.2261;c=mix(c,uCrC,smoothstep(.085,.045,yc-yr+(n1-.5)*.03)*smoothstep(.05,.10,zr)*smoothstep(.80,.75,zr));}
  float cas=1.-smoothstep(.088,.098,p.y+(p.z>.0?p.z-.53:p.z+.66)*.16);vec3 cc=mix(vec3(.055,.047,.04),vec3(.20,.16,.115),cal)*(0.75+.5*rui(vec3(p.x*8.,p.y*130.,p.z*8.)));c=mix(c,cc,cas);
  {float an=length(vec2((p.y-1.772)/.030,(p.z-1.206)/.040));c=mix(c,uCabo*1.4,.62*(1.-smoothstep(.55,1.25,an))*step(.05,ax));}float ojo=smoothstep(1.15,.85,length(vec2((p.y-1.774)/.0135,(p.z-1.206)/.019)))*step(.05,ax);c=mix(c,vec3(.012,.008,.006),ojo);
- c*=mix(det,1.,ojo)*(.90+.20*pel)*(.94+.12*n1);gBri=mix(max(uBri,.62)+.10*pel,.55,cas)+.2*max(cal,car);gBri=mix(gBri,.2,ojo);diffuseColor.rgb*=c*${SOLP};}`)
+ c*=mix(det,1.,ojo)*(.90+.20*pel)*(.94+.12*n1);gBri=mix(max(uBri,.62)+.10*pel,.55,cas)+.2*max(cal,car);gBri=mix(gBri,.2,ojo);
+ // sudor: oscurece y abrillanta cuello, espalda, codillo, flancos, pecho y entrepierna; con mucho, espuma blanca donde roza
+ if(uSud.x>.01){float sx=sign(p.x),zo=max(max(bul2(p,vec3(sx*.12,1.38,.78),vec3(.16,.22,.36))*.9,bul2(p,vec3(sx*.20,1.08,.40),vec3(.18,.24,.26))),max(max(bul2(p,vec3(sx*.25,1.08,-.30),vec3(.16,.22,.34))*.85,bul2(p,vec3(0.,.84,-.58),vec3(.17,.20,.22))),max(bul2(p,vec3(0.,1.02,.74),vec3(.24,.22,.12)),bul2(p,vec3(sx*.18,1.30,-.12),vec3(.20,.12,.46))*.9)));
+  float mo=uSud.x*smoothstep(.2,.55,zo*(.55+.6*rui(p*9.+3.))),fo=uSud.y*smoothstep(.62,.9,max(bul2(p,vec3(0.,.84,-.58),vec3(.13,.16,.17)),max(bul2(p,vec3(0.,1.0,.74),vec3(.17,.1,.07)),bul2(p,vec3(sx*.10,1.50,.92),vec3(.06,.10,.12))*.9))*(.45+.7*rui(p*48.)));
+  c*=1.-.42*mo;gBri=mix(gBri,.2,mo*.9);fo*=smoothstep(.35,.75,rui(p*90.+7.));c=mix(c,vec3(.80,.78,.73),fo*.6);gBri=mix(gBri,.7,fo);}
+ diffuseColor.rgb*=c*${SOLP};}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gBri,.2,1.);');
   };
   m.customProgramCacheKey = () => 'pelo' + (tx ? 1 : 0); return m;
@@ -257,7 +275,7 @@ let _txPelo = null;
 function texMechon() {
   if (_txPelo) return _txPelo; const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'), W = 256; let k = 5; const r = () => azar(k += 1.37); x.lineCap = 'round';
   x.fillStyle = 'rgba(200,200,200,.008)'; x.fillRect(0, 0, 1024, 1024);
-  for (let m = 0; m < 4; m++) for (let i = 0; i < 62; i++) { const x0 = m * W + 16 + r() * (W - 32), ce = m * W + W / 2 + (r() - .5) * 90, l = 380 + Math.sqrt(r()) * 610, g = 70 + r() * 185 | 0, a = 2 + r() * 4.5, cu = (r() - .5) * 70, N = 26; let px = x0, py = -4; for (let j = 1; j <= N; j++) { const s = j / N, y = s * l, q = lim(mez(x0, ce, s * s * .8) + Math.sin(s * 5 + i) * cu * s * .5, m * W + 6, m * W + W - 6); x.strokeStyle = `rgba(${g},${g},${g},${1 - .35 * s})`; x.lineWidth = Math.max(.9, a * (1 - s * .85)); x.beginPath(); x.moveTo(px, py); x.lineTo(q, y); x.stroke(); px = q; py = y; } }
+  for (let m = 0; m < 4; m++) for (let i = 0; i < 34; i++) { /* pocos pelos por mechón y más densos en el centro: cada lámina sola casi transparenta y no se ven sus cantos */ const x0 = m * W + W / 2 + (r() + r() + r() - 1.5) * W * .36, ce = m * W + W / 2 + (r() - .5) * 70, y0 = -4 + Math.pow(r(), 1.6) * 330, l = 380 + Math.sqrt(r()) * 610, g = 70 + r() * 185 | 0, a = 1.6 + r() * 3.4, cu = (r() - .5) * 70, N = 26; let px = x0, py = y0; for (let j = 1; j <= N; j++) { const s = j / N, y = y0 + s * l, q = lim(mez(x0, ce, s * s * .8) + Math.sin(s * 5 + i) * cu * s * .5, m * W + 6, m * W + W - 6); x.strokeStyle = `rgba(${g},${g},${g},${1 - .35 * s})`; x.lineWidth = Math.max(.9, a * (1 - s * .85)); x.beginPath(); x.moveTo(px, py); x.lineTo(q, y); x.stroke(); px = q; py = y; } }
   _txPelo = new T.CanvasTexture(c); _txPelo.colorSpace = T.SRGBColorSpace; _txPelo.anisotropy = 8; return _txPelo;
 }
 function matCrin(u) {
@@ -301,10 +319,19 @@ function geoPelo(capa, sem) {
   const cre = [[.468, .07], [.53, .185], [.605, .29], [.677, .395], [.735, .495], [.772, .595], [.795, .68], [.805, .735]], en = (f, j) => { const x = f * (cre.length - 1), i = Math.min(cre.length - 2, x | 0); return mez(cre[i][j], cre[i + 1][j], x - i); };
   const ce = ['torax', 'cue1', 'cue2', 'cue3', 'cabeza'], zc = [.12, .27, .42, .55, .68], pc = z => { let i = 0; while (i < 3 && z > zc[i + 1]) i++; return [IDX[ce[i]], IDX[ce[i + 1]], suave(zc[i], zc[i + 1], z)]; };
   // la crin cae casi toda a la derecha; a la izquierda solo vuelca una parte. Las largas van debajo y las cortas, por encima
-  for (const [lado, n, lg] of [[-1, 150, 1], [1, 84, .55]]) for (let i = 0; i < n; i++) {
-    const f = lim((i + r() * 1.5) / n, 0, 1), y = en(f, 0), z = en(f, 1), capa2 = r(), la = (.17 + .12 * Math.sin(f * 2.7) + r() * .10) * lg * (1 - .35 * capa2), pts = [], hw = mez(.105, .072, f), cae = -.05 + r() * .42, gro = capa2, w = pc(z), on = (r() - .5) * .03, fo = r() * 6.28;
-    for (let j = 0; j < 7; j++) { const s = j / 6, d = s ** 1.5 * la, yy = y + .010 + .010 * suave(.75, .95, f) + (.010 + .012 * r()) * Math.sin(Math.min(1, s * 5) * Math.PI / 2) - d * .96, zz = z + cae * d + .012 * s + on * Math.sin(s * 4 + fo) * s, x = lado * (Math.max(hw * (1 - Math.exp(-d / .055)) * .8, hwn(yy, zz), hwn(yy - .022, zz), hwn(yy - .05, zz) * .93) + .008 + (.004 + .020 * s) * gro); pts.push(m3(j ? x : -lado * .014, yy, zz)); }
-    tira(pts, .040 + r() * .026, [0, .22, .97], (p, e, s) => [lado * (.80 + .1 * e), .55 - .3 * s, .45 * e + .1], () => w, .1 + .8 * r() * r());
+  for (const [lado, n, lg, ga] of [[-1, 160, 1, 1], [1, 70, .42, .75], [-1, 190, .45, .42], [1, 100, .24, .42]]) for (let i = 0; i < n; i++) { // las dos últimas: mechones finos y cortos por encima, que de cerca dan pelo y no tablillas
+    const f = lim((i + r() * 1.5) / n, .025, 1), y = en(f, 0), z = en(f, 1), capa2 = r(), la = (.17 + .12 * Math.sin(f * 2.7) + r() * .10) * lg * (1 - .35 * capa2), pts = [], hw = mez(.105, .072, f), cae = -.03 + r() * .16, gro = capa2, w = pc(z), on = (r() - .5) * .03, fo = r() * 6.28;
+    // la raíz va metida en la cresta y con su anchura a lo largo de ella: así el borde de arriba sigue la curva del cuello y no hace escalones
+    const ty = en(Math.min(1, f + .02), 0) - en(Math.max(0, f - .02), 0), tz = en(Math.min(1, f + .02), 1) - en(Math.max(0, f - .02), 1), tl = Math.hypot(ty, tz) || 1, hun = -.012 - .014 * r();
+    for (let j = 0; j < 7; j++) { const s = j / 6, d = s ** 1.5 * la, yy = y + (j ? .003 + .008 * suave(.75, .95, f) : hun) + (.004 + .008 * r()) * Math.sin(Math.min(1, s * 5) * Math.PI / 2) - d * .96, zz = z + cae * d + .012 * s + on * Math.sin(s * 4 + fo) * s, x = lado * (Math.max(hw * (1 - Math.exp(-d / .055)) * .8, hwn(yy, zz), hwn(yy - .022, zz), hwn(yy - .05, zz) * .93) + .008 + (.004 + .020 * s) * gro); pts.push(m3(j ? x : -lado * .006, yy, zz)); }
+    const tw = (r() - .5) * .6, ct = Math.cos(tw), stw = Math.sin(tw); tira(pts, (.040 + r() * .026) * ga, [lado * stw, ct * ty / tl, ct * tz / tl], /* cada mechón algo girado: desde la silla no se ven tablillas paralelas */ (p, e, s) => [lado * (.80 + .1 * e), .55 - .3 * s, .45 * e + .1], () => w, .1 + .8 * r() * r());
+  }
+  // manto de la cresta: mechones anchos que nacen al otro lado, pasan por encima y se tumban sobre el cuello.
+  // Desde la silla se ve pelo corrido, sin raya en medio ni los cantos de los mechones de debajo
+  for (const [lado, n] of [[-1, 150], [1, 70]]) for (let i = 0; i < n; i++) {
+    const f = lim((i + r()) / n, .03, .99), y = en(f, 0), z = en(f, 1), ty = en(Math.min(1, f + .02), 0) - en(Math.max(0, f - .02), 0), tz = en(Math.min(1, f + .02), 1) - en(Math.max(0, f - .02), 1), tl = Math.hypot(ty, tz) || 1, la = (lado < 0 ? .10 : .035) + r() * (lado < 0 ? .05 : .03), pts = [], w = pc(z), x0 = -lado * (.012 + .012 * r());
+    for (let j = 0; j < 7; j++) { const s = j / 6, zz = z + .01 * s, xa = mez(x0, lado * (.02 + la * .75), s), ax = Math.abs(xa); let yy = y + .02; while (yy > y - .3 && hwn(yy, zz) < ax && hwn(yy - .015, zz) < ax) yy -= .002; yy += .007 + .003 * s; if (j === 0) yy = y + .002; pts.push(m3(xa, yy, zz)); } /* pegado a la piel: baja por el cuello a la altura que da su anchura */
+    tira(pts, .055 + r() * .03, [0, ty / tl, tz / tl], (p, e, s) => [lado * (.55 + .1 * e) * suave(0, .4, s), .85 - .5 * s, .3 * e], () => w, .1 + .6 * r() * r(), 1.1);
   }
   for (let i = 0; i < 26; i++) { const x0 = ((i + r()) / 26 - .5) * .075, la = .13 + r() * .13, cx = (r() - .5) * .05, pts = [], g2 = r() * .012; for (let j = 0; j < 7; j++) { const s = j / 6; pts.push(m3(x0 * (1 + s * .5) + cx * s * s, .824 - la * s * .92 + .015 * Math.sin(s * 3.1), .718 + la * s * .72 + .018 + g2 + .024 * Math.sin(s * 3.1))); } tira(pts, .024 + r() * .014, [1, 0, .1], (p, e) => [.4 * e, .4, .85], () => [IDX.cabeza, 0, 0], .15 + .7 * r() * r()); }
   const eje = [[.375, -.93], [.33, -.985], [.25, -1.02], [.11, -1.045], [-.05, -1.055], [-.21, -1.06], [-.40, -1.065], [-.56, -1.07]], cq = ['pelvis', 'col1', 'col2', 'col3', 'col4', 'col5'], yq = [.40, .30, .17, .03, -.12, -.28];
@@ -334,19 +361,68 @@ function peloDe(malla, piezas, montura, capa, calidad) {
   return aplicarPelo(T, malla, { clave: 'caballo', largo: .0085, alto: .30, densidad: .75, brillo: CAPAS[capa].lustre ?? 1, calidad, suciedad: .34, barro: 0x4c3826, patas: .80, cabeza: 1.12, remolinos: REMOLINOS,
     direccion(p, n, d) { const cara = suave(1.10, 1.22, p.z - (p.y - 1.75) * .3), cue = suave(.35, .6, p.z) * (1 - cara) * suave(1.0, 1.2, p.y); d.x += -Math.sign(p.x) * 0; if (cue) { d.y -= .55 * cue; } if (cara) { d.multiplyScalar(1 - cara); d.y -= .75 * cara; d.z += .65 * cara; } return d; },
     largoEn(p, n) { const hoc = suave(.17, .07, Math.hypot(p.x * .7, p.y - 1.47, p.z - 1.44)), ojo = suave(.056, .040, Math.hypot(p.y - 1.774, (p.z - 1.206) * .8)) * (Math.abs(p.x) > .05 ? 1 : 0), pata = suave(.80, .45, p.y), cara = suave(1.10, 1.25, p.z), mb = suave(.19, .14, p.y) * suave(.09, .115, p.y) * .9; return (1 - .4 * pata - .5 * cara + mb) * (1 - hoc) * (1 - ojo) * suave(.085, .115, p.y) * (bajo ? .22 + .78 * suave(.3, 1, bajo(p)) : 1); },
-    pielEn(p, n) { const pata = suave(.98, .80, p.y) * suave(.15, .35, p.y), cara = suave(1.12, 1.25, p.z) * suave(1.80, 1.70, p.y), ij = suave(.75, .9, p.y) * suave(1.08, .95, p.y) * suave(.12, .2, Math.abs(p.x)) * suave(-.55, -.3, p.z) * suave(.15, 0, p.z), esp = suave(1.25, 1.05, p.y) * suave(.85, 1, p.y) * suave(.15, .3, p.z) * suave(.6, .45, p.z); return [Math.min(1, pata * .75 + cara * .8 + ij * .5 + esp * .55), 0]; } });
+    pielEn(p, n) { const pata = suave(.98, .80, p.y) * suave(.15, .35, p.y), cara = suave(1.12, 1.25, p.z) * suave(1.80, 1.70, p.y), ij = suave(.75, .9, p.y) * suave(1.08, .95, p.y) * suave(.12, .2, Math.abs(p.x)) * suave(-.55, -.3, p.z) * suave(.15, 0, p.z), esp = suave(1.25, 1.05, p.y) * suave(.85, 1, p.y) * suave(.15, .3, p.z) * suave(.6, .45, p.z); const den = n ? suave(.15, -.55, n.x * Math.sign(p.x || 1)) : 0; /* venas de las patas casi solo por dentro (safena), poco en corvejón y caña: con .75 por todo el contorno salían rayitas en zigzag de cerca */ return [Math.min(1, pata * (.06 + .26 * den) + cara * .8 + ij * .5 + esp * .55), 0]; } });
 }
 
-function hazCaballo(piezas, tex, { capa = 'castano', semilla = 1, montura = true, manta = 0x7a2a1e, calidad = 1 } = {}) {
-  if (!CAPAS[capa]) capa = NCAPAS[Math.abs(Math.floor(semilla)) % 4];
+// ---- arreos de campo: zalea de borrego sobre el asiento y estribos vaqueros de cajón
+let _txLana = null;
+function texLana() { // rizos de lana: manchitas claras con su sombra, en mosaico
+  if (_txLana) return _txLana; const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); let k = 3; const r = () => azar(k += 1.13);
+  x.fillStyle = '#b3a283'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 1400; i++) { const px = r() * 256, py = r() * 256, ra = 3 + r() * 6, g = 150 + r() * 90 | 0; for (const [dx, dy] of [[0, 0], [256, 0], [-256, 0], [0, 256], [0, -256]]) { const gr = x.createRadialGradient(px + dx - ra * .3, py + dy - ra * .3, 0, px + dx, py + dy, ra); gr.addColorStop(0, `rgba(${g},${g - 8},${g - 22},.95)`); gr.addColorStop(.7, `rgba(${g - 40},${g - 50},${g - 70},.6)`); gr.addColorStop(1, 'rgba(60,50,40,0)'); x.fillStyle = gr; x.beginPath(); x.arc(px + dx, py + dy, ra, 0, TAU); x.fill(); } }
+  _txLana = new T.CanvasTexture(c); _txLana.wrapS = _txLana.wrapT = T.RepeatWrapping; _txLana.repeat.set(3, 3); _txLana.colorSpace = T.SRGBColorSpace; _txLana.anisotropy = 4; return _txLana;
+}
+const _zalea = new WeakMap();
+function geoZalea(silla) { // sigue la forma del asiento (mapa de alturas de la propia silla) y cae un poco por los lados
+  if (_zalea.has(silla)) return _zalea.get(silla);
+  const P = silla.attributes.position, ix = silla.index, NX = 40, NZ = 60, X0 = -.32, X1 = .32; silla.computeBoundingBox(); const bb = silla.boundingBox, Z0 = bb.min.z, Z1 = bb.max.z, top = new Float32Array(NX * NZ).fill(-9), a = V3(), b = V3(), c = V3(), q = V3();
+  const celda = (x, z) => [lim(Math.round((x - X0) / (X1 - X0) * (NX - 1)), 0, NX - 1), lim(Math.round((z - Z0) / (Z1 - Z0) * (NZ - 1)), 0, NZ - 1)];
+  for (let i = 0; i < ix.count; i += 3) { a.fromBufferAttribute(P, ix.getX(i)); b.fromBufferAttribute(P, ix.getX(i + 1)); c.fromBufferAttribute(P, ix.getX(i + 2)); const m = Math.min(10, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / .008)); for (let u = 0; u <= m; u++) for (let v = 0; v <= m - u; v++) { q.set(0, 0, 0).addScaledVector(a, u / m).addScaledVector(b, v / m).addScaledVector(c, (m - u - v) / m); const [gx, gz] = celda(q.x, q.z), k = gz * NX + gx; if (q.y > top[k]) top[k] = q.y; } }
+  for (let pasada = 0; pasada < 6; pasada++) for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) { const k = z * NX + x; if (top[k] > -9) continue; let s = 0, n = 0; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, zz = z + dz; if (xx >= 0 && xx < NX && zz >= 0 && zz < NZ && top[zz * NX + xx] > -9) { s += top[zz * NX + xx]; n++; } } if (n) top[k] = s / n - .01; }
+  const alt = (x, z) => { const fx = lim((x - X0) / (X1 - X0) * (NX - 1), 0, NX - 1.001), fz = lim((z - Z0) / (Z1 - Z0) * (NZ - 1), 0, NZ - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, g = (x, z) => top[z * NX + x]; return mez(mez(g(i, j), g(i + 1, j), u), mez(g(i, j + 1), g(i + 1, j + 1), u), v); };
+  // el asiento: lo más bajo de la línea central entre el borrén y la perilla
+  let zs = 0, ys = 9; for (let z = Z0 + .1; z < Z1 - .1; z += .01) { const y = alt(0, z); if (y < ys) { ys = y; zs = z; } }
+  let zt = zs, zd = zs; while (zt > Z0 + .02 && alt(0, zt) < ys + .045) zt -= .01; while (zd < Z1 - .02 && alt(0, zd) < ys + .035) zd += .01;
+  const nu = 22, nv = 26, Pz = [], U = [], I = [], C = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const u = i / nu, v = j / nv, ru = azar(i * 7.1 + 3), rv = azar(j * 3.7 + 11), hw = .235 + .015 * Math.sin(v * 9.4) + .014 * rv, z = mez(zt - .04 - .015 * ru, zd + .035 + .015 * azar(i * 2.3), v), x = (u - .5) * 2 * hw, ax = Math.abs(x);
+    let y = alt(x, z) + .024 - .008 * suave(.16, .25, ax); const borde = Math.min(u, 1 - u, v, 1 - v) * nu; y -= .012 * Math.max(0, 1 - borde);
+    y += (azar(i * 13.1 + j * 7.7) - .5) * .004; Pz.push(x, y, z); U.push(u * 2.2, v * 2.2); const s = .8 + .25 * azar(i * 5.3 + j * 1.9); C.push(s, s, s);
+    if (i < nu && j < nv) { const o = j * (nu + 1) + i; I.push(o, o + nu + 1, o + 1, o + 1, o + nu + 1, o + nu + 2); }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(Pz, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
+  const n = Pz.length / 3; g.setAttribute('skinIndex', new T.Uint16BufferAttribute(new Uint16Array(n * 4).fill(0).map((_, k) => k % 4 ? 0 : IDX.cuerpo), 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(new Float32Array(n * 4).map((_, k) => k % 4 ? 0 : 1), 4));
+  _zalea.set(silla, g); return g;
+}
+let _cajon = null;
+function geoCajon() { // estribo vaquero: suelo ancho, dos costados de chapa y el frente cerrado; el pie entra por detrás. Origen en la pisada
+  if (_cajon) return _cajon; const gs = [], L = .25, W = .135, Hf = .17, z0 = -.09, z1 = z0 + L;
+  const lado = s => { const sh = new T.Shape(); sh.moveTo(z0, 0); sh.lineTo(z1, 0); sh.quadraticCurveTo(z1 + .012, Hf * .7, z1 - .03, Hf); sh.lineTo(.02, Hf + .05); sh.quadraticCurveTo(-.03, Hf * .55, z0, .035); sh.lineTo(z0, 0); const g = new T.ExtrudeGeometry(sh, { depth: .008, bevelEnabled: true, bevelThickness: .003, bevelSize: .003, bevelSegments: 1, curveSegments: 6 }); g.rotateY(-Math.PI / 2); g.translate(s * W / 2 + (s > 0 ? .004 : -.004), 0, 0); return g; };
+  gs.push(lado(1), lado(-1)); const su = new T.BoxGeometry(W + .01, .012, L); su.translate(0, -.004, z0 + L / 2); gs.push(su);
+  const fr = new T.BoxGeometry(W + .01, Hf * .95, .01); fr.rotateX(.12); fr.translate(0, Hf * .47, z1 - .012); gs.push(fr); const ar = new T.TorusGeometry(.03, .008, 6, 12, Math.PI); ar.translate(0, Hf + .045, .02); gs.push(ar);
+  const P = [], N = [], I = []; let o = 0; for (const g0 of gs) { const g = g0.index ? g0.toNonIndexed() : g0; const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); I.push(o + i); } o += p.count; g0.dispose(); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I); return _cajon = g;
+}
+
+const SILLAS = ['vaquera', 'campera', 'vaquera'], MANTAS = [0x7a2a1e, 0x2f4a33, 0x2b3a5a, 0x7a5a22, 0x4a4440, 0x5a1e2e];
+function hazCaballo(piezas, tex, { capa = 'castano', semilla = 1, montura = true, manta, silla, calidad = 1 } = {}) {
+  const sg = Math.abs(Math.floor(semilla)); if (manta === undefined) manta = MANTAS[(sg * 7 + 3) % MANTAS.length]; if (!SILLAS.includes(silla)) silla = SILLAS[(sg * 5 + 1) % SILLAS.length];
+  if (!CAPAS[capa]) capa = NCAPAS[Math.abs(Math.floor(semilla)) % NCAPAS.length];
   const c = CAPAS[capa], objeto = new T.Group(), M = new Motor(semilla), B = {}, lista = []; objeto.name = 'caballo';
   for (const n of NOMBRES) { const b = new T.Bone(); b.name = n; b.position.copy(M.loc[n]); B[n] = b; lista.push(b); const p = HUESOS[n][0]; (p ? B[p] : objeto).add(b); }
   objeto.updateMatrixWorld(true);
   const esq = new T.Skeleton(lista, NOMBRES.map(n => new T.Matrix4().makeTranslation(-M.J[n].x, -M.J[n].y, -M.J[n].z))), mats = [], geos = [], uCrin = { a: { value: M.crin }, b: { value: M.crinB }, t: { value: new T.Vector2() } };
   const pon = (g, m) => { const s = new T.SkinnedMesh(g, m); s.bind(esq, new T.Matrix4()); s.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.1); s.boundingBox = new T.Box3(new T.Vector3(-1, 0, -2), new T.Vector3(1, 2.6, 2)); s.castShadow = s.receiveShadow = true; mats.push(m); objeto.add(s); return s; };
-  const std = (color, rough, t) => new T.MeshStandardMaterial({ color: col(t ? 0xffffff : color).multiplyScalar(SOLC), roughness: t ? 1 : rough, side: T.DoubleSide, ...(t ? { map: t.map, normalMap: t.normal, roughnessMap: t.orm, metalnessMap: t.orm, metalness: 1 } : {}) });
+  const std = (color, rough, t, tinte = 0xffffff) => new T.MeshStandardMaterial({ color: col(t ? tinte : color).multiplyScalar(SOLC), roughness: t ? 1 : rough, side: T.DoubleSide, ...(t ? { map: t.map, normalMap: t.normal, roughnessMap: t.orm, metalnessMap: t.orm, metalness: 1 } : {}) });
   const cuerpo = pon(piezas.cuerpo, matPelo(capa, tex?.cuerpo, semilla, M)); const gp = geoPelo(c, semilla); geos.push(gp); { const mp = pon(gp, matCrin(uCrin)); mp.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: texMechon(), alphaTest: .4, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 300 }); mats.push(mp.customDepthMaterial); } const arreo = [];
-  if (montura) arreo.push(pon(piezas.silla, std(CUERO, .55, tex?.silla)), pon(piezas.manta, tex?.manta ? tex.manta(manta) : std(manta, .95)), pon(piezas.arnes, std(CUERO, .6, tex?.arnes)), pon(piezas.estribos, std(0x3a2618, .5, tex?.arnes)));
+  if (montura) {
+    // silla de campo: cuero color tabaco, zalea de borrego encima y estribos vaqueros de cajón
+    arreo.push(pon(piezas.silla, std(CUERO, .55, tex?.silla, silla === 'campera' ? 0xb88866 : 0xf2b98a)), pon(piezas.manta, tex?.manta ? tex.manta(manta) : std(manta, .95)), pon(piezas.arnes, std(CUERO, .6, tex?.arnes, 0xe8b088)), pon(piezas.estribos, std(0x3a2618, .5, tex?.arnes)));
+    const lana = col([0xeee2c8, 0xd9c19a, 0xe6d6b4, 0x9c7a55][Math.abs(semilla | 0) % 4]).multiplyScalar(SOLC * 1.25), zm = new T.MeshStandardMaterial({ color: lana, map: texLana(), bumpMap: texLana(), bumpScale: 2.2, roughness: 1, vertexColors: true, side: T.DoubleSide }); zm.envMapIntensity = .7;
+    if (silla === 'vaquera') arreo.push(pon(geoZalea(piezas.silla), zm)); else mats.push(zm);
+    const hierro = new T.MeshStandardMaterial({ color: col(0x3b332c).multiplyScalar(SOLC), metalness: .55, roughness: .58 }); mats.push(hierro);
+    if (silla === 'vaquera') for (const [L, s] of [['I', 1], ['D', -1]]) { const e = new T.Mesh(geoCajon(), hierro); e.position.set(...m3(.268 * s, -.198, -.18)).sub(M.J['est' + L]); e.position.y -= .012; e.castShadow = true; B['est' + L].add(e); arreo.push(e); }
+  }
   const pelo = peloDe(cuerpo, piezas, montura, capa, calidad), velo = V3();
   // riendas: dos correas del bocado a la mano, con su comba
   const gr = new T.BufferGeometry(), pr = new Float32Array(2 * (NR + 1) * 9), ir = []; for (let l = 0; l < 2; l++) for (let i = 0; i < NR; i++) for (let j = 0; j < 3; j++) { const o = (l * (NR + 1) + i) * 3, a = o + j, b = o + (j + 1) % 3; ir.push(a, b, a + 3, b, b + 3, a + 3); }
@@ -359,17 +435,17 @@ function hazCaballo(piezas, tex, { capa = 'castano', semilla = 1, montura = true
     mi.copy(objeto.matrixWorld).invert(); const n = gr.attributes.normal, po = gr.attributes.position;
     for (let l = 0; l < 2; l++) {
       const sg = l ? -1 : 1; A1.copy(boc[l]).applyMatrix4(B.cabeza.matrixWorld).applyMatrix4(mi); if (api.jinete?.manoMundo?.(l, B1)) B1.applyMatrix4(mi); else B1.set(.05 * sg, .06, .36).applyMatrix4(asiento.matrixWorld).applyMatrix4(mi);
-      const d = A1.distanceTo(B1), cm = lim((1.12 - d) * .55 + .05, .015, .30);
+      const d = A1.distanceTo(B1), tn = M.ten || 0, cm = lim((1.12 - d) * .55 + .05, .015, .30) * (1 - .8 * tn) + .035 * (1 - tn), jg = (1 - tn) * M.amp * .3; // tensas al frenar y al galope; flojas y con su vaivén al paso
       for (let i = 0; i <= NR; i++) {
-        const s = i / NR; P1.lerpVectors(A1, B1, s); P1.y -= cm * 4 * s * (1 - s); P1.x += sg * .055 * Math.sin(Math.PI * s) * (1 - s * .3); dir.subVectors(B1, A1); dir.y -= cm * 4 * (1 - 2 * s); dir.normalize(); lt.set(1, 0, 0).addScaledVector(dir, -dir.x).normalize(); up.crossVectors(dir, lt);
+        const s = i / NR; P1.lerpVectors(A1, B1, s); P1.y -= cm * 4 * s * (1 - s) * (1 + jg * Math.sin(M.alien * 40 + M.fase * TAU * 2 + s * 2.5)); P1.x += sg * .055 * Math.sin(Math.PI * s) * (1 - s * .3); dir.subVectors(B1, A1); dir.y -= cm * 4 * (1 - 2 * s); dir.normalize(); lt.set(1, 0, 0).addScaledVector(dir, -dir.x).normalize(); up.crossVectors(dir, lt);
         for (let j = 0; j < 3; j++) { const a = j / 3 * TAU + Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), o = (l * (NR + 1) + i) * 3 + j; po.setXYZ(o, P1.x + lt.x * ca * .003 + up.x * sa * .009, P1.y + lt.y * ca * .003 + up.y * sa * .009, P1.z + lt.z * ca * .003 + up.z * sa * .009); n.setXYZ(o, lt.x * ca + up.x * sa, lt.y * ca + up.y * sa, lt.z * ca + up.z * sa); }
       }
     }
     po.needsUpdate = n.needsUpdate = true;
   }
-  const api = { objeto, asiento, cabeza, ojos, balanceo, motor: M, huesos: B, capa, jinete: null, INFO, tiendeRiendas, pelo, get aliento() { return Math.max(0, M.soplo); }, calidad(n) { pelo.nivel(n); },
+  const api = { objeto, asiento, cabeza, ojos, balanceo, motor: M, eventos: [], silla, huesos: B, capa, jinete: null, INFO, tiendeRiendas, pelo, get aliento() { return Math.max(0, M.soplo); }, calidad(n) { pelo.nivel(n); },
     animar(est = {}, dt = 1 / 60) {
-      M.monta = !!api.jinete; M.actualizar(objeto, est, dt); M.aplica(B); objeto.updateMatrixWorld(true); M.viva.set(M.barriga, M.soplo); uCrin.t.value.set(M.t % 1e3, M.v); pelo.actualizar(dt, est.viento || null, velo.set(M.sy * M.v, 0, M.cy * M.v)); if (riendas.visible && !api.jinete) tiendeRiendas(); // con jinete las tiende él, cuando ya ha puesto las manos
+      M.monta = !!api.jinete; api.eventos.length = 0; M.ev = api.eventos; M.actualizar(objeto, est, dt); { const W = M.w, sw = W[0] + W[1] + W[2] || 1, tt = est.tension != null ? lim(+est.tension || 0, 0, 1) : Math.max(lim(M.sienta * 1.4, 0, 1), M.amp * (W[0] * .15 + W[1] * .45 + W[2] * .72) / sw); M.ten = (M.ten || 0) + (tt - (M.ten || 0)) * (1 - Math.exp(-dt * 6)); } M.aplica(B); objeto.updateMatrixWorld(true); M.viva.set(M.barriga, M.soplo); M.sud.set(M.sudor || 0, M.espuma || 0); uCrin.t.value.set(M.t % 1e3, M.v); pelo.actualizar(dt, est.viento || null, velo.set(M.sy * M.v, 0, M.cy * M.v)); if (riendas.visible && !api.jinete) tiendeRiendas(); // con jinete las tiende él, cuando ya ha puesto las manos
       // balanceo suave para la primera persona: un tercio del movimiento real del dorso y sin tirones (cero con movimiento reducido)
       const b = balanceo, k = 1 - Math.exp(-dt * 9), kk = LENTO ? 0 : 1; b.y += (kk * lim(M.dy * .34, -.03, .03) - b.y) * k; b.x += (kk * lim(-M.rol * .25, -.08, .08) - b.x) * k; b.cabeceo += (kk * lim(M.bob * .006, -.008, .008) - b.cabeceo) * k; b.alabeo += (kk * lim(M.rol * .18, -.05, .05) - b.alabeo) * k; b.z += (kk * lim(M.w[2] * M.amp * .10, 0, .10) - b.z) * k;
       ojos.position.set(b.x, INFO.ojos.y + b.y, INFO.ojos.z + b.z); return api;
@@ -439,11 +515,34 @@ function preparaPersona(g) {
   for (const n of ['cadera', 'esp1', 'esp2', 'cuello', 'cabeza', 'clavI', 'brazoI', 'anteI', 'giroI', 'manoI', 'd3aI', 'musloI', 'piernaI', 'pieI', 'puntaI', 'manoD', 'pieD']) if (!J[n]) throw new Error('hueso ' + n);
   const loc = {}; for (const n of orden) loc[n] = padre[n] ? J[n].clone().sub(J[padre[n]]) : J[n].clone(); return { J, padre, orden, loc, inv: sk.boneInverses, mallas: mallas.map(m => [m.geometry, m.material]) };
 }
+// zahones de cuero sobre el pantalón: muslo y pierna, abiertos por detrás. Se ajustan a la malla del pantalón (radio por sectores)
+function geoZahones(r) {
+  if (r.zah) return r.zah; const pts = []; for (const [g, m] of r.mallas) { if (/ojos|gorra/.test(m.name || '')) continue; const p = g.attributes.position; for (let i = 0; i < p.count; i++) pts.push(p.getX(i), p.getY(i), p.getZ(i)); }
+  const P = [], C = [], SI = [], SW = [], I = [], S = 16, NA = 14, D = V3(), F = V3(), X = V3(), c0 = V3(), v = V3(), cc = col(0xffffff), cs = col(0x5a3a22);
+  const pieza = (A, B, t0, t1, hu, hu2, nr) => {
+    D.subVectors(B, A); const len = D.length(); D.divideScalar(len); F.set(0, 0, 1).addScaledVector(D, -D.z).normalize(); X.crossVectors(D, F).normalize(); const b0 = P.length / 3, sx = Math.sign(A.x) || 1;
+    for (let i = 0; i <= nr; i++) {
+      const t = mez(t0, t1, i / nr); c0.copy(A).addScaledVector(D, t * len); const R = new Float32Array(S); let suma = 0, n = 0;
+      for (let k = 0; k < pts.length; k += 3) { v.set(pts[k] - c0.x, pts[k + 1] - c0.y, pts[k + 2] - c0.z); const ax = v.dot(D); if (Math.abs(ax) > .03 || (pts[k] * sx) < .01) continue; v.addScaledVector(D, -ax); const d = v.length(); if (d > .16) continue; const an = Math.atan2(v.dot(X), v.dot(F)), si = ((an / TAU + 1) * S | 0) % S; if (d > R[si]) R[si] = d; }
+      for (const x of R) if (x) { suma += x; n++; } const med = n ? suma / n : .07; for (let k = 0; k < S; k++) if (!R[k]) R[k] = med;
+      for (let j = 0; j <= NA; j++) {
+        const an = (j / NA - .5) * TAU * .80 + sx * .25, f = (an / TAU + 1) * S, k0 = Math.floor(f) % S, k1 = (k0 + 1) % S, rr = Math.max(R[k0], R[k1], R[(k0 + S - 1) % S] * .96, R[(k1 + 1) % S] * .96) + .011 + .003 * Math.sin(j * 1.7 + i);
+        P.push(c0.x + (F.x * Math.cos(an) + X.x * Math.sin(an)) * rr, c0.y + (F.y * Math.cos(an) + X.y * Math.sin(an)) * rr, c0.z + (F.z * Math.cos(an) + X.z * Math.sin(an)) * rr);
+        const borde = j < 1 || j > NA - 1 || i === nr, q = borde ? cs : cc, ru = .9 + .18 * azar(i * 3.1 + j * 7.3); C.push(q.r * ru, q.g * ru, q.b * ru); const w = hu2 >= 0 && i === nr ? .5 : 1; SI.push(hu, Math.max(0, hu2), 0, 0); SW.push(w, 1 - w, 0, 0);
+        if (i < nr && j < NA) { const o = b0 + i * (NA + 1) + j; I.push(o, o + 1, o + NA + 1, o + 1, o + NA + 2, o + NA + 1); }
+      }
+    }
+  };
+  const ix = n => r.orden.indexOf(n);
+  for (const L of ['I', 'D']) { pieza(r.J['muslo' + L], r.J['pierna' + L], .10, 1.03, ix('muslo' + L), ix('pierna' + L), 9); pieza(r.J['pierna' + L], r.J['pie' + L], -.03, .97, ix('pierna' + L), -1, 8); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(SW, 4)); g.setIndex(I); g.computeVertexNormals(); return r.zah = g;
+}
 class Persona {
-  constructor(r, color, semilla) {
+  constructor(r, color, semilla, ropa) {
     this.r = r; this.q = {}; this.p = {}; this.h = {}; for (const n of r.orden) { this.q[n] = Q4(); this.p[n] = r.J[n].clone(); const b = new T.Bone(); b.name = n; b.position.copy(r.loc[n]); this.h[n] = b; if (r.padre[n]) this.h[r.padre[n]].add(b); }
     this.raiz = this.h[r.orden[0]]; this.sk = new T.Skeleton(r.orden.map(n => this.h[n]), r.inv); this.mats = []; this.mallas = []; const c = col(color);
-    for (const [g, m0] of r.mallas) { const m = m0.clone(); if (m.name === 'ropa') m.color.set(0xffffff).lerp(c, .28).multiplyScalar(.72); if (m.name === 'gorra') m.color.setHSL(.09 + azar(semilla) * .05, .14, .40 + azar(semilla + 3) * .16); this.mats.push(m); const s = new T.SkinnedMesh(g, m); s.castShadow = s.receiveShadow = true; s.boundingSphere = new T.Sphere(V3(), 1.8); s.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1.2, 1)); s.bind(this.sk, new T.Matrix4()); this.mallas.push(s); }
+    for (const [g, m0] of r.mallas) { const m = m0.clone(); if (m.name === 'ropa') { zonasRopa(g, r.orden, T); tinteRopa(T, m, ropa); } if (m.name === 'gorra') m.color.set(ropa.fieltro).multiplyScalar(1.6); this.mats.push(m); const s = new T.SkinnedMesh(g, m); s.castShadow = s.receiveShadow = true; s.boundingSphere = new T.Sphere(V3(), 1.8); s.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1.2, 1)); s.bind(this.sk, new T.Matrix4()); this.mallas.push(s); }
+    { const zm = new T.MeshStandardMaterial({ color: col([0x9a6438, 0x7c4c2a, 0xa8744a, 0x6a4026][Math.abs(semilla | 0) % 4]).multiplyScalar(.5), vertexColors: true, roughness: .8, bumpMap: texLana(), bumpScale: .5, side: T.DoubleSide }); this.mats.push(zm); try { const z = new T.SkinnedMesh(geoZahones(r), zm); z.castShadow = z.receiveShadow = true; z.boundingSphere = new T.Sphere(V3(), 1.8); z.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1.2, 1)); z.bind(this.sk, new T.Matrix4()); this.mallas.push(z); } catch (e) { console.warn('caballo: sin zahones', e); } }
     this.pan = new T.Mesh(new T.TorusGeometry(.078, .017, 8, 20), new T.MeshStandardMaterial({ color: c, roughness: .85 })); this.pan.rotation.x = Math.PI / 2 - .35; this.pan.position.set(0, -.028, .004); this.pan.scale.set(1, 1.12, 1.5); this.h.cuello.add(this.pan); this.mats.push(this.pan.material);
     this.mano = {}; const J = r.J; for (const L of ['I', 'D']) { const m = J['mano' + L], f = J['d3a' + L].clone().sub(m).normalize(), pl = V3().crossVectors(J['d2a' + L].clone().sub(m), J['d5a' + L].clone().sub(m)).normalize(); if (pl.y > 0) pl.negate(); pl.addScaledVector(f, -pl.dot(f)).normalize(); const ejes = {};
       for (let d = 1; d < 6; d++) for (const k of 'abc') { const n = `d${d}${k}${L}`, v = k === 'c' ? r.loc[n].clone() : r.loc[`d${d}${k === 'a' ? 'b' : 'c'}${L}`].clone(); v.normalize(); ejes[n] = V3().crossVectors(v, d === 1 ? J['d4a' + L].clone().sub(J[n]).addScaledVector(pl, .05).normalize() : pl).normalize(); }
@@ -464,11 +563,19 @@ class Persona {
   aplica() { for (const n of this.r.orden) { const pa = this.r.padre[n]; if (pa) this.h[n].quaternion.copy(this.q[pa]).invert().multiply(this.q[n]); else { this.h[n].quaternion.copy(this.q[n]); this.h[n].position.copy(this.p[n]); } } }
 }
 
-function hazJinete({ color = 0x3f5a3a, semilla = 1 } = {}) {
+// la carrera vista desde la silla: la liebre lanzada o, si no, los galgos que corren (objetos de la escena con ese nombre)
+function buscaCarrera(objeto, st) {
+  let sc = objeto; while (sc.parent) sc = sc.parent; if (!sc.isScene) return null; const pr = st.prev || (st.prev = new WeakMap()), w = objeto.matrixWorld.elements, ahora = performance.now() / 1000; let mejor = null, pm = 0;
+  for (const o of sc.children) { if (!o.visible || (o.name !== 'liebre' && o.name !== 'galgo')) continue; const p = o.position, a = pr.get(o); pr.set(o, { x: p.x, z: p.z, t: ahora }); if (!a || ahora - a.t > 1 || ahora - a.t < .05) continue;
+    const vel = Math.hypot(p.x - a.x, p.z - a.z) / (ahora - a.t), d = Math.hypot(p.x - w[12], p.z - w[14]); if (vel < 4 || d > 400) continue; const pu = vel * (o.name === 'liebre' ? 2 : 1) / (1 + d / 150); if (pu > pm) { pm = pu; mejor = p; } }
+  return mejor ? { x: mejor.x, z: mejor.z } : null;
+}
+function hazJinete({ color = 0x3f5a3a, semilla = 1, ropa: ropaOp } = {}) {
+  const ropa = ropaDe(semilla * 3 + 11, Object.assign({ capa: 'chaqueton', bufanda: null }, ropaOp || {}));
   const objeto = new T.Group(); objeto.name = 'jinete'; const J = {}, loc = {}, B = {}, li = []; for (const n of JN) J[n] = new T.Vector3(...JH[n].slice(1));
   for (const n of JN) { const b = new T.Bone(), p = JH[n][0]; loc[n] = p ? J[n].clone().sub(J[p]) : J[n].clone(); b.position.copy(loc[n]); B[n] = b; li.push(b); (p ? B[p] : objeto).add(b); }
   const esq = new T.Skeleton(li, JN.map(n => new T.Matrix4().makeTranslation(-J[n].x, -J[n].y, -J[n].z))), mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: T.DoubleSide });
-  const per = _persona ? new Persona(_persona, color, semilla) : null; if (per) { objeto.add(per.raiz, ...per.mallas); objeto.updateMatrixWorld(true); }
+  const per = _persona ? new Persona(_persona, color, semilla, ropa) : null; let vest = null, pnl = null; if (per) { if (!_persona.caja) { for (const [g, m] of _persona.mallas) if (m.name === 'gorra') { g.computeBoundingBox(); _persona.caja = g.boundingBox.clone(); } } if (_persona.caja) { vest = vestir(T, per.h, _persona.J, ropa, _persona.caja); per.mallas.forEach(s => { if (s.material.name === 'gorra' && ropa.gorro !== 'gorra') s.visible = false; }); } pnl = panuelo(T); per.h.manoD.add(pnl.o); pnl.o.position.copy(per.mano.D.puno); pnl.o.visible = false; } if (per) { objeto.add(per.raiz, ...per.mallas); objeto.updateMatrixWorld(true); }
   const ms = per ? [] : cuerpoJinete(J, color).map(o => { const s = new T.SkinnedMesh(cierra(o), mat); s.bind(esq, new T.Matrix4()); s.boundingSphere = new T.Sphere(V3(), 1.8); s.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1.2, 1)); s.castShadow = s.receiveShadow = true; objeto.add(s); return s; });
   const q = {}, p = {}; for (const n of JN) { q[n] = Q4(); p[n] = J[n].clone(); }
   const eu = new T.Euler(), tm = Q4(), X = (o, x, y = 0, z = 0) => o.setFromEuler(eu.set(x, y, z, 'YXZ')), sig = (n, x, y, z) => { const pa = JH[n][0]; q[n].copy(q[pa]).multiply(X(tm, x, y, z)); p[n].copy(loc[n]).applyQuaternion(q[pa]).add(p[pa]); };
@@ -479,21 +586,27 @@ function hazJinete({ color = 0x3f5a3a, semilla = 1 } = {}) {
     const co = lim((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1), si = Math.sqrt(1 - co * co); p[n1].copy(S).addScaledVector(a, l1 * co).addScaledVector(b, l1 * si); p[n2].copy(M); for (const [x, y] of [[n0, n1], [n1, n2]]) { c.copy(loc[y]).normalize(); d.subVectors(p[y], p[x]).normalize(); q[x].setFromUnitVectors(c, d); }
   };
   const api = { objeto, huesos: B, primeraPersona(v = true) { st.pri = v; if (per) { per.h.cuello.scale.setScalar(v ? .001 : 1); per.pan.visible = !v; } else ms[3].visible = ms[0].visible = !v; },
-    manoMundo(l, v) { const L = l ? 'D' : 'I', m = per ? per.h['mano' + L] : B['man' + L]; return st.mon < .6 ? null : (per ? v.copy(per.mano[L].puno) : v.set(0, -.012, .062)).applyMatrix4(m.matrixWorld); },
+    manoMundo(l, v) { if (l && (st.pn || 0) > .3) l = 0; const L = l ? 'D' : 'I', m = per ? per.h['mano' + L] : B['man' + L]; return st.mon < .6 ? null : (per ? v.copy(per.mano[L].puno) : v.set(0, -.012, .062)).applyMatrix4(m.matrixWorld); },
     animar(est = {}, dt = 1 / 60) {
       dt = lim(dt, 0, .1); st.t += dt; const ex = r => 1 - Math.exp(-dt * r), as = objeto.parent, cb = as?.userData?.caballo || null; if (cb !== st.cab) { if (st.cab && st.cab.jinete === api) st.cab.jinete = null; st.cab = cb; if (cb) cb.jinete = api; }
       const M = cb?.motor, v = M ? M.v : est.vel || 0, ga = M ? M.w[2] * M.amp : v > 5 ? 1 : 0, tr = M ? M.w[1] * M.amp : v > 2.3 && v < 5 ? 1 : 0, pa = M ? M.w[0] * M.amp : 0, fi = M ? M.fase : 0, si = M ? M.sienta : 0, ai = M ? M.aire : 0, bo = M ? M.bob : 0, su = M ? M.sube || 0 : 0, gi = M ? M.giro : 0, ro = M ? M.rol : 0;
       // montar y desmontar: gesto de 1,6 s por el lado izquierdo, pasando la pierna derecha por la grupa
-      const acc = est.accion || 'quieto'; if (acc !== st.acc) { st.acc = acc; st.ta = 0; } st.ta += dt; if (acc === 'montar') st.mon = lim(st.ta / 1.6, 0, 1); else if (acc === 'desmontar') st.mon = 1 - lim(st.ta / 1.5, 0, 1); else st.mon += (1 - st.mon) * ex(8);
+      const acc = est.accion || 'quieto'; if (acc !== st.acc) { st.acc = acc; st.ta = 0; } st.ta += dt; st.pn = (st.pn || 0) + ((acc === 'panuelo' ? 1 : 0) - (st.pn || 0)) * ex(5); if (pnl) { pnl.o.visible = st.pn > .3; pnl.u.uT.value = st.t; pnl.u.uA.value = .4 + .6 * st.pn; } if (acc === 'montar') st.mon = lim(st.ta / 1.6, 0, 1); else if (acc === 'desmontar') st.mon = 1 - lim(st.ta / 1.5, 0, 1); else st.mon += (1 - st.mon) * ex(8);
       const mo = suave(0, 1, st.mon), fuera = 1 - mo, arco = Math.sin(Math.PI * st.mon) * (st.mon > .001 && st.mon < .999 ? 1 : 0);
-      const k = suave(7, 14, v), inc = .02 + tr * .14 + ga * mez(.22, .62, k) - si * .42 + ai * (.38 * su + .14) + (M ? M.pend * .55 : 0) - (st.pri ? ga * mez(.10, .34, k) : 0), alt = tr * .085 * Math.max(0, onda(fi, .25)) + ga * mez(.02, .10, k) + ai * .07 - ga * bo * .022, ade = ga * mez(.02, .10, k) + tr * .03 - si * .06;
+      const k = suave(7, 14, v), inc = .02 + tr * .14 + ga * mez(.22, .62, k) - si * .42 + ai * (.38 * su + .14) + (M ? M.pend * .55 : 0) - (st.pri ? ga * mez(.10, .34, k) : 0), alt = tr * .085 * Math.max(0, onda(fi, .25)) + ga * mez(.03, .135, suave(6, 12, v)) + ai * .07 - ga * bo * .022, ade = ga * mez(.02, .10, k) + tr * .03 - si * .06;
       st.inc += (inc - st.inc) * ex(7); st.alt += (alt - st.alt) * ex(20); st.ade += (ade - st.ade) * ex(7); const resp = Math.sin(st.t * 1.6) * .006;
+      // adónde mira: est.mira (ángulo, o punto {x, z} del mundo); si no viene, busca él solo la carrera (liebre o galgos lanzados)
+      { let m = null; const mi = est.mira, w = objeto.matrixWorld.elements; if (typeof mi === 'number' && Number.isFinite(mi)) m = mi; else { let bx = null, bz = 0; if (mi && Number.isFinite(mi.x) && Number.isFinite(mi.z)) { bx = mi.x; bz = mi.z; } else { st.tb = (st.tb || 0) - dt; if (st.tb <= 0) { st.tb = .25; st.blanco = buscaCarrera(objeto, st); } if (st.blanco) { bx = st.blanco.x; bz = st.blanco.z; } }
+          if (bx !== null) { const dx = bx - w[12], dz = bz - w[14]; if (dx * dx + dz * dz > 4) m = dAng(Math.atan2(dx, dz) - Math.atan2(w[8], w[10])); } }
+        if (m === null) m = gi * .35 + (1 - ga) * (azar(Math.floor(st.t / 5.3) + semilla) - .5) * .9; else if (Math.abs(m) > 1.55) m = Math.sign(m) * 1.55; if (st.pri) m = 0;
+        st.mira = (st.mira || 0) + (m - (st.mira || 0)) * ex(3.5); }
+      const mr = st.mira;
       X(q.pel, st.inc * .45 + pa * .03 * onda(fi, .1, 2), 0, pa * .035 * onda(fi, .3) - ro * .25); p.pel.copy(J.pel); p.pel.x += fuera * .50; p.pel.y += st.alt - fuera * .52 + arco * .34; p.pel.z += st.ade; q.pel.premultiply(X(tm, .5 * arco, fuera * -1.3, 0));
-      sig('tor', st.inc * .35 - pa * .02 * onda(fi, .2, 2) + resp, 0, 0); sig('pec', st.inc * .22 + resp, gi * .10, 0); sig('cue', -st.inc * .38, (est.mira || 0) * .4 + gi * .12, 0); sig('cab', -st.inc * .46 + tr * .02 * onda(fi, .1, 2), (est.mira || 0) * .5 + gi * .12, ro * .4);
+      sig('tor', st.inc * .35 - pa * .02 * onda(fi, .2, 2) + resp, mr * .12, 0); sig('pec', st.inc * .22 + resp, mr * .22, 0); sig('cue', -st.inc * .38, mr * .30, 0); sig('cab', -st.inc * .46 + tr * .02 * onda(fi, .1, 2), mr * .36, ro * .4);
       if (cb) { cb.objeto.updateMatrixWorld(true); mm.copy(as.matrixWorld).invert(); }
       for (let l = 0; l < 2; l++) {
         const L = l ? 'D' : 'I', s = l ? -1 : 1, H = 'hom' + L, Q = 'cad' + L; p[H].copy(loc[H]).applyQuaternion(q.pec).add(p.pec); p[Q].copy(loc[Q]).applyQuaternion(q.pel).add(p.pel);
-        const h = metas[l].copy(J['man' + L]); h.y += .015 + ga * .015 + si * .05; h.z += .03 + ga * mez(.06, .16, k) - si * .10 + (M ? ga * .03 * onda(fi, .56) + pa * .012 * onda(fi, .2, 2) : 0); if (fuera > .01) h.lerp(e.set(l ? .10 : .02, .10, l ? -.18 : .28), Math.min(1, fuera * 2.2));
+        const h = metas[l].copy(J['man' + L]); h.y += .015 + ga * .015 + si * .05; h.z += .03 + ga * mez(.06, .16, k) - si * .10 + (M ? ga * .03 * onda(fi, .56) + pa * .012 * onda(fi, .2, 2) : 0); if (fuera > .01) h.lerp(e.set(l ? .10 : .02, .10, l ? -.18 : .28), Math.min(1, fuera * 2.2)); if (l && st.pn > .001) h.lerp(e.set(-.24 + Math.sin(st.t * 5.5) * .07, 1.12, .12), st.pn); /* el juez levanta el pañuelo */
         dos(H, 'cod' + L, 'man' + L, h, e.set(.62 * s, -.75, -.55)); q['man' + L].copy(q['cod' + L]);
         const t2 = pies[l].copy(J['tob' + L]); t2.z += si * .10; if (cb) { f.set(...m3(.268 * s, -.198, -.18)).sub(cb.motor.J['est' + L]).applyMatrix4(cb.huesos['est' + L].matrixWorld).applyMatrix4(mm); t2.set(f.x + .012 * s, f.y + .108, f.z - .085); }
         if (l && mo < 1) { t2.x = mez(.62, t2.x, suave(.45, 1, st.mon)); t2.y = mez(-1.35, t2.y, suave(.1, .55, st.mon)) + Math.sin(Math.PI * lim((st.mon - .25) / .75, 0, 1)) * .95; t2.z = mez(-.1, t2.z, mo) - arco * .80; }
@@ -504,10 +617,10 @@ function hazJinete({ color = 0x3f5a3a, semilla = 1 } = {}) {
         for (let l = 0; l < 2; l++) { const L = l ? 'D' : 'I', s = l ? -1 : 1; per.fija('clav' + L); Q['clav' + L].copy(q.pec).multiply(X(tm, .05, -.10 * s, -.10 * s)); f.copy(metas[l]); f.x -= .012 * s; f.y -= .002; f.z += .06; per.brazo(L, s, f, e.set(.55 * s, -.75, -.60), st.mon < .6 ? .35 : .92); f.copy(pies[l]); per.pierna(L, f, e.set(.46 * s, .12 - (l ? arco : 0), .86), q['tob' + L]); } per.aplica();
       }
       for (const n of JN) { const pd = JH[n][0]; if (pd) B[n].quaternion.copy(qa.copy(q[pd]).invert()).multiply(q[n]); else { B[n].quaternion.copy(q[n]); B[n].position.copy(p[n]); } }
-      objeto.updateMatrixWorld(true); if (cb) cb.tiendeRiendas(); return api;
+      objeto.updateMatrixWorld(true); if (pnl) pnl.orienta(cb ? cb.objeto : objeto); if (cb) cb.tiendeRiendas(); return api;
     },
     punto(n, v) { return n === 'cabeza' ? v.set(0, .09, .09).applyMatrix4((per ? per.h.cabeza : B.cab).matrixWorld) : B.manI.getWorldPosition(v); },
-    liberar() { if (st.cab?.jinete === api) st.cab.jinete = null; objeto.removeFromParent(); ms.forEach(m => m.geometry.dispose()); if (per) { per.mats.forEach(m => m.dispose()); per.pan.geometry.dispose(); per.sk.dispose(); } mat.dispose(); esq.dispose(); } };
+    liberar() { if (st.cab?.jinete === api) st.cab.jinete = null; objeto.removeFromParent(); if (vest) { vest.mats.forEach(m => m.dispose()); vest.geos.forEach(g => g.dispose()); } if (pnl) pnl.liberar(); ms.forEach(m => m.geometry.dispose()); if (per) { per.mats.forEach(m => m.dispose()); per.pan.geometry.dispose(); per.sk.dispose(); } mat.dispose(); esq.dispose(); } };
   return api;
 }
 

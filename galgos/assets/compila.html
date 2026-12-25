@@ -1,0 +1,12 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>compila</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+// Mide cuánto tarda en compilarse el sombreador de un animal (?tipo=galgo|liebre&pelo=0)
+import * as THREE from 'three';import{GLTFLoader}from'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';import{cargarAnimales}from'../animales.js';
+const q=new URLSearchParams(location.search),A=await cargarAnimales(THREE,{GLTFLoader}),r=new THREE.WebGLRenderer();r.setSize(256,256);document.body.append(r.domElement);
+const s=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,50);cam.position.set(2,1,2);cam.lookAt(0,.4,0);const L=new THREE.DirectionalLight(0xffffff,2);L.castShadow=true;r.shadowMap.enabled=true;s.add(L);s.add(new THREE.AmbientLight(0xffffff,.3));
+const b=A.crear(q.get('tipo')||'galgo',{semilla:3,pelo:q.get('pelo')==='0'?false:undefined});s.add(b.objeto);b.animar({vel:0,accion:'idle'},1/60);
+const gl=r.getContext(),px=new Uint8Array(4),t0=performance.now();r.render(s,cam);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);const t1=performance.now();
+r.render(s,cam);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);const t2=performance.now();
+document.title='MS '+Math.round(t1-t0)+' segundo '+Math.round(t2-t1)+' programas '+r.info.programs.length;console.log(document.title);
+</script>
