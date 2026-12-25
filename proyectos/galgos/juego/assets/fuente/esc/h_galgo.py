@@ -105,9 +105,9 @@ for sx in(1,-1):
         x_=sx*dx;diente(np.array(H(a,ranf(a)+.0030,x_)),np.array(H(a+.001,ranf(a)-.0018,x_)),.0011,'cabeza')                    # incisivos de arriba
         diente(np.array(H(a-.002,ranf(a)-.0030,x_*.9)),np.array(H(a-.001,ranf(a)+.0016,x_*.9)),.0010,'mandibula')               # de abajo
     for a,al,r in((.128,.0042,.0016),(.147,.0036,.0014),(.164,.0034,.0013),(.180,.0030,.0012),(.193,.0026,.0011)):     # premolares de arriba (el primero, la muela carnicera)
-        x_=sx*(semf(a)-.0050);diente(np.array(H(a,ranf(a)+.0030,x_)),np.array(H(a+.0015,ranf(a)+.0030-al,x_)),r,'cabeza')
+        x_=sx*(semf(a)-.0068);diente(np.array(H(a,ranf(a)+.0030,x_)),np.array(H(a+.0015,ranf(a)+.0030-al,x_)),r,'cabeza')
     for a,al,r in((.120,.0034,.0015),(.138,.0032,.0013),(.156,.0031,.0012),(.172,.0029,.0012),(.188,.0026,.0011)):     # de abajo, entre los de arriba
-        x_=sx*(semf(a)-.0056);diente(np.array(H(a,ranf(a)-.0030,x_)),np.array(H(a-.0012,ranf(a)-.0030+al,x_)),r,'mandibula')
+        x_=sx*(semf(a)-.0072);diente(np.array(H(a,ranf(a)-.0030,x_)),np.array(H(a-.0012,ranf(a)-.0030+al,x_)),r,'mandibula')
 # lengua: con cuerpo (gruesa en el centro, fina en la punta), echada en el suelo de la boca
 u0=np.linspace(.095,.236,15);C_=np.array([H(a,np.interp(a,[.098,.15,.2,.262],[-.0258,-.0217,-.0165,-.0107])-np.interp(a,[.095,.2,.236],[.0062,.0058,.0045])) for a in u0]);R_=np.array([[np.interp(a,[.095,.15,.21,.236],[.012,.0115,.0105,.006]),np.interp(a,[.095,.15,.21,.236],[.0032,.0040,.0034,.0022])] for a in u0]);P,Nn,Tt=tubo(C_,R_,[np.array([1.,0,0])]*15,18)
 s=(P-G.HO)@G.HA;w=np.zeros((len(P),len(hu)));c=cadena_z(s,[.150,.205],.03)

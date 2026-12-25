@@ -83,7 +83,7 @@ const BOCA_GLSL = `float ab_=smoothstep(.02,.16,uBoca);vec3 d_=p-vec3(0.,.842,.3
   float pg_=smoothstep(.56,.74,vn(p*vec3(240.,480.,240.)+7.));vec3 cp_=mix(vec3(.44,.205,.195),vec3(.62,.36,.33),rg_);cp_=mix(cp_,vec3(.085,.062,.058),pg_*.75*k_); // paladar: crestas claras en V y manchas de pigmento
   cc=mix(vec3(.36,.105,.095),cp_,pl_);
   float en_=smoothstep(.30,.48,k_)*smoothstep(.92,.66,k_);cc=mix(cc,mix(vec3(.40,.15,.14),vec3(.08,.055,.05),smoothstep(.45,.70,vn(vec3(p.x*700.,0.,u_*700.)+3.))),en_*.85); // encía junto a los dientes
-  cc*=mix(.07,1.,smoothstep(.26,.9,k_))*mix(.22,1.,fo_);gRug=mix(.62,.34,k_);gAlt=rg_*pl_*.00050*det;} // la pared que se estira y el fondo, en sombra
+  float kk_=smoothstep(.26,.9,k_);cc*=mix(.07,1.,kk_)*mix(.22,1.,fo_);gRug=mix(.9,.34,kk_);gSE=1.-kk_*fo_;gAlt=rg_*pl_*.00050*det;} // la pared que se estira y el fondo, en sombra
  cc*=mix(.06,1.,ab_);gRug=mix(.8,gRug,ab_);`;
 function creaPiel(THREE, tipo, o) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .72, metalness: 0 });

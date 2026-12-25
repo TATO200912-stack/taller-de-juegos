@@ -79,7 +79,7 @@ export function definirMuneco(J, ex, dedo, tipo) {
 export class Muneco {
   constructor(THREE, def) {
     this.T = THREE; this.def = def; const n = def.P.length; this.n = n; this.E = def.E;
-    this.x = new Float64Array(n * 3); this.o = new Float64Array(n * 3); this.w = new Float64Array(n); this.r = new Float64Array(n); this.rest = new Float64Array(n * 3); this.tgt = new Float64Array(n * 3); this.vg = new Float64Array(n); this.tc = new Float64Array(n); this.pen0 = new Float64Array(n); this.amort = (globalThis.GXP || {}).am || .9; this.topeQ = .2; // giro máximo de un sólido en cada ajuste (rad; ~3 ajustes por subpaso de 1/240 s)
+    this.x = new Float64Array(n * 3); this.o = new Float64Array(n * 3); this.w = new Float64Array(n); this.r = new Float64Array(n); this.rest = new Float64Array(n * 3); this.tgt = new Float64Array(n * 3); this.vg = new Float64Array(n); this.tc = new Float64Array(n); this.pen0 = new Float64Array(n); this.amort = (globalThis.GXP || {}).am || 1; this.topeQ = .2; // giro máximo de un sólido en cada ajuste (rad; ~3 ajustes por subpaso de 1/240 s)
     let M = 0; def.P.forEach((p, i) => { this.w[i] = 1 / p.m; this.r[i] = p.r; M += p.m; for (let k = 0; k < 3; k++) this.rest[i * 3 + k] = p.p[k]; }); this.M = M;
     this.L = def.D.map(([a, b]) => len(sub(this.pr(a), this.pr(b)))); this.D = def.D;
     this.grp = def.GRP.map(L => { let m = 0; const c = [0, 0, 0]; for (const i of L) { const k = 1 / this.w[i]; m += k; for (let j = 0; j < 3; j++) c[j] += this.rest[i * 3 + j] * k; } for (let j = 0; j < 3; j++) c[j] /= m; return { L, c0: c, x0: L.map(i => sub(this.pr(i), c)), q: [0, 0, 0, 1], R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }; });
