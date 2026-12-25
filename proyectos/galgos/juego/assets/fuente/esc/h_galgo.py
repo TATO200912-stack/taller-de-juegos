@@ -16,7 +16,7 @@ for s,l in((1,'I'),(-1,'D')):
 id={h[0]:i for i,h in enumerate(hu)}
 # --- pesos
 D=dist(S,V,lambda o:o[4] if o[5]=='u' else None);W=np.zeros((n,len(hu)));dmin=np.minimum.reduce(list(D.values()))
-tau={'tronco':.012,'cuello':.012,'fem':.012,'hum':.012,'esc':.014}
+import os as _os;tau={'tronco':.012,'cuello':.012,'fem':float(_os.environ.get('TF','.012')),'hum':float(_os.environ.get('TH','.012')),'esc':.014}
 G_={k:np.exp(-(e-dmin)/tau.get(k,.004)) for k,e in D.items()};tot=sum(G_.values());G_={k:v/tot for k,v in G_.items()}
 def cadena_z(x,nodos,anch):
     """reparte a lo largo de x (creciente) entre huesos cuyos limites son nodos; anch=semiancho de mezcla"""
