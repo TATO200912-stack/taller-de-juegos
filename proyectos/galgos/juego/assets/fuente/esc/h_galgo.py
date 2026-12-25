@@ -138,7 +138,7 @@ for sx in(1,-1):
     for a,al,r in((.128,.0040,.0058),(.150,.0036,.0044),(.170,.0034,.0040),(.190,.0028,.0032)):     # premolares de arriba (el primero, la muela carnicera)
         x=sx*(semf(a)-.0076);P,Nn,Tt,tt=curvo(A_(a,ranf(a)+.0046,x),A_(a+.0006,ranf(a)+.0046-al*.5,x),A_(a+.0012,ranf(a)+.0046-al,x),r,.0015,G.HA,4,8,cuchilla);pieza_c(P,Nn,Tt,tt,'cabeza',.92)
     for a,al,r in((.140,.0040,.0042),(.160,.0038,.0040),(.180,.0034,.0036),(.200,.0028,.0030)):     # de abajo, entre los de arriba y por dentro
-        x=sx*(semf(a)-.0088);P,Nn,Tt,tt=curvo(A_(a,ranf(a)-.0042,x),A_(a-.0006,ranf(a)-.0042+al*.5,x),A_(a-.0012,ranf(a)-.0042+al,x),r,.0014,G.HA,4,8,cuchilla);pieza_c(P,Nn,Tt,tt,'mandibula',.92)
+        x=sx*(semf(a)-.0080);P,Nn,Tt,tt=curvo(A_(a,ranf(a)-.0042,x),A_(a-.0006,ranf(a)-.0042+al*.5,x),A_(a-.0012,ranf(a)-.0042+al,x),r,.0014,G.HA,4,8,cuchilla);pieza_c(P,Nn,Tt,tt,'mandibula',.92)
 # encias: un cordon rosado bajo cada fila de dientes (arriba con el craneo, abajo con la mandibula), del ultimo premolar a la punta
 def encia(lado,hueso):
     pts=[]
@@ -179,7 +179,7 @@ for sx in(1,-1):
     bigote(.212,-.031,sx*1,(.35,.55,-.75),.011,'mandibula',.00024)                                                       # barbilla
 
 # lengua: con cuerpo (gruesa en el centro, fina en la punta), echada en el suelo de la boca
-u0=np.linspace(.095,.236,15);C_=np.array([H(a,np.interp(a,[.098,.15,.2,.262],[-.0258,-.0217,-.0165,-.0107])-np.interp(a,[.095,.2,.236],[.0062,.0058,.0045])) for a in u0]);R_=np.array([[np.interp(a,[.095,.15,.21,.236],[.012,.0115,.0105,.006]),np.interp(a,[.095,.15,.21,.236],[.0032,.0040,.0034,.0022])] for a in u0]);P,Nn,Tt=tubo(C_,R_,[np.array([1.,0,0])]*15,18)
+u0=np.linspace(.095,.226,15);C_=np.array([H(a,np.interp(a,[.098,.15,.2,.262],[-.0258,-.0217,-.0165,-.0107])-np.interp(a,[.095,.2,.226],[.0062,.0060,.0052])) for a in u0]);R_=np.array([[np.interp(a,[.095,.15,.20,.226],[.0110,.0088,.0074,.0046]),np.interp(a,[.095,.15,.21,.226],[.0032,.0038,.0032,.0020])] for a in u0])  # lengua entre las dos filas de dientes y por detras de los incisivos (antes era mas ancha y los dientes la atravesaban);P,Nn,Tt=tubo(C_,R_,[np.array([1.,0,0])]*15,18)
 s=(P-G.HO)@G.HA;w=np.zeros((len(P),len(hu)));c=cadena_z(s,[.150,.205],.03)
 for a,k in zip(c,['lengua1','lengua2','lengua3']): w[:,id[k]]=a
 rb=np.zeros((len(P),4));rb[:,0]=1;pieza(P,Nn,Tt,w,.75,None,rb)  # rb.r=1: lengua (el sombreador la distingue del saco)
