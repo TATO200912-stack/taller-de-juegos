@@ -108,12 +108,7 @@ if(uCapaP>.5){if(vPL<.03){gl_FragColor=vec4(0.);return;}vec3 nP=normalize(vPN),t
  vec3 m=mechaP(vPR,tP,GIRP*nP,vPH,c0,fo,w);vec3 fx=dFdx(vViewPosition),fy=dFdy(vViewPosition),nF=cross(fx,fy);float nvF=abs(dot(nF,normalize(vViewPosition)))*inversesqrt(max(dot(nF,nF),1e-20)); // cara real del triángulo: si mira de frente (piel plegada, normal con piel torcida) no es contorno
  cobP=mix(m.x,clamp(1.1-vPH*1.25,0.,1.),.25)*smoothstep(0.,.15,uVisP)*smoothstep(.02,.55,vPB)*(1.-cicP)*smoothstep(.55,.30,nvF)*(1.-smoothstep(.12,.55,vPQ.y))*(1.-vPZ.w); // ni en los huecos (garganta, axila, ingle) ni junto a ojos y bocaif(cobP<.07){gl_FragColor=vec4(0.);return;}
  float k=uVisP*(.4+.6*vPB)*(.25+.75*finoP(c0,fo));tonV=mix(vec3(1.),hebraP(.35+.65*m.z,m.y)*(.66+.68*vetaP(vPR,tP,1./(c0*3.))),k*.85); // el contorno, del tono del manto: poca variación entre hebras (si no, sal y pimienta)tonP=dot(tonV,vec3(.3333));
-#if PDBG==7||PDBG==9
-tonV=vec3(.8);
-#endif
-#if PDBG==8
-tonV=vec3(.6);
-#endif
+
 }
 `;
 const F_COLOR = `{
@@ -152,9 +147,6 @@ if(uCapaP>.5)normal=normalize(vNormal)*faceDirection; // capas: normal lisa, sin
  float al=0.;
 
  if(uCapaP>.5){
-#if PDBG!=14
-normal=normalize(normal+tv*.35*vPH*uVisP);
-#endif
 }
  else{ // piel: poros, venas, tendones de las patas, pliegues del codo y del cuello, cicatrices y grumos de barro (relieve)
   float px=pxP,fd=smoothstep(.004,.0009,px);al=(vnP(vPR*650.)-.5)*.00022*smoothstep(.0012,.0004,px);
@@ -163,9 +155,6 @@ normal=normalize(normal+tv*.35*vPH*uVisP);
    float te=1.-abs(vnP(vec3(u*48.,v*4.,3.7))*2.-1.);al+=vPQ.x*.0011*smoothstep(.55,1.,te)*fd*smoothstep(.09,.03,fu*48.)*smoothstep(.9,.3,fv*4.); // tendones y venas largas de la caña
    float pl=sin(v*1100.+vnP(vec3(u*40.,v*40.,1.))*7.);al-=vPQ.y*.0009*smoothstep(.2,1.,pl)*smoothstep(1.,.35,fv*1100.)*smoothstep(.35,.65,vnP(vec3(u*25.,v*9.,8.)))*fd;} // pliegues de través
   al-=cicP*.0007*fd;
-#if PDBG==27
-al=0.;
-#endif
 if(barP>.01)al+=barP*(vnP(vPR*380.)-.45)*.0012*fd*(.4+.6*uSecP);}
  {vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1)*faceDirection;vec3 gr=sign(dt)*(dFdx(al)*r1+dFdy(al)*r2);if(uCapaP<.5)normal=normalize(abs(dt)*normal-gr);}
 }`;
@@ -194,22 +183,13 @@ vec3 fibP=vec3(0.);
  float nh=saturate(dot(normal,H));reflectedLight.directSpecular+=lc*saturate(nl)*(sanP*sanF*.05*pow(nh,90.)+barP*(1.-uSecP)*.06*pow(nh,70.)+escP*.9*step(.988,hsP(floor(vPR*2600.)))*pow(nh,8.));
  // terminador suave y algo cálido: la luz se cuela entre el pelo y bajo la piel antes de la sombra
  float wr=saturate((nl+.38)/1.38)-saturate(nl);
-#if PDBG==11
-if(uCapaP>.5)wr=0.;
-#endif
 reflectedLight.directDiffuse+=lc*dc*wr*pel*vec3(.55,.42,.32);
  // orejas y pliegues finos a contraluz: la luz atraviesa la piel y sale rojiza (no la tapa la sombra de la propia oreja)
  float fi=vPZ.z;if(fi>.01){vec3 su=mix(lc,lu,.8);float at=saturate(-nl*.75+.25)*(.25+.75*pow(saturate(dot(-L,V)),2.5));reflectedLight.directDiffuse+=su*fi*at*uTraP.z*(vec3(.90,.24,.11)*(.25+.75*sqrt(saturate(dc*3.)))+dc*.4);}
  // contorno: las puntas del pelo encendidas cuando el sol viene de detrás
  
-#if PDBG==12
-if(uCapaP<.5)
-#endif
 reflectedLight.directDiffuse+=lT*pel*pow(1.-nv,2.4)*pow(saturate(dot(-L,V)),2.)*visT*(dc*.55+.03)*(1.-.5*humP);
 
-#if PDBG==13
-if(uCapaP<.5)
-#endif
  reflectedLight.indirectDiffuse*=1.+.30*rim*pel;}
 #endif
 // en un pliegue (triángulos dados la vuelta) no hay brillo ni reflejo: es un hueco en sombra, no una cara al cielo
@@ -249,8 +229,8 @@ export function aplicarPelo(THREE, malla, o = {}) {
       compila0.call(base, s, r); Object.assign(s.uniforms, U, { uCapaP: { value: capa ? 1 : 0 } }); const cambia = (k, a, b) => { if (!s[k].includes(a)) console.warn('[pelo] no encuentro ' + a); s[k] = s[k].replace(a, b); };
       cambia('vertexShader', '#include <common>', '#include <common>\n' + V_COMUN); cambia('vertexShader', '#include <project_vertex>', V_FIN(p0));
       cambia('fragmentShader', '#include <common>', '#include <common>\n' + F_COMUN + F_MECHA); cambia('fragmentShader', '#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + F_CAPA);
-      cambia('fragmentShader', '#include <alphatest_fragment>', F_COLOR); cambia('fragmentShader', '#include <clearcoat_normal_fragment_begin>', F_NORMAL); cambia('fragmentShader', '#include <lights_fragment_end>', F_LUZ+'\n#if PDBG==4\nif(uCapaP>.5){reflectedLight.directSpecular*=0.;reflectedLight.indirectSpecular*=0.;}\n#endif\n#if PDBG==6\nif(uCapaP>.5){reflectedLight.directDiffuse*=0.;reflectedLight.indirectDiffuse*=0.;}\n#endif\n');
-      cambia('fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\nif(uCapaP>.5)gl_FragColor.a=cobP;\n#if PDBG==1\nif(uCapaP>.5)gl_FragColor.rgb=vec3(1.,0.,0.);\n#endif\n#if PDBG==20\ngl_FragColor.rgb=tonV*.5;\n#endif\n#if PDBG==21\ngl_FragColor.rgb=diffuseColor.rgb;\n#endif\n#if PDBG==22\ngl_FragColor.rgb=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)*.5;\n#endif\n#if PDBG==23\ngl_FragColor.rgb=(reflectedLight.directSpecular+reflectedLight.indirectSpecular)*2.;\n#endif\n#if PDBG==24\ngl_FragColor.rgb=cc*2.;\n#endif\n#if PDBG==25\ngl_FragColor.rgb=vec3(vA.r,vMus,0.);\n#endif\n#if PDBG==26\ngl_FragColor.rgb=vec3(vPQ.y,uCapaP*.5,0.);\n#endif\n#if PDBG==18\nif(uCapaP>.5)gl_FragColor.rgb=vec3(vA.b,vA.g,0.);\n#endif\n#if PDBG==5||PDBG==9\nif(uCapaP>.5)gl_FragColor.rgb=diffuseColor.rgb;\n#endif\n#if PDBG==3\n{uvec3 bb=(floatBitsToUint(gl_FragColor.rgb)>>23u)&255u;if(any(equal(bb,uvec3(255u))))gl_FragColor.rgb=vec3(0.,1.,0.);else if(max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b))>2.)gl_FragColor.rgb=vec3(0.,0.,1.);else gl_FragColor.rgb*=.3;}\n#endif\n'); s.fragmentShader='#define PDBG '+(globalThis.__peloDbg|0)+'\n'+s.fragmentShader;
+      cambia('fragmentShader', '#include <alphatest_fragment>', F_COLOR); cambia('fragmentShader', '#include <clearcoat_normal_fragment_begin>', F_NORMAL); cambia('fragmentShader', '#include <lights_fragment_end>', F_LUZ+'\n\n');
+      cambia('fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\nif(uCapaP>.5)gl_FragColor.a=cobP;\n\n\n\n\n\n\n\n\n\n\n');
     }; mat.customProgramCacheKey = () => claveB + '|pelo2' + p0; mat.needsUpdate = true;
   };
   const mc = base.clone(); viste(mc, true); viste(base, false); mc.alphaToCoverage = true; soloCobertura(THREE, mc); mc.side = base.side; // la alfa solo decide la cobertura: si se escribiera, el lienzo quedaría medio transparente en el contorno y asomaría el fondo de la página (borde gris claro) // opaca como la piel (si no, three le da otro programa); el lienzo no tiene alfa
