@@ -131,7 +131,7 @@ reflectedLight.indirectSpecular*=1.-gSE;reflectedLight.directDiffuse*=1.-gCav*.9
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRug;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gMet;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt_=dot(sx,r1)*faceDirection;vec3 gr=sign(dt_)*(dFdx(gAlt)*r1+dFdy(gAlt)*r2);normal=normalize(abs(dt_)*normal-gr);
-float fr=1.-saturate(dot(normal,normalize(vViewPosition)));diffuseColor.rgb*=1.+gBr*fr*fr*fr*1.6;diffuseColor.rgb+=gBr*.035*fr*fr*fr;}`);
+float fr=1.-saturate(dot(normal,normalize(vViewPosition)));${liebre ? '' : 'if(vA.a<.12){float pl_=smoothstep(.05,-.30,dot(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),normal));diffuseColor.rgb*=1.-.8*pl_;gBr*=1.-pl_;gSE=max(gSE,pl_);}'}diffuseColor.rgb*=1.+gBr*fr*fr*fr*1.6;diffuseColor.rgb+=gBr*.035*fr*fr*fr;} // pliegue del reves (cara contra normal): hueco en sombra`);
   };
   m.customProgramCacheKey = () => 'piel_' + tipo; return m;
 }
