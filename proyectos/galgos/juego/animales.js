@@ -601,7 +601,7 @@ reflectedLight.indirectSpecular*=1.-gSE;reflectedLight.directDiffuse*=1.-gCav*.9
 }
 #endif
 #include <lights_fragment_end>`)
-      .replace('#include <clipping_planes_fragment>', liebre ? '#include <clipping_planes_fragment>' : '#include <clipping_planes_fragment>\nif(!gl_FrontFacing){if(vA.a>.12)discard;gl_FragColor=vec4(.005,.0035,.003,1.);return;} // cara de atras de un pliegue: oscura y sin luz (barata)')
+      .replace('#include <clipping_planes_fragment>', liebre ? '#include <clipping_planes_fragment>' : '#include <clipping_planes_fragment>\nif(!gl_FrontFacing){gl_FragColor=vec4(.005,.0035,.003,1.);return;} // cara de atras de un pliegue: oscura y sin luz (sin discard, que apagaria la prueba de profundidad temprana)')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRug;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gMet;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt_=dot(sx,r1)*faceDirection;vec3 gr=sign(dt_)*(dFdx(gAlt)*r1+dFdy(gAlt)*r2);normal=normalize(abs(dt_)*normal-gr);
