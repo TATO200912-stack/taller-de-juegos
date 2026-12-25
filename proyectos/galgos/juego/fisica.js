@@ -237,6 +237,11 @@ export class Muneco {
     return u;
   }
 
+  // giro directo (de posición) sobre el espinazo, hacia el lado que eligió endereza(): para un cuerpo inerte que no consigue rodar solo
+  rueda(a) {
+    const x = this.x, o = this.o, id = this.def.id; if (!this.sgE) return; const f = nor(sub(this.p(id.tor1), this.p(id.pelvis))), [c] = this.centro(), an = this.sgE * a, cs = Math.cos(an), sn = Math.sin(an);
+    for (let i = 0; i < this.n; i++) for (const P of [x, o]) { const j = i * 3, p = [P[j] - c[0], P[j + 1] - c[1], P[j + 2] - c[2]], k = dot(f, p), cr = cruz(f, p); for (let q = 0; q < 3; q++) P[j + q] = c[q] + p[q] * cs + cr[q] * sn + f[q] * k * (1 - cs); }
+  }
   distancias() {
     const x = this.x, w = this.w, D = this.D, L = this.L;
     for (let c = 0; c < D.length; c++) {
