@@ -278,7 +278,8 @@ function pasoCarrera(C,dt){
       const p=cl(1.2-m/1.7,0,1)*(AJ.lance*(.82+.06*d.c[2]))*(1.28-.62*L.aire/100)*(L.q>0||L.av>0?.4:1)*(d.rol==='cruza'?1.25:1)*(L.susto>0?.4:1)*(L.meca?1.6:1),ok=rnd()<p;
       C.ev('lance',{x:L.x,z:L.z,ok,n:d.n});if(ok){if(C.sc&&C.dd.length>1){const o=C.dd[1-i];if(hypot(o.x-L.x,o.z-L.z)<3)C.sc[i].cap0=1}L.st='cobrada';L.sp=0;d.sp*=.35;C.fin={t:'cobro',d}}else{d.trop=.5;d.sp*=.72;L.cd=max(L.cd,.25)}}}});
   if(C.fin)return;
-  if(dd.length>1){const[a,b]=dd,q=hypot(a.x-b.x,a.z-b.z);if(q<.62&&q>0){const m=(.62-q)/2,ux=(a.x-b.x)/q,uz=(a.z-b.z)/q;a.x+=ux*m;a.z+=uz*m;b.x-=ux*m;b.z-=uz*m;
+  /* interfaz (pedido de Física): separación con una elipse en el marco de los perros (0,34 m de lado, 0,9 m de largo) en vez de un círculo de 0,62 m: pueden ir hombro con hombro */
+  if(dd.length>1){const[a,b]=dd,dx=a.x-b.x,dz=a.z-b.z,q=hypot(dx,dz),hm=atan2(sin(a.h)+sin(b.h),cos(a.h)+cos(b.h)),fx=sin(hm),fz=cos(hm),pf=(dx*fx+dz*fz)/.9,pl=(dx*fz-dz*fx)/.34,e=hypot(pf,pl);if(e<1&&q>0){const m=(1/max(e,.05)-1)/2;a.x+=dx*m;a.z+=dz*m;b.x-=dx*m;b.z-=dz*m;
     if(a.sp>9&&b.sp>9&&abs(an(a.dv-b.dv))>.45&&!(C.cho>C.t)){C.cho=C.t+2;a.trop=.35;b.trop=.6;a.sp*=.85;b.sp*=.7;C.ev('choque',{x:a.x,z:a.z})}}}
   if(dd.length){const m=min(...dd.map(d=>hypot(L.x-d.x,L.z-d.z)));if(m>(L.meca?160:125)||C.t>AJ.tope)C.fin={t:'pies'}}
 }
