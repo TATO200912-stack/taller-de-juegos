@@ -46,6 +46,16 @@ import os as _os;AX_IT=int(_os.environ.get('AX_IT','20'));AX_K=float(_os.environ
 for pata,cuerpo in((('humI','humD','escI','escD'),('tor1','tor2','cuerpo')),(('femI','femD'),('pelvis','lum1','cuerpo'))):
     a_=W[:,[id[k] for k in pata]].sum(1);b_=W[:,[id[k] for k in cuerpo]].sum(1);m_=np.clip(np.minimum(a_,b_)*AX_K,0,1);m_=np.clip(difunde(m_[:,None],T,8,n)[:,0]*2,0,1)*(y<.62)
     if AX_IT: W=W*(1-m_[:,None])+difunde(W,T,AX_IT,n)*m_[:,None]
+# el suelo del pecho entre los codos va con el esternon (antes lo arrastraban los humeros y se arrugaba al llevar las manos atras);
+# la ijada delante del muslo y la ingle, a medias con la pelvis y el lomo
+AXX=float(_os.environ.get('AXX','.042'));IJ=float(_os.environ.get('IJ','.5'));ING=float(_os.environ.get('ING','.03'))
+tro=np.zeros_like(W)
+for w_,k in zip(cadena_z(z,[-.215,-.125,.000,.110],.075),['pelvis','lum1','cuerpo','tor1','tor2']): tro[:,id[k]]=w_
+pec=(1-paso(np.abs(x),AXX-.024,AXX))*paso(z,.06,.10)*(1-paso(z,.31,.35))*(1-paso(y,.47,.53))
+ij=np.maximum(IJ*paso(y,.47,.53)*paso(z,-.27,-.21)*(1-paso(z,-.14,-.10)),(1-paso(np.abs(x),ING*.3,ING))*paso(y,.44,.50)*paso(z,-.30,-.24)*(1-paso(z,-.14,-.10))) if IJ>0 else np.zeros(n)
+for ks,f_ in((('humI','humD','escI','escD'),pec),(('femI','femD'),ij)):
+    ix=[id[k] for k in ks];q_=W[:,ix]*f_[:,None];W[:,ix]-=q_;W+=tro*q_.sum(1,keepdims=True)
+W=difunde(W,T,2,n)
 anc=np.interp(u_,[UC-.030,UC-.004,UC+.004],[.016,.004,.0006]);g=paso(ran-v_,-anc,anc);f=paso(u_,UC-.035,UC-.012)*bo
 Wm=np.zeros_like(W);Wm[:,id['mandibula']]=g;Wm[:,id['cabeza']]=1-g;W=W*(1-f[:,None])+Wm*f[:,None]
 # labios cerrados: la ranura de la escultura (3-4 mm, para que la malla la resuelva limpia) se cierra moviendo los bordes hasta la linea (0,15 mm)

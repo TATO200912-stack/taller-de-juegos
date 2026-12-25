@@ -867,7 +867,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   const U = {
     tD: { value: dat(DA, MP, MP) }, tI: { value: dat(ID, MP, MP, { n: 1 }) }, uR: { value: tR }, uN0: { value: tR }, tH: { value: dat(M.HH, NT + 1, NT + 1, { n: 1, f: THREE.RedFormat, t: THREE.FloatType }) }, tF: { value: tF },
     uCo: { value: capas(liso(l => [...COL0[l].map(s8), 255]), 4, 8, 1) }, uNo: { value: capas(liso(() => [128, 128, 150, 255]), 4, 8) }, uPl: { value: gris }, uPn: { value: dat(new Uint8Array([128, 128, 255, 255]), 1, 1) }, uBk: { value: null }, tC: { value: gris }, uListo: { value: 0 },
-    uSH: { value: vec([[.45, .54, .66], [.10, .15, .24], [.07, .05, .02], [.10, .07, .03], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]) }, uSolC: { value: new THREE.Vector3(4.1, 3.075, 2.01) }, uZona: { value: new THREE.Vector4(1e6, 0, 30, 0) }, uT: RELOJ, uTn: RELOJ, uRad: { value: 50 }, uCob: { value: .43 }, uTie: { value: new THREE.Vector4(0, 0, 0, .3) }, uSangre: { value: 1 }, uEsc: { value: 1 }, uNubT: { value: 0 }, uLlu: { value: 0 }, uAz: { value: 0 }, uSol: { value: new THREE.Vector3(SOL.x, SOL.y, SOL.z) }, uCam: { value: new THREE.Vector3() }, uCam2: { value: new THREE.Vector2() }, uZoom: { value: 1 }, uPis: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1e6, 0, 0, .7)) }, uPisT: { value: dat(new Uint8Array(NPT * NPT * 4).fill(128), NPT, NPT, { rep: 1 }) }, uPisC: { value: new THREE.Vector3(1e6, 0, 0) },
+    uSH: { value: vec([[.45, .54, .66], [.10, .15, .24], [.07, .05, .02], [.10, .07, .03], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]) }, uSolC: { value: new THREE.Vector3(4.1, 3.075, 2.01) }, uZona: { value: new THREE.Vector4(1e6, 0, 30, 0) }, uT: RELOJ, uTn: RELOJ, uRad: { value: 50 }, uCob: { value: .43 }, uTie: { value: new THREE.Vector4(0, 0, 0, .3) }, uSangre: { value: 1 }, uEsc: { value: 1 }, uNubT: { value: 0 }, uLlu: { value: 0 }, uAz: { value: 0 }, uSol: { value: new THREE.Vector3(SOL.x, SOL.y, SOL.z) }, uCam: { value: new THREE.Vector3() }, uCam2: { value: new THREE.Vector2() }, uZoom: { value: 1 }, uPis: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1e6, 0, 0, .7)) }, uPisT: { value: dat(new Uint8Array(NPT * NPT * 4).map((_, i) => i % 4 === 2 ? 0 : 128), NPT, NPT, { rep: 1 }) }, uPisC: { value: new THREE.Vector3(1e6, 0, 0) },
   };
   const UL = { arbol: { value: new THREE.Vector4() }, mata: { value: new THREE.Vector4() } };
 
@@ -1179,7 +1179,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   function actualizar(dt, t, camara) {
     if (t && t.isCamera) { camara = t; t = dt; dt = 0 } if (!camara) return; U.uT.value = t; if (po.m.visible && t > po.t) po.m.visible = false;
     camara.updateWorldMatrix(true, false); camara.matrixWorld.decompose(p1, q1, e1); if (camara.far < 4200) { camara.far = 4200; camara.updateProjectionMatrix() }
-    pasoTiempo(dt); if (hu.hi >= 0) { for (const a of hu.A) { a.clearUpdateRanges(); a.addUpdateRange(hu.lo * 4, (hu.hi - hu.lo + 1) * 4); a.needsUpdate = true } hu.lo = 1e9; hu.hi = -1 } U.uCam.value.copy(p1); U.uCam2.value.set(p1.x, p1.z); const fov = camara.fov || 70, zo = Math.min(1.25, Math.tan(fov * Math.PI / 360) / Math.tan(35 * Math.PI / 180)); U.uZoom.value = zo;
+    pasoTiempo(dt); muevePT(p1.x, p1.z); pasoPT(dt); if (PT.sucio) { PT.sucio = 0; U.uPisT.value.needsUpdate = true } if (hu.hi >= 0) { for (const a of hu.A) { a.clearUpdateRanges(); a.addUpdateRange(hu.lo * 4, (hu.hi - hu.lo + 1) * 4); a.needsUpdate = true } hu.lo = 1e9; hu.hi = -1 } U.uCam.value.copy(p1); U.uCam2.value.set(p1.x, p1.z); const fov = camara.fov || 70, zo = Math.min(1.25, Math.tan(fov * Math.PI / 360) / Math.tan(35 * Math.PI / 180)); U.uZoom.value = zo;
     fw.set(0, 0, -1).applyQuaternion(q1); const lh = Math.hypot(fw.x, fw.z), ah = Math.min(1, lh * 1.4); if (lh > .05) { fx = fw.x / lh; fz = fw.z / lh }
     moverAves(dt, t); vida.mover(dt, t); for (const h of HB) h.un.uC0.value.set(Math.floor((p1.x + fx * h.ad * ah) / h.s) - (h.N >> 1), Math.floor((p1.z + fz * h.ad * ah) / h.s) - (h.N >> 1));
     const sf = Q.surcos * .72 * ah; ponSurcos(p1.x + fx * sf, p1.z + fz * sf, p1.x, p1.z);
@@ -1191,7 +1191,40 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     if (sucio || p1.distanceToSquared(p0) > 1 || q1.angleTo(q0) > .07 || Math.abs(zo - z0) > .02) { sucio = false; p0.copy(p1); q0.copy(q1); z0 = zo; cam2.fov = Math.min(150, fov + 12); cam2.aspect = (camara.aspect || 1.7) * 1.08; cam2.near = .05; cam2.far = 900; cam2.updateProjectionMatrix(); cam2.matrixWorld.copy(camara.matrixWorld); cam2.matrixWorldInverse.copy(cam2.matrixWorld).invert(); repartir() }
   }
   // quién aplasta la hierba: [{x,z,r?,f?}] (galgos, liebre, galgueros), hasta 8
-  function pisadas(l) { for (let i = 0; i < 8; i++) { const p = l && l[i], v = U.uPis.value[i]; if (p) v.set(p.x, p.z, p.f == null ? 1 : p.f, p.r || .55); else v.set(1e6, 0, 0, .5) } }
+  // hierba pisada que se recupera: cada casilla guarda hacia dónde quedaron tumbados los tallos y cuánto; se levantan solos en unos segundos
+  const PT = { D: U.uPisT.value.image.data, A: new Float32Array(NPT * NPT), ox: null, oz: 0, ant: [], t0: 0, vivo: 0, sucio: 0 }, md = i => (i % NPT + NPT) % NPT;
+  function limpiaPT(i0, n, col) { const { D, A } = PT; for (let k = 0; k < Math.min(n, NPT); k++) { const i = md(i0 + k); for (let j = 0; j < NPT; j++) { const c = col ? j * NPT + i : i * NPT + j; A[c] = 0; D[c * 4] = D[c * 4 + 1] = 128; D[c * 4 + 2] = 0 } } }
+  function muevePT(x, z) { // la ventana sigue a la cámara; las casillas que entran por un lado se vacían
+    const ox = Math.floor(x / CPT) - NPT / 2, oz = Math.floor(z / CPT) - NPT / 2; if (PT.ox === null) { PT.ox = ox; PT.oz = oz } const dx = ox - PT.ox, dz = oz - PT.oz;
+    if (dx > 0) limpiaPT(PT.ox + NPT, dx, 1); else if (dx < 0) limpiaPT(ox, -dx, 1); if (dz > 0) limpiaPT(PT.oz + NPT, dz, 0); else if (dz < 0) limpiaPT(oz, -dz, 0); if (dx || dz) PT.sucio = 1;
+    PT.ox = ox; PT.oz = oz; U.uPisC.value.set((ox + NPT / 2) * CPT, (oz + NPT / 2) * CPT, 1);
+  }
+  function pisaPT(x, z, r, vx, vz, f) {
+    if (PT.ox === null) return; const R = r + CPT * .7, vl = Math.hypot(vx, vz), mv = Math.min(1, vl / 2.5), mx = vl > .05 ? vx / vl : 0, mz = vl > .05 ? vz / vl : 0, { D, A } = PT;
+    const a0 = Math.max(PT.ox, Math.ceil((x - R) / CPT - .5)), a1 = Math.min(PT.ox + NPT - 1, Math.floor((x + R) / CPT - .5)), b0 = Math.max(PT.oz, Math.ceil((z - R) / CPT - .5)), b1 = Math.min(PT.oz + NPT - 1, Math.floor((z + R) / CPT - .5));
+    for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) {
+      const cx = (a + .5) * CPT - x, cz = (b + .5) * CPT - z, d = Math.hypot(cx, cz), w = f * (1 - sst(r * .3, R, d)); if (w < .03) continue;
+      // tumbados hacia fuera del cuerpo y, si corre, sobre todo hacia donde va
+      let ex = cx / (d || 1) * (1 - .7 * mv) + mx * 1.2 * mv, ez = cz / (d || 1) * (1 - .7 * mv) + mz * 1.2 * mv; const el = Math.hypot(ex, ez) || 1; ex /= el; ez /= el;
+      const c = md(b) * NPT + md(a), o = c * 4, ac = A[c], k = w / (w + ac + 1e-3), qx = (D[o] / 127.5 - 1) * (1 - k) + ex * k, qz = (D[o + 1] / 127.5 - 1) * (1 - k) + ez * k, ql = Math.max(1, Math.hypot(qx, qz));
+      D[o] = 128 + qx / ql * 127 | 0; D[o + 1] = 128 + qz / ql * 127 | 0; if (w > ac) { A[c] = w; D[o + 2] = w * 255 | 0 } PT.vivo = PT.sucio = 1;
+    }
+  }
+  function pasoPT(dt) { // se levantan: deprisa al principio y luego despacio (la paja rota queda algo tumbada)
+    if (!PT.vivo || !(dt > 0)) return; const k = Math.exp(-Math.min(dt, .1) / 3.2), { D, A } = PT; let vivo = 0;
+    for (let c = 0; c < A.length; c++) { const a = A[c]; if (!a) continue; const n = a * k - .0008; if (n <= .004) { A[c] = 0; D[c * 4 + 2] = 0 } else { A[c] = n; D[c * 4 + 2] = n * 255 | 0; vivo = 1 } }
+    PT.vivo = vivo; PT.sucio = 1;
+  }
+  // quién aplasta la hierba: [{x,z,r?,f?}] (galgos, liebre, galgueros, caballo), hasta 8. La velocidad sale de comparar con la llamada anterior
+  function pisadas(l) {
+    const t = performance.now() / 1000, dt = Math.min(.25, Math.max(.001, t - PT.t0)), ant = PT.ant, nue = []; PT.t0 = t;
+    for (let i = 0; i < 8; i++) {
+      const p = l && l[i], v = U.uPis.value[i]; if (!p) { v.set(1e6, 0, 0, .5); continue } const f = p.f == null ? 1 : p.f, r = p.r || .55; v.set(p.x, p.z, f, r);
+      let q = null, dq = 2.5; for (const a of ant) { const d = Math.hypot(a.x - p.x, a.z - p.z); if (d < dq) { dq = d; q = a } } const vx = q ? (p.x - q.x) / dt : 0, vz = q ? (p.z - q.z) / dt : 0; nue.push({ x: p.x, z: p.z });
+      if (f > .05 && Number.isFinite(p.x) && Number.isFinite(p.z)) pisaPT(p.x, p.z, r * .9, vx, vz, Math.min(1, f));
+    }
+    PT.ant = nue;
+  }
   function ponCalidad(n) {
     nq = NIVEL(n); Q = CALIDAD[nq]; UL.arbol.value.fromArray(Q.arbol); UL.mata.value.fromArray(Q.mata); MAT.arbol.uFijo.value = MAT.mata.uFijo.value = Q.sombraF; calHierba(); sx = 1e9; sucio = true;
     sol.shadow.mapSize.set(Q.mapa, Q.mapa >> 1); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null } return nq;
