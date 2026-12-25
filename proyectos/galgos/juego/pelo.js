@@ -238,7 +238,8 @@ reflectedLight.directSpecular*=1.-.8*plP;reflectedLight.indirectSpecular*=1.-.9*
 export function aplicarPelo(THREE, malla, o = {}) {
   const liebre = /^liebre/.test(o.clave || ''), { alto = .35, densidad = .8, brillo = .8, humedad = 0, suciedad = 0, barro = 0x5a4330, calidad = 1, moteado = liebre ? .9 : 0, polvo = 0 } = o, largo = (o.largo ?? .005) * (liebre && !o.largoFijo ? 1.3 : 1), base = malla.material, geo = malla.geometry; if (o.clave === undefined) o.clave = 'pelo' + (++ID);
   const z = peinaMalla(THREE, geo, o), p0 = geo.attributes._p0 ? '_p0' : 'position', bc = new THREE.Color(barro);
-  const SA = [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)), SB = [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)), CA = [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)), CB = [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)); // ojo: w = 1 por defecto cicatrices(geo, z, o.cicatrices | 0, o.semilla ?? 1, CA, CB);
+  const SA = [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)), SB = [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)), CA = [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)), CB = [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)); // ojo: w = 1 por defecto
+  cicatrices(geo, z, o.cicatrices | 0, o.semilla ?? 1, CA, CB);
   const U = { uVientoP: { value: new THREE.Vector3() }, uNP: { value: 8 }, uAltoP: { value: largo * alto }, uVisP: { value: 0 }, uBorP: { value: 0 }, uTP: { value: 0 }, uBriP: { value: brillo }, uHumP: { value: humedad }, uSucP: { value: new THREE.Vector4(bc.r, bc.g, bc.b, suciedad) }, uCelP: { value: .001 / densidad }, uTumP: { value: Math.sqrt(Math.max(0, 1 - alto * alto)) }, uLarP: { value: largo }, uRuP: { value: ruido3(THREE) }, uAgoP: { value: moteado }, uPolP: { value: polvo }, uCalP: { value: 1 }, uTraP: { value: new THREE.Vector4(...(o.luz || LUZ)) },
     uMojP: { value: 0 }, uSecP: { value: 1 }, uEscP: { value: 0 }, uCicA: { value: CA }, uCicB: { value: CB }, uSanA: { value: SA }, uSanB: { value: SB } };
   geo.setAttribute('peine', z.peine); geo.setAttribute('pielP', z.piel); geo.setAttribute('zonaP', z.zona);
@@ -269,7 +270,8 @@ export function aplicarPelo(THREE, malla, o = {}) {
     malla: m, material: mc, uniforms: U,
     actualizar(dt, viento, vel) { // viento y vel: Vector3 del mundo (m/s); el pelo se tumba y tiembla con el aire que recibe. El barro se seca y el agua se va
       U.uTP.value = (U.uTP.value + dt * (1 + .12 * (vel ? vel.length() : 0))) % 1e3; v.set(0, 0, 0); if (viento) v.add(viento); if (vel) v.sub(vel); const l = v.length(); if (l > 1e-4) v.multiplyScalar(Math.min(1.1, l * .09) / l); vs.lerp(v.applyMatrix3(mi.setFromMatrix4(malla.matrixWorld).invert()), 1 - Math.exp(-dt * 7)); U.uVientoP.value.copy(vs);
-      U.uSecP.value = Math.min(1, U.uSecP.value + dt / 150); for (const b of SB) if (b.x > 0) b.y = Math.min(1, b.y + dt / 100); // la sangre se seca en minuto y medio U.uMojP.value = Math.max(0, U.uMojP.value - dt * .0012); U.uEscP.value = Math.max(0, U.uEscP.value - dt * .004 * (1 + (vel ? vel.length() : 0) * .3));
+      U.uSecP.value = Math.min(1, U.uSecP.value + dt / 150); for (const b of SB) if (b.x > 0) b.y = Math.min(1, b.y + dt / 100); // la sangre se seca en minuto y medio
+      U.uMojP.value = Math.max(0, U.uMojP.value - dt * .0012); U.uEscP.value = Math.max(0, U.uEscP.value - dt * .004 * (1 + (vel ? vel.length() : 0) * .3));
     },
     nivel(n) { activo = n >= 0; q = lim(n | 0, 0, 2); U.uCalP.value = q; },
     suciedad(h) { h0 = h; ponBarro(h); }, polvo(n) { pol0 = lim(n, 0, 1); U.uPolP.value = Math.max(pol0, polA); }, humedad(h) { U.uHumP.value = lim(h, 0, 1); },
