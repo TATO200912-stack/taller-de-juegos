@@ -1020,7 +1020,7 @@ function vibra(ms,f){if(!AJS.vibra)return;try{const g=[...(navigator.getGamepads
 /* interfaz: en plena carrera solo se toca lo que no obliga a recompilar los sombreadores (el postprocesado de Alta a Media ya está precompilado);
    lo demás (pelo, distancia, sombras, quitar el postprocesado) recompila toda la escena, y se deja para cuando acabe la carrera */
 const carreraViva=()=>['salta','carrera','final','vuelta'].includes(V.ph);
-function bajaCalidad(enCarrera){for(const[k,m]of[['post',1],['pelo',0],['distancia',0],['sombras',0],['post',0]])if(AJS[k]>m){if(enCarrera&&!(k==='post'&&AJS.post>2))return false;cambiaAj(k,AJS[k]-1,true);FPS.ult=performance.now();aviso('Quito detalles gráficos para que vaya suave','imagen');return true}return true}
+function bajaCalidad(enCarrera){for(const[k,m]of[['post',1],['pelo',0],['distancia',0],['sombras',0],['post',0]])if(AJS[k]>m){if(enCarrera&&!(k==='post'&&AJS.post>1))return false;cambiaAj(k,AJS[k]-1,true);FPS.ult=performance.now();aviso('Quito detalles gráficos para que vaya suave','imagen');return true}return true}
 function aplicaSonido(){const v=k=>cl((+AJS[k]||0)/100,0,1);try{SND.volumen(v('vGeneral'));if(SND.bus)for(const[b,k]of[['musica','vMusica'],['efectos','vEfectos'],['voces','vVoces'],['ambiente','vAmbiente']])SND.bus(b,v(k))}catch(e){console.warn('sonido',e)}}
 function musica(k){try{if(SND.musica&&SND.ctx)SND.musica(k)}catch(e){}}
 for(const t of['pointerdown','keydown'])addEventListener(t,()=>{SND.iniciar();aplicaSonido();if(!jugando&&!(CRIA&&CRIA.abierto))musica('menu')},{once:true,capture:true});
