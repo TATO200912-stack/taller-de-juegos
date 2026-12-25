@@ -91,6 +91,9 @@ el repositorio es público.
 - (25/12, animales) Un saco interior que se estira (boca) con ruido o degradados por vértice hace rayas: lo que se estira, de color liso y mate, y en sombra.
 - (25/12, animales) Python también: un comentario `#` añadido a mitad de una línea con `;` se come el resto de la línea sin dar error (ya pasó con `//` en JS). Buscar `#` seguido de `;` antes de dar algo por hecho.
 - (25/12, animales) Manchas raras en el pelo al plegarse la piel: comprobar primero sin pelo y medir triángulos dados la vuelta con las matrices de los huesos (normal con piel contra normal de la cara) antes de culpar a la textura.
+- (25/12, pelo) three r160 crea el contexto WebGL **con alfa** aunque `alpha:false`: un material con alfa a la cobertura (`alphaToCoverage`) que escribe su alfa deja el borde medio transparente y asoma el fondo de la página (borde gris claro que parece un fallo de textura). Usar mezcla que no toque la alfa del destino. Para encontrarlo: pintar con colores de depuración por fases (solo color base, solo difusa, solo brillo) y leer los píxeles; si un color puro sale mezclado con gris, es transparencia.
+- (25/12, pelo) Las capas de pelo del contorno se ven siempre de canto: no deben heredar el relieve por derivadas de la piel (normales al azar, puntos blancos y negros) ni el Fresnel entero (el cielo las blanquea). Y para saber si un píxel es contorno de verdad, mirar la cara real del triángulo (`cross(dFdx(p), dFdy(p))`), no la normal con piel: en los pliegues no coinciden.
+- (25/12, pelo) Un relieve de rayas que sigue el peinado (`sin(v*1100)`) hace muaré donde el peinado gira (junto al ojo): apagarlo según `length(vec2(dFdx(v), dFdy(v)))` por la frecuencia.
 
 ## 4. Jugabilidad y equilibrio
 - Equilibrar con **simulaciones de cientos de partidas** y objetivos escritos (iguales ~50 %, mejor 65-75 %).
