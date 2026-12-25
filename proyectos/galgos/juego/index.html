@@ -1217,7 +1217,10 @@ async function arranca(){
   traer('./graficos.js',2).then(m=>{GX=m.mejoraGraficos(THREE,renderer,scene,camera,{calidad:calP,calma:()=>CALMA.matches,campo});if(campo)GX.ponCampo(campo);if(CAM&&CAM.ponGraficos)CAM.ponGraficos(GX);ponHora(horaSel);if(campo)ponTiempo(tiempoSel);prog('graf',1)}).catch(e=>{console.warn('graficos.js no está, uso la imagen de siempre:',e.message);prog('graf',1)});await ca;prog('campo',.3,'Rastrojos, lindes y barbechos…');await respiro();
   montarCampo(SEMS[new Date().getDay()%SEMS.length]);if(campo.listo)await conTope(Promise.resolve(campo.listo),12000).catch(()=>{});prog('campo',.5,'Peinando el horizonte…');await respiro();aplicaImagen();
   // el campo y los animales se compilan a la vez (en paralelo si la tarjeta lo deja)
-  const cc=(renderer.compileAsync?conTope(renderer.compileAsync(scene,camera),20000):Promise.resolve()).catch(e=>console.warn('compilar campo',e));
+  // se compila para el destino de verdad: graficos.js pinta la escena en una textura de media precisión (sin tono ni sRGB),
+  // y compilar para la pantalla daba otros programas que se compilaban luego de golpe en el primer fotograma (4-5 s parado)
+  const compilaEn=o=>{const rt=renderer.getRenderTarget(),rc=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType});renderer.setRenderTarget(rc);let p;try{p=renderer.compileAsync(o,camera,scene)}finally{renderer.setRenderTarget(rt)}return Promise.resolve(p).finally(()=>rc.dispose())};
+  const cc=(renderer.compileAsync?conTope(compilaEn(scene),20000):Promise.resolve()).catch(e=>console.warn('compilar campo',e));
   const cal=bichos.then(async()=>{try{A&&A.calidad&&A.calidad(calN)}catch(e){}prog('pelo',.1,'Peinando a los galgos…');await calienta();prog('pelo',1)});
   const cri=bichos.then(()=>montaCriadero());
   await cc;menuEscena(.016,0);try{campo.actualizar(.016,0,camera);pintar(0,.016)}catch(e){console.warn(e)}ult=pulso=performance.now();requestAnimationFrame(bucle);$('cv').style.opacity=1;prog('campo',1,'Despertando a los galgos…');tam();

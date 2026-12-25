@@ -87,6 +87,8 @@ export class Muneco {
     // reposo de bisagras y conos
     this.bis = def.B.map(b => { const B = this.B0[b.g], d = nor(sub(this.pr(b.b), this.pr(b.a))), dp = b.pa < 0 ? null : nor(sub(this.pr(b.a), this.pr(b.pa))), r0 = envuelve(angulo(B, d) - (dp ? angulo(B, dp) : 0)); return { ...b, lo: r0 + b.lo, hi: r0 + b.hi, L: len(sub(this.pr(b.b), this.pr(b.a))) }; });
     this.con = def.C.map(c => { const P0 = c.g >= 0 ? this.B0[c.g] : base(sub(this.pr(c.p1), this.pr(c.p0)), this.B0[c.gl][0]); return { ...c, v0: nor(sub(this.pr(c.b), this.pr(c.a))), P0 }; });
+    // pecho, pelvis y cabeza siguen a su tramo de columna o cuello: [sólido, partícula de antes, partícula del sólido, máx. (rad)]
+    const id = def.id; this.ali = [[1, id.lum1, id.pelvis, 26 * RAD], [0, id.cuerpo, id.tor1, 22 * RAD], [2, id.cue3, id.cabeza, def.galgo ? 38 * RAD : 34 * RAD]].map(([g, a, b, max]) => { const d0 = nor(sub(this.pr(b), this.pr(a))); return { g, a, b, max, Bs0: base(d0, this.B0[g][0]) }; });
     this.hue = def.S.map(([nom, a, b, g]) => ({ nom, a, b, g, B0: base(sub(this.pr(b), this.pr(a)), [1, 0, 0]) }));
     this.ev = []; this.t = 0; this.k = 0; this.motor = 0; this.mu = .8; this.cont = new Uint8Array(n); this.tg = new Float64Array(n); this._m = new THREE.Matrix4(); this.q = {}; for (const h of this.hue) this.q[h.nom] = new THREE.Quaternion(); for (const [g] of def.GR) this.q[g] = new THREE.Quaternion();
   }
@@ -115,6 +117,21 @@ export class Muneco {
     const pa = nor(sub(la, ax.map(v => v * dot(la, ax)))), pb = nor(sub(lb, ax.map(v => v * dot(lb, ax)))), th = Math.atan2(dot(cruz(pb, pa), ax), dot(pa, pb)); if (Math.abs(th) <= max) return;
     const ex = (Math.abs(th) - max) * Math.sign(th) * .35, giraG = (g, an) => { const c = Math.cos(an), s_ = Math.sin(an); for (const i of g.L) { const p = sub(this.p(i), g.c), k = dot(ax, p), cr = cruz(ax, p); for (let j = 0; j < 3; j++) { const nv = g.c[j] + p[j] * c + cr[j] * s_ + ax[j] * k * (1 - c), d = nv - x[i * 3 + j]; x[i * 3 + j] = nv; this.o[i * 3 + j] += d * this.amort; } } };
     giraG(A, -ex * .5); giraG(Bg, ex * .5); this.forma(0);
+  }
+  // el sólido (pelvis, pecho, cabeza) no se aparta más de «max» de la dirección de su tramo: sin esto la pelvis, que es una nube pequeña
+  // arrastrada por los fémures, podía dar una vuelta de campana sobre el eje lateral al primer golpe (el cuerpo se veía «enredado»)
+  alinea() {
+    const x = this.x, o = this.o, q = this.amort; let toca = false;
+    for (const A of this.ali) {
+      const G_ = this.grp[A.g]; if (!G_.c) continue; const Bc = this.cintura(A.g), d = nor(sub(this.p(A.b), this.p(A.a))), ze = gira(base(d, Bc[0]), A.Bs0, this.B0[A.g][2]), z = Bc[2], cs = lim(dot(z, ze), -1, 1), an = Math.acos(cs); if (an <= A.max) continue;
+      let ax = cruz(z, ze); const la = len(ax); if (la < 1e-6) ax = Bc[0]; else ax = [ax[0] / la, ax[1] / la, ax[2] / la];
+      const ex = an - A.max, rot = (P, c, th) => { const cs_ = Math.cos(th), sn = Math.sin(th), k = dot(ax, P), cr = cruz(ax, P); return [c[0] + P[0] * cs_ + cr[0] * sn + ax[0] * k * (1 - cs_), c[1] + P[1] * cs_ + cr[1] * sn + ax[1] * k * (1 - cs_), c[2] + P[2] * cs_ + cr[2] * sn + ax[2] * k * (1 - cs_)]; };
+      // el sólido gira hacia el tramo (el 65 %) y el tramo hacia el sólido (el resto), girando la partícula de antes sobre la del sólido
+      for (const i of G_.L) { const nv = rot(sub(this.p(i), G_.c), G_.c, ex * .65); for (let k = 0; k < 3; k++) { const dd = nv[k] - x[i * 3 + k]; x[i * 3 + k] = nv[k]; o[i * 3 + k] += dd * q; } }
+      const pb = this.p(A.b), nv = rot(sub(this.p(A.a), pb), pb, ex * .35), ja = A.a * 3; for (let k = 0; k < 3; k++) { const dd = nv[k] - x[ja + k]; x[ja + k] = nv[k]; o[ja + k] += dd * q; }
+      toca = true;
+    }
+    if (toca) this.forma(0);
   }
   cintura(g, reposo) { const id = this.def.id, P = reposo ? i => this.pr(i) : i => this.p(i);
     if (!reposo && g < 3) { const R = this.grp[g].R, B = this.B0[g], rot = v => [R[0][0] * v[0] + R[1][0] * v[1] + R[2][0] * v[2], R[0][1] * v[0] + R[1][1] * v[1] + R[2][1] * v[2], R[0][2] * v[0] + R[1][2] * v[1] + R[2][2] * v[2]]; return [rot(B[0]), rot(B[1]), rot(B[2])]; }
@@ -148,7 +165,7 @@ export class Muneco {
       for (let it = 0; it < 3; it++) {
         // motores: suben el muñeco hacia la postura animada
         if (kM > 0 && it === 0) { const km = this.km; for (let i = 0; i < n; i++) { const j = i * 3, f = kM * (km ? km[i] : 1); for (let k = 0; k < 3; k++) x[j + k] += (this.tgt[j + k] - x[j + k]) * f; } }
-        this.forma(); this.torsion(0, 1, .22); this.torsion(2, 0, .9); this.distancias(); this.bisagras(); this.conos(); this.choques();
+        this.forma(); this.alinea(); this.torsion(0, 1, .22); this.torsion(2, 0, .9); this.distancias(); this.bisagras(); this.conos(); this.choques();
         if (ent.pin) for (const P of ent.pin) { const j = P.i * 3, u = (s + 1) / ns; x[j] = P.x0 + (P.x - P.x0) * u; x[j + 1] = P.y0 + (P.y - P.y0) * u; x[j + 2] = P.z0 + (P.z - P.z0) * u; if (it === 2) { o[j] = x[j] - (P.x - P.x0) / ns; o[j + 1] = x[j + 1] - (P.y - P.y0) / ns; o[j + 2] = x[j + 2] - (P.z - P.z0) / ns; } } // agarrada: va donde va la boca
         for (let i = 0; i < n; i++) { const j = i * 3, g = gy[i]; if (x[j + 1] < g) { if (it === 0) this.pen0[i] = g - x[j + 1]; x[j + 1] = g; } else if (it === 0) this.pen0[i] = 0; }
       }
