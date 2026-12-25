@@ -126,7 +126,7 @@ export class Muneco {
     const yt = yaw(T, id.tor1, id.pelvis), lx = Math.cos(yt), lz = -Math.sin(yt); // normal del plano medio de la postura
     const meta = (i, espejo) => { const s_ = espejo ? par[i] : i; let rx = T[s_ * 3] - ct[0], ry = T[s_ * 3 + 1] - ct[1], rz = T[s_ * 3 + 2] - ct[2]; if (espejo) { const d = rx * lx + rz * lz; rx -= 2 * d * lx; rz -= 2 * d * lz; } return [c[0] + rx * cs + rz * sn, ct[1] + ry, c[2] - rx * sn + rz * cs]; };
     if (this.ladoPosa === undefined || this.ladoPosa === null) { let d0 = 0, d1 = 0; for (const i of L) for (const e of [0, 1]) { const g = meta(i, e), d = (g[0] - x[i * 3]) ** 2 + (g[1] - x[i * 3 + 1]) ** 2 + (g[2] - x[i * 3 + 2]) ** 2; if (e) d1 += d; else d0 += d; } this.ladoPosa = d1 < d0 ? 1 : 0; }
-    for (let i = 0; i < n; i++) { const g = meta(i, this.ladoPosa); for (let j = 0; j < 3; j++) { const d = (g[j] - x[i * 3 + j]) * f; x[i * 3 + j] += d; o[i * 3 + j] += d; } } /* sin impulso: se acomoda, no rueda ni salta */
+    let dd_ = 0; for (let i = 0; i < n; i++) { const g = meta(i, this.ladoPosa); dd_ += Math.hypot(g[0] - x[i * 3], g[1] - x[i * 3 + 1], g[2] - x[i * 3 + 2]) / n; for (let j = 0; j < 3; j++) { const d = (g[j] - x[i * 3 + j]) * f; x[i * 3 + j] += d; o[i * 3 + j] += d; } } this._dPosa = dd_; /* sin impulso: se acomoda, no rueda ni salta */
   }
   // torsión entre dos sólidos (pecho y pelvis, pecho y cabeza) alrededor del eje que los une: como mucho «max» radianes
   torsion(ga, gb, max) {
