@@ -138,10 +138,10 @@ for sx in(1,-1):
         u1=u0-.0027;x=sx*x0*.93;P,Nn,Tt,tt=curvo(A_(u1,ranf(u1)-.0040,x),A_(u1+.0007,ranf(u1)-.0012,x),A_(u1+.0004,ranf(u1)+.0016,x),w*.88,.00105,U,6,8,pf);pieza_c(P,Nn,Tt,tt,'mandibula',.92)
     a=.2112;x=sx*(semf(a)-.0064);P,Nn,Tt,tt=curvo(A_(a,ranf(a)+.0052,x),A_(a+.0016,ranf(a)-.0020,x),A_(a-.0026,ranf(a)-.0098,x-sx*.0006),.0031,.0024,G.HA,7,12);pieza_c(P,Nn,Tt,tt,'cabeza',.92)          # colmillo de arriba
     a=.2206;x=sx*(semf(a)-.0061);P,Nn,Tt,tt=curvo(A_(a,ranf(a)-.0050,x),A_(a+.0013,ranf(a)+.0016,x),A_(a-.0018,ranf(a)+.0084,x+sx*.0004),.0027,.0021,G.HA,7,12);pieza_c(P,Nn,Tt,tt,'mandibula',.92)  # de abajo, delante del de arriba
-    for a,al,r in((.128,.0047,.0044),(.147,.0037,.0027),(.164,.0035,.0025),(.180,.0031,.0022),(.194,.0026,.0018)):     # premolares de arriba (el primero, la muela carnicera)
-        x=sx*(semf(a)-.0068);P,Nn,Tt,tt=curvo(A_(a,ranf(a)+.0032,x),A_(a+.0006,ranf(a)+.0032-al*.5,x),A_(a+.0012,ranf(a)+.0032-al,x),r,.0013,G.HA,4,8,cuchilla);pieza_c(P,Nn,Tt,tt,'cabeza',.92)
+    for a,al,r in((.128,.0040,.0044),(.147,.0036,.0027),(.164,.0034,.0025),(.180,.0031,.0022),(.194,.0028,.0018)):     # premolares de arriba (el primero, la muela carnicera); la punta no pasa de la linea de los labios: con la boca cerrada no asoma
+        x=sx*(semf(a)-.0074);P,Nn,Tt,tt=curvo(A_(a,ranf(a)+.0048,x),A_(a+.0006,ranf(a)+.0048-al*.5,x),A_(a+.0012,ranf(a)+.0048-al,x),r,.0013,G.HA,4,8,cuchilla);pieza_c(P,Nn,Tt,tt,'cabeza',.92)
     for a,al,r in((.120,.0036,.0031),(.138,.0034,.0026),(.156,.0033,.0024),(.172,.0030,.0022),(.188,.0026,.0019)):     # de abajo, entre los de arriba
-        x=sx*(semf(a)-.0072);P,Nn,Tt,tt=curvo(A_(a,ranf(a)-.0032,x),A_(a-.0006,ranf(a)-.0032+al*.5,x),A_(a-.0012,ranf(a)-.0032+al,x),r,.0012,G.HA,4,8,cuchilla);pieza_c(P,Nn,Tt,tt,'mandibula',.92)
+        x=sx*(semf(a)-.0076);P,Nn,Tt,tt=curvo(A_(a,ranf(a)-.0044,x),A_(a-.0006,ranf(a)-.0044+al*.5,x),A_(a-.0012,ranf(a)-.0044+al,x),r,.0012,G.HA,4,8,cuchilla);pieza_c(P,Nn,Tt,tt,'mandibula',.92)
 # unas negras (zona .97): curvas, mas altas que anchas, salen de encima de cada dedo y la punta, gastada, casi toca el suelo
 for s_ in(1,-1):
     for cx,z,hu_ in((.056,.190,'ded'),(.057,-.316,'dedp')):
@@ -166,7 +166,7 @@ for sx in(1,-1):
         for j,dv in enumerate((.0040,.0075,.0110)):
             if u>.22 and j==2: continue
             bigote(u+rng.normal(0,.0015),ranf(u)+dv+.0015+rng.normal(0,.0006),sx,(.95,.50,.06-.05*j),.024+.012*(u<.205)+.006*rng.random()-.003*j,'cabeza')
-    for u,v in((.084,.0255),(.092,.0262),(.100,.0250)): bigote(u,v,sx,(.55,.45,.75),.024+.008*rng.random(),'cabeza',.00030)   # sobre el ojo
+    for u,v in((.084,.0255),(.092,.0262),(.100,.0250)): bigote(u,v,sx,(.55,.45,.75),.018+.006*rng.random(),'cabeza',.00026)   # sobre el ojo
     for u,v in((.070,-.012),): bigote(u,v,sx,(.60,-.35,-.40),.020,'cabeza',.00028)                                        # mejilla
     bigote(.212,-.031,sx*1,(.35,.55,-.75),.011,'mandibula',.00024)                                                       # barbilla
 
