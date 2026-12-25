@@ -124,7 +124,7 @@ export class Muneco {
     let q = this.qPosa || [0, 0, 0, 1];
     for (let it = 0; it < 10; it++) { const R = qmat(q), om = [0, 0, 0]; let dn = 0; for (let b = 0; b < 3; b++) { const cr = cruz(R[b], A[b]); om[0] += cr[0]; om[1] += cr[1]; om[2] += cr[2]; dn += dot(R[b], A[b]); } const fk = 1 / (Math.abs(dn) + 1e-9); om[0] *= fk; om[1] *= fk; om[2] *= fk; const wv = len(om); if (wv < 1e-9) break; const sn = Math.sin(wv / 2) / wv; q = qnor(qmul([om[0] * sn, om[1] * sn, om[2] * sn, Math.cos(wv / 2)], q)); }
     this.qPosa = q; const R = qmat(q), enT = this.enTr || (this.enTr = (() => { const u = new Uint8Array(this.n); for (const i of L) u[i] = 1; return u; })());
-    for (let i = 0; i < this.n; i++) { if (enT[i] || this.enG[i] && this.def.P[i].n !== 'cabeza' && this.def.P[i].n !== 'nariz' && !/^oreja/.test(this.def.P[i].n)) continue; const r = [T[i * 3] - ct[0], T[i * 3 + 1] - ct[1], T[i * 3 + 2] - ct[2]]; for (let j = 0; j < 3; j++) { const g = c[j] + R[0][j] * r[0] + R[1][j] * r[1] + R[2][j] * r[2]; x[i * 3 + j] += (g - x[i * 3 + j]) * f; } }
+    for (let i = 0; i < this.n; i++) { if (enT[i] || this.enG[i] || /^(cue|cab|nar|ore)/.test(this.def.P[i].n)) continue; /* la cabeza no: muerta no la levanta */ const r = [T[i * 3] - ct[0], T[i * 3 + 1] - ct[1], T[i * 3 + 2] - ct[2]]; for (let j = 0; j < 3; j++) { const g = c[j] + R[0][j] * r[0] + R[1][j] * r[1] + R[2][j] * r[2]; x[i * 3 + j] += (g - x[i * 3 + j]) * f; } }
   }
   // torsión entre dos sólidos (pecho y pelvis, pecho y cabeza) alrededor del eje que los une: como mucho «max» radianes
   torsion(ga, gb, max) {
