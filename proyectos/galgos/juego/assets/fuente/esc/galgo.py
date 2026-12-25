@@ -42,7 +42,8 @@ def ojo_sup(du,dv):
     a,b,c=OJ_ABC;w=c*np.sqrt(max(0.,1-(du/a)**2-(dv/b)**2));return OJ_C+OJ_U*du+OJ_V*dv+OJ_N*w
 # abertura: rabillo (hacia la oreja, du<0) algo mas alto, lagrimal (hacia la trufa) bajo y en punta
 OJ_SUP=[(-.0090,.0010),(-.0040,.0049),(.0030,.0046),(.0090,-.0012)];OJ_INF=[(-.0090,.0010),(-.0030,-.0037),(.0035,-.0042),(.0090,-.0012)]
-for pts,R in((OJ_SUP,[.0011,.0015,.0015,.0010]),(OJ_INF,[.0011,.0013,.0013,.0010])): S.cadena([tuple(ojo_sup(du,dv)+OJ_N*.0008) for du,dv in pts],R,.0020,'cabeza',tag='rim')
+def _fuera(du,dv,d=.0013): l=np.hypot(du,dv);return du*(1+d/l),dv*(1+d/l)   # el tubo del parpado, con su borde de dentro en la abertura
+for pts,R in((OJ_SUP,[.0017,.0021,.0021,.0016]),(OJ_INF,[.0017,.0019,.0019,.0016])): S.cadena([tuple(ojo_sup(*_fuera(du,dv))+OJ_N*.0005) for du,dv in pts],R,.0025,'cabeza',tag='rim')  # finos pero que la malla (3 mm) aun resuelva
 S.elip(H(.2530,.0075,.0068),(.0024,.0028,.0058),.0025,'cabeza',RH,'r')     # ollares
 # mandibula con boca de verdad: ranura
 S.cadena([H(.050,-.034),H(.100,-.0330),H(.150,-.0275),H(.200,-.0225),H(.228,-.0190)],[.0215,.0190,.0160,.0138,.0108],.014,'mandibula',X,1.0,tag='jaw')
