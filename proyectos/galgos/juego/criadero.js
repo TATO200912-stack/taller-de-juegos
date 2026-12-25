@@ -8,7 +8,7 @@ const mulb = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ 
 const conAzar = (r, f) => { const v = R; R = r; try { return f() } finally { R = v } };
 
 // ================= REGLAS =================
-export const VERSION = 2, CLAVE = 'galgos-criadero';
+export const VERSION = 3, CLAVE = 'galgos-criadero';
 export const ATR = ['salida', 'velocidad', 'quiebro', 'fondo', 'vista'];
 const GEN_ATR = 8, GEN_TAM = 6, GEN_CAR = 4; // alelos por carácter (la mitad de cada progenitor)
 export const EDAD = { joven: 2, adulto: 4, veterano: 24, retirado: 36 }; // en jornadas
@@ -69,15 +69,15 @@ export function validarCollera(l) { if (!Array.isArray(l) || l.length !== 2 || l
 // Genes tal como los entiende animales.js (y como los valida index.html): el mismo perro se ve igual en casa y en la carrera
 export function genesJuego(g, sem, tam) { const z = mulb((sem * 9176263 + 29) | 0), q = { tono: z(), veta: .25 + z() * .6 }; z(); const b = z(), n = g.s.filter(x => x === 's').length; return { ...q, talla: tam, k: g.k.map(x => x === 'B' ? 'b' : x === 'c' ? 'y' : 'N'), s: n ? ['p', 'p'] : ['S', 'S'], blanco: n === 2 ? .93 + b * .07 : n === 1 ? .28 + b * .4 : b * .5, semilla: sem } }
 // ---- perros y partida guardada
-const HOY = () => ({ com: 0, agu: 0, cep: 0, pas: 0, jue: 0, des: 0, cari: 0, ent: 0, cor: 0 });
-const PAL = () => ({ car: 0, cob: 0, pts: 0, mej: 0, kmh: 0 });
-function perro(e, o) { const d = { id: e.sig++, n: '', sx: R() < .5 ? 'm' : 'h', nac: e.jor, p: 0, m: 0, F: 0, ent: Object.fromEntries(ATR.map(a => [a, 0])), vin: 25, car: 0, form: 75, les: 0, ret: 0, pres: 0, sem: 1 + floor(R() * 9999), pal: PAL(), hoy: HOY(), cams: 0, ultCam: -99, gest: null, ...o }; if (!d.n) d.n = libre(e, d.sx); return d }
+const HOY = () => ({ com: 0, agu: 0, cep: 0, pas: 0, jue: 0, des: 0, cari: 0, ent: 0, cor: 0, bot: 0 });
+const PAL = () => ({ car: 0, cob: 0, pts: 0, mej: 0, kmh: 0, qui: 0, cai: 0, ent: 0 });
+function perro(e, o) { const d = { id: e.sig++, n: '', sx: R() < .5 ? 'm' : 'h', nac: e.jor, p: 0, m: 0, F: 0, ent: Object.fromEntries(ATR.map(a => [a, 0])), vin: 25, car: 0, form: 75, les: 0, lt: '', vet: 0, vac: -99, rev: -99, ret: 0, pres: 0, sem: 1 + floor(R() * 9999), pal: PAL(), hoy: HOY(), cams: 0, ultCam: -99, gest: null, cos: { col: '', man: '' }, apo: '', ...o }; if (!d.n) d.n = libre(e, d.sx); return d }
 function libre(e, sx) { const us = new Set([...e.perros, ...(e.camIni || []), ...(e.nac ? e.nac.crias : [])].map(d => d.n)), l = NOM[sx].filter(n => !us.has(n)); return de(l.length ? l : NOM[sx]) }
 const ficharc = (d, x = {}) => ({ n: d.n, sx: d.sx, p: d.p, m: d.m, pel: pelajeDe(d.g), ...x });
 export function nuevoEstado() {
-  const e = { v: VERSION, sem: floor(R() * 1e9), jor: 1, sig: 1, perros: [], arc: {}, collera: [0, 0], camIni: [], nac: null, fam: 0, corrida: 0, diario: ['Empieza tu criadero'] };
+  const e = { v: VERSION, sem: floor(R() * 1e9), jor: 1, sig: 1, perros: [], arc: {}, collera: [0, 0], camIni: [], nac: null, fam: 0, corrida: 0, diario: ['Empieza tu criadero'], ...EXTRAS() };
   // dos adultos modestos, prestados
-  for (const [n, sx, k] of [['Morena', 'h', ['N', 'c']], ['Compás', 'm', ['c', 'c']]]) { const g = nuevosGenes(.3); g.k = k; g.s = ['S', 'S']; for (const a of ATR) g[a] = [1, 1, 1, 0, 0, 0, 0, 0]; const d = perro(e, { n, sx, g, pres: 1, vin: 45, nac: -9 }); for (const a of ATR) d.ent[a] = .1 + .1 * R(); e.perros.push(d); e.arc[d.id] = ficharc(d) }
+  for (const [n, sx, k] of [['Morena', 'h', ['N', 'c']], ['Compás', 'm', ['c', 'c']]]) { const g = nuevosGenes(.3); g.k = k; g.s = ['S', 'S']; for (const a of ATR) g[a] = [1, 1, 1, 0, 0, 0, 0, 0]; const d = perro(e, { n, sx, g, pres: 1, vin: 45, nac: -9, vac: 1 }); for (const a of ATR) d.ent[a] = .1 + .1 * R(); e.perros.push(d); e.arc[d.id] = ficharc(d) }
   e.collera = e.perros.map(d => d.id);
   // la camada de salida: cuatro cachorros con pelaje, carácter y punto fuerte distintos
   const padre = perro(e, { n: 'Cartucho', sx: 'm', g: nuevosGenes(.5) }), madre = perro(e, { n: 'Solana', sx: 'h', g: nuevosGenes(.5) }); padre.g.k = ['N', 'c']; padre.g.s = ['S', 's']; madre.g.k = ['B', 'c']; madre.g.s = ['S', 's']; e.arc[padre.id] = ficharc(padre); e.arc[madre.id] = ficharc(madre);
