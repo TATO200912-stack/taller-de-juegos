@@ -127,9 +127,9 @@ export function crearCamaras(THREE, op = {}) {
       S.ancla.set(pu.x + px * d * lado, 0, pu.z + pz * d * lado); S.pu0 = { x: pu.x, z: pu.z }; S.saltos = 0; S.noVe = 0;
     }
     if (nom === 'caida' && S.cae) { // de costado al rumbo que traía, a 7 m, por el lado más limpio; quieta mientras rueda
-      const K = S.cae, px = cos(K.h), pz = -sin(K.h), d = 7, x1 = K.x + px * d, z1 = K.z + pz * d, x2 = K.x - px * d, z2 = K.z - pz * d;
+      const K = S.cae, px = cos(K.h), pz = -sin(K.h), d = 5.5, x1 = K.x + px * d, z1 = K.z + pz * d, x2 = K.x - px * d, z2 = K.z - pz * d;
       const m1 = lugarLibre(x1, z1) + abs(H(x1, z1) - H(K.x, K.z)) * .3, m2 = lugarLibre(x2, z2) + abs(H(x2, z2) - H(K.x, K.z)) * .3, lado = m1 <= m2 ? 1 : -1;
-      S.ancla.set(K.x + px * d * lado + sin(K.h) * 2, 0, K.z + pz * d * lado + cos(K.h) * 2); S.pu0 = { x: K.x, z: K.z };
+      S.ancla.set(K.x + px * d * lado + sin(K.h) * 4.5, 0, K.z + pz * d * lado + cos(K.h) * 4.5);   // algo por delante: a 17 m/s rueda unos 10 m S.pu0 = { x: K.x, z: K.z };
     }
     if (nom === 'ras') { // un punto por delante, en la trayectoria, con la cámara quieta
       const ad = cl(S.vel * 2.1, 16, 34); S.ancla.copy(lid).addScaledVector(dirM, ad).addScaledVector(perp(S.lado), 4.2); S.ancla.y = H(S.ancla.x, S.ancla.z) + .68; S.anclaOK = true;
@@ -151,7 +151,7 @@ export function crearCamaras(THREE, op = {}) {
       despeja(dP, tmp.set(gx, H(gx, gz) + .3, gz), .45); const e = encuadra(dP, p, 1, grLance()); dT.copy(dP).addScaledVector(dirE, e.dist); S.fovD = e.fov; return;  /* interfaz: despejar ANTES de encuadrar (si no, al subir la cámara mira por encima del par: plano vacío en el corte) */
     }
     else if (p === 'caida' && S.cae && S.cae.p) { // sigue al caído solo si se aleja más de 4 m del sitio (se levanta y se va)
-      const g = S.cae.p, ox = g.x - S.pu0.x, oz = g.z - S.pu0.z, lo = hypot(ox, oz), k = lo > 4 ? 1 - 4 / lo : 0; dP.set(S.ancla.x + ox * k, 0, S.ancla.z + oz * k);
+      const g = S.cae.p, ox = g.x - S.pu0.x, oz = g.z - S.pu0.z, lo = hypot(ox, oz), k = lo > 6 ? 1 - 6 / lo : 0; dP.set(S.ancla.x + ox * k, 0, S.ancla.z + oz * k);
       for (const q of pts) { const dx = dP.x - q.x, dz = dP.z - q.z, dd = hypot(dx, dz); if (dd < 3.2) { const f = (3.2 - dd) / max(dd, .05); dP.x += dx * f; dP.z += dz * f } }
       dP.y = H(dP.x, dP.z) + 1.15; despeja(dP, tmp.set(g.x, g.y, g.z), .9); const e = encuadra(dP, p, 1, grCaida()); dT.copy(dP).addScaledVector(dirE, e.dist); S.fovD = e.fov; return;
     }

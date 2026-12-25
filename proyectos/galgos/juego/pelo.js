@@ -104,7 +104,7 @@ if(uCapaP>.5){if(vPL<.03){gl_FragColor=vec4(0.);return;}vec3 nP=normalize(vPN),t
  vec3 m=mechaP(vPR,tP,GIRP*nP,vPH,c0,fo,w);vec3 fx=dFdx(vViewPosition),fy=dFdy(vViewPosition),nF=cross(fx,fy);float nvF=abs(dot(nF,normalize(vViewPosition)))*inversesqrt(max(dot(nF,nF),1e-20)); // cara real del triángulo: si mira de frente (piel plegada, normal con piel torcida) no es contorno
  cobP=m.x*smoothstep(0.,.15,uVisP)*smoothstep(.02,.55,vPB)*(1.-cicP)*smoothstep(.55,.30,nvF);if(cobP<.07){gl_FragColor=vec4(0.);return;}
  float k=uVisP*(.4+.6*vPB)*(.25+.75*finoP(c0,fo));tonV=mix(vec3(1.),hebraP(m.z,m.y)*(.62+.76*vetaP(vPR,tP,1./(c0*3.))),k);tonP=dot(tonV,vec3(.3333));
-#if PDBG==7
+#if PDBG==7||PDBG==9
 tonV=vec3(.8);
 #endif
 #if PDBG==8
@@ -221,7 +221,7 @@ export function aplicarPelo(THREE, malla, o = {}) {
       cambia('vertexShader', '#include <common>', '#include <common>\n' + V_COMUN); cambia('vertexShader', '#include <project_vertex>', V_FIN(p0));
       cambia('fragmentShader', '#include <common>', '#include <common>\n' + F_COMUN + F_MECHA); cambia('fragmentShader', '#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + F_CAPA);
       cambia('fragmentShader', '#include <alphatest_fragment>', F_COLOR); cambia('fragmentShader', '#include <clearcoat_normal_fragment_begin>', F_NORMAL); cambia('fragmentShader', '#include <lights_fragment_end>', F_LUZ+'\n#if PDBG==4\nif(uCapaP>.5){reflectedLight.directSpecular*=0.;reflectedLight.indirectSpecular*=0.;}\n#endif\n#if PDBG==6\nif(uCapaP>.5){reflectedLight.directDiffuse*=0.;reflectedLight.indirectDiffuse*=0.;}\n#endif\n');
-      cambia('fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\nif(uCapaP>.5)gl_FragColor.a=cobP;\n#if PDBG==1\nif(uCapaP>.5)gl_FragColor.rgb=vec3(1.,0.,0.);\n#endif\n#if PDBG==5\nif(uCapaP>.5)gl_FragColor.rgb=diffuseColor.rgb;\n#endif\n#if PDBG==3\n{uvec3 bb=(floatBitsToUint(gl_FragColor.rgb)>>23u)&255u;if(any(equal(bb,uvec3(255u))))gl_FragColor.rgb=vec3(0.,1.,0.);else if(max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b))>2.)gl_FragColor.rgb=vec3(0.,0.,1.);else gl_FragColor.rgb*=.3;}\n#endif\n'); s.fragmentShader='#define PDBG '+(globalThis.__peloDbg|0)+'\n'+s.fragmentShader;
+      cambia('fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\nif(uCapaP>.5)gl_FragColor.a=cobP;\n#if PDBG==1\nif(uCapaP>.5)gl_FragColor.rgb=vec3(1.,0.,0.);\n#endif\n#if PDBG==5||PDBG==9\nif(uCapaP>.5)gl_FragColor.rgb=diffuseColor.rgb;\n#endif\n#if PDBG==3\n{uvec3 bb=(floatBitsToUint(gl_FragColor.rgb)>>23u)&255u;if(any(equal(bb,uvec3(255u))))gl_FragColor.rgb=vec3(0.,1.,0.);else if(max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b))>2.)gl_FragColor.rgb=vec3(0.,0.,1.);else gl_FragColor.rgb*=.3;}\n#endif\n'); s.fragmentShader='#define PDBG '+(globalThis.__peloDbg|0)+'\n'+s.fragmentShader;
     }; mat.customProgramCacheKey = () => claveB + '|pelo2' + p0; mat.needsUpdate = true;
   };
   const mc = base.clone(); viste(mc, true); viste(base, false); mc.alphaToCoverage = true; mc.side = base.side; // opaca como la piel (si no, three le da otro programa); el lienzo no tiene alfa
