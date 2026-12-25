@@ -48,7 +48,7 @@ export function definirMuneco(J, ex, dedo, tipo) {
   d('tor1', 'cuerpo'); d('cuerpo', 'lum1'); d('lum1', 'pelvis'); d('escI', 'femI', .94, 1.04); d('escD', 'femD', .94, 1.04); d('escI', 'femD', .95, 1.04); d('escD', 'femI', .95, 1.04); d('cuerpo', 'est', .92, 1.08); d('tor1', 'lum1', .86, 1.02);
   d('tor2', 'cue1'); d('cue1', 'cue2'); d('cue2', 'cue3'); d('cue3', 'cabeza'); 
   for (const L of ['I', 'D']) {
-    d('esc' + L, 'hum' + L, .95, 1.03); d('hum' + L, 'tor2', .94, 1.06); d('hum' + L, 'est', .93, 1.07); d('hum' + L, 'tor1', .94, 1.06); /* el hombro resbala poco sobre el pecho: más holgura estiraba la piel del pecho al primer golpe */
+    { const f_ = (globalThis.GXP || {}).fh || 1, dh = (a, b, lo, hi) => d(a, b, 1 - (1 - lo) * f_, 1 + (hi - 1) * f_); dh('esc' + L, 'hum' + L, .95, 1.03); dh('hum' + L, 'tor2', .94, 1.06); dh('hum' + L, 'est', .93, 1.07); dh('hum' + L, 'tor1', .94, 1.06); } /* el hombro resbala poco sobre el pecho: más holgura estiraba la piel del pecho al primer golpe */
     d('hum' + L, 'rad' + L); d('rad' + L, 'car' + L); d('car' + L, 'ded' + L); d('ded' + L, 'pm' + L); d('car' + L, 'pm' + L);
     d('fem' + L, 'tib' + L); d('tib' + L, 'met' + L); d('met' + L, 'dedp' + L); d('dedp' + L, 'pp' + L); d('met' + L, 'pp' + L);
   }
