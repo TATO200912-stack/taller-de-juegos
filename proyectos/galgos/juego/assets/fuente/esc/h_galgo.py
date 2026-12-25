@@ -79,7 +79,12 @@ def pieza(P,Nn,Tt,hueso,tipo,ra=None,rb=None):
     piezas.append((P,Nn,Tt,w,r,np.zeros((len(P),4)) if rb is None else rb))
 # ojos: region a=.25; RB = direccion de la pupila (la cornea) en rb.r
 for s in(1,-1):
-    c=np.array(J['ojo'])*np.array([s,1,1]);P,Nn,Tt=esfera(c,.0112,24,18);m=G.HA*.55+G.HV*.10+np.array([s*.83,0,0]);m/=np.linalg.norm(m);rb=np.zeros((len(P),4));rb[:,0]=np.clip(Nn@m,0,1);pieza(P,Nn,Tt,'cabeza',.25,None,rb)
+    P,Nn,Tt=esfera((0,0,0),1.,28,20);a_,b_,c_=G.OJ_ABC;E=np.stack([G.OJ_U,G.OJ_V,G.OJ_N]);ab=np.array([a_,b_,c_])  # globo aplastado (galgo.py: OJ_*)
+    q=P[:,[2,1,0]]*np.array([1,1,1]);q=q*ab;P=G.OJ_C+q@E;Nn=(P[:,[2,1,0]]*0)+((q/ab**2)@E);Nn/=np.linalg.norm(Nn,axis=1,keepdims=True)
+    loc=(P-G.OJ_C)@E.T;r=np.hypot(loc[:,0],loc[:,1]);rb=np.zeros((len(P),4));rb[:,0]=np.clip(.74+(.0070-r)*38.75,0,1)*(loc[:,2]>0)  # iris grande y redondo (r < 7 mm), pupila r < 3 mm
+    if s<0: P[:,0]*=-1;Nn[:,0]*=-1;Tt=Tt[:,::-1]
+    if ((Nn*(P-P.mean(0))).sum(1)<0).mean()>.5: Tt=Tt[:,::-1]
+    pieza(P,Nn,Tt,'cabeza',.25,None,rb)
 # cavidad de la boca (paladar, encias, carrillos): un saco por dentro, la mitad de arriba va con el craneo y la de abajo con la mandibula
 ranf=lambda a:np.interp(a,RU,RV);semf=lambda a:np.interp(a,[.098,.15,.2,.24],[.030,.0195,.0165,.010])
 u0=np.linspace(UC-.004,.246,19);C_=np.array([H(a,ranf(a)) for a in u0]);R_=np.array([[max(.004,semf(a)-.0035)*np.interp(a,[UC-.004,UC+.02],[.72,1.]),np.interp(a,[UC-.004,UC+.012,.2,.246],[.009,.013,.010,.005])] for a in u0]);P,Nn,Tt=tubo(C_,R_,[np.array([1.,0,0])]*19,32)

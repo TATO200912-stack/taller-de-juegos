@@ -32,9 +32,17 @@ S.elip(H(.242,.0065,0),(.0138,.0112,.0136),.006,'cabeza',RH,tag='trufa')
 for u,v,x in((.030,.030,.0),(.055,.0305,.0)): S.elip(H(u,v,x),(.010,.0085,.022),.015,'cabeza',RH)
 # ojo: cuenca, parpados
 S.elip(H(.095,.0125,.0335),(.0075,.0070,.0105),.006,'cabeza',RH,'r')
-# parpados finos y abertura almendrada: lagrimal bajo y en punta, rabillo algo mas alto; el ojo queda metido bajo el arco
-S.cadena([H(.0840,.0112,.0322),H(.0900,.0178,.0312),H(.0985,.0180,.0293),H(.1060,.0128,.0262)],[.0013,.0017,.0017,.0012],.0024,'cabeza',tag='rim')
-S.cadena([H(.0840,.0112,.0322),H(.0915,.0068,.0322),H(.0995,.0070,.0300),H(.1060,.0128,.0262)],[.0013,.0015,.0015,.0012],.0024,'cabeza',tag='rim')
+# ojo: globo algo aplastado que llena la abertura almendrada; los parpados, finos, lo abrazan (h_galgo.py hace el globo con estos mismos datos)
+OJ_L0=np.array(H(.0950,.0122,.0312))                       # centro de la abertura, en el plano de los parpados
+OJ_N=HA*.36+np.array([.93,0,0]);OJ_N/=np.linalg.norm(OJ_N)  # mira adelante y afuera
+OJ_U=HA-OJ_N*(OJ_N@HA);OJ_U/=np.linalg.norm(OJ_U);OJ_V=np.cross(OJ_N,OJ_U);OJ_V*=np.sign(OJ_V@HV)
+OJ_ABC=(.0115,.0076,.0075);OJ_P=.0030                      # semiejes (largo, alto, hondo) y lo que asoma el globo por delante de los parpados
+OJ_C=OJ_L0-OJ_N*(OJ_ABC[2]-OJ_P)
+def ojo_sup(du,dv):
+    a,b,c=OJ_ABC;w=c*np.sqrt(max(0.,1-(du/a)**2-(dv/b)**2));return OJ_C+OJ_U*du+OJ_V*dv+OJ_N*w
+# abertura: rabillo (hacia la oreja, du<0) algo mas alto, lagrimal (hacia la trufa) bajo y en punta
+OJ_SUP=[(-.0090,.0010),(-.0040,.0049),(.0030,.0046),(.0090,-.0012)];OJ_INF=[(-.0090,.0010),(-.0030,-.0037),(.0035,-.0042),(.0090,-.0012)]
+for pts,R in((OJ_SUP,[.0011,.0015,.0015,.0010]),(OJ_INF,[.0011,.0013,.0013,.0010])): S.cadena([tuple(ojo_sup(du,dv)+OJ_N*.0008) for du,dv in pts],R,.0020,'cabeza',tag='rim')
 S.elip(H(.2530,.0075,.0068),(.0024,.0028,.0058),.0025,'cabeza',RH,'r')     # ollares
 # mandibula con boca de verdad: ranura
 S.cadena([H(.050,-.034),H(.100,-.0330),H(.150,-.0275),H(.200,-.0225),H(.228,-.0190)],[.0215,.0190,.0160,.0138,.0108],.014,'mandibula',X,1.0,tag='jaw')
