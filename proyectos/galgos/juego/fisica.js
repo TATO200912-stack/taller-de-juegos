@@ -54,10 +54,11 @@ export function definirMuneco(J, ex, dedo, tipo) {
   }
   d('cola1', cola[1]); for (let i = 1; i < cola.length - 1; i++) d(cola[i], cola[i + 1]);
   // bisagras de las patas: [cintura 0 pecho / 1 pelvis, articulación, extremo, inicio del hueso padre (-1 = la cintura), menos, más (grados respecto al reposo), lateral máx]
-  const bis = (g, a, b, pa, lo, hi, s) => B.push({ g, a: id[a], b: id[b], pa: pa ? id[pa] : -1, lo: lo * RAD, hi: hi * RAD, s: Math.sin(s * RAD) });
+  // lateral: s grados hacia fuera y «si» hacia dentro (si se omite, igual): la pata no se cruza bajo el pecho ni la barriga (eso plegaba la piel de la axila y la ijada)
+  const bis = (g, a, b, pa, lo, hi, s, si = s) => { const izq = /I$/.test(a); B.push({ g, a: id[a], b: id[b], pa: pa ? id[pa] : -1, lo: lo * RAD, hi: hi * RAD, sLo: -Math.sin((izq ? si : s) * RAD), sHi: Math.sin((izq ? s : si) * RAD) }); };
   for (const L of ['I', 'D']) {
-    bis(0, 'hum' + L, 'rad' + L, null, -76, 80, 24); bis(0, 'rad' + L, 'car' + L, 'hum' + L, -36, 99, 10); bis(0, 'car' + L, 'ded' + L, 'rad' + L, -140, 32, 12);
-    bis(1, 'fem' + L, 'tib' + L, null, -94, 66, 28); bis(1, 'tib' + L, 'met' + L, 'fem' + L, -79, 56, 10); bis(1, 'met' + L, 'dedp' + L, 'tib' + L, -31, 106, 12);
+    bis(0, 'hum' + L, 'rad' + L, null, -64, 80, 28, 14); bis(0, 'rad' + L, 'car' + L, 'hum' + L, -36, 99, 10); bis(0, 'car' + L, 'ded' + L, 'rad' + L, -140, 32, 12);
+    bis(1, 'fem' + L, 'tib' + L, null, -94, 56, 30, 10); bis(1, 'tib' + L, 'met' + L, 'fem' + L, -79, 56, 10); bis(1, 'met' + L, 'dedp' + L, 'tib' + L, -31, 106, 12);
   }
   // conos: el hueso a→b no se aparta más de «max» de donde lo llevaría su padre (cintura g o hueso pa0→pa1), con la lateral de la cintura gl
   const cono = (a, b, par, gl, max) => C.push({ a: id[a], b: id[b], g: typeof par === 'number' ? par : -1, p0: typeof par === 'number' ? -1 : id[par[0]], p1: typeof par === 'number' ? -1 : id[par[1]], gl, max: max * RAD });
@@ -239,7 +240,7 @@ export class Muneco {
     const Bc = [this.cintura(0), this.cintura(1)];
     for (const b of this.bis) {
       const B = Bc[b.g], A = this.p(b.a), d = sub(this.p(b.b), A), l = len(d) || 1e-9, u = [d[0] / l, d[1] / l, d[2] / l], ap = b.pa < 0 ? 0 : angulo(B, nor(sub(A, this.p(b.pa))));
-      let rel = envuelve(angulo(B, u) - ap), s = dot(u, B[0]); const sp = b.pa < 0 ? 0 : dot(nor(sub(A, this.p(b.pa))), B[0]), r2 = rel >= b.lo && rel <= b.hi ? rel : Math.abs(envuelve(rel - b.lo)) < Math.abs(envuelve(rel - b.hi)) ? b.lo : b.hi, s2 = lim(s, sp - b.s, sp + b.s); if (r2 === rel && s2 === s) continue;
+      let rel = envuelve(angulo(B, u) - ap), s = dot(u, B[0]); const sp = b.pa < 0 ? 0 : dot(nor(sub(A, this.p(b.pa))), B[0]), r2 = rel >= b.lo && rel <= b.hi ? rel : Math.abs(envuelve(rel - b.lo)) < Math.abs(envuelve(rel - b.hi)) ? b.lo : b.hi, s2 = lim(s, sp + b.sLo, sp + b.sHi); if (r2 === rel && s2 === s) continue;
       const an = ap + r2, c = Math.sqrt(Math.max(0, 1 - s2 * s2)), nd = [0, 1, 2].map(k => B[2][k] * Math.sin(an) * c - B[1][k] * Math.cos(an) * c + B[0][k] * s2);
       this.mueve(b.a, b.b, [A[0] + nd[0] * l, A[1] + nd[1] * l, A[2] + nd[2] * l]);
     }
