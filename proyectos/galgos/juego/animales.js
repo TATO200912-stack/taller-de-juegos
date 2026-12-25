@@ -874,8 +874,8 @@ class Bicho {
   // [animales] boca de jadeo como en el galgo de verdad: la mandibula abre poco (~14 grados) y la lengua asoma unos centimetros por delante
   // (la animacion de motor.js la abria ~20 grados con la lengua muy larga y plana). No toca el lance, la mordida ni la fisica.
   bocaReal_(m) { const b = m.b || {}, M = b.mandibula; if (!M || m.acc === 'lanzar' || m.sujeta || m.rag) return; const Q0 = this.q0_ || (this.q0_ = new T3.Quaternion()), q = M.quaternion, a = 2 * Math.acos(Math.min(1, Math.abs(q.w)));
-    if (a > .16) q.slerp(Q0, 1 - (.16 + (a - .16) * .45) / a);
-    for (const [k, f] of [['lengua2', .40], ['lengua3', .35]]) { const L = b[k], l0 = m.loc && m.loc[k]; if (!L) continue; if (l0) L.position.z = l0.z + (L.position.z - l0.z) * f; L.quaternion.slerp(Q0, 1 - f); } }
+    if (a > .13) q.slerp(Q0, 1 - (.13 + (a - .13) * .30) / a);
+    for (const [k, f] of [['lengua2', .25], ['lengua3', .25]]) { const L = b[k], l0 = m.loc && m.loc[k]; if (!L) continue; if (l0) L.position.z = l0.z + (L.position.z - l0.z) * f; L.quaternion.slerp(Q0, 1 - f); } }
   crecer(edad) { if (this.tipo !== 'galgo') return; if (this.pelo) { this.pelo.liberar(); this.pelo = null; } this.edad = lim(edad, 0, 1); this.dentro.remove(this.hue.cuerpo); if (this.malla.isSkinnedMesh) { this.dentro.remove(this.malla); this.malla.skeleton.dispose(); } else this.hue.cuerpo.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); this.monta_(); }
   // La marcha trabaja en la talla del adulto: se escalan espacio y tiempo (un perro pequeño da los pasos más cortos y más vivos)
   animar(estado, dt) {
