@@ -22,7 +22,7 @@ float franja(float c,float a,float x,float s,float dn){c+=.0030*(gHe-.5)+.007*(v
   return clamp(smoothstep(.54,.80,f1+d+(gHe-.5)*.26)*.80+smoothstep(.58,.84,f2+d*.95+(gHe-.5)*.30)*.60,0.,1.);}
 vec3 barcino(vec3 p,float s,vec4 rb){
   // franjas verticales finas y rotas que bajan con las costillas; mechones sueltos, nunca líneas continuas
-  float n=fb(p*7.+s*13.),pata=smoothstep(.41,.33,p.y),cue=smoothstep(.655,.70,p.y)*smoothstep(.18,.24,p.z),cab=smoothstep(.35,.41,p.z)*step(.72,p.y),mus=smoothstep(-.125,-.175,p.z)*(1.-pata),x=p.x*4.;
+  float n=fb(p*7.+s*13.),pata=smoothstep(.41,.33,p.y),cue=smoothstep(.655,.70,p.y)*smoothstep(.18,.24,p.z),cab=smoothstep(.35,.41,p.z)*smoothstep(.705,.735,p.y),mus=smoothstep(-.125,-.175,p.z)*(1.-pata),x=p.x*4.;
   float dn=mix(-.10,.15,uVeta)+.07*smoothstep(.45,.62,p.y)-.30*rb.b,tr=(1.-mus)*(1.-cue)*(1.-pata),f=0.;
   if(tr>.01)f+=tr*franja(p.z+.24*(p.y-.6),p.y,x,s,dn);if(mus>.01)f+=mus*franja(p.z*.86+.46*(p.y-.5),p.y*.9-p.z*.4,x,s+.3,dn+.01);if(cue>.01)f+=cue*(1.-pata)*franja(p.y*.62+p.z*.78,p.y*.78-p.z*.62,x,s+.6,dn-.06-.22*cab);if(pata>.01)f+=pata*franja(p.y+.3*p.z,p.z*1.4+p.x,x,s+.9,dn-.20*(1.-.5*uVeta))*.7;
   vec3 b=canela(p,n);b=mix(b,b*.55,smoothstep(.62,.70,p.y)*.35*(1.-cab));return mix(b,mix(vec3(.060,.034,.020),vec3(.022,.015,.012),uVeta),f*mix(.66,.90,uVeta));
@@ -39,9 +39,9 @@ vec3 pelo(vec3 p,vec4 rb,int t,float s,out float bl){
   if(t==0)c=barcino(p,s,rb);else if(t==1){c=mix(vec3(.0100,.0092,.0092),vec3(.026,.019,.015),n*(.5+uTono));c=mix(c,vec3(.046,.026,.016),uTono*.55*smoothstep(.62,.40,p.y)*n);}else c=canela(p,n);
   if(t!=1){ // vientre, garganta y cara interna claros; máscara oscura que se difumina; antifaz, cejas claras y orejas tostadas
     float ax_=smoothstep(.08,.15,p.z)*smoothstep(.33,.26,p.z)*smoothstep(.28,.35,p.y)*smoothstep(.56,.47,p.y); // axila: sin la mancha clara que parecía un agujero
-    c=mix(c,vec3(.56,.42,.28),smoothstep(.15,.95,rb.b)*.62*(1.-step(.70,p.y)*smoothstep(.44,.47,p.z))*(1.-.85*ax_));float mq=mix(.35,1.,fract(s*3.31)),dx=abs(p.x);float cara=step(.76,p.y)*smoothstep(.40,.44,p.z);
+    c=mix(c,vec3(.56,.42,.28),smoothstep(.15,.95,rb.b)*.62*(1.-step(.70,p.y)*smoothstep(.44,.47,p.z))*(1.-.85*ax_));float mq=mix(.35,1.,fract(s*3.31)),dx=abs(p.x);float cara=smoothstep(.745,.775,p.y)*smoothstep(.40,.44,p.z);
     c=mix(c,vec3(.020,.014,.012),smoothstep(.28,.95,rb.r+(n-.5)*.35+(gHe-.5)*.15)*.86*mq);vec2 oj=vec2((p.z-.482)*.9,p.y-.822);float od=length(oj);c=mix(c,vec3(.030,.020,.016),cara*smoothstep(.026,.013,od)*.75*mq*smoothstep(.012,.022,dx));
-    c=mix(c,c*1.35+vec3(.05,.035,.02),cara*smoothstep(.012,.004,length(vec2(p.z-.478,p.y-.846)))*.6);c=mix(c,c*.42,smoothstep(.040,.050,dx)*step(.80,p.y)*step(p.z,.45)*(.45+.4*q));c=mix(c,c*1.16+.012,cara*smoothstep(.80,.775,p.y)*(1.-rb.r)*.6);}
+    c=mix(c,c*1.35+vec3(.05,.035,.02),cara*smoothstep(.012,.004,length(vec2(p.z-.478,p.y-.846)))*.6);c=mix(c,c*.42,smoothstep(.040,.050,dx)*smoothstep(.805,.83,p.y)*smoothstep(.465,.435,p.z)*(.45+.4*q));c=mix(c,c*1.16+.012,cara*smoothstep(.80,.775,p.y)*(1.-rb.r)*.6);}
   // blanco: 0 nada · 0,1-0,3 pies, pecho y punta de la cola · 0,45-0,9 berrendo con manchas propias · 1 blanco entero
   float ho=(gHe-.5),cal=p.y+.020*(n-.5)*2.+.010*ho,alt=uBlanco<.4?uBlanco*.62*(.6+.8*fract(s*11.7+step(0.,p.x)*.37+step(0.,p.z)*.61)):.30;float w=smoothstep(alt+.014,alt-.014,cal)*step(.03,uBlanco);
   w=max(w,smoothstep(1.02-uBlanco*1.6,1.24-uBlanco*1.6,rb.b+(n-.5)*.35+ho*.12)*step(.30,p.y)*smoothstep(.70,.55,p.y)*smoothstep(.13,.18,p.z)*step(.06,uBlanco));w=max(w,smoothstep(.2,.8,rb.a+ho*.3)*step(.12,uBlanco));
