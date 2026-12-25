@@ -109,7 +109,7 @@ ranf=lambda a:np.interp(a,RU,RV);semf=lambda a:np.interp(a,[.098,.15,.2,.24],[.0
 u0=np.linspace(UC-.004,.246,19);C_=np.array([H(a,ranf(a)) for a in u0]);R_=np.array([[max(.004,semf(a)-.0035)*np.interp(a,[UC-.004,UC+.02],[.72,1.]),np.interp(a,[UC-.004,UC+.012,.2,.246],[.009,.013,.010,.005])] for a in u0]);P,Nn,Tt=tubo(C_,R_,[np.array([1.,0,0])]*19,32)
 Tt=Tt[:,::-1];Nn=-Nn  # se ve por dentro
 sv=(P-G.HO)@G.HV-np.array([ranf(a) for a in (P-G.HO)@G.HA]);w=np.zeros((len(P),len(hu)));km=1-paso(sv,-.0022,.0022);w[:,id['mandibula']]=km;w[:,id['cabeza']]=1-km
-ra=np.zeros((len(P),3));ra[:,0]=paso(np.abs(sv),.0006,.0045);ra[:,2]=sv>0  # r: 0 en la banda que se estira (pared del fondo, en sombra), 1 en paladar y suelo; b: paladar
+ra=np.zeros((len(P),3));ra[:,0]=paso(np.abs(sv),.0030,.0052);ra[:,2]=sv>.003  # lo que se estira (|sv|<2,5 mm) va todo liso y oscuro, sin paladar: las crestas estiradas eran las rayitas del fondo; r: 0 en la banda que se estira (pared del fondo, en sombra), 1 en paladar y suelo; b: paladar
 uP=(P-G.HO)@G.HA;atras=(uP[Tt]<UC+.006).all(1);n_=len(P)
 P=np.concatenate([P,P]);Nn=np.concatenate([Nn,-Nn]);Tt=np.concatenate([Tt,Tt[atras][:,::-1]+n_]);w=np.concatenate([w,w]);ra2=ra.copy();ra2[:,1]=1;ra=np.concatenate([ra,ra2]);pieza(P,Nn,Tt,w,.75,ra)  # la comisura (atras) se ve por las dos caras; delante se ve el interior y los dientes
 # piezas curvas (dientes, unas, bigotes): tubo a lo largo de una curva de Bezier; rb.r = 0 en la raiz .. 1 en la punta
@@ -150,16 +150,16 @@ def sobre_piel(u,v,sx,du=.004,dv=.003):
         if m.any(): break
     i=np.flatnonzero(m)[np.argmax(np.abs(V[m,0]))];return V[i],N[i]
 def bigote(u,v,sx,dir_,lg,hueso,r0=.00034):
-    b,nn=sobre_piel(u,v,sx);d=nv(nn*dir_[0]+G.HA*dir_[1]+G.HV*dir_[2]);ca=-G.HV*lg*(.10+.08*rng.random())
+    b,nn=sobre_piel(u,v,sx);d=nv(nn*dir_[0]+G.HA*dir_[1]+G.HV*dir_[2]);ca=-G.HV*lg*(.04+.05*rng.random())-G.HA*lg*.06
     P,Nn,Tt,tt=curvo(b-nn*.0006,b+d*lg*.5+ca*.4,b+d*lg+ca,r0,r0,nv(np.cross(d,G.HV)),5,3,lambda t:(1-t)**1.2*.88+.12,False);pieza_c(P,Nn,Tt,tt,hueso,.97,0.)
 for sx in(1,-1):
     for u in(.190,.201,.212,.223):
         for j,dv in enumerate((.0040,.0075,.0110)):
             if u>.22 and j==2: continue
-            bigote(u+rng.normal(0,.0015),ranf(u)+dv+rng.normal(0,.0006),sx,(.55,.80,-.10-.08*j),.030+.020*(u<.205)+.006*rng.random()-.004*j,'cabeza')
+            bigote(u+rng.normal(0,.0015),ranf(u)+dv+.0015+rng.normal(0,.0006),sx,(.95,.50,.06-.05*j),.024+.012*(u<.205)+.006*rng.random()-.003*j,'cabeza')
     for u,v in((.084,.0255),(.092,.0262),(.100,.0250)): bigote(u,v,sx,(.55,.45,.75),.024+.008*rng.random(),'cabeza',.00030)   # sobre el ojo
     for u,v in((.070,-.012),): bigote(u,v,sx,(.60,-.35,-.40),.020,'cabeza',.00028)                                        # mejilla
-    bigote(.212,-.031,sx*1,(.25,.50,-.85),.016,'mandibula',.00026)                                                       # barbilla
+    bigote(.212,-.031,sx*1,(.35,.55,-.75),.011,'mandibula',.00024)                                                       # barbilla
 
 # lengua: con cuerpo (gruesa en el centro, fina en la punta), echada en el suelo de la boca
 u0=np.linspace(.095,.236,15);C_=np.array([H(a,np.interp(a,[.098,.15,.2,.262],[-.0258,-.0217,-.0165,-.0107])-np.interp(a,[.095,.2,.236],[.0062,.0058,.0045])) for a in u0]);R_=np.array([[np.interp(a,[.095,.15,.21,.236],[.012,.0115,.0105,.006]),np.interp(a,[.095,.15,.21,.236],[.0032,.0040,.0034,.0022])] for a in u0]);P,Nn,Tt=tubo(C_,R_,[np.array([1.,0,0])]*15,18)
