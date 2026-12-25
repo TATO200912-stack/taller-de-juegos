@@ -271,3 +271,5 @@ body.tac #carr{bottom:224px} /* interfaz: en táctil distancia y velocidad encim
 /* interfaz (24/12): móvil vertical: pestañas de Ajustes en dos filas (la cuarta se salía) y subtítulos por encima de los botones táctiles */
 @media(max-width:560px){.pest{flex-wrap:wrap}.pest button{padding:.45rem .6rem .5rem;font-size:.9rem}}
 @media(max-width:560px) and (orientation:portrait){body.tac #subs{bottom:auto;top:24%;max-width:94vw}}
+/* interfaz: en vertical estrecho la tarjeta de collera no cabe con la foto grande y «fresco» se salía: foto más pequeña y el estado pasa debajo si no cabe */
+@media(max-width:560px){#cols{grid-template-columns:repeat(2,minmax(0,1fr))}.co{padding:6px 7px 8px}.co .g{gap:6px}.co .g img{width:52px;height:40px}.co .g b{flex-wrap:wrap;column-gap:5px;row-gap:0}.co .g b span{font-size:.74rem}#col.mas .co .g img{width:44px;height:34px}}
