@@ -84,6 +84,15 @@ RB=np.stack([hoc,conv,palido,np.maximum(punta,0)],1)
 cerca=bo&(np.abs(v0_-ran)<g2+.006)&(u_>UC+.008)&(u_<.266);arr=(v_>ran)[T];cruza=cerca[T].all(1)&arr.any(1)&~arr.all(1)
 mix_=del_[T].all(1)&baj[T].any(1)&~baj[T].all(1);cruza|=mix_  # cualquier triangulo que una labio de arriba y de abajo delante de la comisura
 hen=(np.abs(v0_-ran)<g2+.0006)&(u_>UC-.006)&(u_<.262)&(np.abs(x)<semi-.0015);cruza|=hen[T].all(1);T=T[~cruza];print('boca: triangulos cortados',int(cruza.sum()))  # tambien las paredes y el fondo de la ranura (el fondo hacia la cuna oscura de la comisura)
+# borde de los labios sin escalones: el corte deja el borde a saltos de una celda (3 mm) hacia dentro y hacia fuera; se lleva cada vertice del borde
+# a la profundidad mediana de sus vecinos del mismo labio (sin meterlo hacia los dientes): de perfil ya no hace diente de sierra
+E_=np.sort(np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]),1);ue_,ce_=np.unique(E_,axis=0,return_counts=True);bb_=np.unique(ue_[ce_==1])
+bb_=bb_[bo[bb_]&(u_[bb_]>UC+.002)&(u_[bb_]<.262)&(np.abs(v_[bb_]-ran[bb_])<.0015)]
+for sx_ in(1,-1):
+    for ar_ in(True,False):
+        k_=bb_[(np.sign(V[bb_,0])==sx_)&((v_[bb_]>ran[bb_])==ar_)];ax_=np.abs(V[k_,0]);uk_=u_[k_]
+        med_=np.array([np.median(ax_[np.abs(uk_-a)<.009]) for a in uk_]);med_=np.maximum(med_,semi[k_]-.0030)
+        nx_=np.where(med_<ax_,med_,ax_+(med_-ax_)*.5);V[k_,0]=sx_*nx_
 N=normales(V,T)  # los bordes de los labios se han movido
 piezas=[(V,N,T,W,RA,RB)]
 if _os.environ.get('DUMP'): np.savez(_os.environ['DUMP'],V=V,T=T,W=W,nom=np.array([h[0] for h in hu]))
