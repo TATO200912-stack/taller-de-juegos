@@ -73,7 +73,7 @@ const HOY = () => ({ com: 0, agu: 0, cep: 0, pas: 0, jue: 0, des: 0, cari: 0, en
 const PAL = () => ({ car: 0, cob: 0, pts: 0, mej: 0, kmh: 0, qui: 0, cai: 0, ent: 0 });
 function perro(e, o) { const d = { id: e.sig++, n: '', sx: R() < .5 ? 'm' : 'h', nac: e.jor, p: 0, m: 0, F: 0, ent: Object.fromEntries(ATR.map(a => [a, 0])), vin: 25, car: 0, form: 75, les: 0, lt: '', vet: 0, vac: -99, rev: -99, ret: 0, pres: 0, sem: 1 + floor(R() * 9999), pal: PAL(), hoy: HOY(), cams: 0, ultCam: -99, gest: null, cos: { col: '', man: '' }, apo: '', ...o }; if (!d.n) d.n = libre(e, d.sx); return d }
 function libre(e, sx) { const us = new Set([...e.perros, ...(e.camIni || []), ...(e.nac ? e.nac.crias : [])].map(d => d.n)), l = NOM[sx].filter(n => !us.has(n)); return de(l.length ? l : NOM[sx]) }
-const ficharc = (d, x = {}) => ({ n: d.n, sx: d.sx, p: d.p, m: d.m, pel: pelajeDe(d.g), ...x });
+const ficharc = (d, x = {}) => ({ n: d.n, sx: d.sx, p: d.p, m: d.m, pel: pelajeDe(d.g), ...(d.gen ? { gen: d.gen } : {}), ...x });
 export function nuevoEstado() {
   const e = { v: VERSION, sem: floor(R() * 1e9), jor: 1, sig: 1, perros: [], arc: {}, collera: [0, 0], camIni: [], nac: null, fam: 0, corrida: 0, diario: ['Empieza tu criadero'], ...EXTRAS() };
   // dos adultos modestos, prestados
@@ -83,7 +83,7 @@ export function nuevoEstado() {
   const padre = perro(e, { n: 'Cartucho', sx: 'm', g: nuevosGenes(.5) }), madre = perro(e, { n: 'Solana', sx: 'h', g: nuevosGenes(.5) }); padre.g.k = ['N', 'c']; padre.g.s = ['S', 's']; madre.g.k = ['B', 'c']; madre.g.s = ['S', 's']; e.arc[padre.id] = ficharc(padre); e.arc[madre.id] = ficharc(madre);
   const fu = [...ATR].sort(() => R() - .5), vp = new Set(), vc = new Set();
   for (let i = 0; i < 4; i++) { let g, t = 0; do { g = cruzarGenes(padre.g, madre.g); for (const a of ATR) g[a] = bits(GEN_ATR, .42); g.ene = bits(GEN_CAR, .5); g.ape = bits(GEN_CAR, .5) } while (t++ < 400 && (vp.has(pelajeDe(g)) || vc.has(caracterDe(g)))); vp.add(pelajeDe(g)); vc.add(caracterDe(g));
-    while (suma(g[fu[i]]) < 6) g[fu[i]][floor(R() * GEN_ATR)] = 1; e.camIni.push(perro(e, { g, sx: i % 2 ? 'm' : 'h', p: padre.id, m: madre.id })) }
+    while (suma(g[fu[i]]) < 6) g[fu[i]][floor(R() * GEN_ATR)] = 1; e.camIni.push(perro(e, { g, sx: i % 2 ? 'm' : 'h', p: padre.id, m: madre.id, gen: 1 })) }
   return e }
 export const fuerte = d => [...ATR].sort((a, b) => techo(d, b) - techo(d, a))[0];
 export const enCasa = e => e.perros.filter(d => !d.pres && etapa(e, d) !== 'retirado');
@@ -121,10 +121,93 @@ export function cruzar(e, a, b) { const mad = a.sx === 'h' ? a : b, pad = a.sx =
   for (const d of [mad, pad]) if (d.vec == null) { const p = pegaCriar(e, d); if (p) return d.n + ': ' + p } const c = mirarCruce(e, mad, pad); if (c.prohibido) return c.aviso;
   const ref = d => { if (d.vec == null) return d.id; const id = e.sig++; e.arc[id] = ficharc(d, { due: d.due }); return id }, pi = ref(pad), mi = ref(mad), car = mad.vec == null ? mad : pad; // si la hembra es de un vecino, cría en su casa y las crías vienen después
   car.gest = { fin: e.jor + GESTA, p: pi, m: mi, F: c.F, gp: pad.g, gm: mad.g, fuera: mad.vec != null ? 1 : 0 }; apunta(e, `${pad.n} y ${mad.n} esperan camada`); return '' }
-function parir(e, d) { const q = d.gest, n = 3 + (R() < .72 ? 1 : 0) + (R() < .45 ? 1 : 0) + (R() < .2 ? 1 : 0), crias = []; e.nac = { p: q.p, m: q.m, jor: e.jor, crias }; for (let i = 0; i < n; i++) crias.push(perro(e, { g: cruzarGenes(q.gp, q.gm), p: q.p, m: q.m, F: q.F })); if (!q.fuera) { d.cams++; d.ultCam = e.jor } d.gest = null; return n }
+function parir(e, d) { const q = d.gest, n = 3 + (R() < .72 ? 1 : 0) + (R() < .45 ? 1 : 0) + (R() < .2 ? 1 : 0), crias = [], gen = 1 + max(...[q.p, q.m].map(i => (e.arc[i] && e.arc[i].gen) || 0)); e.nac = { p: q.p, m: q.m, jor: e.jor, crias }; for (let i = 0; i < n; i++) crias.push(perro(e, { g: cruzarGenes(q.gp, q.gm), p: q.p, m: q.m, F: q.F, gen: gen > 1 ? gen : 0 })); if (e.est) e.est.cam++; if (!q.fuera) { d.cams++; d.ultCam = e.jor } d.gest = null; return n }
 export function repartirCamada(e, ids, nombres = {}) { if (!e.nac) return 'No hay camada'; if (enCasa(e).length + ids.length > maxCasa(e)) return `En casa caben ${maxCasa(e)}`; let f = 0; for (const d of e.nac.crias) { d.n = limpiaNombre(nombres[d.id], d.n); if (ids.includes(d.id)) { d.nac = e.jor; e.perros.push(d); e.arc[d.id] = ficharc(d) } else { f++; e.fam++; e.arc[d.id] = ficharc(d, { fam: de(CASAS) }) } } e.nac = null; apunta(e, `Camada: ${ids.length} en casa y ${f} con familias de confianza`); return '' }
 export function darEnFamilia(e, d) { if (d.pres || d.gest) return ''; const c = de(CASAS); e.arc[d.id] = ficharc(d, { fam: c }); e.perros = e.perros.filter(q => q !== d); e.collera = e.collera.map(i => i === d.id ? 0 : i); e.fam++; apunta(e, `${d.n} vive ahora con ${c}`); return c }
 export function retirar(e, d) { d.ret = 1; e.collera = e.collera.map(i => i === d.id ? 0 : i); apunta(e, `${d.n} se retira con honores`) }
+
+// ================= AMPLIACIÓN: estaciones, salud, tienda, logros, apodos y cartera =================
+export const maxCasa = e => e.mej && e.mej.patio ? 10 : MAX_CASA;
+// Estaciones: seis jornadas cada una. En invierno el frío quita algo de forma a quien duerme sin manta ni caseta caliente
+export const ESTA = { primavera: { n: 'Primavera', llega: 'Llega la primavera: buen tiempo para entrenar.' }, verano: { n: 'Verano', llega: 'Empieza el verano: que no les falte agua fresca.' }, 'otoño': { n: 'Otoño', llega: 'Llega el otoño: los rastrojos, en su mejor momento.' }, invierno: { n: 'Invierno', llega: 'Empieza el invierno: por la noche hiela. Mantas o caseta caliente.' } };
+export const estacion = e => ['primavera', 'verano', 'otoño', 'invierno'][floor((max(1, e.jor) - 1) / 6) % 4];
+function clima(e, d, parte) { const s = estacion(e), M = e.mej || {}; if (d.pres) return;
+  if (s === 'invierno' && !M.caseta) { if (d.cos && TIENDA[d.cos.man]) d.form = max(30, d.form - .5); else { d.form = max(30, d.form - 3); if (!d.les && etapa(e, d) !== 'retirado' && R() < (vacunaPendiente(e, d) ? .16 : .05)) { d.les = 2; d.lt = 'catarro'; d.vet = 0; parte.push(`${d.n} ha cogido un catarro con el frío. Dos jornadas en casa, calentito, y se le pasa. Una manta o la caseta caliente lo evitan.`) } } }
+  if (s === 'verano' && !d.hoy.agu) d.form = max(30, d.form - 3) }
+// Lesiones leves: se curan con reposo. Nada grave: los perros de este juego siempre se recuperan
+export const LES = { agujetas: { n: 'Agujetas', de: 'de unas agujetas', bot: 1 }, 'uña': { n: 'Uña partida', de: 'de una uña partida', bot: 1 }, almohadilla: { n: 'Almohadilla rozada', de: 'de un roce en la almohadilla', bot: 1 }, tiron: { n: 'Tirón muscular', de: 'de un tirón en el muslo', bot: 0 }, catarro: { n: 'Catarro', de: 'de un catarro', bot: 0 } };
+export function caidasDe(r) { const m = new Map(), mete = (id, v) => { id = +id; v = num(+v, 0, 30, 12); if (id) m.set(id, max(m.get(id) || 0, v)) }; for (const q of Array.isArray(r.caidas) ? r.caidas.slice(0, 6) : []) Array.isArray(q) ? mete(q[0], q[1]) : q && mete(q.id, q.vel); for (const q of Array.isArray(r.galgos) ? r.galgos.slice(0, 2) : []) if (q && q.caida) mete(q.id, q.caida === true ? 12 : q.caida); return m }
+export function lesionCaida(e, d, vel) { if (d.les || R() > cl((vel - 10) / 9, .06, .45)) return ''; const t = de(['uña', 'almohadilla', 'almohadilla', 'tiron']); d.les = t === 'tiron' ? 3 : t === 'uña' ? 1 : 2; d.lt = t; d.vet = 0; const x = `${d.n} se levantó bien de la caída, pero tiene ${LES[t].n.toLowerCase()}. Con ${d.les} ${d.les > 1 ? 'jornadas' : 'jornada'} de reposo se cura; el veterinario lo acorta.`; (e.pend = e.pend || []).push(x); apunta(e, x); return x }
+export const VACUNA = 16; // jornadas que dura la vacuna
+export const vacunaPendiente = (e, d) => !d.pres && (d.vac < 0 || e.jor - d.vac >= VACUNA);
+export const VET = { cura: { n: 'Curar', p: 20, d: 'Venda, frío y antiinflamatorio: la mitad de reposo' }, vacuna: { n: 'Vacunar', p: 15, d: 'Protege de catarros durante 16 jornadas' }, revision: { n: 'Revisión', p: 10, d: 'Repaso completo y consejos: algo más de forma' } };
+export function pegaVet(e, d, q) { if (d.pres) return 'Lo lleva al veterinario su dueño'; if (q === 'cura') return !d.les ? 'Está sano' : d.vet ? 'Ya está curado: ahora, reposo' : ''; if (q === 'vacuna') return vacunaPendiente(e, d) ? '' : `Vacunado: le toca dentro de ${VACUNA - (e.jor - d.vac)} jornadas`; if (q === 'revision') return e.jor - d.rev < 4 ? `Revisado hace poco: vuelve en ${4 - (e.jor - d.rev)} ${4 - (e.jor - d.rev) === 1 ? 'jornada' : 'jornadas'}` : ''; return 'No' }
+export function veterinario(e, d, q) { const p = pegaVet(e, d, q); if (p) return { error: p }; const l = [];
+  if (q === 'cura') { d.vet = 1; d.les = max(1, Math.ceil(d.les / 2)); l.push(`El veterinario ha curado a ${d.n}: ${({ agujetas: 'masaje y frío en los músculos', 'uña': 'le ha limado y protegido la uña', almohadilla: 'le ha limpiado y vendado la almohadilla', tiron: 'frío, una venda y nada de correr', catarro: 'jarabe y mucho calor' })[d.lt] || 'reposo'}.`, `En ${d.les} ${d.les > 1 ? 'jornadas' : 'jornada'} estará como nuevo.`) }
+  else if (q === 'vacuna') { const pr = d.vac < 0; d.vac = e.jor; l.push(`${d.n} ya tiene ${pr ? 'su primera vacuna' : 'la vacuna de recuerdo'}. Ni se ha quejado.`) }
+  else { d.rev = e.jor; d.form = min(100, d.form + 3); const t = tamDe(d.g), kg = round((etapa(e, d) === 'cachorro' ? 6 + crecido(e, d) * 12 : 24 + t * 7 + (d.form - 75) * .04) * 10) / 10; l.push(`Peso: ${String(kg).replace('.', ',')} kg, ${d.form > 80 ? 'fibroso y en su punto' : d.form > 60 ? 'bien' : 'algo bajo de forma'}.`, `Corazón y pulmones: ${d.form > 70 ? 'de galgo de carreras' : 'bien'}. Dientes, ojos y almohadillas: sanos.`, d.car > 60 ? 'Consejo: está cargado, que descanse un día.' : d.vin < 50 ? 'Consejo: necesita más ratos contigo (paseos, juego, caricias).' : vacunaPendiente(e, d) ? 'Consejo: le toca vacunarse.' : 'Consejo: seguid así.') }
+  apunta(e, l[0]); return { lineas: l } }
+export function usarBotiquin(e, d) { const I = e.inv || {}; if (!I.botiquin) return 'No te quedan curas en el botiquín'; if (!d.les) return 'Está sano'; if (!(LES[d.lt] || LES.agujetas).bot) return 'Esto lo tiene que ver el veterinario'; if (d.hoy.bot) return 'Ya le has curado hoy'; I.botiquin--; d.hoy.bot = 1; d.les = max(0, d.les - 1); if (!d.les) { d.lt = ''; d.vet = 0 } return '' }
+
+// Tienda con dinero del juego (reales). Collares y mantas se compran una vez y valen para todos los de casa
+export const TIENDA = {
+  colAlm: { t: 'collar', n: 'Collar almagre', c: '#a4391f', p: 25 }, colAnil: { t: 'collar', n: 'Collar añil', c: '#2c4c8c', p: 25 }, colMies: { t: 'collar', n: 'Collar amarillo mies', c: '#d6a228', p: 25 }, colOliva: { t: 'collar', n: 'Collar verde oliva', c: '#56702c', p: 25 }, colRosa: { t: 'collar', n: 'Collar rosa palo', c: '#c77b86', p: 30 }, colBlanco: { t: 'collar', n: 'Collar blanco roto', c: '#e8e0cc', p: 30 },
+  colCuero: { t: 'collar', n: 'Collar de cuero curtido', c: '#7a4a26', p: 45, cuero: 1 }, colCueroN: { t: 'collar', n: 'Collar de cuero negro', c: '#2a211c', p: 55, cuero: 1 },
+  manParda: { t: 'manta', n: 'Manta de lana parda', c: '#7a5a3a', p: 60 }, manRoja: { t: 'manta', n: 'Manta de lana roja', c: '#9a2a20', p: 70 }, manVerde: { t: 'manta', n: 'Manta verde de abrigo', c: '#3d5a34', p: 70 }, manCuadros: { t: 'manta', n: 'Manta de cuadros', c: '#33507a', p: 85, cuadros: 1 },
+  pienso1: { t: 'pienso', n: 'Pienso de calidad', p: 35, r: 12, d: '12 raciones. Al dar de comer, +2 de forma' }, pienso2: { t: 'pienso', n: 'Pienso de carrera', p: 60, r: 12, d: '12 raciones. Al dar de comer, +3 de forma y menos cansancio' },
+  botiquin: { t: 'botiquin', n: 'Botiquín', p: 30, r: 3, d: '3 curas en casa para uñas, almohadillas y agujetas' },
+  comedero: { t: 'mejora', n: 'Comederos altos', p: 60, d: 'Comen a gusto: la comida da un poco más de forma' }, caseta: { t: 'mejora', n: 'Caseta caliente', p: 200, d: 'Sin frío en invierno y descansan mejor cada noche' }, patio: { t: 'mejora', n: 'Patio más grande', p: 260, d: 'Caben 10 galgos y los paseos y juegos unen más' } };
+export const PIENSOS = { pienso1: { form: 2 }, pienso2: { form: 3, car: -4 } };
+export function pegaComprar(e, k, din) { const q = TIENDA[k]; if (!q) return 'No está a la venta'; if ((q.t === 'collar' || q.t === 'manta') && e.inv.cos.includes(k)) return 'Ya lo tienes'; if (q.t === 'mejora' && e.mej[k]) return 'Ya está hecho'; if (q.t === 'pienso' && e.inv[k] >= 60) return 'El granero está lleno'; if (q.t === 'botiquin' && e.inv.botiquin >= 12) return 'El botiquín está lleno'; if (din != null && din < q.p) return `Te faltan ${q.p - din} reales`; return '' }
+export function comprar(e, k) { const q = TIENDA[k], p = pegaComprar(e, k); if (p) return p; if (q.t === 'collar' || q.t === 'manta') e.inv.cos.push(k); else if (q.t === 'mejora') e.mej[k] = 1; else { e.inv[k] = (e.inv[k] || 0) + q.r; if (q.t === 'pienso' && !e.pienso) e.pienso = k } apunta(e, 'Compras: ' + q.n.toLowerCase()); return '' }
+export function ponerAjuar(e, d, t, k) { if (k && (!TIENDA[k] || TIENDA[k].t !== (t === 'col' ? 'collar' : 'manta') || !e.inv.cos.includes(k))) return false; d.cos[t] = k || ''; return true }
+
+// Logros del criadero: [id, nombre, cómo, premio en reales, comprobación]
+const mios = e => e.perros.filter(d => !d.pres);
+export const LOGROS = [
+  ['cachorro', 'Primer cachorro', 'Elige tu primer cachorro', 20, e => !e.camIni],
+  ['carrera', 'Primera carrera', 'Corre una liebre con un galgo criado en casa', 20, e => e.est.car >= 1],
+  ['cobro', 'Primera liebre', 'Un galgo de casa cobra una liebre', 30, e => e.est.cob >= 1],
+  ['cobro10', 'Buena mano', 'Los de casa cobran 10 liebres', 70, e => e.est.cob >= 10],
+  ['rayo', 'Como el rayo', 'Pasa de 60 km/h con tu collera', 40, e => e.est.kmh >= 60],
+  ['ent10', 'Constancia', 'Haz 10 entrenamientos', 25, e => e.est.ent >= 10],
+  ['ent50', 'Escuela de galgos', 'Haz 50 entrenamientos', 70, e => e.est.ent >= 50],
+  ['redondo', '¡Redondo!', 'Saca un entrenamiento redondo', 20, e => e.est.red >= 1],
+  ['arena', 'Pista de arena', 'Entrena en la pista de arena', 15, e => e.est.arena >= 1],
+  ['camino', 'Camino largo', 'Haz el paseo de fondo por el camino', 15, e => e.est.camino >= 1],
+  ['cuida', 'Buen cuidador', 'Cuida a los tuyos 100 veces', 40, e => e.est.cui >= 100],
+  ['vinculo', 'Uña y carne', 'Un galgo con 95 de vínculo', 30, e => mios(e).some(d => d.vin >= 95)],
+  ['vacunas', 'Cartilla al día', 'Todos los de casa vacunados (al menos dos)', 25, e => { const l = mios(e).filter(d => etapa(e, d) !== 'retirado'); return l.length >= 2 && l.every(d => !vacunaPendiente(e, d)) }],
+  ['ajuar', 'Bien vestido', 'Ponle collar y manta nuevos a un galgo', 15, e => mios(e).some(d => d.cos.col && d.cos.man)],
+  ['camada', 'Primera camada', 'Nace una camada en tu casa', 50, e => e.est.cam >= 1 || mios(e).some(d => d.cams > 0)],
+  ['tres', 'Tres generaciones', 'Cría al nieto de tu primer cachorro', 80, e => e.perros.some(d => d.gen >= 3) || Object.values(e.arc).some(q => q.gen >= 3)],
+  ['familias', 'Familias de confianza', 'Cinco galgos viven con familias de confianza', 30, e => e.fam >= 5],
+  ['honores', 'Retiro con honores', 'Retira a un veterano en casa', 40, e => e.perros.some(d => d.ret && !d.pres)],
+  ['mejora', 'Casa mejorada', 'Haz una mejora en la perrera', 20, e => !!(e.mej.comedero || e.mej.caseta || e.mej.patio)],
+  ['jornada30', 'Treinta jornadas', 'Llega a la jornada 30', 50, e => e.jor >= 30]];
+export function comprobarLogros(e) { const n = []; for (const [id, , , p, f] of LOGROS) if (!e.log[id]) { let ok = false; try { ok = f(e) } catch (x) { } if (ok) { e.log[id] = e.jor; n.push({ id, p, n: LOGROS.find(q => q[0] === id)[1] }) } } return n }
+
+// Apodos que se ganan; el jugador elige uno o escribe el suyo
+export const limpiaApodo = s => String(typeof s === 'string' ? s : '').replace(/[^\p{L}\p{N} .'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+export function apodosDe(e, d) { const g = (m, h) => d.sx === 'h' ? h : m, p = pelajeDe(d.g), l = [g({ negro: 'el Moreno', canela: 'el Rubio', barcino: 'el Barcino', blanco: 'el Blanco', berrendo: 'el Pinto' }[p], { negro: 'la Morena', canela: 'la Rubia', barcino: 'la Barcina', blanco: 'la Blanca', berrendo: 'la Pinta' }[p])];
+  const P = d.pal; if (P.cob >= 5) l.push(g('el Cazador', 'la Cazadora')); if (P.kmh >= 58) l.push(g('el Rayo', 'la Saeta')); if (P.car >= 25) l.push(g('el de Siempre', 'la de Siempre')); if (P.qui >= 60) l.push(g('el Bailarín', 'la Bailarina')); if (P.cai >= 3) l.push(g('el Duro', 'la Dura'));
+  const ve = a => valor(e, d, a) >= 82; if (ve('fondo')) l.push(g('el Incansable', 'la Incansable')); if (ve('salida')) l.push(g('el Cohete', 'la Cohete')); if (ve('vista')) l.push(g('Ojo de Halcón', 'Ojo de Halcón')); if (d.vin >= 95) l.push(g('el Fiel', 'la Fiel'));
+  const t = etapa(e, d); if (t === 'veterano' || t === 'retirado') l.push(g('el Abuelo', 'la Abuela')); if (d.cams >= 2) l.push('la Madraza'); if (d.sx === 'm' && Object.values(e.arc).filter(q => q.p === d.id).length >= 8) l.push('el Patriarca'); return [...new Set(l)] }
+// Edad para la ficha: llega con 8 semanas y cada jornada son unos tres meses de su vida
+export function edadTexto(e, d) { if (d.pres) return 'unos 3 años'; const m = 2 + edadDe(e, d) * 3, a = floor(m / 12), r = m % 12; if (!a) return `${m} meses`; return `${a} ${a > 1 ? 'años' : 'año'}${r ? ` y ${r} meses` : ''}` }
+// antepasados de antes del archivo: nombre inventado, siempre el mismo para el mismo hueco
+export function antepasado(id, lado, n) { const z = mulb(id * 7919 + lado * 104729 + n * 31), sx = lado ? 'h' : 'm'; return { n: NOM[sx][floor(z() * 20)], sx, pel: PELAJES[floor(z() * 5)], fund: 1, due: de2(z, ['la sierra', 'Talavera', 'la Mancha', 'Medina', 'Tierra de Campos', 'Madrigal', 'el Campo de Montiel']) } }
+const de2 = (z, l) => 'un cortijo de ' + l[floor(z() * l.length)];
+const EXTRAS = () => ({ inv: { cos: [], pienso1: 0, pienso2: 0, botiquin: 1 }, mej: { comedero: 0, caseta: 0, patio: 0 }, pienso: '', est: { car: 0, cob: 0, ent: 0, red: 0, cui: 0, kmh: 0, arena: 0, camino: 0, cam: 0 }, log: {}, pend: [] });
+function sanExtras(o, e) { const X = EXTRAS(), I = obj(o.inv), M = obj(o.mej), S = obj(o.est), L = obj(o.log); e.inv = { cos: [...new Set(lista(I.cos).filter(k => TIENDA[k] && (TIENDA[k].t === 'collar' || TIENDA[k].t === 'manta')))], pienso1: ent(I.pienso1, 0, 99, 0), pienso2: ent(I.pienso2, 0, 99, 0), botiquin: ent(I.botiquin, 0, 20, o.inv ? 0 : 1) }; e.mej = {}; for (const k in X.mej) e.mej[k] = M[k] ? 1 : 0; e.pienso = PIENSOS[o.pienso] ? o.pienso : ''; e.est = {}; for (const k in X.est) e.est[k] = ent(S[k], 0, 1e7, 0); e.log = {}; for (const [id] of LOGROS) if (L[id] != null) e.log[id] = ent(L[id], 0, 1e6, 1); e.pend = lista(o.pend).filter(t => typeof t === 'string').slice(0, 8).map(t => t.slice(0, 220)) }
+
+// Cartera: el dinero del juego, compartido con la Temporada (index.html). Misma clave y forma para todos (ver NOTAS.md)
+export const CARTERA = 'galgos-llanura-v1-cartera', DIN0 = 150;
+export function leerCartera(alm = globalThis.localStorage) { try { const o = JSON.parse(alm.getItem(CARTERA)); if (o && Number.isFinite(o.din)) return { v: 1, din: max(0, round(o.din)), mov: lista(o.mov).filter(Array.isArray).slice(0, 30) } } catch (x) { } return { v: 1, din: DIN0, mov: [] } }
+export function moverCartera(cant, concepto = '', alm = globalThis.localStorage) { cant = round(+cant || 0); const c = leerCartera(alm); if (c.din + cant < 0) return null; c.din = min(9999999, c.din + cant); c.mov.unshift([Date.now(), cant, String(concepto).slice(0, 60)]); c.mov.length = min(c.mov.length, 30); try { alm.setItem(CARTERA, JSON.stringify(c)) } catch (x) { return null } return c }
+// lo que paga el cortijo por una carrera con tu collera (la Temporada da sus premios aparte)
+export const pagaCarrera = r => r && !r.finPartida && !r.mecanica ? min(40, 4 + round(num(+r.puntos, 0, 999, 0) / 8) + (r.cobrada || r.cobro ? 8 : 0)) : 0;
+if (typeof window !== 'undefined') window.GalgosCartera = { clave: CARTERA, leer: () => leerCartera(), mover: (c, t) => moverCartera(c, t) };
 
 // ---- el paso de una jornada. Nada empeora por no entrar: solo avanza cuando el jugador quiere
 export function pasarJornada(e) {

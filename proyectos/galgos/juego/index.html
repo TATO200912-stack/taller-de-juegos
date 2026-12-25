@@ -24,6 +24,7 @@
       <button class="mi prin" id="bSolo" data-d="Una jornada de liebres en la finca de hoy, con tus tres colleras."><i data-ic="jugar"></i><span>Salir al campo<small class="sub" id="soloD"></small></span></button>
       <button class="mi" data-pag="pPrep" data-d="Tu nombre, el rival de la máquina, lo difícil que es encontrar la liebre y la capa del caballo."><i data-ic="liebre"></i><span>Preparar la jornada</span></button>
       <button class="mi" id="bComp" data-d="Tu galgo contra otro, collar contra collar. Duelo al mejor de tres o torneo de cuatro u ocho."><i data-ic="trofeo"></i><span>Competición</span></button>
+      <button class="mi" id="bTemp" data-d="Nueve jornadas en fincas distintas contra galgueros con nombre. Clasificación, premios en reales del juego, copa y trofeos."><i data-ic="trofeo"></i><span>Temporada<small class="sub" id="tempD"></small></span></button>
       <button class="mi" id="bCria" data-d="Cría un cachorro, cuídalo y entrénalo. Tu collera sale luego como cuarta opción."><i data-ic="huella"></i><span>Mis galgos</span></button>
       <button class="mi" id="bEnt" data-d="Contra el reloj, con la liebre mecánica por un trazado fijo. Cada finca guarda su récord."><i data-ic="crono"></i><span>Entrenamiento</span></button>
       <button class="mi" data-pag="pAmi" data-d="Cuadrilla de hasta seis galgueros en línea: uno crea la sala y los demás se unen con su código."><i data-ic="amigos"></i><span>Jugar con amigos</span></button>
@@ -728,7 +729,7 @@ function dice(m){const e=document.createElement('div');e.textContent=m;$('feed')
 function letrero(t,s,seg=2.4){gran=[t,s||''];tGran=seg}
 function velo(){$('velo').style.opacity=1;velaT=.45}
 const nomDe=id=>(J.d[id]||{}).nom||'Alguien';
-function alEvento(m){if(!m||typeof m!=='object')return;const n={x:+m.x||0,z:+m.z||0},marcaR=v=>{if(v>=marca[1])marca=[REP.length,v]};
+function alEvento(m){if(!m||typeof m!=='object')return;if(window.GalgosTemporada&&window.GalgosTemporada.ev(m))return;const n={x:+m.x||0,z:+m.z||0},marcaR=v=>{if(v>=marca[1])marca=[REP.length,v]};
   switch(m.t){
     case'j':if(m.comp&&J.comp&&m.comp.ins.length!==J.comp.ins.length||m.comp&&!J.comp)setTimeout(()=>retratos(m.comp.ins.map((b,i)=>({b,color:'#c8371f',s:i+1}))),50);Object.assign(J,{comp:m.comp,bus:m.bus|0,d:m.d,v:m.v,N:m.N,modo:m.modo});colDib='';break;
     case'ev':dice(String(m.m));break;
@@ -765,7 +766,7 @@ function resultados(){if(J.comp&&J.comp.ins)return resultadosComp();let parte=nu
    +(solo?'':'<h3>La cuadrilla</h3><table><tr><th>Galguero</th><th class="n">Carreras</th><th class="n">Cobradas</th><th class="n">Mejor carrera</th><th class="n">Puntos</th></tr>'+f.map(p=>`<tr><td><i class="pt" style="background:${COLS[p.c]}"></i>${esc(p.nom)}</td><td class="n">${p.runs}</td><td class="n">${p.cob}</td><td class="n">${p.mej}</td><td class="n"><b>${p.pts}</b></td></tr>`).join('')+'</table>')
    +(pa.length?'<h3>En el criadero</h3><p>'+pa.map(esc).join(' ')+'</p>':'')
    +`<p class="nota" style="margin-top:1rem">En total llevas ${H.j} ${H.j===1?'jornada':'jornadas'}, ${H.l} ${H.l===1?'liebre':'liebres'} y ${H.c} ${H.c===1?'cobrada':'cobradas'}. Tu mejor carrera: ${LS.g('rec',0)} puntos.${esH?'':' El anfitrión puede empezar otra jornada.'}</p>`;
-  html('bOtra',UI.icono('jugar')+(solo?'Otra jornada':'Otra jornada con la cuadrilla'));musica('victoria');$('bOtra').hidden=!esH;abreOv('fin');if(nuevo)LS.s('recp',yo.pts)}
+  html('bOtra',UI.icono('jugar')+(solo?'Otra jornada':'Otra jornada con la cuadrilla'));musica('victoria');$('bOtra').hidden=!esH;abreOv('fin');if(nuevo)LS.s('recp',yo.pts);if(window.GalgosTemporada)window.GalgosTemporada.finJornada()}
 
 // ================= COMPETICIÓN (pantallas) =================
 let cmpDib='';
@@ -977,6 +978,8 @@ $('nm').value=$('nm2').value=LS.g('nm','');
 let montando=null;
 function montaCriadero(){return montando||(montando=(async()=>{try{const CRI=await traer('./criadero.js');CRIA=CRI.crearCriadero(THREE,{renderer,scene,camera,campo:()=>campo,A:()=>A||AR,caballo:()=>CAB,sonido:SND,alSalir:()=>{limpiaMundo();menuVer(true)},alElegirCollera:()=>{limpiaMundo();me.propia=true;menuVer(true);$('bSolo').click()}})}catch(e){console.warn('criadero.js:',e.message);CRIA=null}montando=null;return CRIA})())}
 $('bCria').onclick=async()=>{lee();SND.iniciar();const b=$('bCria'),sp=b.querySelector('span'),t=b.dataset.t||(b.dataset.t=sp.textContent);if(!cargado||!CRIA){sp.textContent='Cargando a tus galgos…';b.disabled=true}await lista();if(!CRIA)await montaCriadero();sp.textContent=t;b.disabled=false;if(!CRIA){estado('No se ha podido abrir el criadero. Pulsa otra vez para reintentarlo.');return}estado('');if(jugando||CRIA.abierto)return;menuVer(false);limpiaMundo();try{await CRIA.abrir()}catch(e){console.warn('criadero.abrir',e);menuVer(true)}};
+// Temporada (temporada.js, de Carrera): calendario de jornadas, rivales, clasificación, premios, trofeos e historial de los galgos
+import('./temporada.js?v=2512').then(M=>{window.GalgosTemporada=M.crearTemporada({UI,LS,PFX,esc,COLS,cols,validaCollera,empiezaH,montarCampo,aplicaImagen,lista,lee,abreOv,cierraOv,emite,aviso,G:()=>G,J,me,campo:()=>campo,jugando:()=>jugando,esH:()=>esH});$('bTemp').onclick=async()=>{lee();SND.iniciar();await lista();if(!jugando)window.GalgosTemporada.abrir()}}).catch(e=>{console.warn('temporada.js:',e.message);$('bTemp').hidden=true});
 function menuVer(v){$('menu').hidden=!v;ver('ayudaNav',v&&!document.body.classList.contains('tac'));ver('mprog',v&&!cargado);if(v){pagina('pPri',true);refrescaMenu();musica('menu');pintaNav();if(entrada!=='raton')enfoca($('pPri'))}tam()}
 
 // tiempo del día (campo.js): lo elige quien lleva la partida y lo manda con la semilla

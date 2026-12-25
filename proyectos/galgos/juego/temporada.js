@@ -132,14 +132,14 @@ export function crearTemporada(d = {}) {
     try { d.lee && d.lee(); await d.lista(); if (d.jugando()) return; cerrar(true); await montaFinca(c); const tok = 's' + t.num + '-' + j + '-' + Date.now();
       conHora(c, () => d.empiezaH('cuadrilla', RIVALES[c.riv].nv, null, null, null)); const G = d.G(); if (!G) return; G.temp = tok; activa = { modo: 'solo', j, tok, carr: {} };
       const p = G.P.ia; if (p) { p.nom = RIVALES[c.riv].n; const ext = d.validaCollera(colleraRival(c.riv)); if (ext) { p.ext = [ext]; p.cs = null; p.col = p.col.slice(0, 3).concat([ext.g.map(b => ({ ...b, fo: 100 }))]); p.sel = p.col.length - 1 } G.suc = true }
-      try { d.dice && d.dice('Temporada ' + t.num + ' · jornada ' + (j + 1) + ' de ' + t.cal.length + ': ' + FINCAS[c.f].n + '. Hoy sale contigo ' + RIVALES[c.riv].n + '.', 'trofeo') } catch (e) { }
+      try { d.aviso && d.aviso('Temporada ' + t.num + ' · jornada ' + (j + 1) + ' de ' + t.cal.length + ': ' + FINCAS[c.f].n + '. Hoy sale contigo ' + RIVALES[c.riv].n + '.', 'trofeo') } catch (e) { }
     } catch (e) { console.warn('temporada: no se pudo empezar la jornada', e); aviso('No se pudo empezar la jornada.') } finally { ocupado = false } }
   async function correrAmigos() {
     if (ocupado || d.jugando()) return; let t = S.am; if (!t || t.fin) t = nueva('amigos'); const j = sigJ(t), c = t.cal[j]; ocupado = true; aviso('Preparando ' + FINCAS[c.f].n + ' para la cuadrilla…');
     try { d.lee && d.lee(); await d.lista(); if (d.jugando()) return; cerrar(true); await montaFinca(c); const LS = d.LS, h = LS.g('hora', 'manana'), w = LS.g('tiempo', 'despejado'); LS.s('hora', c.hora); LS.s('tiempo', c.tiempo);
       const tok = 'a' + t.num + '-' + j + '-' + Date.now(); activa = { modo: 'amigos', j, tok, carr: {}, espera: 1 }; const b = $('bHost'); if (b) b.click();
       let G = null; for (let i = 0; i < 100 && !(G = d.jugando() && d.G()); i++) await new Promise(r => setTimeout(r, 200)); LS.s('hora', h); LS.s('tiempo', w);
-      if (G && G.modo === 'cuadrilla') { G.temp = tok; activa.espera = 0; try { d.dice && d.dice('Temporada con amigos · jornada ' + (j + 1) + ' de ' + t.cal.length + ': ' + FINCAS[c.f].n + '. Pasa el código a tus amigos.', 'amigos') } catch (e) { } } else activa = null
+      if (G && G.modo === 'cuadrilla') { G.temp = tok; activa.espera = 0; try { d.aviso && d.aviso('Temporada con amigos · jornada ' + (j + 1) + ' de ' + t.cal.length + ': ' + FINCAS[c.f].n + '. Pasa el código a tus amigos.', 'amigos') } catch (e) { } } else activa = null
     } catch (e) { console.warn('temporada: sala', e); activa = null } finally { ocupado = false } }
 
   // ---- fin de una jornada (lo llama resultados() de index.html, en todos los equipos)
