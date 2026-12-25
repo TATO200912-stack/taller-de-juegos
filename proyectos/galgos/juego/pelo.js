@@ -145,7 +145,11 @@ const F_NORMAL = `#include <clearcoat_normal_fragment_begin>
 if(uCapaP>.5)normal=normalize(vNormal)*faceDirection; // capas: normal lisa, sin el relieve de la piel (de canto el relieve da puntos blancos y negros)
 {vec3 tv=normalize(vPV-normal*dot(vPV,normal));
  float al=0.;
+
+#if PDBG!=14
  if(uCapaP>.5)normal=normalize(normal+tv*.35*vPH*uVisP);
+#endif
+
  else{ // piel: poros, venas, tendones de las patas, pliegues del codo y del cuello, cicatrices y grumos de barro (relieve)
   float px=pxP,fd=smoothstep(.004,.0009,px);al=(vnP(vPR*650.)-.5)*.00022*smoothstep(.0012,.0004,px);
   if(vPZ.x>.01){vec3 qv=vPR*vec3(15.,11.,13.)+(vnP(vPR*9.)-.5)*3.2;float r1=1.-abs(vnP(qv)*2.-1.),r2=1.-abs(vnP(qv*2.1+9.)*2.-1.);al+=vPZ.x*(.0024*smoothstep(.80,1.,r1)+.0011*smoothstep(.84,1.,r2))*smoothstep(.012,.003,px);}
@@ -179,11 +183,23 @@ vec3 fibP=vec3(0.);
  // barro fresco y escarcha: brillo de agua y destellos de hielo
  float nh=saturate(dot(normal,H));reflectedLight.directSpecular+=lc*saturate(nl)*(sanP*sanF*.05*pow(nh,90.)+barP*(1.-uSecP)*.06*pow(nh,70.)+escP*.9*step(.988,hsP(floor(vPR*2600.)))*pow(nh,8.));
  // terminador suave y algo cálido: la luz se cuela entre el pelo y bajo la piel antes de la sombra
- float wr=saturate((nl+.38)/1.38)-saturate(nl);reflectedLight.directDiffuse+=lc*dc*wr*pel*vec3(.55,.42,.32);
+ float wr=saturate((nl+.38)/1.38)-saturate(nl);
+#if PDBG==11
+if(uCapaP>.5)wr=0.;
+#endif
+reflectedLight.directDiffuse+=lc*dc*wr*pel*vec3(.55,.42,.32);
  // orejas y pliegues finos a contraluz: la luz atraviesa la piel y sale rojiza (no la tapa la sombra de la propia oreja)
  float fi=vPZ.z;if(fi>.01){vec3 su=mix(lc,lu,.8);float at=saturate(-nl*.75+.25)*(.25+.75*pow(saturate(dot(-L,V)),2.5));reflectedLight.directDiffuse+=su*fi*at*uTraP.z*(vec3(.90,.24,.11)*(.25+.75*sqrt(saturate(dc*3.)))+dc*.4);}
  // contorno: las puntas del pelo encendidas cuando el sol viene de detrás
- reflectedLight.directDiffuse+=lT*pel*pow(1.-nv,2.4)*pow(saturate(dot(-L,V)),2.)*visT*(dc*.55+.03)*(1.-.5*humP);
+ 
+#if PDBG==12
+if(uCapaP<.5)
+#endif
+reflectedLight.directDiffuse+=lT*pel*pow(1.-nv,2.4)*pow(saturate(dot(-L,V)),2.)*visT*(dc*.55+.03)*(1.-.5*humP);
+
+#if PDBG==13
+if(uCapaP<.5)
+#endif
  reflectedLight.indirectDiffuse*=1.+.30*rim*pel;}
 #endif
 #include <lights_fragment_end>
