@@ -17,7 +17,8 @@ for s,l in((1,'I'),(-1,'D')):
 id={h[0]:i for i,h in enumerate(hu)}
 # --- pesos
 D=dist(S,V,lambda o:o[4] if o[5]=='u' else None);W=np.zeros((n,len(hu)));dmin=np.minimum.reduce(list(D.values()))
-import os as _os;tau={'tronco':.012,'cuello':.012,'fem':float(_os.environ.get('TF','.012')),'hum':float(_os.environ.get('TH','.012')),'esc':.014}
+import os as _os
+tau={'tronco':.012,'cuello':.012,'fem':float(_os.environ.get('TF','.012')),'hum':float(_os.environ.get('TH','.012')),'esc':.014}
 G_={k:np.exp(-(e-dmin)/tau.get(k,.004)) for k,e in D.items()};tot=sum(G_.values());G_={k:v/tot for k,v in G_.items()}
 def cadena_z(x,nodos,anch):
     """reparte a lo largo de x (creciente) entre huesos cuyos limites son nodos; anch=semiancho de mezcla"""
@@ -43,20 +44,10 @@ for l,m in(('I',lado),('D',~lado)):
 u_=(V-G.HO)@G.HA;v_=(V-G.HO)@G.HV;ran=np.interp(u_,RU,RV);bo=(u_>UC-.035)&(u_<.27)&(D['cabeza']<.05)&(np.abs(x)<.05)
 W=difunde(W,T,5,n)
 # axila e ijada: la piel entre la pata y el tronco se reparte en una banda ancha para que al plegarse no se den la vuelta los triangulos
-import os as _os;AX_IT=int(_os.environ.get('AX_IT','20'));AX_K=float(_os.environ.get('AX_K','3'))
+AX_IT=int(_os.environ.get('AX_IT','20'));AX_K=float(_os.environ.get('AX_K','3'))  # medido en caida17 (3 semillas): area de piel dada la vuelta -10 %; el galope igual
 for pata,cuerpo in((('humI','humD','escI','escD'),('tor1','tor2','cuerpo')),(('femI','femD'),('pelvis','lum1','cuerpo'))):
     a_=W[:,[id[k] for k in pata]].sum(1);b_=W[:,[id[k] for k in cuerpo]].sum(1);m_=np.clip(np.minimum(a_,b_)*AX_K,0,1);m_=np.clip(difunde(m_[:,None],T,8,n)[:,0]*2,0,1)*(y<.62)
     if AX_IT: W=W*(1-m_[:,None])+difunde(W,T,AX_IT,n)*m_[:,None]
-# el suelo del pecho entre los codos va con el esternon (antes lo arrastraban los humeros y se arrugaba al llevar las manos atras);
-# la ijada delante del muslo y la ingle, a medias con la pelvis y el lomo
-AXX=float(_os.environ.get('AXX','.042'));IJ=float(_os.environ.get('IJ','.5'));ING=float(_os.environ.get('ING','.03'))
-tro=np.zeros_like(W)
-for w_,k in zip(cadena_z(z,[-.215,-.125,.000,.110],.075),['pelvis','lum1','cuerpo','tor1','tor2']): tro[:,id[k]]=w_
-pec=(1-paso(np.abs(x),AXX-.024,AXX))*paso(z,.06,.10)*(1-paso(z,.31,.35))*(1-paso(y,.47,.53))
-ij=np.maximum(IJ*paso(y,.47,.53)*paso(z,-.27,-.21)*(1-paso(z,-.14,-.10)),(1-paso(np.abs(x),ING*.3,ING))*paso(y,.44,.50)*paso(z,-.30,-.24)*(1-paso(z,-.14,-.10))) if IJ>0 else np.zeros(n)
-for ks,f_ in((('humI','humD','escI','escD'),pec),(('femI','femD'),ij)):
-    ix=[id[k] for k in ks];q_=W[:,ix]*f_[:,None];W[:,ix]-=q_;W+=tro*q_.sum(1,keepdims=True)
-W=difunde(W,T,2,n)
 anc=np.interp(u_,[UC-.030,UC-.004,UC+.004],[.016,.004,.0006]);g=paso(ran-v_,-anc,anc);f=paso(u_,UC-.035,UC-.012)*bo
 Wm=np.zeros_like(W);Wm[:,id['mandibula']]=g;Wm[:,id['cabeza']]=1-g;W=W*(1-f[:,None])+Wm*f[:,None]
 # labios cerrados: la ranura de la escultura (3-4 mm, para que la malla la resuelva limpia) se cierra moviendo los bordes hasta la linea (0,15 mm)
