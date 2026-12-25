@@ -48,7 +48,7 @@ export function definirMuneco(J, ex, dedo, tipo) {
   d('tor1', 'cuerpo'); d('cuerpo', 'lum1'); d('lum1', 'pelvis'); d('escI', 'femI', .94, 1.04); d('escD', 'femD', .94, 1.04); d('escI', 'femD', .95, 1.04); d('escD', 'femI', .95, 1.04); d('cuerpo', 'est', .92, 1.08); d('tor1', 'lum1', .86, 1.02);
   d('tor2', 'cue1'); d('cue1', 'cue2'); d('cue2', 'cue3'); d('cue3', 'cabeza'); 
   for (const L of ['I', 'D']) {
-    { const f_ = (globalThis.GXP || {}).fh || 1, dh = (a, b, lo, hi) => d(a, b, 1 - (1 - lo) * f_, 1 + (hi - 1) * f_); dh('esc' + L, 'hum' + L, .95, 1.03); dh('hum' + L, 'tor2', .94, 1.06); dh('hum' + L, 'est', .93, 1.07); dh('hum' + L, 'tor1', .94, 1.06); } /* el hombro resbala poco sobre el pecho: más holgura estiraba la piel del pecho al primer golpe */
+    d('esc' + L, 'hum' + L, .985, 1.01); d('hum' + L, 'tor2', .98, 1.02); d('hum' + L, 'est', .975, 1.025); d('hum' + L, 'tor1', .98, 1.02); /* el hombro casi no resbala sobre el pecho: con más holgura la piel del pecho y la axila se estiraba al primer golpe */ 
     d('hum' + L, 'rad' + L); d('rad' + L, 'car' + L); d('car' + L, 'ded' + L); d('ded' + L, 'pm' + L); d('car' + L, 'pm' + L);
     d('fem' + L, 'tib' + L); d('tib' + L, 'met' + L); d('met' + L, 'dedp' + L); d('dedp' + L, 'pp' + L); d('met' + L, 'pp' + L);
   }
@@ -57,7 +57,7 @@ export function definirMuneco(J, ex, dedo, tipo) {
   // lateral: s grados hacia fuera y «si» hacia dentro (si se omite, igual): la pata no se cruza bajo el pecho ni la barriga (eso plegaba la piel de la axila y la ijada)
   const bis = (g, a, b, pa, lo, hi, s, si = s) => { const izq = /I$/.test(a); B.push({ g, a: id[a], b: id[b], pa: pa ? id[pa] : -1, lo: lo * RAD, hi: hi * RAD, sLo: -Math.sin((izq ? si : s) * RAD), sHi: Math.sin((izq ? s : si) * RAD) }); };
   for (const L of ['I', 'D']) {
-    bis(0, 'hum' + L, 'rad' + L, null, (globalThis.GXP || {}).hlo || -64, (globalThis.GXP || {}).hhi || 80, (globalThis.GXP || {}).hs || 28, 14); bis(0, 'rad' + L, 'car' + L, 'hum' + L, -36, 99, 10); bis(0, 'car' + L, 'ded' + L, 'rad' + L, -140, 32, 12);
+    bis(0, 'hum' + L, 'rad' + L, null, -60, 74, 26, 14); bis(0, 'rad' + L, 'car' + L, 'hum' + L, -36, 99, 10); bis(0, 'car' + L, 'ded' + L, 'rad' + L, -140, 32, 12);
     bis(1, 'fem' + L, 'tib' + L, null, -94, 56, 30, 10); bis(1, 'tib' + L, 'met' + L, 'fem' + L, -79, 56, 10); bis(1, 'met' + L, 'dedp' + L, 'tib' + L, -31, 106, 12);
   }
   // conos: el hueso a→b no se aparta más de «max» de donde lo llevaría su padre (cintura g o hueso pa0→pa1), con la lateral de la cintura gl
