@@ -106,10 +106,10 @@ const F_CAPA = `
 prepP();
 if(uCapaP>.5){if(vPL<.03){gl_FragColor=vec4(0.);return;}vec3 nP=normalize(vPN),tP=normalize(vPT);float c0,fo,w;escalaP(pxP,c0,fo,w);
  vec3 m=mechaP(vPR,tP,GIRP*nP,vPH,c0,fo,w);vec3 fx=dFdx(vViewPosition),fy=dFdy(vViewPosition),nF=cross(fx,fy);float nvF=abs(dot(nF,normalize(vViewPosition)))*inversesqrt(max(dot(nF,nF),1e-20)); // cara real del triángulo: si mira de frente (piel plegada, normal con piel torcida) no es contorno
- cobP=mix(m.x,clamp(1.1-vPH*1.25,0.,1.),.25)*smoothstep(0.,.15,uVisP)*smoothstep(.02,.55,vPB)*(1.-cicP)*smoothstep(.55,.30,nvF)*(1.-smoothstep(.12,.55,vPQ.y))*(1.-vPZ.w); // ni en los huecos (garganta, axila, ingle) ni junto a ojos y bocaif(cobP<.07){gl_FragColor=vec4(0.);return;}
- float k=uVisP*(.4+.6*vPB)*(.25+.75*finoP(c0,fo));tonV=mix(vec3(1.),hebraP(.35+.65*m.z,m.y)*(.66+.68*vetaP(vPR,tP,1./(c0*3.))),k*.85); // el contorno, del tono del manto: poca variación entre hebras (si no, sal y pimienta)tonP=dot(tonV,vec3(.3333));
-
-}
+ cobP=mix(m.x,clamp(1.1-vPH*1.25,0.,1.),.25)*smoothstep(0.,.15,uVisP)*smoothstep(.02,.55,vPB)*(1.-cicP)*smoothstep(.55,.30,nvF)*(1.-smoothstep(.12,.55,vPQ.y))*(1.-vPZ.w); // ni en los huecos (garganta, axila, ingle) ni junto a ojos y boca
+ if(cobP<.07){gl_FragColor=vec4(0.);return;}
+ float k=uVisP*(.4+.6*vPB)*(.25+.75*finoP(c0,fo));tonV=mix(vec3(1.),hebraP(.35+.65*m.z,m.y)*(.66+.68*vetaP(vPR,tP,1./(c0*3.))),k*.85); // el contorno, del tono del manto: poca variación entre hebras (si no, sal y pimienta)
+ tonP=dot(tonV,vec3(.3333));}
 `;
 const F_COLOR = `{
  if(uCapaP<.5){vec3 tP=normalize(vPT);float px=pxP,cf=smoothstep(.03,.5,vPL)*uVisP;
@@ -145,17 +145,14 @@ const F_NORMAL = `#include <clearcoat_normal_fragment_begin>
 if(uCapaP>.5)normal=normalize(vNormal)*faceDirection; // capas: normal lisa, sin el relieve de la piel (de canto el relieve da puntos blancos y negros)
 {vec3 tv=normalize(vPV-normal*dot(vPV,normal));
  float al=0.;
-
- if(uCapaP>.5){
-}
+ if(uCapaP>.5)normal=normalize(normal+tv*.35*vPH*uVisP);
  else{ // piel: poros, venas, tendones de las patas, pliegues del codo y del cuello, cicatrices y grumos de barro (relieve)
   float px=pxP,fd=smoothstep(.004,.0009,px);al=(vnP(vPR*650.)-.5)*.00022*smoothstep(.0012,.0004,px);
   if(vPZ.x>.01){vec3 qv=vPR*vec3(15.,11.,13.)+(vnP(vPR*9.)-.5)*3.2;float r1=1.-abs(vnP(qv)*2.-1.),r2=1.-abs(vnP(qv*2.1+9.)*2.-1.);al+=vPZ.x*(.0024*smoothstep(.80,1.,r1)+.0011*smoothstep(.84,1.,r2))*smoothstep(.012,.003,px);}
   if(fd>.01&&vPQ.x+vPQ.y>.02){vec3 tP=normalize(vPT),nP=normalize(vPN),bP=normalize(cross(nP,tP)+1e-5);float u=dot(vPR,bP),v=dot(vPR,tP),fu=length(vec2(dFdx(u),dFdy(u))),fv=length(vec2(dFdx(v),dFdy(v))); // cuánto cambian por píxel: donde el peinado gira (junto al ojo) las rayas se apagan antes de hacer muaré
    float te=1.-abs(vnP(vec3(u*48.,v*4.,3.7))*2.-1.);al+=vPQ.x*.0011*smoothstep(.55,1.,te)*fd*smoothstep(.09,.03,fu*48.)*smoothstep(.9,.3,fv*4.); // tendones y venas largas de la caña
    float pl=sin(v*1100.+vnP(vec3(u*40.,v*40.,1.))*7.);al-=vPQ.y*.0009*smoothstep(.2,1.,pl)*smoothstep(1.,.35,fv*1100.)*smoothstep(.35,.65,vnP(vec3(u*25.,v*9.,8.)))*fd;} // pliegues de través
-  al-=cicP*.0007*fd;
-if(barP>.01)al+=barP*(vnP(vPR*380.)-.45)*.0012*fd*(.4+.6*uSecP);}
+  al-=cicP*.0007*fd;if(barP>.01)al+=barP*(vnP(vPR*380.)-.45)*.0012*fd*(.4+.6*uSecP);}
  {vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1)*faceDirection;vec3 gr=sign(dt)*(dFdx(al)*r1+dFdy(al)*r2);if(uCapaP<.5)normal=normalize(abs(dt)*normal-gr);}
 }`;
 // Luz de fibra (Marschner simplificado): R, brillo blanco desplazado hacia la raíz; TT, la luz que atraviesa el pelo a contraluz;
@@ -182,14 +179,11 @@ vec3 fibP=vec3(0.);
  // barro fresco y escarcha: brillo de agua y destellos de hielo
  float nh=saturate(dot(normal,H));reflectedLight.directSpecular+=lc*saturate(nl)*(sanP*sanF*.05*pow(nh,90.)+barP*(1.-uSecP)*.06*pow(nh,70.)+escP*.9*step(.988,hsP(floor(vPR*2600.)))*pow(nh,8.));
  // terminador suave y algo cálido: la luz se cuela entre el pelo y bajo la piel antes de la sombra
- float wr=saturate((nl+.38)/1.38)-saturate(nl);
-reflectedLight.directDiffuse+=lc*dc*wr*pel*vec3(.55,.42,.32);
+ float wr=saturate((nl+.38)/1.38)-saturate(nl);reflectedLight.directDiffuse+=lc*dc*wr*pel*vec3(.55,.42,.32);
  // orejas y pliegues finos a contraluz: la luz atraviesa la piel y sale rojiza (no la tapa la sombra de la propia oreja)
  float fi=vPZ.z;if(fi>.01){vec3 su=mix(lc,lu,.8);float at=saturate(-nl*.75+.25)*(.25+.75*pow(saturate(dot(-L,V)),2.5));reflectedLight.directDiffuse+=su*fi*at*uTraP.z*(vec3(.90,.24,.11)*(.25+.75*sqrt(saturate(dc*3.)))+dc*.4);}
  // contorno: las puntas del pelo encendidas cuando el sol viene de detrás
- 
-reflectedLight.directDiffuse+=lT*pel*pow(1.-nv,2.4)*pow(saturate(dot(-L,V)),2.)*visT*(dc*.55+.03)*(1.-.5*humP);
-
+ reflectedLight.directDiffuse+=lT*pel*pow(1.-nv,2.4)*pow(saturate(dot(-L,V)),2.)*visT*(dc*.55+.03)*(1.-.5*humP);
  reflectedLight.indirectDiffuse*=1.+.30*rim*pel;}
 #endif
 // en un pliegue (triángulos dados la vuelta) no hay brillo ni reflejo: es un hueco en sombra, no una cara al cielo
@@ -229,11 +223,11 @@ export function aplicarPelo(THREE, malla, o = {}) {
       compila0.call(base, s, r); Object.assign(s.uniforms, U, { uCapaP: { value: capa ? 1 : 0 } }); const cambia = (k, a, b) => { if (!s[k].includes(a)) console.warn('[pelo] no encuentro ' + a); s[k] = s[k].replace(a, b); };
       cambia('vertexShader', '#include <common>', '#include <common>\n' + V_COMUN); cambia('vertexShader', '#include <project_vertex>', V_FIN(p0));
       cambia('fragmentShader', '#include <common>', '#include <common>\n' + F_COMUN + F_MECHA); cambia('fragmentShader', '#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + F_CAPA);
-      cambia('fragmentShader', '#include <alphatest_fragment>', F_COLOR); cambia('fragmentShader', '#include <clearcoat_normal_fragment_begin>', F_NORMAL); cambia('fragmentShader', '#include <lights_fragment_end>', F_LUZ+'\n\n');
-      cambia('fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\nif(uCapaP>.5)gl_FragColor.a=cobP;\n\n\n\n\n\n\n\n\n\n\n');
+      cambia('fragmentShader', '#include <alphatest_fragment>', F_COLOR); cambia('fragmentShader', '#include <clearcoat_normal_fragment_begin>', F_NORMAL); cambia('fragmentShader', '#include <lights_fragment_end>', F_LUZ);
+      cambia('fragmentShader', '#include <dithering_fragment>', '#include <dithering_fragment>\nif(uCapaP>.5)gl_FragColor.a=cobP;');
     }; mat.customProgramCacheKey = () => claveB + '|pelo2' + p0; mat.needsUpdate = true;
   };
-  const mc = base.clone(); viste(mc, true); viste(base, false); mc.alphaToCoverage = true; soloCobertura(THREE, mc); mc.side = base.side; // la alfa solo decide la cobertura: si se escribiera, el lienzo quedaría medio transparente en el contorno y asomaría el fondo de la página (borde gris claro) // opaca como la piel (si no, three le da otro programa); el lienzo no tiene alfa
+  const mc = base.clone(); viste(mc, true); viste(base, false); mc.alphaToCoverage = true; soloCobertura(THREE, mc); mc.side = base.side; // la alfa solo decide la cobertura: si se escribiera, el lienzo quedaría medio transparente en el contorno y asomaría el fondo de la página (borde gris claro). Opaca como la piel: si no, three le da otro programa
   const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); const idx = new Float32Array(CAPAS_MAX); for (let i = 0; i < CAPAS_MAX; i++) idx[i] = i; g.setAttribute('capaP', new THREE.InstancedBufferAttribute(idx, 1)); g.instanceCount = 0;
   const m = new THREE.SkinnedMesh(g, mc); m.name = 'pelo'; m.bind(malla.skeleton, malla.bindMatrix); m.bindMode = malla.bindMode; m.position.copy(malla.position); m.quaternion.copy(malla.quaternion); m.scale.copy(malla.scale); m.boundingSphere = malla.boundingSphere || new THREE.Sphere(new THREE.Vector3(0, .8, 0), 3); m.boundingBox = malla.boundingBox || null; m.castShadow = false; m.receiveShadow = true; m.renderOrder = (malla.renderOrder || 0) + .5; // después de la piel: lo que no asoma lo descarta la profundidad
   malla.parent.add(m);
