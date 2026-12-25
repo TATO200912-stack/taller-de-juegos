@@ -162,7 +162,11 @@ normal=normalize(normal+tv*.35*vPH*uVisP);
   if(fd>.01&&vPQ.x+vPQ.y>.02){vec3 tP=normalize(vPT),nP=normalize(vPN),bP=normalize(cross(nP,tP)+1e-5);float u=dot(vPR,bP),v=dot(vPR,tP);
    float te=1.-abs(vnP(vec3(u*48.,v*4.,3.7))*2.-1.);al+=vPQ.x*.0011*smoothstep(.55,1.,te)*fd; // tendones y venas largas de la caña
    float pl=sin(v*1100.+vnP(vec3(u*40.,v*40.,1.))*7.);al-=vPQ.y*.0009*smoothstep(.2,1.,pl)*smoothstep(.35,.65,vnP(vec3(u*25.,v*9.,8.)))*fd;} // pliegues de través
-  al-=cicP*.0007*fd;if(barP>.01)al+=barP*(vnP(vPR*380.)-.45)*.0012*fd*(.4+.6*uSecP);}
+  al-=cicP*.0007*fd;
+#if PDBG==27
+al=0.;
+#endif
+if(barP>.01)al+=barP*(vnP(vPR*380.)-.45)*.0012*fd*(.4+.6*uSecP);}
  {vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1)*faceDirection;vec3 gr=sign(dt)*(dFdx(al)*r1+dFdy(al)*r2);if(uCapaP<.5)normal=normalize(abs(dt)*normal-gr);}
 }`;
 // Luz de fibra (Marschner simplificado): R, brillo blanco desplazado hacia la raíz; TT, la luz que atraviesa el pelo a contraluz;
