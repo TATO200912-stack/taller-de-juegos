@@ -546,7 +546,7 @@ function texRuido(THREE) {
 // (la comisura vista desde fuera); vA.b = 1 paladar. Lengua: vB.r = 1. Coordenadas de diseño de la cabeza: u hacia la trufa, desde el occipucio.
 const BOCA_GLSL = `float ab_=smoothstep(.02,.16,uBoca);vec3 d_=p-vec3(0.,.842,.385);float u_=dot(d_,vec3(0.,-.300,.954)),fo_=smoothstep(.097,.155,u_);
  if(vB.r>.5){float ce_=smoothstep(.0005,.0022,abs(p.x)),pa_=vn(p*2400.);cc=vec3(.55,.165,.155)*(.86+.22*pa_)*(.70+.30*ce_)*mix(.30,1.,fo_);gRug=.30;gAlt=((pa_-.5)*.00012-(1.-ce_)*.00030)*det;} // lengua: surco en medio, papilas, húmeda
- else if(vA.g>.5){cc=vec3(.075,.026,.022);gRug=.62;} // comisura por fuera: pliegue rojo muy oscuro, no un hueco negro
+ else if(vA.g>.5){cc=vec3(0.,1.,0.);gRug=.62;} // comisura por fuera: pliegue rojo muy oscuro, no un hueco negro
  else{float k_=vA.r,pl_=vA.b,cr_=sin((u_+abs(p.x)*.6)*TAU_/.0064),rg_=smoothstep(.15,.85,cr_)*smoothstep(.118,.135,u_)*smoothstep(.232,.212,u_)*smoothstep(.0010,.0028,abs(p.x));
   float pg_=smoothstep(.56,.74,vn(p*vec3(240.,480.,240.)+7.));vec3 cp_=mix(vec3(.44,.205,.195),vec3(.62,.36,.33),rg_);cp_=mix(cp_,vec3(.085,.062,.058),pg_*.75); // paladar: crestas claras en V y manchas de pigmento
   cc=mix(vec3(.36,.105,.095),cp_,pl_)*(.92+.08*vn(p*vec3(900.,300.,900.)));
