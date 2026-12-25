@@ -155,13 +155,14 @@ for s_ in(1,-1):
             P=G.Wf(P).astype(float);pieza_c(P,Nn,Tt,tt,hu_+l_,.97,1.)
 # bigotes (vibrisas) finos: en el hocico, sobre los ojos, en la mejilla y bajo la barbilla; nacen en la piel y se curvan
 rng=np.random.default_rng(7);uB=(V-G.HO)@G.HA;vB_=(V-G.HO)@G.HV
-def sobre_piel(u,v,sx,du=.004,dv=.003):
+def sobre_piel(u,v,sx,du=.004,dv=.003,lado=0):
+    ok_=np.ones(len(V),bool) if lado==0 else ((vB_-ranf(uB))*lado>.0015)  # labio de arriba (1) o mandibula (-1): un bigote no puede nacer en el otro hueso
     for k in range(6):
-        m=(np.abs(uB-u)<du*1.5**k)&(np.abs(vB_-v)<dv*1.5**k)&(V[:,0]*sx>.002)
+        m=(np.abs(uB-u)<du*1.5**k)&(np.abs(vB_-v)<dv*1.5**k)&(V[:,0]*sx>.002)&ok_
         if m.any(): break
     i=np.flatnonzero(m)[np.argmax(np.abs(V[m,0]))];return V[i],N[i]
-def bigote(u,v,sx,dir_,lg,hueso,r0=.00034):
-    b,nn=sobre_piel(u,v,sx);d=nv(nn*dir_[0]+G.HA*dir_[1]+G.HV*dir_[2]);ca=-G.HV*lg*(.04+.05*rng.random())-G.HA*lg*.06
+def bigote(u,v,sx,dir_,lg,hueso,r0=.00026):
+    b,nn=sobre_piel(u,v,sx,lado=1 if v>ranf(u) and u>.15 else -1 if hueso=='mandibula' else 0);d=nv(nn*dir_[0]+G.HA*dir_[1]+G.HV*dir_[2]);ca=-G.HV*lg*(.04+.05*rng.random())-G.HA*lg*.06
     P,Nn,Tt,tt=curvo(b-nn*.0006,b+d*lg*.5+ca*.4,b+d*lg+ca,r0,r0,nv(np.cross(d,G.HV)),5,3,lambda t:(1-t)**1.2*.88+.12,False);pieza_c(P,Nn,Tt,tt,hueso,.97,0.)
 for sx in(1,-1):
     for u in(.190,.201,.212,.223):
