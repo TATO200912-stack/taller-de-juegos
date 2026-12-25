@@ -115,16 +115,18 @@ export class Muneco {
       if (rig > 0) g.L.forEach((i, n) => { const r = g.x0[n], R = g.R, gx = c[0] + R[0][0] * r[0] + R[1][0] * r[1] + R[2][0] * r[2], gy = c[1] + R[0][1] * r[0] + R[1][1] * r[1] + R[2][1] * r[2], gz = c[2] + R[0][2] * r[0] + R[1][2] * r[1] + R[2][2] * r[2]; x[i * 3] += (gx - x[i * 3]) * rig; x[i * 3 + 1] += (gy - x[i * 3 + 1]) * rig; x[i * 3 + 2] += (gz - x[i * 3 + 2]) * rig; });
     }
   }
-  // cuerpo inerte que se acomoda: la postura animada (tgt) se encaja girada sobre el tronco tal como ha caído, y solo las patas, el cuello
-  // y la cola tienden hacia ella. El tronco queda donde lo deja la gravedad (de costado si así cayó), pero no se queda estirado ni con el cuello doblado
+  // cuerpo inerte que se acomoda: lleva todo el cuerpo, poco a poco y sin darle impulso, a la postura animada de echado de costado (tgt),
+  // girada solo sobre la vertical hasta el rumbo con el que ha caído y puesta del lado que tenga más cerca (la postura o su reflejo).
+  // Así no se queda estirada, ni panza arriba, ni con el cuello doblado
   posa(f) {
-    const x = this.x, T = this.tgt, id = this.def.id, L = this.troncoI || (this.troncoI = ['tor1', 'tor2', 'escI', 'escD', 'est', 'cuerpo', 'lum1', 'pelvis', 'femI', 'femD'].map(n => id[n]));
+    const x = this.x, o = this.o, T = this.tgt, id = this.def.id, n = this.n, P = this.def.P, L = this.troncoI || (this.troncoI = ['tor1', 'tor2', 'escI', 'escD', 'est', 'cuerpo', 'lum1', 'pelvis', 'femI', 'femD'].map(k => id[k]));
+    const par = this.parI || (this.parI = P.map((p, i) => { const m = /^(.*)([ID])$/.exec(p.n); if (!m) return i; const q = id[m[1] + (m[2] === 'I' ? 'D' : 'I')]; return q === undefined ? i : q; }));
     const c = [0, 0, 0], ct = [0, 0, 0]; let m = 0; for (const i of L) { const k = 1 / this.w[i]; m += k; for (let j = 0; j < 3; j++) { c[j] += x[i * 3 + j] * k; ct[j] += T[i * 3 + j] * k; } } for (let j = 0; j < 3; j++) { c[j] /= m; ct[j] /= m; }
-    const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; for (const i of L) { const k = 1 / this.w[i]; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) A[b][a] += k * (x[i * 3 + a] - c[a]) * (T[i * 3 + b] - ct[b]); }
-    let q = this.qPosa || [0, 0, 0, 1];
-    for (let it = 0; it < 10; it++) { const R = qmat(q), om = [0, 0, 0]; let dn = 0; for (let b = 0; b < 3; b++) { const cr = cruz(R[b], A[b]); om[0] += cr[0]; om[1] += cr[1]; om[2] += cr[2]; dn += dot(R[b], A[b]); } const fk = 1 / (Math.abs(dn) + 1e-9); om[0] *= fk; om[1] *= fk; om[2] *= fk; const wv = len(om); if (wv < 1e-9) break; const sn = Math.sin(wv / 2) / wv; q = qnor(qmul([om[0] * sn, om[1] * sn, om[2] * sn, Math.cos(wv / 2)], q)); }
-    this.qPosa = q; const R = qmat(q), enT = this.enTr || (this.enTr = (() => { const u = new Uint8Array(this.n); for (const i of L) u[i] = 1; return u; })());
-    for (let i = 0; i < this.n; i++) { if (enT[i] || this.enG[i] || /^(cue|cab|nar|ore)/.test(this.def.P[i].n)) continue; /* la cabeza no: muerta no la levanta */ const r = [T[i * 3] - ct[0], T[i * 3 + 1] - ct[1], T[i * 3 + 2] - ct[2]]; for (let j = 0; j < 3; j++) { const g = c[j] + R[0][j] * r[0] + R[1][j] * r[1] + R[2][j] * r[2], d = (g - x[i * 3 + j]) * f; x[i * 3 + j] += d; this.o[i * 3 + j] += d; } } /* se acomoda sin coger impulso (si no, tirar de las patas hacía rodar el cuerpo sin parar) */
+    const yaw = (A, i, k) => Math.atan2(A[i * 3] - A[k * 3], A[i * 3 + 2] - A[k * 3 + 2]), dy = yaw(x, id.tor1, id.pelvis) - yaw(T, id.tor1, id.pelvis), cs = Math.cos(dy), sn = Math.sin(dy);
+    const yt = yaw(T, id.tor1, id.pelvis), lx = Math.cos(yt), lz = -Math.sin(yt); // normal del plano medio de la postura
+    const meta = (i, espejo) => { const s_ = espejo ? par[i] : i; let rx = T[s_ * 3] - ct[0], ry = T[s_ * 3 + 1] - ct[1], rz = T[s_ * 3 + 2] - ct[2]; if (espejo) { const d = rx * lx + rz * lz; rx -= 2 * d * lx; rz -= 2 * d * lz; } return [c[0] + rx * cs + rz * sn, ct[1] + ry, c[2] - rx * sn + rz * cs]; };
+    if (this.ladoPosa === undefined || this.ladoPosa === null) { let d0 = 0, d1 = 0; for (const i of L) for (const e of [0, 1]) { const g = meta(i, e), d = (g[0] - x[i * 3]) ** 2 + (g[1] - x[i * 3 + 1]) ** 2 + (g[2] - x[i * 3 + 2]) ** 2; if (e) d1 += d; else d0 += d; } this.ladoPosa = d1 < d0 ? 1 : 0; }
+    for (let i = 0; i < n; i++) { const g = meta(i, this.ladoPosa); for (let j = 0; j < 3; j++) { const d = (g[j] - x[i * 3 + j]) * f; x[i * 3 + j] += d; o[i * 3 + j] += d; } } /* sin impulso: se acomoda, no rueda ni salta */
   }
   // torsión entre dos sólidos (pecho y pelvis, pecho y cabeza) alrededor del eje que los une: como mucho «max» radianes
   torsion(ga, gb, max) {
@@ -162,7 +164,7 @@ export class Muneco {
     const a = this.cintura(0, reposo), b = this.cintura(1, reposo); return base(sub(P(id.tor1), P(id.lum1)), [a[0][0] + b[0][0], a[0][1] + b[0][1], a[0][2] + b[0][2]]);
   }
   // posiciones (y velocidad común) de arranque: pos(nombre) -> [x,y,z] del mundo
-  empieza(pos, vel, vAnt) { for (let i = 0; i < this.n; i++) { const p = pos(i); for (let k = 0; k < 3; k++) { this.x[i * 3 + k] = p[k]; this.o[i * 3 + k] = p[k] - (vAnt ? vAnt(i)[k] : vel[k]) * (1 / 240); } } this.t = 0; this.ultG = -1; this.sgE = 0; this.qPosa = null; this.h = 1 / 240; this.ev.length = 0; this.tc.fill(0); for (const g of this.grp) g.q = [0, 0, 0, 1]; for (let i = 0; i < 4; i++) this.forma(0, 9); }
+  empieza(pos, vel, vAnt) { for (let i = 0; i < this.n; i++) { const p = pos(i); for (let k = 0; k < 3; k++) { this.x[i * 3 + k] = p[k]; this.o[i * 3 + k] = p[k] - (vAnt ? vAnt(i)[k] : vel[k]) * (1 / 240); } } this.t = 0; this.ultG = -1; this.sgE = 0; this.ladoPosa = null; this.h = 1 / 240; this.ev.length = 0; this.tc.fill(0); for (const g of this.grp) g.q = [0, 0, 0, 1]; for (let i = 0; i < 4; i++) this.forma(0, 9); }
   impulso(i, v) { const h = this.h || 1 / 240; for (let k = 0; k < 3; k++) this.o[i * 3 + k] -= v[k] * h; }
   vel(i) { const h = this.h || 1 / 240; return [(this.x[i * 3] - this.o[i * 3]) / h, (this.x[i * 3 + 1] - this.o[i * 3 + 1]) / h, (this.x[i * 3 + 2] - this.o[i * 3 + 2]) / h]; }
   centro() { const c = [0, 0, 0], v = [0, 0, 0]; for (let i = 0; i < this.n; i++) { const m = 1 / this.w[i], u = this.vel(i); for (let k = 0; k < 3; k++) { c[k] += this.x[i * 3 + k] * m; v[k] += u[k] * m; } } for (let k = 0; k < 3; k++) { c[k] /= this.M; v[k] /= this.M; } return [c, v]; }
