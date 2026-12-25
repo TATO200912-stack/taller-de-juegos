@@ -6,6 +6,7 @@ fijo=1-paso(np.minimum.reduce([dt['trufa'],dt['rim'],dt['una'],dt['boca']]),.0,.
 V=suaviza(V,T,12,fijo);N=normales(V,T);tri=int(sys.argv[1]) if len(sys.argv)>1 else 14000
 UC=.100;RU=[.100,.110,.128,.15,.2,.262];RV=[-.0259,-.0256,-.0251,-.0218,-.0166,-.0108];RG=[.0007,.0016,.0019,.0019,.0019,.0019]
 uh=(V-G.HO)@G.HA;vh=(V-G.HO)@G.HV;fija=(uh>UC-.004)&(uh<.266)&(np.abs(vh-np.interp(uh,RU,RV))<np.interp(uh,RU,RG)+.0035)&(np.abs(V[:,0])<.05)&(V[:,1]>.6)  # los labios con toda la resolucion: bordes limpios
+fija|=(dt['trufa']<.0035)  # la trufa con toda la resolucion: sin facetas
 u,T=simplifica(V,N,T,tri,fija=fija);V,N,A=V[u],N[u],d['A'][u];dt={k:v[u] for k,v in dt.items()};n=len(V)
 hz=lambda k,p,q:(k,p,q)
 hu=[('cuerpo',None,J['lum2']),('lum1','cuerpo',J['lum1']),('pelvis','lum1',J['pelvis']),('tor1','cuerpo',J['tor1']),('tor2','tor1',J['tor2']),('cue1','tor2',J['cue1']),('cue2','cue1',J['cue2']),('cue3','cue2',J['cue3']),('cabeza','cue3',J['cabeza']),('mandibula','cabeza',J['mandibula']),('lengua1','mandibula',J['lengua']),('lengua2','lengua1',H(.205,-.020)),('lengua3','lengua2',H(.232,-.018))]
@@ -116,7 +117,7 @@ for s in(1,-1):
 # cavidad de la boca (paladar, encias, carrillos): un saco por dentro, la mitad de arriba va con el craneo y la de abajo con la mandibula
 ranf=lambda a:np.interp(a,RU,RV);semf=lambda a:np.interp(a,[.098,.15,.2,.24],[.030,.0195,.0165,.010])
 # el saco llega hasta el rincon de la comisura (antes, por fuera de el, se veia el cielo a traves de la cabeza)
-u0=np.linspace(UC-.004,.246,19);C_=np.array([H(a,ranf(a)) for a in u0]);R_=np.array([[max(.004,semf(a)-.0035)+np.interp(a,[UC-.004,UC+.001,UC+.006,UC+.026],[.0020,.0088,.0085,0.]),np.interp(a,[UC-.004,UC+.012,.2,.246],[.009,.013,.010,.005])] for a in u0]);P,Nn,Tt=tubo(C_,R_,[np.array([1.,0,0])]*19,32)
+u0=np.linspace(UC-.004,.238,19);C_=np.array([H(a,ranf(a)) for a in u0]);R_=np.array([[max(.004,semf(a)-.0035)+np.interp(a,[UC-.004,UC+.001,UC+.006,UC+.026],[.0020,.0088,.0085,0.]),np.interp(a,[UC-.004,UC+.012,.2,.238],[.009,.013,.010,.004])] for a in u0]);P,Nn,Tt=tubo(C_,R_,[np.array([1.,0,0])]*19,32)
 Tt=Tt[:,::-1];Nn=-Nn  # se ve por dentro
 sv=(P-G.HO)@G.HV-np.array([ranf(a) for a in (P-G.HO)@G.HA]);w=np.zeros((len(P),len(hu)));km=1-paso(sv,-.0022,.0022);w[:,id['mandibula']]=km;w[:,id['cabeza']]=1-km
 ra=np.zeros((len(P),3));ra[:,0]=paso(np.abs(sv),.0030,.0052);ra[:,2]=sv>.003  # lo que se estira (|sv|<2,5 mm) va todo liso y oscuro, sin paladar: las crestas estiradas eran las rayitas del fondo; r: 0 en la banda que se estira (pared del fondo, en sombra), 1 en paladar y suelo; b: paladar

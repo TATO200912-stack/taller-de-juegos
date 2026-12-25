@@ -464,7 +464,7 @@ vec4 capa(float l,vec2 p,float e,vec2 gx,vec2 gy,float mz,out vec3 n){ vec2 a=p/
  vec2 q=nb.xy*2.-1.; q=vec2(q.x*RO[0][0]-q.y*RO[0][1],q.x*RO[0][1]+q.y*RO[0][0]); n=vec3(mix(na.xy*2.-1.,q,mz),mix(na.z,nb.z,mz)); return vec4(mix(ca,cb,mz),1.); }
 void main(){
  vec3 V=vW-cameraPosition; float dis=length(V); V/=dis; vec2 P=vW.xz,gx=dFdx(P),gy=dFdy(P); vec3 N=normalize(vN); float pie=max(length(gx),length(gy)),lej=smoothstep(12.,70.,dis);
- vec4 r1,r2,r3; if(dis<60.){ r1=rLiso(P/11000.); r2=rLiso(P/1700.+.3); r3=rLiso(P/260.+.7); } else { r1=texture2D(uR,P/11000.); r2=texture2D(uR,P/1700.+.3); r3=texture2D(uR,P/260.+.7); } WARP=(r2.ba-.5)*1.1+(r1.gb-.5)*4.; // poco: con más, al interpolar bien, la textura se estira (antes no se veía porque iba a saltos) float n1=r1.r,n2=r2.g,n3=mix(r3.b,.5,smoothstep(20.,120.,dis)),mz=smoothstep(.35,.65,n2)*.8+.1,rel=smoothstep(.22,.92,dis/uRad),hielo=0.;
+ vec4 r1,r2,r3; if(dis<60.){ r1=rLiso(P/11000.); r2=rLiso(P/1700.+.3); r3=rLiso(P/260.+.7); } else { r1=texture2D(uR,P/11000.); r2=texture2D(uR,P/1700.+.3); r3=texture2D(uR,P/260.+.7); } WARP=(r2.ba-.5)*1.1+(r1.gb-.5)*4.; /* poco: con más, al interpolar bien, la textura se estira (antes no se notaba porque iba a saltos) */ float n1=r1.r,n2=r2.g,n3=mix(r3.b,.5,smoothstep(20.,120.,dis)),mz=smoothstep(.35,.65,n2)*.8+.1,rel=smoothstep(.22,.92,dis/uRad),hielo=0.;
  vec3 col,nt=vec3(0.,0.,.6); float fv=0.,som=0.,ao=1.,esc=0.,propia=1.;
  if(max(abs(P.x),abs(P.y))<${F(L)}){
   vec4 D=texture2D(tD,(P+${F(L)})/${F(2 * L)}),I=mapaI(P); float d=D.r*12.75,c=(D.g*255.-127.)/10.,T=I.r,an=I.g/256.*PI,ti=I.b/255.; vec2 t=vec2(cos(an),sin(an)),n=vec2(-t.y,t.x); som=D.a;
