@@ -80,7 +80,7 @@ export function definirMuneco(J, ex, dedo, tipo) {
 export class Muneco {
   constructor(THREE, def) {
     this.T = THREE; this.def = def; const n = def.P.length; this.n = n; this.E = def.E;
-    this.x = new Float64Array(n * 3); this.o = new Float64Array(n * 3); this.w = new Float64Array(n); this.r = new Float64Array(n); this.rest = new Float64Array(n * 3); this.tgt = new Float64Array(n * 3); this.vg = new Float64Array(n); this.tc = new Float64Array(n); this.pen0 = new Float64Array(n); this.amort = (globalThis.GXP || {}).am || 1; this.topeQ = .2; // giro máximo de un sólido en cada ajuste (rad; ~3 ajustes por subpaso de 1/240 s)
+    this.x = new Float64Array(n * 3); this.o = new Float64Array(n * 3); this.w = new Float64Array(n); this.r = new Float64Array(n); this.rest = new Float64Array(n * 3); this.tgt = new Float64Array(n * 3); this.vg = new Float64Array(n); this.tc = new Float64Array(n); this.pen0 = new Float64Array(n); this.amort = 1; // las correcciones de los topes no se vuelven velocidad (con .9, sumadas, hacían rebotar el cuerpo) this.topeQ = .2; // giro máximo de un sólido en cada ajuste (rad; ~3 ajustes por subpaso de 1/240 s)
     let M = 0; def.P.forEach((p, i) => { this.w[i] = 1 / p.m; this.r[i] = p.r; M += p.m; for (let k = 0; k < 3; k++) this.rest[i * 3 + k] = p.p[k]; }); this.M = M;
     this.L = def.D.map(([a, b]) => len(sub(this.pr(a), this.pr(b)))); this.D = def.D;
     this.grp = def.GRP.map(L => { let m = 0; const c = [0, 0, 0]; for (const i of L) { const k = 1 / this.w[i]; m += k; for (let j = 0; j < 3; j++) c[j] += this.rest[i * 3 + j] * k; } for (let j = 0; j < 3; j++) c[j] /= m; return { L, c0: c, x0: L.map(i => sub(this.pr(i), c)), q: [0, 0, 0, 1], R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }; });
@@ -178,7 +178,7 @@ export class Muneco {
       // integración de Verlet con algo de amortiguación del aire
       if (s === 0) { const [, vc] = this.centro(), sp = Math.hypot(vc[0], vc[1], vc[2]); this.amAire = sp < 1.2 ? .985 + .0135 * sp / 1.2 : .9985; if (ent.pin) this.amAire = Math.min(this.amAire, .993); if (ent.frena > 0) this.amAire *= Math.exp(-ent.frena * h); } /* frena: cuerpo inerte que se asienta (sin el temblor de restricciones que se contradicen) */ // quieto: se apaga el temblor
       for (let i = 0; i < n; i++) { const j = i * 3; for (let k = 0; k < 3; k++) { const v = (x[j + k] - o[j + k]) * this.amAire; o[j + k] = x[j + k]; x[j + k] += v + (k === 1 ? -G * h * h : 0); } }
-      if (ent.rumbo && !((globalThis.GXP || {}).no || '').includes('rum')) this.rumbo(ent.rumbo, h);
+      if (ent.rumbo) this.rumbo(ent.rumbo, h);
       // agarrada: lo que no está sujeto va perdiendo su velocidad propia y toma la de la boca (sin tirones ni vuelos)
       if (ent.pinV && ent.amortPin > 0) { const V = ent.pinV, k = ent.amortPin; for (let i = 0; i < n; i++) { const j = i * 3; for (let q = 0; q < 3; q++) { const v = x[j + q] - o[j + q]; o[j + q] = x[j + q] - (v + (V[q] * h - v) * k); } } }
       // patas que se agitan (pataleo) al rodar
@@ -189,7 +189,7 @@ export class Muneco {
         // motores: suben el muñeco hacia la postura animada
         if (ent.pose > 0 && it === 0) this.posa(1 - Math.exp(-ent.pose * h));
         if (kM > 0 && it === 0) { const km = this.km; for (let i = 0; i < n; i++) { const j = i * 3, f = kM * (km ? km[i] : 1); for (let k = 0; k < 3; k++) x[j + k] += (this.tgt[j + k] - x[j + k]) * f; } }
-        const NO_ = (globalThis.GXP || {}).no || ''; this.forma(); if (!NO_.includes('ali')) this.alinea(); if (!NO_.includes('tor')) { this.torsion(0, 1, .22); this.torsion(2, 0, .9); } this.distancias(); if (!NO_.includes('bis')) this.bisagras(); if (!NO_.includes('con')) this.conos(); if (!NO_.includes('cho')) this.choques();
+        this.forma(); this.alinea(); this.torsion(0, 1, .22); this.torsion(2, 0, .9); this.distancias(); this.bisagras(); this.conos(); this.choques();
         if (ent.pin) for (const P of ent.pin) { const j = P.i * 3, u = (s + 1) / ns; x[j] = P.x0 + (P.x - P.x0) * u; x[j + 1] = P.y0 + (P.y - P.y0) * u; x[j + 2] = P.z0 + (P.z - P.z0) * u; if (it === 2) { o[j] = x[j] - (P.x - P.x0) / ns; o[j + 1] = x[j + 1] - (P.y - P.y0) / ns; o[j + 2] = x[j + 2] - (P.z - P.z0) / ns; } } // agarrada: va donde va la boca
         for (let i = 0; i < n; i++) { const j = i * 3, g = gy[i]; if (x[j + 1] < g) { if (it === 0) this.pen0[i] = g - x[j + 1]; x[j + 1] = g; } else if (it === 0) this.pen0[i] = 0; }
       }
