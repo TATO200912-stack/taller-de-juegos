@@ -1220,8 +1220,9 @@ async function arranca(){
   // se compila para el destino de verdad: graficos.js pinta la escena en una textura de media precisión (sin tono ni sRGB),
   // y compilar para la pantalla daba otros programas que se compilaban luego de golpe en el primer fotograma (4-5 s parado)
   const compilaEn=o=>{const rt=renderer.getRenderTarget(),rc=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType});renderer.setRenderTarget(rc);let p;try{p=renderer.compileAsync(o,camera,scene)}finally{renderer.setRenderTarget(rt)}return Promise.resolve(p).finally(()=>rc.dispose())};
-  TC.montado=performance.now();const cc=(renderer.compileAsync?conTope(compilaEn(scene),20000):Promise.resolve()).catch(e=>console.warn('compilar campo',e)).then(()=>TC.campo=performance.now());
+  // el galgo es el programa que más tarda en compilarse (3-9 s él solo): si ya están los animales, se pone a la cola antes que el campo
   const cal=bichos.then(async()=>{try{A&&A.calidad&&A.calidad(calN)}catch(e){}prog('pelo',.1,'Peinando a los galgos…');TC.calienta0=performance.now();await calienta();TC.calienta=performance.now();prog('pelo',1)});
+  TC.montado=performance.now();const cc=Promise.resolve().then(()=>renderer.compileAsync?conTope(compilaEn(scene),20000):0).catch(e=>console.warn('compilar campo',e)).then(()=>TC.campo=performance.now());
   const cri=bichos.then(()=>montaCriadero());
   await cc;menuEscena(.016,0);try{campo.actualizar(.016,0,camera);pintar(0,.016)}catch(e){console.warn(e)}ult=pulso=performance.now();requestAnimationFrame(bucle);$('cv').style.opacity=1;prog('campo',1,'Despertando a los galgos…');tam();
   await bichos;await cri;basico=true;window.__basico=performance.now();yaBasico();prog('cria',1);
