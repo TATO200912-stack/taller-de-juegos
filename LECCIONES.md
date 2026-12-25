@@ -116,6 +116,7 @@ el repositorio es público.
 - (24/12) El mando se prueba sin hardware sustituyendo `navigator.getGamepads` antes de cargar la página (`Page.addScriptToEvaluateOnNewDocument`) con botones y ejes que el guion cambia.
 - (25/12) Una prueba que «a veces» falla puede estar mirando un dato viejo: la prueba del caballo andaba hacia `G.cama` cuando la liebre ya había saltado (al pasar a caballo) y se había reencamado en otro sitio. Hay que apuntar al estado vivo (`G.Q`, la liebre más cercana), y repetir la prueba 10 veces o más, registrando la fase en cada segundo, en las condiciones de la batería (mismos tiempos, misma carga).
 - (25/12) Los textos de botones que crea otro módulo (como la barra de la repetición de camaras.js) deben pedir el texto a quien sabe cómo se juega (`op.textoSaltar()`), y leerlo en cada fotograma: el jugador puede coger el mando a mitad.
+- (25/12) Retransmisión de un suceso con física (una caída): encuadrar el **cuerpo de verdad** (un hueso del animal), no la posición lógica de la simulación, que sigue corriendo mientras el cuerpo rueda. Una cámara quieta de costado, algo por delante (al caer a 17 m/s rueda unos 10 m), que dure hasta que el animal vuelve a correr. Exponer `CAM.estado()` para las pruebas: si el módulo falla y el juego pasa a otra cámara en silencio, la prueba puede «pasar» de casualidad.
 
 ## 6. En línea
 - Un anfitrión que decide y valida todo; los demás solo mandan acciones.
