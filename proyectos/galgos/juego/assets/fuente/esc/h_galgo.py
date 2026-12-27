@@ -133,8 +133,8 @@ for sx in(1,-1):
         U=nv(X1-G.HA*sl*sx);x=sx*x0;EN_A.append((u0,x));EN_B.append((u0-.0022,x*.93))
         P,Nn,Tt,tt=curvo(A_(u0,ranf(u0)+.0036,x),A_(u0+.0008,ranf(u0)+.0008,x),A_(u0+.0005,ranf(u0)-.0016,x),w,.0010,U,6,8,pf);pieza_c(P,Nn,Tt,tt,'cabeza',.92)
         u1=u0-.0022;x=sx*x0*.93;P,Nn,Tt,tt=curvo(A_(u1,ranf(u1)-.0036,x),A_(u1+.0006,ranf(u1)-.0010,x),A_(u1+.0004,ranf(u1)+.0012,x),w*.9,.0009,U,6,8,pf);pieza_c(P,Nn,Tt,tt,'mandibula',.92)
-    a=.2180;x=sx*(semf(a)-.0070);P,Nn,Tt,tt=curvo(A_(a,ranf(a)+.0046,x),A_(a+.0012,ranf(a)-.0012,x),A_(a-.0016,ranf(a)-.0060,x-sx*.0004),.0030,.0022,G.HA,7,12);pieza_c(P,Nn,Tt,tt,'cabeza',.92)          # colmillo de arriba, justo detras de los incisivos
-    a=.2245;x=sx*(semf(a)-.0062);P,Nn,Tt,tt=curvo(A_(a,ranf(a)-.0044,x),A_(a+.0010,ranf(a)+.0012,x),A_(a-.0012,ranf(a)+.0056,x+sx*.0003),.0026,.0019,G.HA,7,12);pieza_c(P,Nn,Tt,tt,'mandibula',.92)  # de abajo, delante del de arriba
+    a=.2180;x=sx*(semf(a)-.0070);P,Nn,Tt,tt=curvo(A_(a,ranf(a)+.0046,x),A_(a+.0010,ranf(a)-.0005,x),A_(a-.0012,ranf(a)-.0042,x-sx*.0004),.0027,.0020,G.HA,7,12);pieza_c(P,Nn,Tt,tt,'cabeza',.92)          # colmillo de arriba, justo detras de los incisivos
+    a=.2245;x=sx*(semf(a)-.0062);P,Nn,Tt,tt=curvo(A_(a,ranf(a)-.0044,x),A_(a+.0008,ranf(a)+.0008,x),A_(a-.0010,ranf(a)+.0040,x+sx*.0003),.0023,.0017,G.HA,7,12);pieza_c(P,Nn,Tt,tt,'mandibula',.92)  # de abajo, delante del de arriba
     for a,al,r in((.128,.0040,.0058),(.150,.0036,.0044),(.170,.0034,.0040),(.190,.0028,.0032)):     # premolares de arriba (el primero, la muela carnicera)
         x=sx*(semf(a)-.0076);P,Nn,Tt,tt=curvo(A_(a,ranf(a)+.0046,x),A_(a+.0006,ranf(a)+.0046-al*.5,x),A_(a+.0012,ranf(a)+.0046-al,x),r,.0015,G.HA,4,8,cuchilla);pieza_c(P,Nn,Tt,tt,'cabeza',.92)
     for a,al,r in((.140,.0040,.0042),(.160,.0038,.0040),(.180,.0034,.0036),(.200,.0028,.0030)):     # de abajo, entre los de arriba y por dentro
