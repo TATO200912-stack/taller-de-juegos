@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["animales"]={"nombre": "Galgos y liebre", "estado": "trabajando", "tarea": "Módulo Animales en Luau: galgo de piezas y galope", "progreso": 5, "log": ["Empiezo: leo contrato, modelos del juego web y motor de marcha"], "t": 1798331389825};
+window.TALLER=window.TALLER||{};TALLER["animales"]={"nombre": "Galgos y liebre", "estado": "trabajando", "tarea": "Módulo Animales en Luau: galgo de piezas y galope", "progreso": 12, "log": ["Ya tengo el analizador oficial de Luau: escribo las especies (galgo, liebre, galguero)"], "t": 1798332018328};
