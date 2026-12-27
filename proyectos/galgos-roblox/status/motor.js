@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["motor"]={"nombre": "Juego Roblox", "estado": "trabajando", "tarea": "Leído el contrato y el juego web; escribo la interfaz con Animales y Campo en NOTAS.md", "progreso": 5, "log": ["Leído el contrato y el juego web; escribo la interfaz con Animales y Campo en NOTAS.md"], "t": 1798331447351};
