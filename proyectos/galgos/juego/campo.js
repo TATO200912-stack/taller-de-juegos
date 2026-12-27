@@ -43,7 +43,7 @@ const PFINCA = {
   dehesa: { rel: 1.45, lomas: [8, 120, 430, .05, .05, 80, 50], ax: 260, vega: 1, parc: 1.9, cult: [.62, .16, .22], lejos: 1, caida: 0, suelo: [.86, .84, .84], perd: [['monte', 3, 20, 30, 'monte'], ['vivar', 3, 5.5, 14], ['vivar', 3, 9, 14, 'berrocal'], ['linde', 2, 9, 0]], canas: 2, encinas: 2600, berrocal: 1, vacas: 1, chopos: 1 },
   olivar: { rel: 1.15, lomas: [11, 60, 520, .055, .05, 60, 45], ax: 330, vega: 1.2, parc: .8, cult: [.4, .3, .3], lejos: 1.15, caida: 0, suelo: [1.18, .9, .78], perd: [['monte', 3, 20, 30, 'monte'], ['monte', 2, 22, 10, 'viña'], ['monte', 1, 20, 8, 'chopera'], ['vivar', 2, 5.5, 14], ['linde', 3, 9, 0]], canas: 1, olivares: .42, chopos: 2 },
   campina: { rel: .75, lomas: [4, 300, 200, .04, .04, 70, 40], ax: 70, vega: 1.7, parc: .42, cult: [.32, .2, .48], lejos: .8, caida: 0, suelo: [.92, .92, .96], perd: [['monte', 2, 18, 30, 'monte'], ['monte', 2, 20, 8, 'chopera'], ['monte', 1, 22, 10, 'viña'], ['vivar', 2, 5.5, 14], ['linde', 4, 9, 0]], canas: 2, soto: 1, chopos: 6 },
-  paramo: { rel: .45, lomas: [3, 260, 220, .03, .03, 80, 40], ax: 1650, vega: 1, parc: 2.3, cult: [.5, .32, .18], lejos: .45, caida: 34, suelo: [1.12, 1.06, .98], perd: [['vivar', 5, 5.5, 14], ['vivar', 3, 4.2, 12, 'majano'], ['monte', 2, 15, 20, 'retamar'], ['linde', 2, 9, 0]], canas: 0, piedras: 1, majanos: 18, chopos: 0 },
+  paramo: { rel: .45, lomas: [3, 260, 220, .03, .03, 80, 40], ax: 1650, vega: 1, parc: 2.3, cult: [.5, .32, .18], lejos: .45, caida: 34, suelo: [1.4, 1.26, 1.08], perd: [['vivar', 5, 5.5, 14], ['vivar', 3, 4.2, 12, 'majano'], ['monte', 2, 15, 20, 'retamar'], ['linde', 2, 9, 0]], canas: 0, piedras: 1, majanos: 18, chopos: 0 },
 };
 // cult: lo que se ve en cada estación (rastrojo, barbecho, siembra) · esc: escarcha · nie: niebla mínima · charco: charcos de más · hielo: helados (1) o de agua (0)
 const PESTACION = {
@@ -392,7 +392,7 @@ const NIVEL = c => { const n = typeof c === 'string' ? { baja: 0, media: 1, alta
 const F = v => { const s = (+v).toFixed(5); return v < 0 ? '(' + s + ')' : s }, V3 = a => `vec3(${a.map(F).join()})`;
 const ORO = [.40, .318, .198], TIE = [.185, .130, .084], VER = [.088, .128, .042], HIE = [.285, .225, .125], CAM = [.33, .262, .18];
 const GL_COL = `const vec3 ORO=${V3(ORO)},TIE=${V3(TIE)},VER=${V3(VER)},HIE=${V3(HIE)},CAM=${V3(CAM)},ZZ=vec3(0.);
-uniform vec3 uSol; uniform vec4 uTie; uniform float uEsc; uniform vec4 uEst; uniform vec3 uSue; /* uEst: invierno, primavera, charcos de más, hielo · uSue: tinte de la tierra de la finca */
+uniform vec3 uSol; uniform vec4 uTie; uniform float uEsc; uniform vec4 uEst; uniform vec3 uSue; uniform float uPied; /* uEst: invierno, primavera, charcos de más, hielo · uSue: tinte de la tierra de la finca */
 #define SOL uSol
 #define SOLH normalize(vec3(uSol.x,0.,uSol.z))
 const float SURCO=${F(SURCO)},ASUR=${F(ASURCO)},HIL=${F(HILERA)},HSI=${F(HSIEMBRA)},DPI=6.2831853;
@@ -545,6 +545,7 @@ void main(){
    vec3 ve=VER*(.8+.5*ti)*(.75+.5*n3)*mix(vec3(1.),vec3(1.12,1.3,.95),uEst.y)*mix(vec3(1.),vec3(.9,.86,.92),uEst.x); float cob=mix(.40+.34*(1.-abs(V.y)),b*mix(.34,.7,smoothstep(8.,30.,dis))*(.4+.8*r3.g),kr)*man; cob=mix(cob*.8,cob*1.15,rel)*(1.-rod*.85); cob=mix(cob,min(1.,cob*1.9+.25)*(1.-rod*.7),uEst.y)*(1.-.25*uEst.x); so*=1.-rod*(.2+.3*step(.5,fract(v*2.7+p*32.))*(1.-smoothstep(5.,22.,dis))); float mo=max(uTie.z,uEst.z); hielo=rod*smoothstep(.70-.2*mo,.78-.2*mo,ruS(P/1.7)*.8+n2*.2); col=mix(so*mix(1.,.82,b*kr),ve,clamp(cob,0.,.92)); fv=clamp(cob,0.,1.)*.85; esc=.55;
   }else{ col=capa(3.,P,1.9,gx,gy,mz,nt).rgb; fv=.4; esc=.4; }
   col*=tonoP(T,ti); if(T==0.)col=invierno(col,.28); else if(T==1.)col=invierno(col,.16);
+  if(uPied>0.){ float pq=mix(smoothstep(.66,.76,ruS(P*2.7+vec2(3.,9.)))*(.6+.4*n3)+.5*smoothstep(.7,.8,ruS(P*7.3)),.2,lej); col=mix(col,vec3(.52,.49,.43)*(.8+.4*n2),pq*uPied*.75); } /* páramo: cantos blancos de caliza por toda la tierra */
   float wl=max(1.-smoothstep(.75,1.75,d+(n3-.5)*1.3),smoothstep(.35,.65,D.b+(n3-.5)*.5)); 
   if(wl>.003){ vec3 n4; vec3 q=capa(3.,P,1.9,gx,gy,mz,n4).rgb*mix(vec3(1.),vec3(.8,.92,.62),n2*.7); q=mix(q,HIE*(.7+.5*n3),lej*.7); col=mix(col,q,wl); nt=mix(nt,n4,wl); fv=mix(fv,.35+.5*lej,wl); ao=mix(ao,.85,wl); propia=mix(propia,1.,wl); esc=mix(esc,.5,wl); }
   float ac=abs(c),wc=1.-smoothstep(1.75,2.35,ac+(n3-.5)*.7);
@@ -685,7 +686,7 @@ void main(){ vec3 V=normalize(vW-cameraPosition),col; float a=1.,ti=vU.z,s;
 }`;
 // terrones del barbecho y piedras sueltas
 const VS_TERRON = `${GL_VS0}
-uniform vec2 uC0,uCam2; uniform vec4 uG; uniform int uN; uniform float uPied; varying vec3 vW,vN,vC; varying float vS;
+uniform vec2 uC0,uCam2; uniform vec4 uG; uniform int uN; varying vec3 vW,vN,vC; varying float vS;
 void main(){ ivec2 ce=ivec2(gl_InstanceID%uN,gl_InstanceID/uN); vec2 cel=uC0+vec2(ce); ivec2 q=ivec2(mod(cel,256.)); vec4 h=texelFetch(uR,(q+ivec2(31,7))%256,0),h2=texelFetch(uR,(q+ivec2(131,71))%256,0); vec2 p=(cel+h.xy)*uG.x;
  float k=1.-smoothstep(.7,1.,distance(p,uCam2)/uG.y+h2.x*.25); gl_Position=vec4(2.,2.,2.,1.); if(k<=.02)return; vec4 D=mapaD(p),I=mapaI(p); float d=D.r*12.75,c=(D.g*255.-127.)/10.,s; bool ba=I.r==1.&&d>1.6;
  if(ba)s=.012+.036*h.z*h.z*h.z; else if(abs(c)<2.6){ if(h2.w>.3||abs(abs(c)-.8)<.3)return; s=.012+.022*h.z*h.z; } else if(I.r==2.){ if(h2.w>.35)return; s=.008+.016*h.z*h.z; } else { if(h2.w>.14+.4*uPied)return; s=(.012+.055*h.z*h.z*h.z)*(1.+.8*uPied); }
