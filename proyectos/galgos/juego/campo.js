@@ -565,8 +565,8 @@ void main(){
    float rq=ruS(P*.8+vec2(20.,7.)),gri=(1.-smoothstep(0.,.012+pie*1.6+.02*ruS(P*9.),f2-f1))*vis*smoothstep(.4,.75,hielo)*smoothstep(.5,.62,rq); /* grietas largas y sueltas, no una red entera */
    float lec=ruS(P*2.3+vec2(5.,3.))*.5+ruS(P*7.7+11.)*.3+ruS(P*23.+3.)*.2*vis; lec=smoothstep(.36,.72,lec); /* hielo lechoso (aire atrapado) a manchas */
    float bor=1.-smoothstep(.1+.25*ruS(P*4.3+9.),.92,hielo),lin=smoothstep(.75,1.,sin(hielo*34.+ruS(P*5.)*3.))*smoothstep(.2,.4,hielo)*(1.-smoothstep(.6,.95,hielo))*vis*.6; /* cerco blanco y líneas de crecimiento junto al borde */
-   vec2 bq=P*7.,bi=floor(bq),bh=fract(sin(vec2(dot(bi,vec2(41.3,289.1)),dot(bi,vec2(173.9,57.7))))*43758.5453); float bur=step(.955,bh.x)*smoothstep(.09+.08*bh.y,.02,length(bq-bi-.15-bh.yx*.7))*vis*.7;
-   float gra=step(.9,fract(sin(dot(floor(P*90.),vec2(12.9898,78.233)))*43758.5453))*vis*smoothstep(.3,.9,uEsc)*.35;
+   vec2 bq=P*7.,bi=floor(bq),bh=fract(sin(vec2(dot(bi,vec2(41.3,289.1)),dot(bi,vec2(173.9,57.7))))*43758.5453); float bur=step(.975,bh.x)*smoothstep(.09+.08*bh.y,.02,length(bq-bi-.15-bh.yx*.7))*vis*.7;
+   float gra=step(.975,fract(sin(dot(floor(P*90.+ruS(P*2.)*7.),vec2(12.9898,78.233)))*43758.5453))*vis*smoothstep(.3,.9,uEsc)*.25*(1.-lec);
    float bl=clamp(max(max(bor*.92,lec*.78),max(max(gri*.7,lin),bur))+gra,0.,1.); vec3 Rg=normalize(R+vec3(ruS(P*13.)-.5,0.,ruS(P*13.+5.)-.5)*.18*lec);
    vec3 cla=col*vec3(.22,.25,.29)*Lh+vec3(.014,.018,.025)*Lh,bla=vec3(.60,.635,.67)*(.85+.3*ruS(P*17.))*Lh;
    hi=mix(cla,bla,bl)+cieloR(Rg)*fr*.5*(1.-.85*bl)+uSolC*pow(max(dot(Rg,SOL),0.),500.)*2.5*sh*(1.-bl); }
