@@ -201,13 +201,13 @@ const de2 = (z, l) => 'un cortijo de ' + l[floor(z() * l.length)];
 const EXTRAS = () => ({ inv: { cos: [], pienso1: 0, pienso2: 0, botiquin: 1 }, mej: { comedero: 0, caseta: 0, patio: 0 }, pienso: '', est: { car: 0, cob: 0, ent: 0, red: 0, cui: 0, kmh: 0, arena: 0, camino: 0, cam: 0 }, log: {}, pend: [] });
 function sanExtras(o, e) { const X = EXTRAS(), I = obj(o.inv), M = obj(o.mej), S = obj(o.est), L = obj(o.log); e.inv = { cos: [...new Set(lista(I.cos).filter(k => TIENDA[k] && (TIENDA[k].t === 'collar' || TIENDA[k].t === 'manta')))], pienso1: ent(I.pienso1, 0, 99, 0), pienso2: ent(I.pienso2, 0, 99, 0), botiquin: ent(I.botiquin, 0, 20, o.inv ? 0 : 1) }; e.mej = {}; for (const k in X.mej) e.mej[k] = M[k] ? 1 : 0; e.pienso = PIENSOS[o.pienso] ? o.pienso : ''; e.est = {}; for (const k in X.est) e.est[k] = ent(S[k], 0, 1e7, 0); e.log = {}; for (const [id] of LOGROS) if (L[id] != null) e.log[id] = ent(L[id], 0, 1e6, 1); e.pend = lista(o.pend).filter(t => typeof t === 'string').slice(0, 8).map(t => t.slice(0, 220)) }
 
-// Cartera: el dinero del juego, compartido con la Temporada (index.html). Misma clave y forma para todos (ver NOTAS.md)
-export const CARTERA = 'galgos-llanura-v1-cartera', DIN0 = 150;
-export function leerCartera(alm = globalThis.localStorage) { try { const o = JSON.parse(alm.getItem(CARTERA)); if (o && Number.isFinite(o.din)) return { v: 1, din: max(0, round(o.din)), mov: lista(o.mov).filter(Array.isArray).slice(0, 30) } } catch (x) { } return { v: 1, din: DIN0, mov: [] } }
-export function moverCartera(cant, concepto = '', alm = globalThis.localStorage) { cant = round(+cant || 0); const c = leerCartera(alm); if (c.din + cant < 0) return null; c.din = min(9999999, c.din + cant); c.mov.unshift([Date.now(), cant, String(concepto).slice(0, 60)]); c.mov.length = min(c.mov.length, 30); try { alm.setItem(CARTERA, JSON.stringify(c)) } catch (x) { return null } return c }
+// Cartera: el dinero del juego, la «bolsa» común con la Temporada (temporada.js): localStorage[BOLSA], un entero en reales.
+// Los movimientos del criadero se apuntan aparte (MOVS), solo para enseñarlos en la tienda
+export const BOLSA = 'galgos-llanura-v1-bolsa', MOVS = 'galgos-criadero-movs', DIN0 = 150;
+export function leerCartera(alm = globalThis.localStorage) { let din = 0, mov = []; try { din = max(0, floor(+alm.getItem(BOLSA) || 0)) } catch (x) { } try { mov = lista(JSON.parse(alm.getItem(MOVS) || '[]')).filter(Array.isArray).slice(0, 30) } catch (x) { } return { din, mov } }
+export function moverCartera(cant, concepto = '', alm = globalThis.localStorage) { cant = round(+cant || 0); const c = leerCartera(alm); if (c.din + cant < 0) return null; c.din = min(9999999, c.din + cant); try { alm.setItem(BOLSA, String(c.din)); c.mov.unshift([Date.now(), cant, String(concepto).slice(0, 60)]); c.mov.length = min(c.mov.length, 30); alm.setItem(MOVS, JSON.stringify(c.mov)) } catch (x) { return null } return c }
 // lo que paga el cortijo por una carrera con tu collera (la Temporada da sus premios aparte)
 export const pagaCarrera = r => r && !r.finPartida && !r.mecanica ? min(40, 4 + round(num(+r.puntos, 0, 999, 0) / 8) + (r.cobrada || r.cobro ? 8 : 0)) : 0;
-if (typeof window !== 'undefined') window.GalgosCartera = { clave: CARTERA, leer: () => leerCartera(), mover: (c, t) => moverCartera(c, t) };
 
 // ---- el paso de una jornada. Nada empeora por no entrar: solo avanza cuando el jugador quiere
 export function pasarJornada(e) {
@@ -239,7 +239,7 @@ function sanPerro(d, e) { if (!d || typeof d !== 'object') return null; const id
 export function sanear(o) { // devuelve un estado válido o null
   if (!o || typeof o !== 'object' || !Array.isArray(o.perros)) return null; let v = ent(o.v, 0, 1e6, 0); if (!v || v > VERSION) return null; while (v < VERSION) { o = MIGRA[v](o); v++ }
   const e = { v: VERSION, sem: ent(o.sem, 0, 1e9, 1), jor: ent(o.jor, 1, 1e6, 1), sig: 1, perros: [], arc: {}, collera: [], camIni: null, nac: null, fam: ent(o.fam, 0, 1e6, 0), corrida: ent(o.corrida, 0, 12, 0), diario: lista(o.diario).slice(0, 40).filter(t => typeof t === 'string').map(t => t.slice(0, 220)) }, vis = new Set(), mete = l => lista(l).map(d => sanPerro(d, e)).filter(d => d && !vis.has(d.id) && vis.add(d.id));
-  sanExtras(o, e); for (const d of [...lista(o.perros), ...lista(o.camIni)]) if (d && typeof d === 'object') d.cos = obj(d.cos), Object.keys(d.cos).forEach(k => { if (!e.inv.cos.includes(d.cos[k])) d.cos[k] = '' }); // el ajuar, solo lo comprado
+  sanExtras(o, e); e.bien = o.bien ? 1 : 0; for (const d of [...lista(o.perros), ...lista(o.camIni)]) if (d && typeof d === 'object') d.cos = obj(d.cos), Object.keys(d.cos).forEach(k => { if (!e.inv.cos.includes(d.cos[k])) d.cos[k] = '' }); // el ajuar, solo lo comprado
   let n = 0, pr = 0; e.perros = mete(o.perros).filter(d => d.pres ? pr++ < 2 : etapa(e, d) === 'retirado' || n++ < maxCasa(e)).slice(0, 60); const ci = mete(o.camIni).slice(0, 4); if (ci.length) e.camIni = ci; const N = obj(o.nac), c = mete(N.crias).slice(0, 6); if (c.length) e.nac = { p: ent(N.p, 0, 1e9, 0), m: ent(N.m, 0, 1e9, 0), jor: ent(N.jor, 0, e.jor, e.jor), crias: c };
   if (!e.perros.some(d => d.pres)) return null; if (e.perros.every(d => d.pres) && !e.camIni && e.jor < 2) return null;
   let mx = 0; const A = obj(o.arc); for (const k of Object.keys(A).slice(0, 900)) { const id = ent(+k, 1, 1e9, 0), q = A[k]; if (!id || !q || typeof q !== 'object') continue; const r = { n: limpiaNombre(q.n), sx: q.sx === 'h' ? 'h' : 'm', p: ent(q.p, 0, id - 1, 0), m: ent(q.m, 0, id - 1, 0), pel: PELAJES.includes(q.pel) ? q.pel : 'canela' }; for (const x of ['fam', 'due']) if (typeof q[x] === 'string') r[x] = q[x].slice(0, 40); if (q.gen) r.gen = ent(q.gen, 0, 99, 0); e.arc[id] = r; mx = max(mx, id) }
@@ -322,6 +322,7 @@ export function crearCriadero(THREE, dep = {}) {
   const val = x => typeof x === 'function' ? x() : x, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { renderer } = dep, S = (k, ...a) => { try { const s = val(dep.sonido) || globalThis.GalgosSonido; s && s[k] && s[k](...a) } catch (e) { } };
   const calma = globalThis.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   let e, aviso0 = ''; { const c = cargar(); e = c.e || nuevoEstado(); if (c.rescatado) aviso0 = 'El último guardado estaba dañado: se ha recuperado el anterior.' }
+  if (!e.bien) { e.bien = 1; moverCartera(DIN0, 'Regalo para empezar el criadero'); guardar(e) }
   let abierto = false, mun = null, raiz, esc, pared, avi, miniD, vista = 'casa', sel = 0, pest = 'ficha', parte = [], tAvi = 0, cam, propia = false, scene, campo, M = null;
   const cartera = () => leerCartera(), RET = new Map(), colaL = [];
   const G = () => { for (const q of comprobarLogros(e)) { if (q.p) moverCartera(q.p, 'Logro: ' + q.n); colaL.push(q); apunta(e, `Logro: ${q.n}${q.p ? ` (+${q.p} reales)` : ''}`) } if (!guardar(e) && !G.mal) { G.mal = 1; dice('Este navegador no deja guardar. Haz una copia de seguridad.') } if (colaL.length && abierto && !M) { const q = colaL.shift(); setTimeout(() => dice(`Logro: ${q.n}${q.p ? ` · +${q.p} reales` : ''}`, 3.6), 1200); S('cobro') } };
