@@ -545,7 +545,7 @@ void main(){
    vec3 ve=VER*(.8+.5*ti)*(.75+.5*n3)*mix(vec3(1.),vec3(1.12,1.3,.95),uEst.y)*mix(vec3(1.),vec3(.9,.86,.92),uEst.x); float cob=mix(.40+.34*(1.-abs(V.y)),b*mix(.34,.7,smoothstep(8.,30.,dis))*(.4+.8*r3.g),kr)*man; cob=mix(cob*.8,cob*1.15,rel)*(1.-rod*.85); cob=mix(cob,min(1.,cob*1.9+.25)*(1.-rod*.7),uEst.y)*(1.-.25*uEst.x); so*=1.-rod*(.2+.3*step(.5,fract(v*2.7+p*32.))*(1.-smoothstep(5.,22.,dis))); float mo=max(uTie.z,uEst.z); hielo=rod*smoothstep(.70-.2*mo,.78-.2*mo,ruS(P/1.7)*.8+n2*.2); col=mix(so*mix(1.,.82,b*kr),ve,clamp(cob,0.,.92)); fv=clamp(cob,0.,1.)*.85; esc=.55;
   }else{ col=capa(3.,P,1.9,gx,gy,mz,nt).rgb; fv=.4; esc=.4; }
   col*=tonoP(T,ti); if(T==0.)col=invierno(col,.28); else if(T==1.)col=invierno(col,.16);
-  if(uPied>0.){ float pq=mix(smoothstep(.66,.76,ruS(P*2.7+vec2(3.,9.)))*(.6+.4*n3)+.5*smoothstep(.7,.8,ruS(P*7.3)),.2,lej); col=mix(col,vec3(.52,.49,.43)*(.8+.4*n2),pq*uPied*.75); } /* páramo: cantos blancos de caliza por toda la tierra */
+  if(uPied>0.){ float pq=mix((smoothstep(.74,.8,ruS(P*11.+vec2(3.,9.)))*.8+smoothstep(.78,.84,ruS(P*29.+17.))*.6)*(.5+.5*smoothstep(.3,.6,ruS(P*.9))),.14,lej); col=mix(col,vec3(.5,.48,.43)*(.75+.4*n2),clamp(pq,0.,1.)*uPied*.6); } /* páramo: cantos blancos de caliza por toda la tierra */
   float wl=max(1.-smoothstep(.75,1.75,d+(n3-.5)*1.3),smoothstep(.35,.65,D.b+(n3-.5)*.5)); 
   if(wl>.003){ vec3 n4; vec3 q=capa(3.,P,1.9,gx,gy,mz,n4).rgb*mix(vec3(1.),vec3(.8,.92,.62),n2*.7); q=mix(q,HIE*(.7+.5*n3),lej*.7); col=mix(col,q,wl); nt=mix(nt,n4,wl); fv=mix(fv,.35+.5*lej,wl); ao=mix(ao,.85,wl); propia=mix(propia,1.,wl); esc=mix(esc,.5,wl); }
   float ac=abs(c),wc=1.-smoothstep(1.75,2.35,ac+(n3-.5)*.7);

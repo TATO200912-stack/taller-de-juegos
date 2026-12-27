@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["campo"]={"nombre": "Campo", "estado": "trabajando", "tarea": "Leo el campo del juego web", "progreso": 5, "log": ["Empiezo: leo instrucciones, lecciones y el campo del juego web"], "t": 1798331278491};
