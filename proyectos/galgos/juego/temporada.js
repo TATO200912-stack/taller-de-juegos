@@ -151,7 +151,7 @@ export function crearTemporada(d = {}) {
     const t = S.sol, c = t && t.cal[A.j]; if (!c || c.hecha) return; const J = d.J, yo = J.d[d.me.id] || {}, ia = J.d.ia, cr = A.carr, runs = max(1, yo.runs | 0 || 3);
     const fil = [{ k: 'yo', n: d.me.nom || 'Tú', pts: max(0, yo.pts | 0), cob: yo.cob | 0, mej: max(0, yo.mej | 0), q: (cr[d.me.id] || {}).q | 0, campo: 1 }];
     RIVALES.forEach((R, i) => { if (i === c.riv && ia) fil.push({ k: 'r' + i, n: R.n, pts: max(0, ia.pts | 0), cob: ia.cob | 0, mej: max(0, ia.mej | 0), q: (cr.ia || {}).q | 0, campo: 1 }); else fil.push(simRival(i, t.num, A.j, runs)) });
-    reparte(fil); c.res = fil; c.hecha = true; const mio = fil[0], R = S.rec;
+    reparte(fil); c.res = fil; c.hecha = true; const mio = fil.find(f => f.k === 'yo'), R = S.rec;
     for (const f of fil) { const q = t.tabla[f.k]; q.lp += f.lp; q.pts += f.pts; q.cob += f.cob; q.mej = max(q.mej, f.mej); q.q += f.q; q.jug++; if (f.pos === 1) q.gan++ }
     t.tabla.yo.n = d.me.nom || 'Tú'; R.jor = max(R.jor || 0, mio.pts); if (mio.pos === 1) R.ganadas = (R.ganadas || 0) + 1;
     ingresar(mio.pr, `Jornada ${A.j + 1}: ${FINCAS[c.f].n}, ${mio.pos}º`);
@@ -195,7 +195,7 @@ export function crearTemporada(d = {}) {
 #tempo tr.ya td{color:var(--crema3)}#tempo tr.hoy td{color:var(--crema);background:rgba(226,182,96,.08)}#tempo tr.yo td,.tfin tr.yo td{color:var(--oro2);font-weight:700}#tempo .vit{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
 #tempo .vit div{border:1px solid var(--linea);border-radius:var(--rad);padding:.6rem .7rem;background:rgba(0,0,0,.2)}#tempo .vit b{display:flex;gap:.4rem;align-items:center;color:var(--oro2)}#tempo .vit .ico{width:1.2rem;height:1.2rem}#tempo .vit small{color:var(--crema3);display:block}
 #tempo .fama{letter-spacing:.1em;color:var(--oro)}#tempo .chico,.tfin .chico{color:var(--crema3);font-size:.84rem}.tfin{margin-top:.4rem}.tfin .stats{grid-template-columns:repeat(4,1fr)}
-@media(max-width:620px){#tempo .hoja{padding:1rem .9rem}#tempo .ocu,.tfin .ocu{display:none}#tempo .tc{max-height:56vh}.tfin .stats{grid-template-columns:repeat(2,1fr)}#tempo .fila{flex-wrap:wrap}#tempo .fila>button{flex:1 1 45%}}`;
+@media(max-width:620px){#tempo .hoja{padding:1rem .9rem}#tempo .tcab{flex-wrap:wrap;gap:.2rem}#tempo .tcab h2{font-size:1.6rem;margin-bottom:.4rem}#tempo .bol{order:-1;width:100%;text-align:right}#tempo .ocu,.tfin .ocu{display:none}#tempo .tc{max-height:56vh}.tfin .stats{grid-template-columns:repeat(2,1fr)}#tempo .fila{flex-wrap:wrap}#tempo .fila>button{flex:1 1 45%}}`;
   function monta() {
     if (raiz) return raiz; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     raiz = document.createElement('div'); raiz.id = 'tempo'; raiz.className = 'ov'; raiz.hidden = true; raiz.setAttribute('role', 'dialog'); raiz.setAttribute('aria-label', 'Temporada');

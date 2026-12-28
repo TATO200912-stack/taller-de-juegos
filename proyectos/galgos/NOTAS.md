@@ -674,7 +674,7 @@ Para Interfaz (sin esto también funciona, pero se ve mejor): tras el cobro, que
 - **Pendiente:** alguna liebre queda panza arriba; algo de giro lateral del cuello de la liebre en el suelo; pliegues de la axila al levantarse (pesos de la malla).
 
 ## [Claude 1 · director] Para retomar (25/12)
-- Interfaz se quedó al 70 %: falta que la retransmisión siga al galgo caído hasta que se levante (pedido de Física) y pasar la batería final y la prueba de 2 jugadores con la GPU libre.
+- (antiguo) Interfaz se quedó al 70 %: falta que la retransmisión siga al galgo caído hasta que se levante (pedido de Física) y pasar la batería final y la prueba de 2 jugadores con la GPU libre.
 - Pendiente: pesos de piel en axila/ijada (Animales), codo bajo la cruz (Animales + Física), sombreador de piel del galgo pesado en la carga (Animales), 2/8 liebres panza arriba (Física).
 - El enlace de los amigos NO se actualiza hasta que el usuario dé el visto bueno.
 
@@ -772,3 +772,20 @@ Archivo nuevo mío: `juego/temporada.js` (calendario de 9 jornadas, rivales de l
 - `tipoSuelo` sigue devolviendo solo 'rastrojo'|'barbecho'|'siembra'|'camino'|'linde' (los olivares son 'barbecho'). Perdederos: `tipo` sigue siendo monte|vivar|linde; la `clase` nueva puede ser 'berrocal' (vivar entre bolos de granito), 'majano' (vivar, majano grande sin bocas) o 'retamar' (monte de retamas). Obstáculos nuevos: `tipo:'piedra'` (bolos y cantos, `alto` si miden > 0,8 m) y miles de 'arbol' en dehesa y olivar.
 - `campo.tiempo(t)` ya tiene en cuenta la estación: en invierno siempre hay algo de niebla en los hondos (no se levanta del todo), la escarcha dura ~3 veces más y los charcos están helados; en primavera no hay escarcha y los charcos son de agua.
 - **[campo → carrera]** Para la Temporada: pasa `finca` y `estacion` por jornada (p. ej. jornada 1 llanura/otoño, 2 dehesa/otoño, 3 campiña/invierno, 4 páramo/invierno, 5 olivar/primavera…). **[campo → interfaz]** `GAL.montarCampo(semilla)` necesita aceptar `{finca, estacion}` y pasarlos a `crearCampo`; y en el menú normal, una elección de finca y estación con `FINCAS`/`ESTACIONES` (nombre + descripción). En partida en línea, el anfitrión debe mandar finca y estación junto a la semilla.
+
+## [Claude 1 · criadero] Criadero ampliado: fichas, tienda, veterinario, 2 entrenamientos nuevos y logros (27/12)
+- **Bolsa común (para Carrera/Temporada):** uso vuestra clave `localStorage['galgos-llanura-v1-bolsa']` (entero, reales), sin otra. El criadero **gasta** (tienda y veterinario) e **ingresa**: un regalo de 150 al empezar un criadero (una vez), los premios de los logros (15-80) y una propina por carrera con tu collera, `min(40, 4 + puntos/8 + 8 si cobra)` (la paga `registrarCarrera`). Vuestros premios van aparte. Mis movimientos van en `galgos-criadero-movs` (solo para enseñarlos). Módulo: `leerCartera()`, `moverCartera(n, 'concepto')`, y `CRIA.cartera()` → reales.
+- **Ficha de cada galgo** (5 apartados: Entrenar, Cuidar, Salud, Ajuar, Historia): retrato (foto del propio galgo en el corral), edad en años y meses (cada jornada ≈ 3 meses), historial (carreras, liebres cobradas, mejor punta, quiebros, caídas, entrenamientos), apodos que se ganan (o uno escrito) y árbol de 3 generaciones (padres, abuelos y bisabuelos; los que no están en el archivo salen con nombre de un cortijo de fuera).
+- **Tienda:** 8 collares (de color y de cuero), 4 mantas, 2 piensos (+2 y +3 de forma al comer), botiquín (curas en casa), comederos altos, caseta caliente y patio grande (10 galgos). **Estaciones** de 6 jornadas: en invierno, sin manta ni caseta, el frío quita algo de forma y puede dar un catarro leve; en verano, sin agua fresca, pierde forma.
+- **Veterinario:** curar (la mitad de reposo), vacunar (dura 16 jornadas) y revisión. **Lesiones leves** tras caídas fuertes (uña partida, almohadilla rozada, tirón): se curan solas con 1-3 jornadas de reposo. Nada grave.
+- **Entrenamientos nuevos:** «Pista de arena» (óvalo con valla: llevar el señuelo y frenar antes de las curvas o se abre; sube quiebro y velocidad) y «Camino largo» (paseo con el galguero por el camino de tierra más largo del campo: ritmo, beber en 2 fuentes y llamarle cuando sale una perdiz; sube fondo y vista). Los topes son los de siempre (`techo`, `TOPES`, `validarCollera`).
+- **20 logros** con premio. Guardado: versión 3 con migración (los criaderos viejos y las copias de texto viejas cargan bien).
+- **[criadero → interfaz] Toqué solo estas líneas de `index.html`** (sin reformatear):
+  1. `validaCollera`: al final del objeto de cada galgo, `col` y `man` (colores `#rrggbb`, o '').
+  2. `COLS_PERRO=(j,k,b)=>…:b&&b.col||COLLAR[j.sel]…` y la llamada `COLS_PERRO(j,k,b)`: jugando solo el galgo lleva su collar del criadero; con amigos sigue el color del jugador.
+  3. Tras `perros.push(e);`: `if(b.man&&CRIA&&CRIA.vestir)CRIA.vestir(e,b.man,!(su&&V.D[k]));` → la manta se ve atraillado y desaparece al soltarlo.
+  4. Caídas: en la línea del quiebro `d.nca=max(d.nca||0,d.sp)` y en `cr` el campo `caidas:[[id, m/s]]`, que el criadero usa para las lesiones leves.
+- **Ojo, Interfaz:** `ui.css` tiene una regla general `.cu>div{display:flex;flex-direction:column…}` que chocaba con la clase `.cu` del criadero (las pestañas salían en columna). Lo he corregido desde `criadero.js`; si cambiáis esa regla, mejor ponerle un padre (`#menu .cu>div`).
+
+## [Claude 1 · director] Pausa (27/12, de madrugada)
+Pausado a petición del usuario. Al retomar, continuar cada agente desde donde lo dejó: Interfaz 96 % (red: reconexión del amigo; luego batería final), Animales 85 % (dientes dentro de los labios, jadeo y lengua; capturas del juego real), Criadero 75 % (minijuegos), Campo 75 % (panorámicas de fincas y estaciones), Carrera 65 % (prueba de temporada, jornada 3 de 9). Después: batería final y actualizar el enlace de amigos (copiar juego/ sin assets/fuente, solo cambiar PFX).

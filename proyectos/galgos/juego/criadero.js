@@ -554,7 +554,7 @@ export function crearCriadero(THREE, dep = {}) {
         pon3(M.b, x1, z1, a1, vd, gi, tr > .5 ? 'lanzar' : wv > 0 && w > .3 ? 'derrapar' : vd > 4.5 ? 'galopar' : 'trotar', dt, H2, { animo: animo(M.d) / 100, fatiga: min(1, pd / (2 * LT)) * .5 });
         if (vd > 8 && campo.polvo && (M.po = (M.po || 0) - dt) < 0) { M.po = .07; try { campo.polvo(x1, z1, { x: -sin(a1), z: -cos(a1) }, .45) } catch (x) { } }
         M.se.pon(s2, l2, pa + h2, M.t); M.se.g.position.y += AL; const [x2, z2] = P(s2, l2); M.pis = [{ x: x1, z: z1 }, { x: x2, z: z2, r: 1 }];
-        const es = innerWidth < 821, cs = le(S0 + LS / 2, s1, .22), cl2 = l1 * .22; camM(dt, cs, cl2, es ? 7.5 : 5.4, s1, l1, .45 + AL, es ? 64 : 52, 4);
+        const es = innerWidth < 821, cx_ = cl(s1, S0, S0 + LS) - s1, cz_ = -l1, nn = hypot(cx_, cz_) || 1, hs = cos(h1), hl = -sin(h1); camM(dt, s1 + cx_ / nn * 8.5 - hs * 5, l1 + cz_ / nn * 8.5 - hl * 5, es ? 4.2 : 3.2, s1 + hs * 3, l1 + hl * 3, .4 + AL, es ? 64 : 54, 3);
         if (pd >= 2 * LT || M.t > 70) { M.txt = `A la distancia justa el ${round(bien / tt * 100)} % del tiempo${abre ? `; se abrió ${abre} ${abre > 1 ? 'veces' : 'vez'} en las curvas` : ', sin abrirse en ninguna curva'}.`; M.fin = cl((bien / tt - .12) / .62 - abre * .06, 0, 1) } } },
     camino() { // paseo de fondo por un camino de verdad: ritmo, agua en las fuentes y llamarle si se despista
       const ru = ruta(), pts = ru.pts, LR = min(ru.L - 8, 185), at = s => { const f = cl(s, 0, ru.L - .01) / 2, i = min(pts.length - 2, floor(f)), k = f - i, a = pts[i], b = pts[i + 1]; return [le(a[0], b[0], k), le(a[1], b[1], k), atan2(b[0] - a[0], b[1] - a[1])] };

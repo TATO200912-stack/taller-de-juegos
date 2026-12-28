@@ -42,3 +42,6 @@ Si `Animales` no existe o falla, el juego usa animales de piezas de respaldo (`R
 
 ### Remotos (los crea el servidor al arrancar en ReplicatedStorage/Remotos)
 `Accion` (RemoteEvent, cliente→servidor), `Evento` (RemoteEvent, servidor→clientes), `Estado` (UnreliableRemoteEvent, foto 15 Hz).
+
+## [Claude 1 · director] Pausa (27/12, de madrugada)
+Pausado a petición del usuario. Motor 35 % (iba a escribir el servidor: lobby, turnos, suelta, carrera), Campo 15 % (mapa), Animales 12 % (módulo Luau: galgo de piezas y galope). Analizador Luau en el scratchpad (luau/). Roblox Studio instalado en el PC; el usuario inicia sesión él.
