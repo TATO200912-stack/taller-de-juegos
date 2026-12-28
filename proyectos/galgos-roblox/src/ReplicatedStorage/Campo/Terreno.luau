@@ -1,3 +1,4 @@
+--!native
 -- Galgos en la llanura (Roblox) · agente Campo
 -- Pinta workspace.Terrain con WriteVoxels por trozos de 64×64 studs, cediendo con task.wait() entre trozos.
 -- Materiales (colores de meseta seca en otoño):
@@ -26,9 +27,17 @@ function Terreno.columnas(mapa, x0: number, z0: number, n: number)
 			WZ[j * m + i + 1] = b
 		end
 	end
+	-- altura exacta cada 2 columnas (8 studs) e interpolada entre medias: el relieve es suave
+	local mh = floor(n / 2) + 1
+	local HG = table.create(mh * mh)
+	for j = 0, mh - 1 do
+		for i = 0, mh - 1 do
+			HG[j * mh + i + 1] = mapa.H(x0 + (i * 2 + 0.5) * RES, z0 + (j * 2 + 0.5) * RES)
+		end
+	end
 	local alturas, suelos = table.create(n * n), table.create(n * n)
 	local cod = Terreno.CODIGO
-	local tipoW, H = mapa.tipoW, mapa.H
+	local tipoW = mapa.tipoW
 	for k = 0, n - 1 do
 		local jj, v = floor(k / G), (k % G) / G
 		local z = z0 + (k + 0.5) * RES
@@ -38,7 +47,10 @@ function Terreno.columnas(mapa, x0: number, z0: number, n: number)
 			local a = (WX[q] * (1 - u) + WX[q + 1] * u) * (1 - v) + (WX[q + m] * (1 - u) + WX[q + m + 1] * u) * v
 			local b = (WZ[q] * (1 - u) + WZ[q + 1] * u) * (1 - v) + (WZ[q + m] * (1 - u) + WZ[q + m + 1] * u) * v
 			local x = x0 + (i + 0.5) * RES
-			alturas[k * n + i + 1] = H(x, z)
+			local hi, hu = floor(i / 2), (i % 2) / 2
+			local hj, hv = floor(k / 2), (k % 2) / 2
+			local w = hj * mh + hi + 1
+			alturas[k * n + i + 1] = (HG[w] * (1 - hu) + HG[w + 1] * hu) * (1 - hv) + (HG[w + mh] * (1 - hu) + HG[w + mh + 1] * hu) * hv
 			suelos[k * n + i + 1] = cod[tipoW(a, b, x, z)]
 		end
 	end

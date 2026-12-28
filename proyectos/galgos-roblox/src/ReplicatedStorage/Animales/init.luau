@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 -- Animales (agente «Galgos y liebre»): galgos, liebre y galguero con animación procedural.
 -- Uso (en el CLIENTE; ver NOTAS.md):
 --   local Animales = require(ReplicatedStorage.Animales)

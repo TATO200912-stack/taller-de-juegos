@@ -1,3 +1,4 @@
+--!native
 -- Galgos en la llanura (Roblox) · agente Campo
 -- Mapa lógico del campo: relieve, parcelas (rastrojo, barbecho, siembra), caminos, lindes, perdederos, camas,
 -- encinas, matas y pacas. Lógica pura, sin servicios de Roblox: sirve igual en el servidor y en el cliente.
