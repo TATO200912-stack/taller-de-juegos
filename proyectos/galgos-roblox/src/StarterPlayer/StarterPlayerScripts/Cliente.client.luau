@@ -20,7 +20,7 @@ local rEvento = Remotos:WaitForChild("Evento") :: RemoteEvent
 local rEstado = Remotos:WaitForChild("Estado")
 
 local ESC = Config.ESC
-local sin, cos, atan2, min, max, abs, PI = math.sin, math.cos, math.atan2, math.min, math.max, math.abs, math.pi
+local sin, cos, atan2, min, PI = math.sin, math.cos, math.atan2, math.min, math.pi
 local camara = workspace.CurrentCamera
 
 -- ================= ANIMALES: los del agente Animales o, si faltan, los de piezas =================
@@ -754,5 +754,26 @@ RunService.RenderStepped:Connect(function(dt: number)
 end)
 
 local _ = TweenService
+
+-- mientras el servidor pinta el campo
+local cargaT = texto({ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromScale(0, 0.08), TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold, TextSize = 22, TextStrokeTransparency = 0.3 }, gui)
+task.spawn(function()
+	while not ReplicatedStorage:GetAttribute("CampoListo") do
+		local f = workspace:GetAttribute("CampoProgreso")
+		cargaT.Text = "Preparando el campo… " .. (if type(f) == "number" then math.floor(f * 100) .. " %" else "")
+		task.wait(0.3)
+	end
+	cargaT:Destroy()
+	-- paja y terrones cerca de la cámara, si el módulo Campo lo trae
+	local m = ReplicatedStorage:FindFirstChild("Campo")
+	if m and m:IsA("ModuleScript") then
+		pcall(function()
+			local C = require(m) :: any
+			if C.iniciarDecoracion then
+				C.iniciarDecoracion()
+			end
+		end)
+	end
+end)
 pintaHUD()
 decir("Bienvenido a Galgos en la llanura")

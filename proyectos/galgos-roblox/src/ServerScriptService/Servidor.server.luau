@@ -39,6 +39,8 @@ remotos.Parent = ReplicatedStorage
 -- ================= CAMPO =================
 local SEMILLA = 1 + rnd(0, 9998)
 local datos
+-- nadie aparece hasta que el suelo esté pintado (si no, caen al vacío y reaparecen en bucle)
+Players.CharacterAutoLoads = false
 do
 	local modCampo = ReplicatedStorage:FindFirstChild("Campo")
 	if modCampo then
@@ -62,6 +64,14 @@ if datos.inicio then
 end
 ReplicatedStorage:SetAttribute("Semilla", SEMILLA)
 ReplicatedStorage:SetAttribute("CampoListo", true)
+Players.CharacterAutoLoads = true
+for _, pl in ipairs(Players:GetPlayers()) do
+	if not pl.Character then
+		task.spawn(function()
+			pl:LoadCharacter()
+		end)
+	end
+end
 
 -- ================= ESTADO DE LA PARTIDA =================
 local G: any = nil

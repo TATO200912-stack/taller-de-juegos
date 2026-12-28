@@ -46,10 +46,11 @@ Config.SU = {
 	linde = { g = 0.9, v = 0.96 },
 }
 
--- equilibrio (mismos valores que el web)
+-- equilibrio: el del web salvo lance 0,43→0,7 y cerca 15,8→15,0, porque aquí los perdederos están más cerca
+-- (270-410 m): medido con 100 carreras simuladas, 31 % cobradas, 4 quiebros y 36 s de media (con los del web, 6 %)
 Config.AJ = {
 	susto = 16, sustoV = 1.8, nula = 20, tope = 90, qd = 0.42, qv = 0.6, agarre = 10.5,
-	reac = 0.5, lance = 0.43, qmin = 620, lejos = 12, cerca = 15.8, punta = 17.4, gasto = 4.5,
+	reac = 0.5, lance = 0.7, qmin = 620, lejos = 12, cerca = 15.0, punta = 17.4, gasto = 4.5,
 	galgo = 1, ac = 1.6, cq = 3, ca = 2,
 }
 
