@@ -475,7 +475,7 @@ function Mapa.crear(semilla: number?, opciones: { [string]: any }?)
 			rejilla[k] = rejilla[k] or {}
 			table.insert(rejilla[k], { x, z })
 		end
-		local tope = op.matasLinde or 700
+		local tope = op.matasLinde or 1000
 		local n = 0
 		for _, h in hojas do
 			if max(abs(h.cx), abs(h.cz)) < M + 200 then
@@ -488,7 +488,7 @@ function Mapa.crear(semilla: number?, opciones: { [string]: any }?)
 						for k = 0, pasos do
 							local t = (k + 0.5) / (pasos + 1)
 							local x, z = desWarp(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)
-							if n < tope and max(abs(x), abs(z)) < M + 60 and vn(x / 260 + 9, z / 260) > 0.52 then
+							if n < tope and max(abs(x), abs(z)) < M + 60 and vn(x / 260 + 9, z / 260) > 0.48 then
 								local d, c = donde(x, z)
 								if d < 3 and abs(c) > RCAM + 4 and not enPerd(x, z, 6) and libreR(x, z) then
 									marca(x, z)
@@ -579,7 +579,7 @@ function Mapa.crear(semilla: number?, opciones: { [string]: any }?)
 		for _, p in perdederos do
 			local dx, dz = p.x - x, p.z - z
 			local dd = dx * dx + dz * dz
-			if p.tipo == "monte" and dd < (p.r * 0.92) ^ 2 then
+			if p.tipo == "monte" and dd < (p.r * (0.72 + 0.4 * vn(x / 38 + 300, z / 38 + 300))) ^ 2 then
 				return "monte"
 			elseif p.tipo == "vivar" and dd < (p.r * 0.5) ^ 2 then
 				return "vivar"

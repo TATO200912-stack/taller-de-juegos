@@ -14,16 +14,17 @@ const reales = n => miles(n) + (abs(round(n)) === 1 ? ' real' : ' reales');
 
 // ---- el calendario: fincas, mes, hora y tiempo. `sem` es la semilla de campo.js (el terreno sale de ahí)
 export const FINCAS = [
-  { n: 'Llano de la Ermita', sem: 11, mes: 'Octubre', est: 'otoño', hora: 'manana', tiempo: 'despejado', d: 'Rastrojo de cebada recién segado. Liebres frescas y suelo firme.' },
-  { n: 'Los Quiñones', sem: 23, mes: 'Octubre', est: 'otoño', hora: 'atardecer', tiempo: 'ventoso', d: 'Parcelas estrechas y lindes largas. El viento lleva el olor.' },
-  { n: 'Cortijo de la Vega Alta', sem: 42, mes: 'Noviembre', est: 'otoño', hora: 'amanecer', tiempo: 'niebla', d: 'Niebla de vega al amanecer: la liebre se ve tarde.' },
-  { n: 'Hoya del Molino', sem: 7, mes: 'Noviembre', est: 'otoño', hora: 'manana', tiempo: 'nublado', d: 'Barbechos pesados en la hoya. Carreras de fondo.' },
-  { n: 'Páramo de Valdecruces', sem: 58, mes: 'Diciembre', est: 'invierno', hora: 'mediodia', tiempo: 'despejado', d: 'Páramo raso y frío. Liebres serranas, muy corredoras.' },
-  { n: 'Barbechos del Calvario', sem: 64, mes: 'Diciembre', est: 'invierno', hora: 'manana', tiempo: 'llovizna', d: 'Llovizna y barro: los galgos se cansan antes.' },
-  { n: 'Dehesa de las Encinas', sem: 90, mes: 'Enero', est: 'invierno', hora: 'manana', tiempo: 'despejado', d: 'Claros de dehesa con monte cerca: perdederos a mano.' },
-  { n: 'Cerro Pelado', sem: 33, mes: 'Enero', est: 'invierno', hora: 'amanecer', tiempo: 'niebla', d: 'Lomas peladas con escarcha. Hay que soltar con ventaja.' },
-  { n: 'Campiña de San Roque', sem: 101, mes: 'Febrero', est: 'invierno', hora: 'atardecer', tiempo: 'despejado', d: 'La final: campiña abierta, la mejor tierra de liebres.' }];
+  { n: 'Llano de la Ermita', finca: 'llanura', sem: 11, mes: 'Octubre', est: 'otono', hora: 'manana', tiempo: 'despejado', d: 'Rastrojo de cebada recién segado. Liebres frescas y suelo firme.' },
+  { n: 'Los Quiñones', finca: 'olivar', sem: 23, mes: 'Octubre', est: 'otono', hora: 'atardecer', tiempo: 'ventoso', d: 'Parcelas estrechas y lindes largas. El viento lleva el olor.' },
+  { n: 'Cortijo de la Vega Alta', finca: 'campina', sem: 42, mes: 'Noviembre', est: 'otono', hora: 'amanecer', tiempo: 'niebla', d: 'Niebla de vega al amanecer: la liebre se ve tarde.' },
+  { n: 'Hoya del Molino', finca: 'llanura', sem: 7, mes: 'Noviembre', est: 'otono', hora: 'manana', tiempo: 'nublado', d: 'Barbechos pesados en la hoya. Carreras de fondo.' },
+  { n: 'Páramo de Valdecruces', finca: 'paramo', sem: 58, mes: 'Diciembre', est: 'invierno', hora: 'mediodia', tiempo: 'despejado', d: 'Páramo raso y frío. Liebres serranas, muy corredoras.' },
+  { n: 'Barbechos del Calvario', finca: 'campina', sem: 64, mes: 'Diciembre', est: 'invierno', hora: 'manana', tiempo: 'llovizna', d: 'Llovizna y barro: los galgos se cansan antes.' },
+  { n: 'Dehesa de las Encinas', finca: 'dehesa', sem: 90, mes: 'Enero', est: 'invierno', hora: 'manana', tiempo: 'despejado', d: 'Claros de dehesa con monte cerca: perdederos a mano.' },
+  { n: 'Cerro Pelado', finca: 'paramo', sem: 33, mes: 'Enero', est: 'invierno', hora: 'amanecer', tiempo: 'niebla', d: 'Lomas peladas con escarcha. Hay que soltar con ventaja.' },
+  { n: 'Campiña de San Roque', finca: 'campina', sem: 101, mes: 'Febrero', est: 'primavera', hora: 'atardecer', tiempo: 'despejado', d: 'La final, a principios de primavera: campiña abierta y sembrados verdes.' }];
 const HORA_T = { amanecer: 'Amanecer', manana: 'Mañana', mediodia: 'Mediodía', atardecer: 'Atardecer' };
+const EST_T = { otono: 'otoño', invierno: 'invierno', primavera: 'primavera' };
 const TIEMPO_T = { despejado: 'Despejado', niebla: 'Niebla', nublado: 'Nublado', llovizna: 'Llovizna', ventoso: 'Viento' };
 
 // ---- los rivales de la máquina: nombre, pueblo, collera propia y fama (la fama cambia de una temporada a otra)
@@ -122,9 +123,9 @@ export function crearTemporada(d = {}) {
 
   // ---- salir al campo: la finca de la jornada, su hora y su tiempo
   async function montaFinca(c) {
-    const f = FINCAS[c.f]; try { d.montarCampo(f.sem); d.aplicaImagen && d.aplicaImagen() } catch (e) { console.warn('temporada: finca', e) }
+    const f = FINCAS[c.f]; try { d.montarCampo(f.sem, { finca: f.finca, estacion: f.est }); d.aplicaImagen && d.aplicaImagen() } catch (e) { console.warn('temporada: finca', e) }
     const cp = d.campo && d.campo(); if (cp && cp.listo) await Promise.race([Promise.resolve(cp.listo).catch(() => { }), new Promise(r => setTimeout(r, 12000))]);
-    try { const k = d.campo(); if (k && typeof k.estacion === 'function') k.estacion(f.est) } catch (e) { } }
+  }
   function conHora(c, f) { const LS = d.LS, h = LS.g('hora', 'manana'), t = LS.g('tiempo', 'despejado'); LS.s('hora', c.hora); LS.s('tiempo', c.tiempo); try { return f() } finally { LS.s('hora', h); LS.s('tiempo', t) } }
   let ocupado = false;
   async function correr() {
@@ -225,7 +226,7 @@ export function crearTemporada(d = {}) {
   function calendario(t, j) {
     let h = '<p class="chico">Nueve jornadas de octubre a febrero. Cada jornada sale contigo un rival de la máquina; los demás cazan en sus fincas y sus resultados llegan al acabar. Puntos de liga: ' + LP.join(', ') + ' según el puesto, y +' + LP_MEJOR + ' a la mejor carrera del día. Si sales a mitad de una jornada, no cuenta: vuelve a correrla.</p>';
     h += '<table><tr><th>#</th><th class="ocu">Mes</th><th>Finca</th><th class="ocu">Tiempo</th><th>Rival en el campo</th><th class="n">Tu puesto</th><th class="n ocu">Puntos</th></tr>';
-    t.cal.forEach((c, i) => { const f = FINCAS[c.f], R = RIVALES[c.riv], yo = c.res.find(r => r.k === 'yo'); h += `<tr class="${c.hecha ? 'ya' : i === j ? 'hoy' : ''}"><td>${i + 1}</td><td class="ocu">${f.mes}</td><td><b>${esc(f.n)}</b>${i === j ? '<br><span class="chico">' + esc(f.d) + '</span>' : ''}</td><td class="ocu">${HORA_T[c.hora]} · ${TIEMPO_T[c.tiempo]}</td><td>${esc(R.n)} <span class="chico">${esc(R.col)}</span></td><td class="n">${yo ? '<b>' + yo.pos + 'º</b>' : i === j ? 'hoy' : '—'}</td><td class="n ocu">${yo ? yo.pts : '—'}</td></tr>` });
+    t.cal.forEach((c, i) => { const f = FINCAS[c.f], R = RIVALES[c.riv], yo = c.res.find(r => r.k === 'yo'); h += `<tr class="${c.hecha ? 'ya' : i === j ? 'hoy' : ''}"><td>${i + 1}</td><td class="ocu">${f.mes}<br><span class="chico">${EST_T[f.est] || ''}</span></td><td><b>${esc(f.n)}</b>${i === j ? '<br><span class="chico">' + esc(f.d) + '</span>' : ''}</td><td class="ocu">${HORA_T[c.hora]} · ${TIEMPO_T[c.tiempo]}</td><td>${esc(R.n)} <span class="chico">${esc(R.col)}</span></td><td class="n">${yo ? '<b>' + yo.pos + 'º</b>' : i === j ? 'hoy' : '—'}</td><td class="n ocu">${yo ? yo.pts : '—'}</td></tr>` });
     return h + '</table>' }
   function clasif(t) {
     const o = orden(t); let h = '<table><tr><th>#</th><th>Galguero</th><th class="ocu">Collera</th><th class="ocu">Fama</th><th class="n">J.</th><th class="n">Ganadas</th><th class="n ocu">Cobradas</th><th class="n ocu">Mejor</th><th class="n">Puntos</th></tr>';

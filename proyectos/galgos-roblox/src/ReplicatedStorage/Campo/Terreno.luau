@@ -60,7 +60,7 @@ end
 function Terreno.colores(terrain: Terrain)
 	terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(190, 164, 104)) -- rastrojo: paja
 	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(124, 92, 66)) -- barbecho: tierra alzada
-	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(116, 126, 70)) -- siembra recién nacida
+	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(120, 122, 74)) -- siembra recién nacida
 	terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(182, 158, 122)) -- camino de tierra
 	terrain:SetMaterialColor(Enum.Material.Mud, Color3.fromRGB(96, 90, 58)) -- linde y suelo de monte
 	terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(146, 138, 124)) -- majano del vivar
