@@ -1,0 +1,5518 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+  <External>null</External>
+  <External>nil</External>
+  <Item class="Workspace" referent="RBX00000001">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <float name="Gravity">196.2</float>
+      <float name="FallenPartsDestroyHeight">-500</float>
+    </Properties>
+    <Item class="SpawnLocation" referent="RBX00000002">
+      <Properties>
+        <string name="Name">Salida</string>
+        <CoordinateFrame name="CFrame"><X>0</X><Y>120</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+        <Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="Neutral">true</bool>
+        <int name="Duration">0</int>
+        <float name="Transparency">1</float>
+        <Color3uint8 name="Color3uint8">4288914085</Color3uint8>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="Lighting" referent="RBX00000003">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <float name="ClockTime">9.5</float>
+      <float name="Brightness">2.2</float>
+      <Color3 name="Ambient"><R>0.36</R><G>0.34</G><B>0.3</B></Color3>
+      <Color3 name="OutdoorAmbient"><R>0.55</R><G>0.52</G><B>0.46</B></Color3>
+      <float name="GeographicLatitude">40</float>
+      <bool name="GlobalShadows">true</bool>
+      <float name="EnvironmentDiffuseScale">1</float>
+      <float name="EnvironmentSpecularScale">0.5</float>
+      <token name="Technology">3</token>
+    </Properties>
+  </Item>
+  <Item class="Players" referent="RBX00000004">
+    <Properties>
+      <string name="Name">Players</string>
+      <int name="MaxPlayers">6</int>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="RBX00000005">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="ModuleScript" referent="RBX00000006">
+      <Properties>
+        <string name="Name">Animales</string>
+        <ProtectedString name="Source"><![CDATA[--!nonstrict
+-- Animales (agente «Galgos y liebre»): galgos, liebre y galguero con animación procedural.
+-- Uso (en el CLIENTE; ver NOTAS.md):
+--   local Animales = require(ReplicatedStorage.Animales)
+--   local a = Animales.crear("galgo", { color = Color3 (collar), pelaje = "canela", semilla = 12 })
+--   a.modelo.Parent = workspace ; a:colocar(cf) ; a:animar({ vel=, giro=, accion=, pendiente=, fatiga= }, dt) ; a:punto("boca") ; a:destruir()
+-- Si existe ReplicatedStorage.Modelos.Galgo / .Liebre (malla importada con huesos), se clona y se mueven sus Bones;
+-- si no, se construye el modelo de piezas (elipsoides unidos con Motor6D).
+
+local Especies = require(script:WaitForChild("Especies"))
+local Marcha = require(script:WaitForChild("Marcha"))
+
+local Animales = {}
+
+local ESC = 3.5 -- studs por metro (el mismo de Reglas.Config.ESC)
+Animales.ESC = ESC
+Animales.USAR_MODELOS = true -- si hay mallas importadas en ReplicatedStorage.Modelos
+
+Animales.PELAJES = {
+	barcino = Color3.fromRGB(112, 82, 52),
+	negro = Color3.fromRGB(40, 37, 34),
+	canela = Color3.fromRGB(184, 128, 72),
+	blanco = Color3.fromRGB(232, 226, 212),
+	berrendo = Color3.fromRGB(190, 140, 88), -- manchas canela sobre blanco
+	tostado = Color3.fromRGB(160, 110, 64),
+}
+local LISTA_PELAJES = { "canela", "barcino", "negro", "blanco", "berrendo", "tostado" }
+local BLANCO = Color3.fromRGB(232, 226, 212)
+local FIJOS = {
+	nariz = Color3.fromRGB(26, 20, 16),
+	ojo = Color3.fromRGB(18, 12, 8),
+	lengua = Color3.fromRGB(214, 108, 122),
+	blanco = Color3.fromRGB(236, 230, 218),
+	chaqueta = Color3.fromRGB(88, 88, 58),
+	pantalon = Color3.fromRGB(91, 70, 48),
+	piel = Color3.fromRGB(214, 166, 134),
+	gorra = Color3.fromRGB(46, 59, 42),
+	bota = Color3.fromRGB(42, 29, 20),
+}
+local LIEBRE_PELO = Color3.fromRGB(146, 116, 80)
+
+-- piezas que en el berrendo van blancas
+local BERRENDO_BLANCO = { Antepecho = true, Hocico = true, Mandibula = true, Pecho = true, ManoI = true, ManoD = true, AntebrazoI = true, AntebrazoD = true,
+	DedosI = true, DedosD = true, CanaI = true, CanaD = true, DedosPI = true, DedosPD = true, Cola3 = true, PiernaD = true }
+
+-- nivel de detalle: distancia (studs) -> animar 1 de cada N fotogramas
+local LOD = { { 80, 1 }, { 180, 2 }, { 400, 4 }, { math.huge, 8 } }
+
+type Pieza = Especies.Pieza
+
+local function color(clave: string, tipo: string, pelaje: string, nombre: string, op: any): Color3
+	if clave == "collar" then
+		return (typeof(op.color) == "Color3" and op.color) or Color3.fromRGB(190, 30, 30)
+	end
+	if FIJOS[clave] then
+		return FIJOS[clave]
+	end
+	if tipo == "liebre" then
+		return LIEBRE_PELO
+	end
+	local base = Animales.PELAJES[pelaje] or Animales.PELAJES.canela
+	if pelaje == "berrendo" and BERRENDO_BLANCO[nombre] then
+		return BLANCO
+	end
+	if clave == "oreja" and pelaje ~= "blanco" then
+		return base:Lerp(Color3.new(0, 0, 0), 0.25)
+	end
+	if clave == "pata" and pelaje == "barcino" then
+		return base:Lerp(Color3.new(0, 0, 0), 0.15)
+	end
+	return base
+end
+
+local function vec(t: { number }, i: number, k: number): Vector3
+	-- marco web (+z delante, +x izquierda) -> Roblox (delante = -Z, derecha = +X), en studs
+	return Vector3.new(-t[i] * k, t[i + 1] * k, -t[i + 2] * k)
+end
+
+-- base ortonormal con -Z (LookVector) a lo largo del segmento y X lateral
+local function marcoSegmento(a: Vector3, b: Vector3): (CFrame, number)
+	local d = b - a
+	local largo = d.Magnitude
+	local mira = if largo > 1e-6 then d / largo else Vector3.new(0, 0, -1)
+	local x = Vector3.xAxis - mira * Vector3.xAxis:Dot(mira)
+	if x.Magnitude < 1e-3 then
+		x = Vector3.yAxis
+	end
+	x = x.Unit
+	local z = -mira
+	local y = z:Cross(x)
+	return CFrame.fromMatrix((a + b) / 2, x, y, z), largo
+end
+
+local function nuevaParte(nombre: string, cf: CFrame, tam: Vector3, forma: string, col: Color3, sombra: boolean): Part
+	local p = Instance.new("Part")
+	p.Name = nombre
+	p.Anchored = false
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	p.CastShadow = sombra
+	p.Material = Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Color = col
+	if forma == "elipsoide" then
+		p.Shape = Enum.PartType.Block
+		p.Size = tam
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = Enum.MeshType.Sphere
+		m.Parent = p
+	elseif forma == "bola" then
+		p.Shape = Enum.PartType.Ball
+		p.Size = tam
+	elseif forma == "cilindro" then
+		p.Shape = Enum.PartType.Cylinder
+		p.Size = tam
+	else
+		p.Size = tam
+	end
+	p.CFrame = cf
+	return p
+end
+
+-- ===================== MODELO DE PIEZAS =====================
+local function construirPiezas(tipo: string, op: any)
+	local esp = (Especies :: any)[tipo]
+	local semilla = tonumber(op.semilla) or 1
+	local rnd = Random.new(math.floor(semilla * 7919) % 2147483647)
+	local escala = (tonumber(op.escala) or 1) * (tipo == "galgo" and (0.96 + rnd:NextNumber() * 0.08) or 1)
+	local k = ESC * escala
+	local pelaje = op.pelaje
+	if tipo == "galgo" and (type(pelaje) ~= "string" or not Animales.PELAJES[pelaje]) then
+		pelaje = LISTA_PELAJES[(math.floor(semilla) % #LISTA_PELAJES) + 1]
+	end
+
+	local modelo = Instance.new("Model")
+	modelo.Name = if type(op.nombre) == "string" and op.nombre ~= "" then op.nombre else tipo
+	local raiz = nuevaParte("Raiz", CFrame.new(), Vector3.new(0.4, 0.4, 0.4), "caja", Color3.new(1, 1, 1), false)
+	raiz.Anchored = true
+	raiz.Transparency = 1
+	raiz.Parent = modelo
+	modelo.PrimaryPart = raiz
+
+	local partes: { [string]: BasePart } = { Raiz = raiz }
+	local juntas: { [string]: Motor6D } = {}
+	local lengua: BasePart? = nil
+	for _, pz: Pieza in esp.piezas do
+		local cf: CFrame, tam: Vector3, forma: string
+		if pz.e then
+			cf, tam, forma = CFrame.new(vec(pz.e, 1, k)), Vector3.new(pz.e[4] * k, pz.e[5] * k, pz.e[6] * k), "elipsoide"
+		elseif pz.s then
+			local s = pz.s
+			local marco, largo = marcoSegmento(vec(s, 1, k), vec(s, 4, k))
+			cf, tam, forma = marco, Vector3.new(s[7] * k, s[8] * k, largo + 2 * s[9] * k), "elipsoide"
+		elseif pz.b then
+			local d = pz.b[4] * k
+			cf, tam, forma = CFrame.new(vec(pz.b, 1, k)), Vector3.new(d, d, d), "bola"
+		elseif pz.k then
+			cf, tam, forma = CFrame.new(vec(pz.k, 1, k)), Vector3.new(pz.k[4] * k, pz.k[5] * k, pz.k[6] * k), "caja"
+		else
+			local c = pz.cil :: { number }
+			local marco, largo = marcoSegmento(vec(c, 1, k), vec(c, 4, k))
+			-- el cilindro de Roblox va a lo largo de X: giramos el marco
+			cf, tam, forma = marco * CFrame.Angles(0, math.pi / 2, 0), Vector3.new(largo, c[7] * k, c[7] * k), "cilindro"
+		end
+		local nada = pz.c == "nada"
+		local p = nuevaParte(pz.n, cf, if nada then Vector3.new(0.05, 0.05, 0.05) else tam, forma, color(pz.c, tipo, pelaje, pz.n, op), pz.sombra ~= false and not nada)
+		if nada or pz.oculta then
+			p.Transparency = 1
+		end
+		if pz.n == "Lengua" then
+			lengua = p
+		end
+		local padre = partes[pz.p or "Raiz"] or raiz
+		if pz.j then
+			local J = CFrame.new(vec(pz.j, 1, k))
+			local m = Instance.new("Motor6D")
+			m.Name = pz.n
+			m.Part0 = padre
+			m.Part1 = p
+			m.C0 = padre.CFrame:Inverse() * J
+			m.C1 = p.CFrame:Inverse() * J
+			m.Parent = padre
+			juntas[pz.n] = m
+		else
+			local w = Instance.new("Weld")
+			w.Name = pz.n
+			w.Part0 = padre
+			w.Part1 = p
+			w.C0 = padre.CFrame:Inverse() * p.CFrame
+			w.Parent = padre
+		end
+		p.Parent = modelo
+		partes[pz.n] = p
+	end
+	-- punto de la boca (para llevar la liebre)
+	local cabeza = partes.Cabeza
+	if cabeza then
+		local at = Instance.new("Attachment")
+		at.Name = "Boca"
+		at.WorldPosition = vec(esp.boca, 1, k)
+		at.Parent = partes.Mandibula or cabeza
+	end
+	modelo.WorldPivot = CFrame.new()
+	return modelo, raiz, juntas, lengua, k
+end
+
+-- ===================== MODELO IMPORTADO (malla con huesos) =====================
+-- nombre de nuestra junta -> hueso del archivo (los mismos del juego web)
+local HUESOS = {
+	Cuerpo = "cuerpo", Pecho = "tor1", Grupa = "lum1", Cuello = "cue1", Cabeza = "cabeza", Mandibula = "mandibula",
+	OrejaI = "oreja1I", OrejaD = "oreja1D", BrazoI = "humI", BrazoD = "humD", AntebrazoI = "radI", AntebrazoD = "radD",
+	ManoI = "carI", ManoD = "carD", MusloI = "femI", MusloD = "femD", PiernaI = "tibI", PiernaD = "tibD",
+	CanaI = "metI", CanaD = "metD", Cola1 = "cola1", Cola2 = "cola3", Cola3 = "cola5",
+}
+local function construirImportado(tipo: string, op: any)
+	if not Animales.USAR_MODELOS then
+		return nil
+	end
+	local RS = game:GetService("ReplicatedStorage")
+	local carpeta = RS:FindFirstChild("Modelos")
+	local nombre = if tipo == "galgo" then "Galgo" elseif tipo == "liebre" then "Liebre" else nil
+	local plantilla = carpeta and nombre and carpeta:FindFirstChild(nombre)
+	if not plantilla then
+		return nil
+	end
+	local modelo = plantilla:Clone()
+	local malla: BasePart? = nil
+	local huesos: { [string]: Bone } = {}
+	for _, d in modelo:GetDescendants() do
+		if d:IsA("Bone") then
+			huesos[d.Name] = d
+		elseif d:IsA("BasePart") then
+			d.Anchored = false
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			if d:IsA("MeshPart") and not malla then
+				malla = d
+			end
+		end
+	end
+	if not malla or not huesos.cuerpo or not huesos.femI then
+		modelo:Destroy()
+		warn("[Animales] Modelos." .. tostring(nombre) .. " no tiene la malla o los huesos esperados: uso piezas")
+		return nil
+	end
+	local m = malla :: BasePart
+	m.Anchored = true
+	local pelaje = op.pelaje
+	if tipo == "galgo" then
+		if type(pelaje) ~= "string" or not Animales.PELAJES[pelaje] then
+			pelaje = LISTA_PELAJES[(math.floor(tonumber(op.semilla) or 1) % #LISTA_PELAJES) + 1]
+		end
+		m.Color = Animales.PELAJES[pelaje]
+	else
+		m.Color = LIEBRE_PELO
+	end
+	if m:IsA("MeshPart") then
+		(m :: MeshPart).TextureID = ""
+	end
+	-- desfase de la malla respecto al pivote del modelo (suelo bajo el centro)
+	local desfase = modelo:GetPivot():ToObjectSpace(m.CFrame)
+	local juntas: { [string]: Bone } = {}
+	for propia, hueso in HUESOS do
+		if huesos[hueso] then
+			juntas[propia] = huesos[hueso]
+		end
+	end
+	local boca = Instance.new("Attachment")
+	boca.Name = "Boca"
+	local cab = huesos.mandibula or huesos.cabeza
+	if cab then
+		boca.Parent = m
+		boca.CFrame = m.CFrame:ToObjectSpace(cab.WorldCFrame) * CFrame.new(0, -0.1, -0.5)
+	end
+	modelo.PrimaryPart = m
+	return modelo, m, juntas, desfase
+end
+
+-- ===================== OBJETO ANIMAL =====================
+local Animal = {}
+Animal.__index = Animal
+
+local vivos: { [any]: boolean } = {}
+
+function Animales.crear(tipo: string, op: any?)
+	local o = op or {}
+	if tipo ~= "galgo" and tipo ~= "liebre" and tipo ~= "galguero" then
+		tipo = "galgo"
+	end
+	local self: any = setmetatable({}, Animal)
+	self.tipo = tipo
+	self.st = Marcha.nuevo(tipo, tonumber(o.semilla) or 1)
+	local ok, modelo, raiz, juntas, extra = pcall(construirImportado, tipo, o)
+	if ok and modelo then
+		self.modelo, self.raiz, self.juntas, self.desfase = modelo, raiz, juntas, extra
+		self.huesos = true
+		self.k = ESC
+	else
+		if not ok then
+			warn("[Animales] fallo al usar el modelo importado:", modelo)
+		end
+		local m, r, j, lengua, k = construirPiezas(tipo, o)
+		self.modelo, self.raiz, self.juntas, self.lengua, self.k = m, r, j, lengua, k
+		self.desfase = CFrame.new()
+		self.huesos = false
+	end
+	self.modelo:SetAttribute("Animal", tipo)
+	self.cuadro = 0
+	self.acum = 0
+	self.lenguaVista = false
+	self.cf = CFrame.new()
+	vivos[self] = true
+	return self
+end
+
+function Animal:colocar(cf: CFrame)
+	self.cf = cf
+	local r = self.raiz :: BasePart
+	r.CFrame = cf * self.desfase
+end
+
+local camara: Camera? = nil
+function Animal:animar(estado: any, dt: number)
+	-- nivel de detalle por distancia a la cámara
+	camara = camara or workspace.CurrentCamera
+	local paso = 1
+	if camara then
+		local d = (camara.CFrame.Position - self.cf.Position).Magnitude
+		for _, l in LOD do
+			if d < l[1] then
+				paso = l[2]
+				break
+			end
+		end
+	end
+	self.cuadro += 1
+	self.acum += dt
+	if self.cuadro % paso ~= 0 then
+		return
+	end
+	local dtt = self.acum
+	self.acum = 0
+	local out = Marcha.pose(self.st, estado or {}, dtt, self.k)
+	local juntas = self.juntas
+	local lejos = paso >= 4
+	for nombre, j in out do
+		local m = juntas[nombre]
+		if m and not (lejos and (nombre == "OrejaI" or nombre == "OrejaD" or nombre == "Mandibula" or nombre == "Cola2" or nombre == "Cola3")) then
+			local t = CFrame.Angles(j.rx, j.ry, j.rz)
+			if j.y ~= 0 then
+				t = CFrame.new(0, j.y * self.k, 0) * t
+			end
+			m.Transform = t
+		end
+	end
+	local lengua = self.lengua :: BasePart?
+	if lengua and self.st.lengua ~= self.lenguaVista then
+		self.lenguaVista = self.st.lengua
+		lengua.Transparency = if self.st.lengua then 0 else 1
+	end
+end
+
+-- Posición en el mundo de un punto del animal: "boca" o "cabeza"
+function Animal:punto(nombre: string): Vector3
+	if nombre == "boca" then
+		local at = self.modelo:FindFirstChild("Boca", true)
+		if at and at:IsA("Attachment") then
+			return at.WorldPosition
+		end
+	end
+	local cab = self.modelo:FindFirstChild("Cabeza")
+	if cab and cab:IsA("BasePart") then
+		return cab.Position
+	end
+	return (self.cf * CFrame.new(0, 2, -2)).Position
+end
+
+function Animal:destruir()
+	vivos[self] = nil
+	if self.modelo then
+		self.modelo:Destroy()
+	end
+end
+
+-- Ayuda para quien no lleve su propio bucle: anima un estado fijo
+function Animales.animar(a: any, estado: any, dt: number)
+	a:animar(estado, dt)
+end
+
+return Animales
+]]></ProtectedString>
+      </Properties>
+      <Item class="ModuleScript" referent="RBX00000007">
+        <Properties>
+          <string name="Name">Especies</string>
+          <ProtectedString name="Source"><![CDATA[--!strict
+-- Especies: datos puros (sin API de Roblox) de las piezas del modelo de respaldo.
+-- Medidas en METROS, marco del juego web: +y arriba, +z delante, +x izquierda. Api.luau lo pasa a studs
+-- (1 stud = 0,28 m) y al marco de Roblox (delante = -Z, derecha = +X).
+-- Formas: e = elipsoide {cx,cy,cz, sx,sy,sz}; s = segmento elipsoidal {ax,ay,az, bx,by,bz, ancho, fondo, extra};
+--         b = bola {cx,cy,cz, diámetro}; k = caja {cx,cy,cz, sx,sy,sz}; cil = disco a lo largo de un segmento {ax,ay,az, bx,by,bz, diámetro}
+-- p = pieza padre; j = punto de la articulación (Motor6D animable). Sin j: soldada al padre.
+-- Las piezas cuyo nombre acaba en "I" (izquierda) se copian solas en "D" con x cambiada de signo.
+-- c = clave de color (ver Api.COLORES). sombra=false en piezas pequeñas. oculta=true: empieza invisible (lengua).
+
+export type Pieza = { n: string, p: string?, j: { number }?, e: { number }?, s: { number }?, b: { number }?, k: { number }?, cil: { number }?, c: string, sombra: boolean?, oculta: boolean? }
+
+local Especies = {}
+
+-- ===================== GALGO ESPAÑOL (2,4 studs a la cruz) =====================
+-- Fino, pecho muy profundo (hasta el codo), cintura muy recogida, grupa algo caída, patas largas y secas.
+local LOMO = { 0, 0.60, -0.06 }
+Especies.galgo = {
+	altura = 0.65, -- m a la cruz
+	patas = 0.56, -- largo de la pata (para que la zancada no patine)
+	piezas = {
+		{ n = "Cuerpo", p = "Raiz", j = LOMO, b = { 0, 0.60, -0.06, 0.02 }, c = "nada" },
+		-- tronco delantero: costillar hondo
+		{ n = "Pecho", p = "Cuerpo", j = LOMO, e = { 0, 0.505, 0.14, 0.185, 0.29, 0.44 }, c = "pelo" },
+		{ n = "Antepecho", p = "Pecho", e = { 0, 0.50, 0.295, 0.145, 0.22, 0.15 }, c = "pelo" },
+		{ n = "Cruz", p = "Pecho", e = { 0, 0.585, 0.235, 0.16, 0.15, 0.22 }, c = "pelo" },
+		-- tronco trasero: lomo arqueado y vientre recogido
+		{ n = "Grupa", p = "Cuerpo", j = LOMO, e = { 0, 0.565, -0.305, 0.165, 0.17, 0.23 }, c = "pelo" },
+		{ n = "Lomo", p = "Grupa", e = { 0, 0.582, -0.11, 0.13, 0.12, 0.32 }, c = "pelo" },
+		-- cuello largo y cabeza estrecha
+		{ n = "Cuello", p = "Pecho", j = { 0, 0.60, 0.25 }, s = { 0, 0.585, 0.235, 0, 0.815, 0.395, 0.08, 0.11, 0.03 }, c = "pelo" },
+		{ n = "Collar", p = "Cuello", cil = { 0, 0.655, 0.29, 0, 0.685, 0.31, 0.118 }, c = "collar", sombra = false },
+		{ n = "Cabeza", p = "Cuello", j = { 0, 0.81, 0.39 }, e = { 0, 0.835, 0.435, 0.092, 0.09, 0.15 }, c = "pelo" },
+		{ n = "Hocico", p = "Cabeza", s = { 0, 0.825, 0.46, 0, 0.772, 0.615, 0.054, 0.058, 0.0 }, c = "pelo" },
+		{ n = "Nariz", p = "Cabeza", b = { 0, 0.775, 0.622, 0.03 }, c = "nariz", sombra = false },
+		{ n = "OjoI", p = "Cabeza", b = { 0.037, 0.846, 0.482, 0.022 }, c = "ojo", sombra = false },
+		{ n = "Mandibula", p = "Cabeza", j = { 0, 0.795, 0.45 }, s = { 0, 0.79, 0.46, 0, 0.758, 0.595, 0.044, 0.026, 0.0 }, c = "pelo", sombra = false },
+		{ n = "Lengua", p = "Mandibula", s = { 0, 0.772, 0.52, 0, 0.738, 0.645, 0.034, 0.012, 0.0 }, c = "lengua", sombra = false, oculta = true },
+		{ n = "OrejaI", p = "Cabeza", j = { 0.036, 0.872, 0.415 }, s = { 0.036, 0.872, 0.425, 0.05, 0.884, 0.345, 0.022, 0.048, 0.0 }, c = "oreja", sombra = false },
+		-- mano: hombro, codo, carpo, dedos
+		{ n = "BrazoI", p = "Pecho", j = { 0.056, 0.477, 0.27 }, s = { 0.056, 0.477, 0.27, 0.06, 0.343, 0.164, 0.068, 0.1, 0.06 }, c = "pelo" },
+		{ n = "AntebrazoI", p = "BrazoI", j = { 0.06, 0.343, 0.164 }, s = { 0.06, 0.343, 0.164, 0.056, 0.135, 0.178, 0.042, 0.048, 0.02 }, c = "pelo" },
+		{ n = "ManoI", p = "AntebrazoI", j = { 0.056, 0.135, 0.178 }, s = { 0.056, 0.135, 0.178, 0.056, 0.03, 0.198, 0.032, 0.035, 0.01 }, c = "pata" },
+		{ n = "DedosI", p = "ManoI", e = { 0.056, 0.022, 0.215, 0.044, 0.034, 0.072 }, c = "pata", sombra = false },
+		-- pie: cadera, babilla, corvejón, dedos
+		{ n = "MusloI", p = "Grupa", j = { 0.05, 0.554, -0.318 }, s = { 0.05, 0.554, -0.318, 0.064, 0.377, -0.21, 0.085, 0.165, 0.07 }, c = "pelo" },
+		{ n = "PiernaI", p = "MusloI", j = { 0.064, 0.377, -0.21 }, s = { 0.064, 0.377, -0.21, 0.058, 0.179, -0.356, 0.05, 0.08, 0.02 }, c = "pelo" },
+		{ n = "CanaI", p = "PiernaI", j = { 0.058, 0.179, -0.356 }, s = { 0.058, 0.179, -0.356, 0.057, 0.03, -0.34, 0.034, 0.042, 0.01 }, c = "pata" },
+		{ n = "DedosPI", p = "CanaI", e = { 0.057, 0.022, -0.322, 0.044, 0.034, 0.07 }, c = "pata", sombra = false },
+		-- cola larga y baja, con gancho al final
+		{ n = "Cola1", p = "Grupa", j = { 0, 0.60, -0.40 }, s = { 0, 0.60, -0.40, 0, 0.47, -0.47, 0.034, 0.034, 0.01 }, c = "pelo", sombra = false },
+		{ n = "Cola2", p = "Cola1", j = { 0, 0.47, -0.47 }, s = { 0, 0.47, -0.47, 0, 0.32, -0.50, 0.025, 0.025, 0.01 }, c = "pelo", sombra = false },
+		{ n = "Cola3", p = "Cola2", j = { 0, 0.32, -0.50 }, s = { 0, 0.32, -0.50, 0, 0.19, -0.465, 0.017, 0.017, 0.0 }, c = "pelo", sombra = false },
+	} :: { Pieza },
+	boca = { 0, 0.765, 0.58 }, -- donde lleva la liebre (Attachment "Boca" en la Cabeza)
+}
+
+-- ===================== LIEBRE IBÉRICA =====================
+-- Lomo alto detrás, manos finas, pies traseros largos, orejas muy largas con punta negra, ojo grande y lateral.
+Especies.liebre = {
+	altura = 0.25,
+	patas = 0.18,
+	piezas = {
+		{ n = "Cuerpo", p = "Raiz", j = { 0, 0.19, -0.03 }, b = { 0, 0.19, -0.03, 0.01 }, c = "nada" },
+		{ n = "Pecho", p = "Cuerpo", j = { 0, 0.19, -0.03 }, e = { 0, 0.168, 0.06, 0.105, 0.125, 0.17 }, c = "pelo" },
+		{ n = "Grupa", p = "Cuerpo", j = { 0, 0.19, -0.03 }, e = { 0, 0.188, -0.09, 0.13, 0.16, 0.21 }, c = "pelo" },
+		{ n = "Lomo", p = "Grupa", e = { 0, 0.195, -0.01, 0.11, 0.125, 0.13 }, c = "pelo" },
+		{ n = "Vientre", p = "Grupa", e = { 0, 0.13, -0.03, 0.085, 0.06, 0.19 }, c = "blanco", sombra = false },
+		{ n = "Cuello", p = "Pecho", j = { 0, 0.19, 0.11 }, s = { 0, 0.185, 0.10, 0, 0.235, 0.155, 0.068, 0.07, 0.0 }, c = "pelo" },
+		{ n = "Cabeza", p = "Cuello", j = { 0, 0.235, 0.15 }, e = { 0, 0.242, 0.172, 0.064, 0.068, 0.095 }, c = "pelo" },
+		{ n = "Hocico", p = "Cabeza", e = { 0, 0.226, 0.212, 0.046, 0.046, 0.052 }, c = "pelo" },
+		{ n = "Nariz", p = "Cabeza", b = { 0, 0.229, 0.238, 0.012 }, c = "nariz", sombra = false },
+		{ n = "OjoI", p = "Cabeza", b = { 0.03, 0.252, 0.182, 0.022 }, c = "ojo", sombra = false },
+		{ n = "OrejaI", p = "Cabeza", j = { 0.016, 0.272, 0.158 }, s = { 0.016, 0.272, 0.158, 0.026, 0.385, 0.112, 0.02, 0.045, 0.0 }, c = "pelo", sombra = false },
+		{ n = "PuntaI", p = "OrejaI", s = { 0.024, 0.365, 0.12, 0.027, 0.392, 0.109, 0.018, 0.03, 0.0 }, c = "nariz", sombra = false },
+		{ n = "BrazoI", p = "Pecho", j = { 0.03, 0.14, 0.09 }, s = { 0.03, 0.15, 0.09, 0.033, 0.08, 0.072, 0.03, 0.042, 0.01 }, c = "pelo" },
+		{ n = "AntebrazoI", p = "BrazoI", j = { 0.033, 0.08, 0.072 }, s = { 0.033, 0.08, 0.072, 0.03, 0.018, 0.098, 0.018, 0.02, 0.005 }, c = "pelo", sombra = false },
+		{ n = "ManoI", p = "AntebrazoI", j = { 0.03, 0.018, 0.098 }, e = { 0.03, 0.01, 0.106, 0.022, 0.018, 0.036 }, c = "blanco", sombra = false },
+		{ n = "MusloI", p = "Grupa", j = { 0.045, 0.18, -0.12 }, s = { 0.045, 0.19, -0.13, 0.055, 0.10, -0.05, 0.06, 0.115, 0.02 }, c = "pelo" },
+		{ n = "PiernaI", p = "MusloI", j = { 0.055, 0.10, -0.05 }, s = { 0.055, 0.10, -0.05, 0.05, 0.05, -0.15, 0.03, 0.045, 0.01 }, c = "pelo", sombra = false },
+		{ n = "CanaI", p = "PiernaI", j = { 0.05, 0.05, -0.15 }, s = { 0.05, 0.05, -0.15, 0.047, 0.012, -0.04, 0.03, 0.026, 0.005 }, c = "blanco", sombra = false },
+		{ n = "Cola1", p = "Grupa", j = { 0, 0.21, -0.19 }, e = { 0, 0.212, -0.205, 0.05, 0.05, 0.04 }, c = "blanco", sombra = false },
+		{ n = "ColaNegra", p = "Cola1", e = { 0, 0.228, -0.208, 0.04, 0.025, 0.035 }, c = "nariz", sombra = false },
+	} :: { Pieza },
+	boca = { 0, 0.22, 0.22 },
+}
+
+-- ===================== GALGUERO (personaje no jugador sencillo) =====================
+-- Para los jugadores se usa su propio avatar; esto es para galgueros de la máquina si el motor los quiere.
+Especies.galguero = {
+	altura = 1.75,
+	patas = 0.9,
+	piezas = {
+		{ n = "Cuerpo", p = "Raiz", j = { 0, 0.95, 0 }, k = { 0, 0.95, 0, 0.36, 0.12, 0.2 }, c = "pantalon" },
+		{ n = "Pecho", p = "Cuerpo", j = { 0, 0.95, 0 }, k = { 0, 1.24, 0, 0.44, 0.58, 0.25 }, c = "chaqueta" },
+		{ n = "Cuello", p = "Pecho", j = { 0, 1.52, 0 }, k = { 0, 1.56, 0, 0.12, 0.1, 0.12 }, c = "piel" },
+		{ n = "Cabeza", p = "Cuello", j = { 0, 1.58, 0 }, e = { 0, 1.67, 0.01, 0.2, 0.25, 0.22 }, c = "piel" },
+		{ n = "Gorra", p = "Cabeza", e = { 0, 1.765, 0.0, 0.225, 0.1, 0.235 }, c = "gorra", sombra = false },
+		{ n = "Visera", p = "Cabeza", k = { 0, 1.752, 0.13, 0.17, 0.015, 0.09 }, c = "gorra", sombra = false },
+		{ n = "BrazoI", p = "Pecho", j = { 0.27, 1.47, 0 }, k = { 0.27, 1.2, 0, 0.13, 0.58, 0.14 }, c = "chaqueta" },
+		{ n = "ManoI", p = "BrazoI", k = { 0.27, 0.87, 0, 0.09, 0.1, 0.09 }, c = "piel", sombra = false },
+		{ n = "MusloI", p = "Cuerpo", j = { 0.1, 0.92, 0 }, k = { 0.1, 0.5, 0, 0.16, 0.84, 0.18 }, c = "pantalon" },
+		{ n = "BotaI", p = "MusloI", k = { 0.1, 0.06, 0.04, 0.15, 0.12, 0.27 }, c = "bota" },
+	} :: { Pieza },
+	boca = { 0, 0.88, 0.0 },
+}
+
+-- Juntas que anima Marcha (el resto va soldado)
+Especies.JUNTAS = {
+	"Cuerpo", "Pecho", "Grupa", "Cuello", "Cabeza", "Mandibula", "OrejaI", "OrejaD",
+	"BrazoI", "BrazoD", "AntebrazoI", "AntebrazoD", "ManoI", "ManoD",
+	"MusloI", "MusloD", "PiernaI", "PiernaD", "CanaI", "CanaD", "Cola1", "Cola2", "Cola3",
+}
+
+-- Copia las piezas "…I" en "…D" (x cambiada de signo)
+local function espejar(lista: { Pieza }): { Pieza }
+	local salida: { Pieza } = {}
+	local function voltea(t: { number }?, idx: { number }): { number }?
+		if not t then
+			return nil
+		end
+		local r = table.clone(t)
+		for _, i in idx do
+			r[i] = -r[i]
+		end
+		return r
+	end
+	for _, pz in lista do
+		table.insert(salida, pz)
+		if string.sub(pz.n, -1) == "I" then
+			local d: Pieza = table.clone(pz)
+			d.n = string.sub(pz.n, 1, -2) .. "D"
+			if pz.p and string.sub(pz.p, -1) == "I" then
+				d.p = string.sub(pz.p, 1, -2) .. "D"
+			end
+			d.j = voltea(pz.j, { 1 })
+			d.e = voltea(pz.e, { 1 })
+			d.s = voltea(pz.s, { 1, 4 })
+			d.b = voltea(pz.b, { 1 })
+			d.k = voltea(pz.k, { 1 })
+			d.cil = voltea(pz.cil, { 1, 4 })
+			table.insert(salida, d)
+		end
+	end
+	return salida
+end
+
+for _, nombre in { "galgo", "liebre", "galguero" } do
+	local esp = (Especies :: any)[nombre]
+	esp.piezas = espejar(esp.piezas)
+end
+
+return Especies
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000008">
+        <Properties>
+          <string name="Name">Marcha</string>
+          <ProtectedString name="Source"><![CDATA[--!strict
+-- Marcha: animación procedural (sin clips) portada del motor del juego web, versión barata para móvil.
+-- Matemática pura, sin API de Roblox: devuelve ángulos por junta. Api.luau los aplica a Motor6D.Transform o Bone.Transform.
+-- Marco de cada junta: ejes del animal (delante = -Z, arriba = +Y, derecha = +X).
+--   rx > 0: el extremo de la pieza va hacia delante/arriba (pata adelante, morro arriba, tronco delantero arriba).
+--   rz > 0: se inclina hacia la izquierda.  y: subida del tronco en metros (solo "Cuerpo").
+-- Andaduras del galgo (motor.js): paso, trote y galope rotatorio de doble suspensión
+--   (TD -> TI -> suspensión extendida -> DI -> DD -> suspensión recogida). La liebre corre a saltos.
+
+local Marcha = {}
+
+local PI, TAU = math.pi, math.pi * 2
+local sin, cos, exp, clamp = math.sin, math.cos, math.exp, math.clamp
+
+local function suave(a: number, b: number, x: number): number
+	local t = clamp((x - a) / (b - a), 0, 1)
+	return t * t * (3 - 2 * t)
+end
+local function frac(x: number): number
+	return x - math.floor(x)
+end
+
+export type Andadura = {
+	f: (number) -> number, -- zancadas por segundo según la velocidad en m/s
+	d: { number }, -- fracción de apoyo {manos, pies}
+	toq: { number }, -- fase en que pisa cada pata {DI, DD, TI, TD}
+	amp: { number }, -- {adelante mano, atrás mano, adelante pie, atrás pie} en rad
+	flex: { number }, -- en el vuelo: {codo, carpo, babilla, corvejón}
+	esp: number, -- flexión de la columna (rad)
+	bote: number, -- subida del tronco (m)
+	cabeceo: number, -- balanceo del tronco (rad)
+}
+
+local ANDADURAS: { [string]: { [string]: Andadura } } = {
+	galgo = {
+		andar = { f = function(v) return 0.92 + 0.6 * v end, d = { 0.62, 0.62 }, toq = { 0.25, 0.75, 0, 0.5 },
+			amp = { 0.38, 0.34, 0.34, 0.38 }, flex = { 0.45, 0.9, 0.55, 0.55 }, esp = 0, bote = 0.006, cabeceo = 0.015 },
+		trotar = { f = function(v) return 1.45 + 0.34 * v end, d = { 0.43, 0.43 }, toq = { 0.5, 0, 0, 0.5 },
+			amp = { 0.5, 0.45, 0.45, 0.5 }, flex = { 0.6, 1.3, 0.8, 0.85 }, esp = 0.03, bote = 0.014, cabeceo = 0.02 },
+		galopar = { f = function(v) return math.min(3.9, 3.25 + 0.015 * v) end, d = { 0.30, 0.30 }, toq = { 0.42, 0.55, 0.055, 0 },
+			amp = { 0.85, 0.75, 0.95, 0.75 }, flex = { 1.0, 2.0, 1.1, 1.25 }, esp = 0.2, bote = 0.03, cabeceo = 0.04 },
+	},
+	liebre = {
+		galopar = { f = function(v) return 1.7 + suave(0, 4, v) + 0.062 * v end, d = { 0.22, 0.30 }, toq = { 0.5, 0.62, 0.035, 0 },
+			amp = { 0.8, 0.7, 1.0, 0.9 }, flex = { 0.9, 1.4, 1.3, 1.5 }, esp = 0.3, bote = 0.025, cabeceo = 0.05 },
+	},
+}
+ANDADURAS.liebre.andar = ANDADURAS.liebre.galopar
+ANDADURAS.liebre.trotar = ANDADURAS.liebre.galopar
+
+-- Posturas (se mezclan con suavidad). cuello/cabeza: + levanta · pitch: + levanta el tronco delantero · dy en m
+-- boca 0..1 · lengua 0/1 · orejas 0 plegadas atrás .. 1 tiesas · cola: + levanta · patas: postura de patas fija
+type Postura = { dy: number?, pitch: number?, cuello: number?, cabeza: number?, boca: number?, lengua: number?, orejas: number?, cola: number?, patas: string? }
+local POSTURAS: { [string]: { [string]: Postura } } = {
+	galgo = {
+		idle = { cuello = 0.12, orejas = 0.35, cola = 0 },
+		andar = { cuello = 0.04, orejas = 0.3, cola = 0.05 },
+		trotar = { cuello = -0.05, orejas = 0.2, cola = 0.15 },
+		galopar = { cuello = -0.42, cabeza = 0.3, orejas = 0, cola = 0.55 },
+		quiebro = { cuello = -0.3, cabeza = 0.2, orejas = 0.1, cola = 0.7 },
+		derrapar = { dy = -0.06, pitch = 0.1, cuello = -0.1, orejas = 0.25, cola = 0.6, patas = "frena" },
+		lanzar = { dy = -0.04, pitch = -0.04, cuello = -0.15, cabeza = 0.12, orejas = 0.7, cola = 0.25, boca = 0.1 },
+		coger = { dy = -0.05, pitch = -0.22, cuello = -1.05, cabeza = -0.15, boca = 0.7, cola = 0.4, patas = "coger" },
+		llevar = { cuello = 0.3, cabeza = -0.1, boca = 0.35, orejas = 0.3, cola = 0.35 },
+		beber = { dy = -0.07, pitch = -0.28, cuello = -1.2, cabeza = -0.35, boca = 0.15, lengua = 1, orejas = 0.2, patas = "abre" },
+		jadear = { cuello = 0.05, cabeza = -0.05, boca = 0.5, lengua = 1, orejas = 0.25 },
+		tumbado = { dy = -0.36, pitch = 0.0, cuello = 0.15, orejas = 0.15, cola = -0.1, patas = "tumbado" },
+		encamada = { dy = -0.36, pitch = 0.0, cuello = 0.15, orejas = 0.15, cola = -0.1, patas = "tumbado" },
+		alerta = { dy = 0.005, cuello = 0.35, cabeza = 0.05, orejas = 0.95, cola = 0.35 },
+		saltar = { pitch = 0.25, cuello = -0.1, cabeza = 0.2, orejas = 0.1, cola = 0.5 },
+		cobrar = { cuello = 0.3, cabeza = -0.1, boca = 0.35, orejas = 0.4, cola = 0.45 },
+		volver = { cuello = 0.25, cabeza = -0.1, boca = 0.35, orejas = 0.3, cola = 0.3 },
+		tropiezo = { dy = -0.08, pitch = -0.3, cuello = -0.3, cabeza = 0.3, orejas = 0.3, cola = 0.6, patas = "frena" },
+		caer = { dy = -0.3, pitch = -0.1, cuello = 0.1, orejas = 0.2, cola = 0.2, patas = "tumbado" },
+	},
+	liebre = {
+		idle = { dy = -0.035, pitch = 0.25, cuello = 0.05, cabeza = -0.15, orejas = 1, patas = "sentada" },
+		andar = { orejas = 0.9 },
+		trotar = { orejas = 0.7, cuello = -0.05 },
+		galopar = { orejas = 0.45, cuello = -0.1, cabeza = 0.05 },
+		quiebro = { orejas = 0.6, cuello = -0.1 },
+		derrapar = { orejas = 0.6, pitch = 0.1 },
+		encamada = { dy = -0.075, pitch = -0.05, cuello = -0.25, cabeza = 0.15, orejas = -0.15, patas = "encamada" },
+		tumbado = { dy = -0.075, pitch = -0.05, cuello = -0.25, cabeza = 0.15, orejas = -0.15, patas = "encamada" },
+		llevar = { orejas = 0.1, cuello = -0.3, patas = "floja" }, -- la lleva el galgo: cuerpo flojo, sin nada gráfico
+		coger = { orejas = 0.1, patas = "floja" },
+		llevada = { dy = 0.5, pitch = -0.1, orejas = 0.0, cuello = -0.3, patas = "floja" },
+		alerta = { dy = -0.01, pitch = 0.35, cuello = 0.15, cabeza = -0.2, orejas = 1.1, patas = "sentada" },
+	},
+}
+-- patas fijas: {hombro, codo, carpo, cadera, babilla, corvejón}
+local PATAS: { [string]: { number } } = {
+	frena = { 0.55, 0, 0, 0.55, -0.45, 0.4 },
+	coger = { 0.3, 0, 0, 0.2, -0.25, 0.2 },
+	abre = { 0.12, 0, 0, 0, 0, 0 },
+	tumbado = { 1.42, -0.2, 0.15, 1.05, -2.35, 1.55 },
+	sentada = { 0.05, 0, 0, 1.1, -2.1, 1.25 },
+	encamada = { -0.25, 0.9, -1.1, 1.2, -2.4, 1.5 },
+	floja = { 0.25, 0.2, -0.3, -0.35, -0.3, 0.35 },
+}
+
+local GALGO_JUNTAS = {
+	"Cuerpo", "Pecho", "Grupa", "Cuello", "Cabeza", "Mandibula", "OrejaI", "OrejaD",
+	"BrazoI", "BrazoD", "AntebrazoI", "AntebrazoD", "ManoI", "ManoD",
+	"MusloI", "MusloD", "PiernaI", "PiernaD", "CanaI", "CanaD", "Cola1", "Cola2", "Cola3",
+}
+Marcha.JUNTAS = GALGO_JUNTAS
+-- largo de la pata (m) de cada especie (Api lo copia de Especies)
+local ESPECIE_PATAS: { [string]: number } = { galgo = 0.56, liebre = 0.18 }
+Marcha.LARGO_PATAS = ESPECIE_PATAS
+
+export type Estado = { vel: number?, giro: number?, accion: string?, pendiente: number?, fatiga: number? }
+export type Junta = { rx: number, ry: number, rz: number, y: number }
+
+-- Estado interno de cada animal
+function Marcha.nuevo(tipo: string, semilla: number?)
+	local s = semilla or 1
+	local st = {
+		tipo = tipo,
+		fase = frac(s * 0.6180339),
+		t = s * 3.7,
+		out = {} :: { [string]: Junta },
+		pos = { dy = 0, pitch = 0, cuello = 0, cabeza = 0, boca = 0, lengua = 0, orejas = 0.35, cola = 0, wpatas = 0 } :: { [string]: number },
+		patas = "frena",
+		velS = 0, velAnt = 0, aF = 0,
+		ore = 0, oreV = 0, cola = 0, colaV = 0, colaL = 0, colaLV = 0,
+		roll = 0, ry = 0, marcha = "idle", lengua = false,
+		f1 = { 0, 0 }, f2 = { 0, 0 }, f3 = { 0, 0 }, h1 = { 0, 0 }, h2 = { 0, 0 }, h3 = { 0, 0 },
+	}
+	for _, j in GALGO_JUNTAS do
+		st.out[j] = { rx = 0, ry = 0, rz = 0, y = 0 }
+	end
+	return st
+end
+
+-- Ángulos de una pata en la fase fi (0 = pisa). Devuelve proximal, medio, distal.
+local function pata(fi: number, d: number, A: number, B: number, f1: number, f2: number, mano: boolean): (number, number, number)
+	if fi < d then
+		local u = fi / d
+		local base = A - (A + B) * u
+		-- en el apoyo la articulación media cede un poco (amortigua)
+		local c = sin(PI * u) * 0.12
+		if mano then
+			return base, -c, c * 1.5
+		else
+			return base, -c, c
+		end
+	end
+	local u = (fi - d) / (1 - d)
+	local base = -B + (A + B) * suave(0, 0.85, u)
+	local s = sin(PI * u)
+	if mano then
+		-- el carpo se pliega pronto y se estira antes de pisar
+		local sc = sin(PI * math.min(1, u * 1.35))
+		return base, f1 * s, -f2 * sc
+	else
+		return base, -f1 * s, f2 * s
+	end
+end
+
+local function pon(o: Junta, rx: number, ry: number, rz: number)
+	o.rx, o.ry, o.rz = rx, ry, rz
+end
+
+local function galguero(st: any, e: Estado, dt: number, vm: number)
+	local out = st.out
+	local corre = vm > 2.6
+	local f = corre and (1.1 + 0.12 * vm) or (0.55 + 0.32 * vm)
+	st.fase = frac(st.fase + f * dt)
+	local k = clamp(vm / 1.6, 0, 1)
+	local amp = (corre and 0.75 or 0.45) * k
+	local sw = sin(st.fase * TAU)
+	local lanzar = e.accion == "lanzar"
+	pon(out.MusloI, sw * amp, 0, 0)
+	pon(out.MusloD, -sw * amp, 0, 0)
+	pon(out.BrazoI, lanzar and 1.3 or (-sw * amp * 0.8), 0, 0)
+	pon(out.BrazoD, (lanzar and 0.4 or (sw * amp * 0.8)) + (corre and 0.5 or 0), 0, 0)
+	out.Cuerpo.y = math.abs(cos(st.fase * TAU)) * 0.025 * k
+	out.Cuerpo.rx = 0
+	pon(out.Pecho, corre and -0.15 or 0, 0, 0)
+	pon(out.Cabeza, (st.t * 0.4) % 1 < 0.1 and 0.05 or 0, sin(st.t * 0.3) * 0.2, 0)
+	return out
+end
+
+-- Calcula la postura de este fotograma. e.vel en studs/s; e.giro en rad/s (+ = izquierda).
+function Marcha.pose(st: any, e: Estado, dt: number, studsPorMetro: number): { [string]: Junta }
+	dt = clamp(dt, 0, 0.1)
+	st.t += dt
+	local tipo = st.tipo
+	local vm = math.max(0, (e.vel or 0) / studsPorMetro)
+	local giro = e.giro or 0
+	-- velocidad suavizada y aceleración hacia delante (para orejas y cola)
+	local a = 1 - exp(-dt * 8)
+	local velS = st.velS + (vm - st.velS) * a
+	st.aF = st.aF + (((velS - st.velS) / math.max(dt, 1e-3)) - st.aF) * a
+	st.velS = velS
+	if tipo == "galguero" then
+		return galguero(st, e, dt, vm)
+	end
+
+	local acc = e.accion
+	local marcha: string
+	if acc == "andar" or acc == "trotar" or acc == "galopar" then
+		marcha = acc
+	elseif acc == "llevada" or acc == "encamada" or acc == "tumbado" or acc == "caer" then
+		marcha = "idle"
+	elseif tipo == "liebre" then
+		marcha = vm > 0.15 and "galopar" or "idle"
+	else
+		marcha = vm < 0.12 and "idle" or vm < 1.75 and "andar" or vm < 4.3 and "trotar" or "galopar"
+	end
+	if marcha ~= "idle" and vm < 0.05 then
+		marcha = "idle"
+	end
+	local posturas = POSTURAS[tipo] or POSTURAS.galgo
+	local objetivo: Postura = (acc and posturas[acc]) or posturas[marcha] or posturas.idle
+	if acc == "quiebro" and marcha == "idle" then
+		marcha = "galopar"
+	end
+	st.marcha = marcha
+
+	-- mezcla suave de la postura
+	local p = st.pos
+	local b = 1 - exp(-dt * 7)
+	p.dy += ((objetivo.dy or 0) - p.dy) * b
+	p.pitch += ((objetivo.pitch or 0) - p.pitch) * b
+	p.cuello += ((objetivo.cuello or 0) - p.cuello) * b
+	p.cabeza += ((objetivo.cabeza or 0) - p.cabeza) * b
+	p.boca += ((objetivo.boca or 0) - p.boca) * (1 - exp(-dt * 12))
+	p.orejas += ((objetivo.orejas or 0.3) - p.orejas) * b
+	p.cola += ((objetivo.cola or 0) - p.cola) * b
+	-- cansado (fatiga > 65): jadea con la boca abierta aunque corra
+	local cansado = tipo == "galgo" and (e.fatiga or 0) > 65 and acc ~= "cobrar" and acc ~= "volver" and acc ~= "llevar"
+	if cansado then
+		p.boca += (0.45 - p.boca) * (1 - exp(-dt * 6))
+	end
+	st.lengua = (objetivo.lengua or 0) > 0.5 or cansado
+	local quiere = objetivo.patas
+	if quiere then
+		st.patas = quiere
+	end
+	p.wpatas += ((quiere and 1 or 0) - p.wpatas) * (1 - exp(-dt * 5))
+
+	local out = st.out
+	local and_ = marcha ~= "idle" and (ANDADURAS[tipo] or ANDADURAS.galgo)[marcha] or nil
+	local f1, f2, f3, h1, h2, h3 = st.f1, st.f2, st.f3, st.h1, st.h2, st.h3
+	local fase, bob, pitchM, flexv = 0, 0, 0, 0
+	if and_ then
+		local f = and_.f(vm)
+		st.fase = frac(st.fase + f * dt)
+		fase = st.fase
+		local esp = ESPECIE_PATAS[tipo] or 0.56
+		local dM, dP = and_.d[1], and_.d[2]
+		local A1, B1, A2, B2 = and_.amp[1], and_.amp[2], and_.amp[3], and_.amp[4]
+		-- amplitud justa para que el pie no patine: barrido en el apoyo = velocidad * tiempo de apoyo
+		local k = clamp(vm * dM / (f * esp) / (A1 + B1), 0.15, 1)
+		local kf = math.max(k, 0.5)
+		for i = 1, 4 do
+			local mano = i <= 2
+			local fi = frac(fase - and_.toq[i])
+			local x, y, z
+			if mano then
+				x, y, z = pata(fi, dM, A1 * k, B1 * k, and_.flex[1] * kf, and_.flex[2] * kf, true)
+			else
+				x, y, z = pata(fi, dP, A2 * k, B2 * k, and_.flex[3] * kf, and_.flex[4] * kf, false)
+			end
+			local idx = mano and i or i - 2
+			if mano then
+				f1[idx], f2[idx], f3[idx] = x, y, z
+			else
+				h1[idx], h2[idx], h3[idx] = x, y, z
+			end
+		end
+		if marcha == "galopar" then
+			flexv = and_.esp * k * cos(TAU * (fase - 0.93))
+			bob = and_.bote * k * cos(2 * TAU * (fase - 0.41))
+			pitchM = and_.cabeceo * k * sin(TAU * (fase - 0.15))
+		else
+			bob = and_.bote * k * cos(2 * TAU * fase)
+			pitchM = and_.cabeceo * k * sin(2 * TAU * fase)
+		end
+	else
+		-- quieto: respiración
+		local r = sin(st.t * 2.2) * 0.004
+		for i = 1, 2 do
+			f1[i], f2[i], f3[i], h1[i], h2[i], h3[i] = 0, 0, 0, 0, 0, 0
+		end
+		bob = r
+	end
+	-- patas fijas de la postura (mezcla)
+	local w = p.wpatas
+	if w > 0.001 then
+		local pf = PATAS[st.patas] or PATAS.frena
+		for i = 1, 2 do
+			f1[i] += (pf[1] - f1[i]) * w
+			f2[i] += (pf[2] - f2[i]) * w
+			f3[i] += (pf[3] - f3[i]) * w
+			h1[i] += (pf[4] - h1[i]) * w
+			h2[i] += (pf[5] - h2[i]) * w
+			h3[i] += (pf[6] - h3[i]) * w
+		end
+	end
+
+	-- inclinación en las curvas (hacia dentro) y quiebro
+	local quiebro = acc == "quiebro"
+	local rollObj = clamp(math.atan(vm * giro / 9.81) * (quiebro and 1.1 or 0.7), -0.5, 0.5)
+	st.roll += (rollObj - st.roll) * (1 - exp(-dt * 10))
+	local ryObj = quiebro and clamp(giro * 0.12, -0.4, 0.4) or 0
+	st.ry += (ryObj - st.ry) * (1 - exp(-dt * 12))
+
+	-- muelles de orejas y cola movidos por las fuerzas del cuerpo (frenada, curva, bote)
+	local K, C = 140, 14
+	local fuerzaO = -st.aF * 0.035 + math.abs(vm * giro) * 0.01
+	st.oreV += (K * (fuerzaO) - K * st.ore - C * st.oreV) * dt
+	st.ore += st.oreV * dt
+	local fuerzaC = -st.aF * 0.03
+	st.colaV += (K * 0.6 * fuerzaC - K * 0.6 * st.cola - C * 0.8 * st.colaV) * dt
+	st.cola += st.colaV * dt
+	st.colaLV += (90 * (-vm * giro * 0.03) - 90 * st.colaL - 9 * st.colaLV) * dt
+	st.colaL += st.colaLV * dt
+
+	-- ===== aplicar =====
+	local c = out.Cuerpo
+	c.y = p.dy + bob
+	c.rx = p.pitch + pitchM + math.atan(e.pendiente or 0) * 0.8
+	c.ry = st.ry
+	c.rz = st.roll
+	pon(out.Pecho, -flexv, 0, 0)
+	pon(out.Grupa, flexv * 0.8, 0, 0)
+	-- el cuello compensa el cabeceo para que la cabeza vaya estable
+	local cabG = and_ and sin(TAU * fase * (marcha == "galopar" and 1 or 2)) * 0.05 or sin(st.t * 0.7) * 0.03
+	pon(out.Cuello, p.cuello - (p.pitch + pitchM) * 0.7 + flexv * 0.6, st.ry * -0.8 + sin(st.t * 0.37) * (and_ and 0 or 0.12), -st.roll * 0.5)
+	pon(out.Cabeza, p.cabeza - cabG - (p.cuello * 0.35), 0, -st.roll * 0.3)
+	pon(out.Mandibula, -p.boca * 0.55, 0, 0)
+	-- orejas: 0 plegadas atrás, 1 tiesas
+	local oreBase = 0.9 - p.orejas * 1.4
+	local oreL = clamp(oreBase + st.ore, -1.2, 1.3)
+	local giroOreja = tipo == "liebre" and 0.12 or 0.3
+	pon(out.OrejaI, oreL, 0, -giroOreja * (1 - p.orejas))
+	pon(out.OrejaD, oreL + sin(st.t * 1.3) * 0.04, 0, giroOreja * (1 - p.orejas))
+	-- patas (I = izquierda; D = derecha)
+	pon(out.BrazoI, f1[1], 0, 0); pon(out.AntebrazoI, f2[1], 0, 0); pon(out.ManoI, f3[1], 0, 0)
+	pon(out.BrazoD, f1[2], 0, 0); pon(out.AntebrazoD, f2[2], 0, 0); pon(out.ManoD, f3[2], 0, 0)
+	pon(out.MusloI, h1[1], 0, 0); pon(out.PiernaI, h2[1], 0, 0); pon(out.CanaI, h3[1], 0, 0)
+	pon(out.MusloD, h1[2], 0, 0); pon(out.PiernaD, h2[2], 0, 0); pon(out.CanaD, h3[2], 0, 0)
+	if (st.patas == "abre") and w > 0.01 then
+		out.BrazoI.rz = -0.1 * w
+		out.BrazoD.rz = 0.1 * w
+	end
+	-- cola: cuelga; al galopar se estira atrás y ondea
+	local meneo = and_ and sin(TAU * fase) * 0.12 or sin(st.t * 1.1) * 0.06
+	local colaRx = -(p.cola + st.cola)
+	pon(out.Cola1, colaRx, st.colaL + meneo, 0)
+	pon(out.Cola2, colaRx * 0.5, st.colaL * 0.6 + meneo * 0.8, 0)
+	pon(out.Cola3, colaRx * 0.25 - 0.1 * (p.cola), st.colaL * 0.4 + meneo * 0.6, 0)
+	return out
+end
+
+
+return Marcha
+]]></ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="ModuleScript" referent="RBX00000009">
+      <Properties>
+        <string name="Name">Campo</string>
+        <ProtectedString name="Source"><![CDATA[-- Galgos en la llanura (Roblox) · agente Campo
+-- Campo de la meseta en otoño: rastrojo, barbecho, siembra, caminos, lindes con matas, encinas, chopos,
+-- perdederos (monte, linde, vivar) y camas de liebre. Todo determinista por semilla. Unidades: studs.
+--
+--   local Campo = require(ReplicatedStorage.Campo)
+--   local datos = Campo.generar(semilla)   -- SOLO servidor: terreno, plantas y luz. Devuelve datos.
+--   local datos = Campo.datos(semilla)     -- servidor o cliente: lo mismo sin tocar el mundo
+--   local datos = Campo.esperar()          -- cliente: espera a que el servidor acabe y devuelve los datos
+--   Campo.alturaReal(x, z)                 -- altura del terreno pintado (rayo), cae a datos.H si no hay
+--   Campo.iniciarDecoracion()              -- cliente: paja y terrones sueltos cerca de la cámara (opcional)
+--
+-- datos.H(x,z), datos.tipoSuelo(x,z) ("rastrojo"|"barbecho"|"siembra"|"camino"|"linde"), datos.obstaculos
+-- {x,z,r,alto,tipo}, datos.perdederos {x,z,r,tipo}, datos.camas {x,z}, datos.limite (radio jugable),
+-- datos.inicio {x,z}. Ver NOTAS.md.
+
+local HttpService = game:GetService("HttpService")
+
+local Mapa = require(script:WaitForChild("Mapa"))
+
+local Campo = {}
+Campo.actual = nil :: any
+
+local cache: { [number]: any } = {}
+
+function Campo.datos(semilla: number, opciones: { [string]: any }?)
+	local s = math.floor(math.abs(semilla or 1))
+	if cache[s] and not opciones then
+		return cache[s]
+	end
+	local d = Mapa.crear(s, opciones)
+	if not opciones then
+		cache[s] = d
+	end
+	Campo.actual = d
+	return d
+end
+
+local function aviso(texto: string)
+	print("[Campo] " .. texto)
+end
+
+function Campo.generar(semilla: number, opciones: { [string]: any }?)
+	local op = opciones or {}
+	local t0 = os.clock()
+	local d = Campo.datos(semilla, opciones)
+	aviso(string.format("mapa listo en %.2f s: %d parcelas, %d perdederos, %d camas, %d plantas", os.clock() - t0, #d.hojas, #d.perdederos, #d.camas, #d.plantas))
+	local okL, errL = pcall(function()
+		require(script:WaitForChild("Luz")).aplicar(op.luz)
+	end)
+	if not okL then
+		warn("[Campo] luz:", errL)
+	end
+	local progreso = op.progreso
+	local t1 = os.clock()
+	require(script:WaitForChild("Terreno")).construir(d, function(f)
+		workspace:SetAttribute("CampoProgreso", f * 0.8)
+		if progreso then
+			progreso(f * 0.8)
+		end
+	end)
+	aviso(string.format("terreno pintado en %.1f s", os.clock() - t1))
+	local t2 = os.clock()
+	local okP, errP = pcall(function()
+		require(script:WaitForChild("Plantas")).construir(d, function(f)
+			workspace:SetAttribute("CampoProgreso", 0.8 + f * 0.2)
+			if progreso then
+				progreso(0.8 + f * 0.2)
+			end
+		end)
+	end)
+	if not okP then
+		warn("[Campo] plantas:", errP)
+	end
+	aviso(string.format("plantas puestas en %.1f s (total %.1f s)", os.clock() - t2, os.clock() - t0))
+	-- para los clientes: la semilla y las listas (así todos ven exactamente lo mismo)
+	workspace:SetAttribute("CampoSemilla", d.semilla)
+	pcall(function()
+		workspace:SetAttribute("CampoDatos", HttpService:JSONEncode({
+			perdederos = d.perdederos,
+			camas = d.camas,
+			obstaculos = d.obstaculos,
+		}))
+	end)
+	workspace:SetAttribute("CampoProgreso", 1)
+	workspace:SetAttribute("CampoListo", true)
+	return d
+end
+
+function Campo.esperar(tiempo: number?)
+	local limite = os.clock() + (tiempo or 120)
+	while not workspace:GetAttribute("CampoListo") and os.clock() < limite do
+		task.wait(0.2)
+	end
+	local s = workspace:GetAttribute("CampoSemilla")
+	if not s then
+		return nil
+	end
+	local d = Campo.datos(s)
+	local js = workspace:GetAttribute("CampoDatos")
+	if type(js) == "string" then
+		local ok, t = pcall(function()
+			return HttpService:JSONDecode(js)
+		end)
+		if ok and type(t) == "table" then
+			d.perdederos = t.perdederos or d.perdederos
+			d.camas = t.camas or d.camas
+			d.obstaculos = t.obstaculos or d.obstaculos
+		end
+	end
+	return d
+end
+
+local rayo: RaycastParams? = nil
+function Campo.alturaReal(x: number, z: number): number
+	if not rayo then
+		local r = RaycastParams.new()
+		r.FilterType = Enum.RaycastFilterType.Include
+		r.FilterDescendantsInstances = { workspace.Terrain }
+		rayo = r
+	end
+	local d = Campo.actual
+	local h0 = if d then d.H(x, z) else 0
+	local res = workspace:Raycast(Vector3.new(x, h0 + 30, z), Vector3.new(0, -80, 0), rayo)
+	if res then
+		return res.Position.Y
+	end
+	return h0
+end
+
+function Campo.iniciarDecoracion(opciones: { [string]: any }?)
+	local d = Campo.actual or Campo.esperar()
+	if not d then
+		return nil
+	end
+	return require(script:WaitForChild("Decoracion")).iniciar(d, Campo.alturaReal, opciones)
+end
+
+return Campo
+]]></ProtectedString>
+      </Properties>
+      <Item class="ModuleScript" referent="RBX0000000A">
+        <Properties>
+          <string name="Name">Decoracion</string>
+          <ProtectedString name="Source"><![CDATA[-- Galgos en la llanura (Roblox) · agente Campo
+-- Solo cliente: manojos de paja en el rastrojo y terrones en el barbecho alrededor de la cámara.
+-- Un grupo fijo de piezas (sin choque, sin sombra) que se recolocan cuando la cámara se mueve. Barato en móvil.
+
+local Decoracion = {}
+
+local floor = math.floor
+
+local function hsh(i: number, j: number, k: number): number
+	local h = (i * 374761 + j * 668265 + k * 1442 + 7) % 2147483647
+	h = ((h % 65536) * (h % 65521 + 7) + h) % 2147483647
+	h = (h * 16807) % 2147483647
+	return h / 2147483647
+end
+
+function Decoracion.iniciar(datos, altura: (number, number) -> number, opciones: { [string]: any }?)
+	local op = opciones or {}
+	local RADIO = op.radio or 70
+	local CELDA = op.celda or 7
+	local MAX = op.max or 260
+	local carpeta = Instance.new("Folder")
+	carpeta.Name = "DecoracionCampo"
+	carpeta.Parent = workspace
+
+	local libres: { Part } = {}
+	local activos: { [number]: Part } = {}
+	local function nueva(): Part
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Locked = true
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = carpeta
+		return p
+	end
+	local total = 0
+	local function coger(): Part?
+		local p = table.remove(libres)
+		if p then
+			return p
+		end
+		if total < MAX then
+			total += 1
+			return nueva()
+		end
+		return nil
+	end
+	local LEJOS = CFrame.new(0, -1000, 0)
+
+	local function poner(i: number, j: number): Part?
+		local u = hsh(i, j, 1)
+		local x = (i + hsh(i, j, 2)) * CELDA
+		local z = (j + hsh(i, j, 3)) * CELDA
+		local s = datos.tipoSuelo(x, z)
+		local p: Part? = nil
+		if s == "rastrojo" and u < 0.55 then
+			p = coger()
+			if p then
+				p.Size = Vector3.new(0.35 + u * 0.4, 0.22, 1.6 + u * 1.6)
+				p.Color = Color3.fromRGB(212 - floor(u * 30), 186 - floor(u * 26), 120)
+				p.Material = Enum.Material.Grass
+				p.CFrame = CFrame.new(x, altura(x, z) + 0.08, z) * CFrame.Angles(0, hsh(i, j, 4) * 6.28, (u - 0.3) * 0.3)
+			end
+		elseif s == "barbecho" and u < 0.6 then
+			p = coger()
+			if p then
+				local t = 0.7 + u * 1.1
+				p.Size = Vector3.new(t, t * 0.55, t * 0.8)
+				p.Color = Color3.fromRGB(110 - floor(u * 20), 80 - floor(u * 14), 58)
+				p.Material = Enum.Material.Ground
+				p.CFrame = CFrame.new(x, altura(x, z) + t * 0.1, z) * CFrame.Angles(u * 0.6, hsh(i, j, 4) * 6.28, u * 0.4)
+			end
+		elseif s == "camino" and u < 0.25 then
+			p = coger()
+			if p then
+				local t = 0.4 + u * 1.2
+				p.Size = Vector3.new(t, t * 0.5, t * 0.7)
+				p.Color = Color3.fromRGB(150, 140, 124)
+				p.Material = Enum.Material.Slate
+				p.CFrame = CFrame.new(x, altura(x, z) + 0.05, z) * CFrame.Angles(0, u * 20, 0)
+			end
+		end
+		return p
+	end
+
+	local vivo = true
+	local ci, cj = math.huge, math.huge
+	local function actualizar()
+		local cam = workspace.CurrentCamera
+		if not cam then
+			return
+		end
+		local f = cam.Focus.Position
+		local ni, nj = floor(f.X / CELDA), floor(f.Z / CELDA)
+		if ni == ci and nj == cj then
+			return
+		end
+		ci, cj = ni, nj
+		local rc = floor(RADIO / CELDA)
+		for k, p in activos do
+			local i = floor(k / 100000) - 50000
+			local j = k % 100000 - 50000
+			if (i - ni) ^ 2 + (j - nj) ^ 2 > (rc + 1) ^ 2 then
+				activos[k] = nil
+				if p ~= true then
+					(p :: Part).CFrame = LEJOS
+					table.insert(libres, p :: Part)
+				end
+			end
+		end
+		for i = ni - rc, ni + rc do
+			for j = nj - rc, nj + rc do
+				if (i - ni) ^ 2 + (j - nj) ^ 2 <= rc * rc then
+					local k = (i + 50000) * 100000 + (j + 50000)
+					if activos[k] == nil then
+						activos[k] = (poner(i, j) or true) :: any
+					end
+				end
+			end
+		end
+	end
+	task.spawn(function()
+		while vivo do
+			local ok, err = pcall(actualizar)
+			if not ok then
+				warn("[Campo] decoración:", err)
+				task.wait(2)
+			end
+			task.wait(0.25)
+		end
+	end)
+	return {
+		parar = function()
+			vivo = false
+			carpeta:Destroy()
+		end,
+	}
+end
+
+return Decoracion
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX0000000B">
+        <Properties>
+          <string name="Name">Luz</string>
+          <ProtectedString name="Source"><![CDATA[-- Galgos en la llanura (Roblox) · agente Campo
+-- Luz de tarde dorada de otoño en la meseta: sol bajo, calima cálida, nubes altas y posprocesado suave.
+-- Se llama en el servidor (Lighting y Terrain se replican a todos). Barato en móvil: sin profundidad de campo.
+
+local Lighting = game:GetService("Lighting")
+
+local Luz = {}
+
+local function uno(clase: string, padre: Instance, nombre: string): any
+	local v = padre:FindFirstChildOfClass(clase)
+	if not v then
+		v = Instance.new(clase)
+		v.Parent = padre
+	end
+	v.Name = nombre
+	return v
+end
+
+function Luz.aplicar(op: { [string]: any }?)
+	local o = op or {}
+	pcall(function()
+		(Lighting :: any).Technology = Enum.Technology.Future -- no siempre se puede desde un script: construir.py lo deja en el lugar
+	end)
+	Lighting.ClockTime = o.hora or 16.6
+	Lighting.GeographicLatitude = 40
+	Lighting.Brightness = 2.6
+	Lighting.ExposureCompensation = 0.1
+	Lighting.Ambient = Color3.fromRGB(78, 70, 62)
+	Lighting.OutdoorAmbient = Color3.fromRGB(132, 118, 104)
+	Lighting.ColorShift_Top = Color3.fromRGB(255, 226, 180)
+	Lighting.ColorShift_Bottom = Color3.fromRGB(0, 0, 0)
+	Lighting.EnvironmentDiffuseScale = 0.6
+	Lighting.EnvironmentSpecularScale = 0.25
+	Lighting.GlobalShadows = true
+	Lighting.ShadowSoftness = 0.3
+	Lighting.FogEnd = 100000
+
+	local atm = uno("Atmosphere", Lighting, "Calima")
+	atm.Density = 0.34
+	atm.Offset = 0.12
+	atm.Color = Color3.fromRGB(222, 196, 160)
+	atm.Decay = Color3.fromRGB(150, 112, 84)
+	atm.Glare = 0.5
+	atm.Haze = 1.7
+
+	local sky = uno("Sky", Lighting, "Cielo")
+	sky.SunAngularSize = 13
+	sky.MoonAngularSize = 8
+	sky.StarCount = 0
+	sky.CelestialBodiesShown = true
+
+	local cc = uno("ColorCorrectionEffect", Lighting, "Tono")
+	cc.Brightness = 0.01
+	cc.Contrast = 0.07
+	cc.Saturation = 0.06
+	cc.TintColor = Color3.fromRGB(255, 244, 228)
+
+	local bloom = uno("BloomEffect", Lighting, "Brillo")
+	bloom.Intensity = 0.4
+	bloom.Size = 24
+	bloom.Threshold = 1.5
+
+	local rays = uno("SunRaysEffect", Lighting, "Rayos")
+	rays.Intensity = 0.05
+	rays.Spread = 0.55
+
+	local terrain = workspace.Terrain
+	local nubes = terrain:FindFirstChildOfClass("Clouds")
+	if not nubes then
+		local ok, n = pcall(function()
+			return Instance.new("Clouds")
+		end)
+		if ok then
+			nubes = n
+			n.Parent = terrain
+		end
+	end
+	if nubes then
+		nubes.Cover = 0.42
+		nubes.Density = 0.55
+		nubes.Color = Color3.fromRGB(255, 238, 222)
+	end
+end
+
+return Luz
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX0000000C">
+        <Properties>
+          <string name="Name">Mapa</string>
+          <ProtectedString name="Source"><![CDATA[--!native
+-- Galgos en la llanura (Roblox) · agente Campo
+-- Mapa lógico del campo: relieve, parcelas (rastrojo, barbecho, siembra), caminos, lindes, perdederos, camas,
+-- encinas, matas y pacas. Lógica pura, sin servicios de Roblox: sirve igual en el servidor y en el cliente.
+-- Todo determinista por semilla (aritmética entera exacta en el ruido). Unidades: studs (3,5 studs = 1 m).
+
+local Mapa = {}
+
+local P = 2147483647
+local floor, sqrt, exp, abs, min, max, cos, sin, pi = math.floor, math.sqrt, math.exp, math.abs, math.min, math.max, math.cos, math.sin, math.pi
+
+local function clamp(v: number, a: number, b: number): number
+	if v < a then
+		return a
+	elseif v > b then
+		return b
+	end
+	return v
+end
+local function sst(a: number, b: number, x: number): number
+	local t = clamp((x - a) / (b - a), 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+Mapa.TIPOS = { "rastrojo", "barbecho", "siembra" }
+
+-- opciones: tam (lado del campo de juego, studs), margen (anillo de fuera), parcelas (escala del tamaño de parcela)
+function Mapa.crear(semilla: number?, opciones: { [string]: any }?)
+	local op = opciones or {}
+	local SEM = floor(abs(semilla or 1)) % 1000003
+	local M: number = (op.tam or 3400) / 2 -- medio lado del campo de juego
+	local MARGEN: number = op.margen or 320
+	local E = M + MARGEN -- medio lado de todo el terreno
+	local RCAM = 8 -- media anchura de los caminos
+	local RLIN = 4 -- media anchura de las lindes
+
+	-- ruido de valor con hash entero (exacto en Luau y en cualquier plataforma)
+	local function hsh(x: number, z: number): number
+		local h = (x * 374761 + z * 668265 + SEM * 1442 + 97) % P
+		h = ((h % 65536) * (h % 65521 + 7) + h) % P
+		h = (h * 16807) % P
+		h = (h * 16807) % P
+		return h / P
+	end
+	local function vn(x: number, z: number): number
+		local xi, zi = floor(x), floor(z)
+		local xf, zf = x - xi, z - zi
+		local u, v = xf * xf * (3 - 2 * xf), zf * zf * (3 - 2 * zf)
+		local a, b, c, d = hsh(xi, zi), hsh(xi + 1, zi), hsh(xi, zi + 1), hsh(xi + 1, zi + 1)
+		return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
+	end
+	local function nuevoRng(n: number): () -> number
+		local s = (SEM * 7919 + n * 104729 + 1) % (P - 1) + 1
+		return function(): number
+			s = (s * 16807) % P
+			return s / P
+		end
+	end
+
+	-- ================= relieve =================
+	local r = nuevoRng(11)
+	local ang = r() * pi
+	local CA, SA = cos(ang), sin(ang)
+	local lomas = {}
+	for i = 1, 9 do
+		local a = (i + r() * 0.6) / 9 * 2 * pi
+		local d = M * (0.15 + r() * 0.8)
+		local sg = 260 + r() * 380
+		lomas[i] = { cos(a) * d, sin(a) * d, (r() - 0.3) * 16, 1 / (2 * sg * sg) }
+	end
+	local function H(x: number, z: number): number
+		local u, v = x * CA - z * SA, x * SA + z * CA
+		local h = (vn(u / 1100 + 20, v / 1100 + 7) - 0.5) * 34 + (vn(v / 480 + 3, u / 480 + 31) - 0.5) * 13 + (vn(u / 140 + 50, v / 140 + 9) - 0.5) * 2.2
+		for _, l in lomas do
+			local dx, dz = x - l[1], z - l[2]
+			local e = (dx * dx + dz * dz) * l[4]
+			if e < 9 then
+				h += l[3] * exp(-e)
+			end
+		end
+		local R = max(abs(x), abs(z))
+		if R > M - 120 then -- fuera del campo de juego crecen los cerros que cierran el horizonte
+			local e = sst(M - 120, E, R)
+			h += e * (40 + (vn(u / 420 + 5, v / 420 + 2) - 0.3) * 110)
+		end
+		return h
+	end
+
+	-- ================= parcelas: cortes rectos sucesivos, algo torcidos; los primeros son caminos =================
+	local hojas = {}
+	local th0 = 0.2 + r() * 0.3
+	local function area(p): number
+		local s = 0
+		for i = 1, #p do
+			local a, b = p[i], p[i % #p + 1]
+			s += a.x * b.z - b.x * a.z
+		end
+		return abs(s) / 2
+	end
+	local function corta(p, nx: number, nz: number, c: number, sg: number, cam: number)
+		local o = {}
+		for i = 1, #p do
+			local a, b = p[i], p[i % #p + 1]
+			local da = sg * (a.x * nx + a.z * nz - c)
+			local db = sg * (b.x * nx + b.z * nz - c)
+			if da >= 0 then
+				table.insert(o, a)
+			end
+			if (da >= 0) ~= (db >= 0) then
+				local t = da / (da - db)
+				table.insert(o, { x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t, e = if da >= 0 then { nx = nx, nz = nz, c = c, cam = cam } else a.e })
+			end
+		end
+		return o
+	end
+	local escala = op.parcelas or 1
+	local function parte(p, prof: number)
+		local cx, cz = 0, 0
+		for _, q in p do
+			cx += q.x / #p
+			cz += q.z / #p
+		end
+		local A = area(p)
+		local R = max(abs(cx), abs(cz))
+		local meta = (if R < M then 150000 + r() * 300000 else 500000 + r() * 900000) * escala
+		if (prof > 2 and A < meta) or #p > 9 then
+			table.insert(hojas, { p = p, cx = cx, cz = cz, A = A })
+			return { hoja = #hojas }
+		end
+		local mejor, th = 0, 0
+		for _, q in { th0, th0 + pi / 2 } do
+			local c, s = cos(q), sin(q)
+			local a, b = 1e9, -1e9
+			for _, v in p do
+				local d = v.x * c + v.z * s
+				a = min(a, d)
+				b = max(b, d)
+			end
+			if b - a > mejor then
+				mejor = b - a
+				th = q
+			end
+		end
+		th += (r() - 0.5) * 0.2
+		local nx, nz = cos(th), sin(th)
+		local a, b = 1e9, -1e9
+		for _, v in p do
+			local d = v.x * nx + v.z * nz
+			a = min(a, d)
+			b = max(b, d)
+		end
+		local c
+		if prof == 0 then
+			c = -M * 0.28 + r() * M * 0.1
+		elseif prof == 1 then
+			c = M * 0.2 + r() * M * 0.1
+		else
+			c = a + (b - a) * (0.36 + r() * 0.28)
+		end
+		local cam = if prof < 2 or (prof < 6 and A > M * M * 0.6 and r() < 0.3) then 1 else 0
+		return { nx = nx, nz = nz, c = c, a = parte(corta(p, nx, nz, c, 1, cam), prof + 1), b = parte(corta(p, nx, nz, c, -1, cam), prof + 1) }
+	end
+	local LR = E + 40
+	local raiz = parte({ { x = -LR, z = -LR }, { x = LR, z = -LR }, { x = LR, z = LR }, { x = -LR, z = LR } }, 0)
+
+	-- las lindes no son rectas del todo
+	local function warp(x: number, z: number): (number, number)
+		return x + (vn(x / 700 + 3, z / 700) - 0.5) * 60 + (vn(x / 170, z / 170 + 9) - 0.5) * 8,
+			z + (vn(x / 700 + 40, z / 700 + 17) - 0.5) * 60 + (vn(x / 170 + 70, z / 170) - 0.5) * 8
+	end
+	-- d: distancia a la linde más cercana · c: distancia con signo al camino más cercano · h: parcela
+	local function dondeW(a: number, b: number)
+		local n = raiz
+		while n.hoja == nil do
+			if a * n.nx + b * n.nz >= n.c then
+				n = n.a
+			else
+				n = n.b
+			end
+		end
+		local h = hojas[n.hoja]
+		local d, c = 99, 99
+		for _, v in h.p do
+			local e = v.e
+			if e then
+				local s = a * e.nx + b * e.nz - e.c
+				local q = abs(s)
+				if e.cam == 1 then
+					if q < abs(c) then
+						c = s
+					end
+					d = min(d, max(0, q - RCAM))
+				else
+					d = min(d, q)
+				end
+			end
+		end
+		return d, c, h
+	end
+	local function donde(x: number, z: number)
+		local a, b = warp(x, z)
+		return dondeW(a, b)
+	end
+
+	-- cultivo de cada parcela (equilibrado), dirección de labor y tinte
+	local CULT = { 0.46, 0.26, 0.28 }
+	local cuenta = { 0, 0, 0 }
+	local _, _, centro = donde(0, 0)
+	local orden = table.clone(hojas)
+	table.sort(orden, function(p, q)
+		return p.cx * p.cx + p.cz * p.cz < q.cx * q.cx + q.cz * q.cz
+	end)
+	for _, h in orden do
+		local tot = cuenta[1] + cuenta[2] + cuenta[3] + 1
+		local mejor, t = -1, 1
+		for i = 1, 3 do
+			local w = CULT[i] * (1.1 - (cuenta[i] / tot) / CULT[i] * 0.8) + r() * 0.22
+			if w > mejor then
+				mejor = w
+				t = i
+			end
+		end
+		if h == centro then
+			t = 1
+		end
+		cuenta[t] += 1
+		h.tipo = t
+		local ml, an = 0, 0
+		for i = 1, #h.p do
+			local a, b = h.p[i], h.p[i % #h.p + 1]
+			local l = sqrt((b.x - a.x) ^ 2 + (b.z - a.z) ^ 2)
+			if l > ml then
+				ml = l
+				an = math.atan2(b.z - a.z, b.x - a.x)
+			end
+		end
+		h.ang = an -- dirección de las pasadas (rastrojo) o de los surcos
+		h.tinte = r()
+	end
+
+	-- vuelve a una linde bajando por la distancia
+	local function aLinde(x: number, z: number): (number, number)
+		for _ = 1, 16 do
+			local q = donde(x, z)
+			if q < 0.6 then
+				break
+			end
+			local gx = donde(x + 2, z) - q
+			local gz = donde(x, z + 2) - q
+			local g = sqrt(gx * gx + gz * gz)
+			if g < 1e-6 then
+				g = 1
+			end
+			x -= gx / g * q
+			z -= gz / g * q
+		end
+		return x, z
+	end
+	-- deshace el retorcido de las lindes (punto del mundo que cae en a,b)
+	local function desWarp(a: number, b: number): (number, number)
+		local x, z = a, b
+		for _ = 1, 3 do
+			local wx, wz = warp(x, z)
+			x += a - wx
+			z += b - wz
+		end
+		return x, z
+	end
+
+	local function lejosDe(lista, x: number, z: number, dmin: number): boolean
+		for _, p in lista do
+			local dx, dz = p.x - x, p.z - z
+			if dx * dx + dz * dz < dmin * dmin then
+				return false
+			end
+		end
+		return true
+	end
+
+	-- ================= perdederos: monte bajo, linde espesa y vivar en majano =================
+	local perdederos = {}
+	local rp = nuevoRng(29)
+	local PLAN = { { "monte", 62 }, { "linde", 40 }, { "vivar", 24 } }
+	local R0, R1 = op.perdMin or 950, op.perdMax or 1430
+	for k = 1, 3 do
+		for _, pl in PLAN do
+			local tipo, Rp = pl[1], pl[2]
+			local x, z
+			local sep = 900
+			while not x and sep > 250 do
+				for _ = 1, 500 do
+					local px, pz = (rp() * 2 - 1) * R1, (rp() * 2 - 1) * R1
+					local R = sqrt(px * px + pz * pz)
+					if R > R0 and R < R1 and lejosDe(perdederos, px, pz, sep) then
+						local d, c = donde(px, pz)
+						if abs(c) > Rp + 30 and ((tipo == "linde" and d < 20) or (tipo ~= "linde" and d > Rp * 0.8)) then
+							x, z = px, pz
+							break
+						end
+					end
+				end
+				sep *= 0.85
+			end
+			if x then
+				if tipo == "linde" then
+					x, z = aLinde(x, z)
+				end
+				table.insert(perdederos, { x = x, z = z, r = if tipo == "monte" then Rp + rp() * 22 else Rp, tipo = tipo })
+			end
+		end
+	end
+	local function enPerd(x: number, z: number, m: number): boolean
+		for _, p in perdederos do
+			local dx, dz = p.x - x, p.z - z
+			if dx * dx + dz * dz < (p.r + m) ^ 2 then
+				return true
+			end
+		end
+		return false
+	end
+
+	-- ================= plantas: encinas, chopos, matas; y pacas =================
+	local plantas = {} -- { e = especie, x, z, s = escala, ry = giro, t = tinte 0..1, lej = lejana }
+	local obstaculos = {}
+	local arboles = {}
+	local rq = nuevoRng(41)
+	local function planta(e: string, x: number, z: number, s: number, lej: boolean?)
+		table.insert(plantas, { e = e, x = x, z = z, s = s, ry = rq() * 2 * pi, t = rq(), lej = lej })
+	end
+	local function arbol(e: string, x: number, z: number, s: number, lej: boolean?)
+		planta(e, x, z, s, lej)
+		table.insert(arboles, { x = x, z = z })
+		if not lej then
+			table.insert(obstaculos, { x = x, z = z, r = (if e == "encina" then 2.2 else 1.3) * s + 0.3, alto = true, tipo = e })
+		end
+	end
+	local MATAS = { "retama", "lentisco", "zarza", "romero", "jara" }
+	local function mataAzar(): string
+		return MATAS[floor(rq() * #MATAS) + 1]
+	end
+
+	-- vegetación de los perdederos
+	for _, p in perdederos do
+		if p.tipo == "monte" then
+			local n = floor(p.r * p.r * 0.016)
+			for _ = 1, n do
+				local a, d = rq() * 2 * pi, sqrt(rq()) * p.r * 0.95
+				local x, z = p.x + cos(a) * d, p.z + sin(a) * d * 0.85
+				if rq() < 0.12 then
+					planta("chaparro", x, z, 0.55 + rq() * 0.3)
+				else
+					planta(mataAzar(), x, z, 0.9 + rq() * 0.7)
+				end
+			end
+			for _ = 1, 2 do
+				local a = rq() * 2 * pi
+				arbol("encina", p.x + cos(a) * p.r * 0.45, p.z + sin(a) * p.r * 0.45, 0.8 + rq() * 0.3)
+			end
+		elseif p.tipo == "linde" then
+			local x1, z1 = aLinde(p.x + 20, p.z + 20)
+			local l = sqrt((x1 - p.x) ^ 2 + (z1 - p.z) ^ 2)
+			if l < 1 then
+				l = 1
+			end
+			local dx, dz = (x1 - p.x) / l, (z1 - p.z) / l
+			for i = -14, 14 do
+				local x, z = aLinde(p.x + dx * i * p.r / 12, p.z + dz * i * p.r / 12)
+				for _ = 1, 2 do
+					local k = rq()
+					planta(if k < 0.55 then "zarza" elseif k < 0.8 then "lentisco" else "retama", x + (rq() - 0.5) * 7, z + (rq() - 0.5) * 7, 0.9 + rq() * 0.6)
+				end
+			end
+		else -- vivar: majano de piedras con matas
+			p.piedras = {}
+			for _ = 1, 9 do
+				local a, d = rq() * 2 * pi, sqrt(rq()) * p.r * 0.45
+				table.insert(p.piedras, { x = p.x + cos(a) * d, z = p.z + sin(a) * d, s = 2.5 + rq() * 4, ry = rq() * 2 * pi, rx = rq() * 0.6 })
+			end
+			for _ = 1, 5 do
+				local a, d = rq() * 2 * pi, p.r * (0.45 + rq() * 0.5)
+				planta(mataAzar(), p.x + cos(a) * d, p.z + sin(a) * d, 0.8 + rq() * 0.5)
+			end
+		end
+	end
+
+	-- encinas sueltas por el campo: en lindes o en medio de las parcelas grandes
+	local nEnc = op.encinas or 70
+	local cnt = 0
+	for _ = 1, 6000 do
+		if cnt >= nEnc then
+			break
+		end
+		local x, z = (rq() * 2 - 1) * (M - 30), (rq() * 2 - 1) * (M - 30)
+		local d, c = donde(x, z)
+		if abs(c) > RCAM + 14 and not enPerd(x, z, 40) and (d < 3 or (d > 60 and rq() < 0.35)) and lejosDe(arboles, x, z, 120) and sqrt(x * x + z * z) > 160 then
+			if d < 3 then
+				x, z = aLinde(x, z)
+			end
+			arbol("encina", x, z, 0.9 + rq() * 0.55)
+			cnt += 1
+		end
+	end
+	-- un rincón de dehesa: encinas viejas juntas sobre una parcela
+	do
+		local px, pz
+		for _ = 1, 500 do
+			local x, z = (rq() * 2 - 1) * M * 0.85, (rq() * 2 - 1) * M * 0.85
+			local R = sqrt(x * x + z * z)
+			if R > 700 and R < 1350 and not enPerd(x, z, 260) then
+				px, pz = x, z
+				break
+			end
+		end
+		if px then
+			local n = 0
+			for _ = 1, 600 do
+				if n >= 18 then
+					break
+				end
+				local x, z = px + (rq() - 0.5) * 520, pz + (rq() - 0.5) * 520
+				local _, c = donde(x, z)
+				if (x - px) ^ 2 + (z - pz) ^ 2 < 260 * 260 and abs(c) > RCAM + 12 and not enPerd(x, z, 30) and lejosDe(arboles, x, z, 55) then
+					arbol("encina", x, z, 1.05 + rq() * 0.6)
+					n += 1
+				end
+			end
+		end
+	end
+	-- hileras de chopos (amarillos en otoño) a lo largo de algunas lindes
+	for _ = 1, op.chopos or 3 do
+		local x0, z0
+		for _ = 1, 800 do
+			local x, z = (rq() * 2 - 1) * (M - 100), (rq() * 2 - 1) * (M - 100)
+			local d, c = donde(x, z)
+			if d < 10 and abs(c) > 60 and sqrt(x * x + z * z) > 400 and not enPerd(x, z, 120) then
+				x0, z0 = aLinde(x, z)
+				break
+			end
+		end
+		if x0 then
+			local x1, z1 = aLinde(x0 + 25, z0 + 25)
+			local l = sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2)
+			if l > 3 then
+				for i = -10, 10 do
+					local x, z = aLinde(x0 + (x1 - x0) / l * i * 24, z0 + (z1 - z0) / l * i * 24)
+					local d, c = donde(x, z)
+					if d < 3 and abs(c) > RCAM + 6 and max(abs(x), abs(z)) < M - 20 and not enPerd(x, z, 15) and lejosDe(arboles, x, z, 14) and rq() > 0.1 then
+						arbol("chopo", x, z, 0.85 + rq() * 0.35)
+					end
+				end
+			end
+		end
+	end
+	-- matas en las lindes, a rachas
+	do
+		local rejilla = {}
+		local function libreR(x: number, z: number): boolean
+			local ix, iz = floor(x / 10), floor(z / 10)
+			for i = ix - 1, ix + 1 do
+				for j = iz - 1, iz + 1 do
+					local k = i * 100000 + j
+					if rejilla[k] then
+						for _, q in rejilla[k] do
+							if (q[1] - x) ^ 2 + (q[2] - z) ^ 2 < 81 then
+								return false
+							end
+						end
+					end
+				end
+			end
+			return true
+		end
+		local function marca(x: number, z: number)
+			local k = floor(x / 10) * 100000 + floor(z / 10)
+			rejilla[k] = rejilla[k] or {}
+			table.insert(rejilla[k], { x, z })
+		end
+		local tope = op.matasLinde or 1000
+		local n = 0
+		for _, h in hojas do
+			if max(abs(h.cx), abs(h.cz)) < M + 200 then
+				for i = 1, #h.p do
+					local a, b = h.p[i], h.p[i % #h.p + 1]
+					local e = a.e
+					if e and e.cam == 0 then
+						local l = sqrt((b.x - a.x) ^ 2 + (b.z - a.z) ^ 2)
+						local pasos = floor(l / 13)
+						for k = 0, pasos do
+							local t = (k + 0.5) / (pasos + 1)
+							local x, z = desWarp(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)
+							if n < tope and max(abs(x), abs(z)) < M + 60 and vn(x / 260 + 9, z / 260) > 0.48 then
+								local d, c = donde(x, z)
+								if d < 3 and abs(c) > RCAM + 4 and not enPerd(x, z, 6) and libreR(x, z) then
+									marca(x, z)
+									planta(mataAzar(), x + (rq() - 0.5) * 3, z + (rq() - 0.5) * 3, 0.6 + rq() * 0.6)
+									n += 1
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	-- monte lejano fuera del campo de juego: rodales de encinas que cierran el horizonte
+	do
+		local n = 0
+		for _ = 1, 9000 do
+			if n >= (op.encinasLejos or 160) then
+				break
+			end
+			local x, z = (rq() * 2 - 1) * (E - 20), (rq() * 2 - 1) * (E - 20)
+			local R = max(abs(x), abs(z))
+			if R > M + 30 and vn(x / 600 + 60, z / 600 + 4) > 0.48 and lejosDe(arboles, x, z, 45) then
+				arbol("encina", x, z, 1.1 + rq() * 0.7, true)
+				n += 1
+			end
+		end
+	end
+	-- pacas redondas olvidadas en algunos rastrojos
+	local pacas = {}
+	for _ = 1, 3000 do
+		if #pacas >= (op.pacas or 14) then
+			break
+		end
+		local x, z = (rq() * 2 - 1) * (M - 100), (rq() * 2 - 1) * (M - 100)
+		local d, c, h = donde(x, z)
+		if h.tipo == 1 and d > 40 and abs(c) > 40 and not enPerd(x, z, 60) and lejosDe(arboles, x, z, 30) and lejosDe(pacas, x, z, 25) and sqrt(x * x + z * z) > 200 then
+			-- en grupitos de 1 a 3, alineadas con las pasadas
+			local ca, sa = cos(h.ang), sin(h.ang)
+			for j = 0, floor(rq() * 2.99) do
+				local px, pz = x + ca * j * 9, z + sa * j * 9
+				table.insert(pacas, { x = px, z = pz, ry = h.ang + (rq() - 0.5) * 0.3 })
+				table.insert(obstaculos, { x = px, z = pz, r = 3.4, alto = false, tipo = "paca" })
+			end
+		end
+	end
+
+	-- ================= camas: en la hoja, lejos de los perdederos para que haya carrera =================
+	local camas = {}
+	local rc = nuevoRng(53)
+	local lejP = op.camaLejos or 420
+	local s = 200
+	while s > 60 and #camas < (op.camas or 30) do
+		for _ = 1, 2500 do
+			if #camas >= (op.camas or 30) then
+				break
+			end
+			local x, z = (rc() * 2 - 1) * 1100, (rc() * 2 - 1) * 1100
+			local R = sqrt(x * x + z * z)
+			if R > 180 and R < 1100 and not enPerd(x, z, lejP) and lejosDe(camas, x, z, s) then
+				local d, c = donde(x, z)
+				if d > 22 and abs(c) > 40 then
+					local libre = true
+					for _, o in obstaculos do
+						if (o.x - x) ^ 2 + (o.z - z) ^ 2 < (o.r + 14) ^ 2 then
+							libre = false
+							break
+						end
+					end
+					if libre then
+						table.insert(camas, { x = x, z = z })
+					end
+				end
+			end
+		end
+		s -= 35
+	end
+
+	-- ================= suelo =================
+	local function tipoW(a: number, b: number, x: number, z: number): string
+		local d, c, h = dondeW(a, b)
+		if abs(c) < RCAM then
+			return "camino"
+		end
+		if d < RLIN then
+			return "linde"
+		end
+		for _, p in perdederos do
+			local dx, dz = p.x - x, p.z - z
+			local dd = dx * dx + dz * dz
+			if p.tipo == "monte" and dd < (p.r * (0.72 + 0.4 * vn(x / 38 + 300, z / 38 + 300))) ^ 2 then
+				return "monte"
+			elseif p.tipo == "vivar" and dd < (p.r * 0.5) ^ 2 then
+				return "vivar"
+			end
+		end
+		return Mapa.TIPOS[h.tipo]
+	end
+	-- suelo detallado (incluye «monte» y «vivar» para pintar el terreno)
+	local function sueloDetalle(x: number, z: number): string
+		local a, b = warp(x, z)
+		return tipoW(a, b, x, z)
+	end
+	-- suelo para el juego: "rastrojo" | "barbecho" | "siembra" | "camino" | "linde"
+	local function tipoSuelo(x: number, z: number): string
+		local t = sueloDetalle(x, z)
+		if t == "monte" or t == "vivar" then
+			return "linde"
+		end
+		return t
+	end
+
+	-- dónde aparece la gente: rastrojo cerca del centro
+	local inicio = { x = 0, z = 0 }
+	for i = 0, 400 do
+		local a, d = i * 2.4, sqrt(i) * 12
+		local x, z = cos(a) * d, sin(a) * d
+		local dd, c = donde(x, z)
+		if tipoSuelo(x, z) == "rastrojo" and dd > 30 and abs(c) > 30 then
+			inicio = { x = x, z = z }
+			break
+		end
+	end
+
+	return {
+		semilla = SEM,
+		H = H,
+		tipoSuelo = tipoSuelo,
+		sueloDetalle = sueloDetalle,
+		donde = donde,
+		warp = warp,
+		dondeW = dondeW,
+		tipoW = tipoW,
+		vn = vn,
+		perdederos = perdederos,
+		camas = camas,
+		obstaculos = obstaculos,
+		plantas = plantas,
+		pacas = pacas,
+		hojas = hojas,
+		limite = M - 120,
+		medio = M,
+		extension = E,
+		inicio = inicio,
+		RCAM = RCAM,
+		RLIN = RLIN,
+	}
+end
+
+return Mapa
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX0000000D">
+        <Properties>
+          <string name="Name">Plantas</string>
+          <ProtectedString name="Source"><![CDATA[-- Galgos en la llanura (Roblox) · agente Campo
+-- Encinas, chopos, matas, majanos y pacas hechos con pocas piezas ancladas (se ven bien de lejos y van bien en móvil).
+-- Todo dentro de workspace.Campo. Solo los troncos y las pacas chocan; copas y matas: sin choque ni consultas.
+
+local Plantas = {}
+
+local cos, sin, pi = math.cos, math.sin, math.pi
+
+local function mezcla(a: Color3, b: Color3, t: number): Color3
+	return a:Lerp(b, t)
+end
+
+local function pieza(padre: Instance, forma: Enum.PartType, tam: Vector3, cf: CFrame, color: Color3, material: Enum.Material, choca: boolean, sombra: boolean): Part
+	local p = Instance.new("Part")
+	p.Shape = forma
+	p.Size = tam
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material
+	p.Anchored = true
+	p.CanCollide = choca
+	p.CanQuery = choca
+	p.CanTouch = false
+	p.CastShadow = sombra
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Locked = true
+	p.Parent = padre
+	return p
+end
+
+local TRONCO = Color3.fromRGB(84, 72, 62)
+local ENC_A, ENC_B = Color3.fromRGB(62, 76, 46), Color3.fromRGB(84, 96, 58)
+local CHO_A, CHO_B = Color3.fromRGB(206, 164, 58), Color3.fromRGB(176, 140, 52)
+local MATA = {
+	retama = { Color3.fromRGB(116, 122, 60), 1.0, 1.25 },
+	lentisco = { Color3.fromRGB(58, 74, 44), 1.15, 0.8 },
+	zarza = { Color3.fromRGB(70, 70, 42), 1.3, 0.7 },
+	romero = { Color3.fromRGB(104, 112, 92), 0.75, 0.75 },
+	jara = { Color3.fromRGB(76, 86, 56), 0.95, 0.85 },
+}
+
+-- encina: tronco corto y copa ancha, redonda y algo aplastada (5 bolas); lejana: 3 piezas
+local function encina(carpeta: Instance, H, p)
+	local s = p.s
+	local y = H(p.x, p.z)
+	local base = CFrame.new(p.x, y, p.z) * CFrame.Angles(0, p.ry, 0)
+	local alto = 7 * s
+	local lean = CFrame.Angles((p.t - 0.5) * 0.12, 0, (p.t - 0.5) * 0.1)
+	pieza(carpeta, Enum.PartType.Cylinder, Vector3.new(alto + 2, 1.9 * s, 1.9 * s), base * lean * CFrame.new(0, alto / 2 - 1, 0) * CFrame.Angles(0, 0, pi / 2), TRONCO, Enum.Material.Wood, not p.lej, true)
+	local cc = base * CFrame.new(0, alto + 4.5 * s, 0)
+	local c1 = mezcla(ENC_A, ENC_B, p.t * 0.6)
+	pieza(carpeta, Enum.PartType.Ball, Vector3.one * 15 * s, cc, c1, Enum.Material.Grass, false, true)
+	local nb = if p.lej then 2 else 4
+	for i = 1, nb do
+		local a = i / nb * 2 * pi + p.t
+		local d = 6.5 * s
+		local t = 9 + ((i * 7 + p.t * 10) % 4)
+		pieza(carpeta, Enum.PartType.Ball, Vector3.one * t * s, cc * CFrame.new(cos(a) * d, -1.2 * s + (i % 2) * 1.6 * s, sin(a) * d), mezcla(ENC_A, ENC_B, ((i * 0.37 + p.t) % 1) * 0.8), Enum.Material.Grass, false, not p.lej)
+	end
+end
+
+-- chaparro: encina pequeña y achaparrada dentro del monte
+local function chaparro(carpeta: Instance, H, p)
+	local s = p.s
+	local y = H(p.x, p.z)
+	local cc = CFrame.new(p.x, y + 4 * s, p.z)
+	pieza(carpeta, Enum.PartType.Ball, Vector3.one * 9 * s, cc, mezcla(ENC_A, ENC_B, p.t * 0.5), Enum.Material.Grass, false, true)
+	pieza(carpeta, Enum.PartType.Ball, Vector3.one * 7 * s, cc * CFrame.new(3 * s, -1 * s, 1 * s), ENC_A, Enum.Material.Grass, false, true)
+end
+
+-- chopo: tronco fino y copa alta y estrecha, amarilla de otoño
+local function chopo(carpeta: Instance, H, p)
+	local s = p.s
+	local y = H(p.x, p.z)
+	local base = CFrame.new(p.x, y, p.z)
+	pieza(carpeta, Enum.PartType.Cylinder, Vector3.new(16 * s, 1.2 * s, 1.2 * s), base * CFrame.new(0, 7 * s, 0) * CFrame.Angles(0, 0, pi / 2), Color3.fromRGB(150, 146, 134), Enum.Material.Wood, true, true)
+	local c = mezcla(CHO_A, CHO_B, p.t)
+	pieza(carpeta, Enum.PartType.Ball, Vector3.one * 8 * s, base * CFrame.new(0, 13 * s, 0), c, Enum.Material.Grass, false, true)
+	pieza(carpeta, Enum.PartType.Ball, Vector3.one * 7 * s, base * CFrame.new(0.4 * s, 18 * s, 0), mezcla(c, CHO_A, 0.5), Enum.Material.Grass, false, true)
+	pieza(carpeta, Enum.PartType.Ball, Vector3.one * 5 * s, base * CFrame.new(0, 22.5 * s, 0.3 * s), mezcla(c, Color3.fromRGB(226, 190, 80), 0.4), Enum.Material.Grass, false, true)
+end
+
+-- mata: 1 o 2 bolas medio hundidas
+local function mata(carpeta: Instance, H, p)
+	local d = MATA[p.e] or MATA.lentisco
+	local s = p.s
+	local y = H(p.x, p.z)
+	local t = 4 * s * d[2]
+	local c = mezcla(d[1], Color3.fromRGB(150, 140, 96), p.t * 0.25)
+	pieza(carpeta, Enum.PartType.Ball, Vector3.one * t, CFrame.new(p.x, y + t * (d[3] - 0.65), p.z), c, Enum.Material.Grass, false, t > 4.5)
+	if p.t > 0.45 then
+		local t2 = t * 0.75
+		pieza(carpeta, Enum.PartType.Ball, Vector3.one * t2, CFrame.new(p.x + cos(p.ry) * t * 0.5, y + t2 * (d[3] - 0.7), p.z + sin(p.ry) * t * 0.5), mezcla(c, d[1], 0.5), Enum.Material.Grass, false, false)
+	end
+end
+
+local function paca(carpeta: Instance, H, p)
+	local y = H(p.x, p.z)
+	local cf = CFrame.new(p.x, y + 2.7, p.z) * CFrame.Angles(0, p.ry, 0)
+	pieza(carpeta, Enum.PartType.Cylinder, Vector3.new(4.2, 5.6, 5.6), cf, Color3.fromRGB(200, 172, 104), Enum.Material.Grass, true, true)
+end
+
+local function majano(carpeta: Instance, H, per)
+	for _, q in per.piedras or {} do
+		local y = H(q.x, q.z)
+		local s = q.s
+		pieza(carpeta, Enum.PartType.Block, Vector3.new(s, s * 0.7, s * 0.85), CFrame.new(q.x, y + s * 0.2, q.z) * CFrame.Angles(q.rx, q.ry, q.rx * 0.5), Color3.fromRGB(140 + (s * 7) % 20, 132 + (s * 5) % 16, 118), Enum.Material.Slate, true, true)
+	end
+end
+
+function Plantas.construir(mapa, progreso: ((number) -> ())?): Folder
+	local viejo = workspace:FindFirstChild("Campo")
+	if viejo then
+		viejo:Destroy()
+	end
+	local raiz = Instance.new("Folder")
+	raiz.Name = "Campo"
+	local grupos = {}
+	for _, n in { "Encinas", "Chopos", "Matas", "Perdederos", "Pacas", "Lejos" } do
+		local m = Instance.new("Model")
+		m.Name = n
+		m.Parent = raiz
+		grupos[n] = m
+	end
+	local H = mapa.H
+	local total = #mapa.plantas + #mapa.pacas + #mapa.perdederos
+	local hecho = 0
+	local ultimo = os.clock()
+	local function paso()
+		hecho += 1
+		if os.clock() - ultimo > 0.03 then
+			if progreso then
+				progreso(hecho / total)
+			end
+			task.wait()
+			ultimo = os.clock()
+		end
+	end
+	for _, p in mapa.plantas do
+		if p.e == "encina" then
+			encina(if p.lej then grupos.Lejos else grupos.Encinas, H, p)
+		elseif p.e == "chopo" then
+			chopo(grupos.Chopos, H, p)
+		elseif p.e == "chaparro" then
+			chaparro(grupos.Perdederos, H, p)
+		else
+			mata(grupos.Matas, H, p)
+		end
+		paso()
+	end
+	for _, p in mapa.pacas do
+		paca(grupos.Pacas, H, p)
+		paso()
+	end
+	for _, per in mapa.perdederos do
+		if per.tipo == "vivar" then
+			majano(grupos.Perdederos, H, per)
+		end
+		paso()
+	end
+	raiz.Parent = workspace
+	if progreso then
+		progreso(1)
+	end
+	return raiz
+end
+
+return Plantas
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX0000000E">
+        <Properties>
+          <string name="Name">Terreno</string>
+          <ProtectedString name="Source"><![CDATA[--!native
+-- Galgos en la llanura (Roblox) · agente Campo
+-- Pinta workspace.Terrain con WriteVoxels por trozos de 64×64 studs, cediendo con task.wait() entre trozos.
+-- Materiales (colores de meseta seca en otoño):
+--   rastrojo = Grass (paja: con Terrain.Decoration salen briznas secas cerca de la cámara)
+--   barbecho = Ground · siembra = LeafyGrass · camino = Sand · linde/monte = Mud · vivar = Rock
+
+local Terreno = {}
+
+local RES = 4 -- tamaño del voxel (fijo en Roblox)
+local TROZO = 64 -- studs por lado de cada escritura
+local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
+
+-- códigos de suelo para la rejilla (la parte pura se puede probar fuera de Roblox)
+Terreno.CODIGO = { rastrojo = 1, barbecho = 2, siembra = 3, camino = 4, linde = 5, monte = 6, vivar = 7 }
+
+-- Calcula alturas y suelo de las n×n columnas de un trozo que empieza en (x0, z0).
+-- El retorcido de las lindes se interpola cada 16 studs (es suave), la altura es la exacta de mapa.H.
+function Terreno.columnas(mapa, x0: number, z0: number, n: number)
+	local G = 4 -- columnas entre muestras del retorcido
+	local m = floor(n / G) + 1
+	local WX, WZ = table.create(m * m), table.create(m * m)
+	for j = 0, m - 1 do
+		for i = 0, m - 1 do
+			local a, b = mapa.warp(x0 + (i * G + 0.5) * RES, z0 + (j * G + 0.5) * RES)
+			WX[j * m + i + 1] = a
+			WZ[j * m + i + 1] = b
+		end
+	end
+	-- altura exacta cada 2 columnas (8 studs) e interpolada entre medias: el relieve es suave
+	local mh = floor(n / 2) + 1
+	local HG = table.create(mh * mh)
+	for j = 0, mh - 1 do
+		for i = 0, mh - 1 do
+			HG[j * mh + i + 1] = mapa.H(x0 + (i * 2 + 0.5) * RES, z0 + (j * 2 + 0.5) * RES)
+		end
+	end
+	local alturas, suelos = table.create(n * n), table.create(n * n)
+	local cod = Terreno.CODIGO
+	local tipoW = mapa.tipoW
+	for k = 0, n - 1 do
+		local jj, v = floor(k / G), (k % G) / G
+		local z = z0 + (k + 0.5) * RES
+		for i = 0, n - 1 do
+			local ii, u = floor(i / G), (i % G) / G
+			local q = jj * m + ii + 1
+			local a = (WX[q] * (1 - u) + WX[q + 1] * u) * (1 - v) + (WX[q + m] * (1 - u) + WX[q + m + 1] * u) * v
+			local b = (WZ[q] * (1 - u) + WZ[q + 1] * u) * (1 - v) + (WZ[q + m] * (1 - u) + WZ[q + m + 1] * u) * v
+			local x = x0 + (i + 0.5) * RES
+			local hi, hu = floor(i / 2), (i % 2) / 2
+			local hj, hv = floor(k / 2), (k % 2) / 2
+			local w = hj * mh + hi + 1
+			alturas[k * n + i + 1] = (HG[w] * (1 - hu) + HG[w + 1] * hu) * (1 - hv) + (HG[w + mh] * (1 - hu) + HG[w + mh + 1] * hu) * hv
+			suelos[k * n + i + 1] = cod[tipoW(a, b, x, z)]
+		end
+	end
+	return alturas, suelos
+end
+
+function Terreno.colores(terrain: Terrain)
+	terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(190, 164, 104)) -- rastrojo: paja
+	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(124, 92, 66)) -- barbecho: tierra alzada
+	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(120, 122, 74)) -- siembra recién nacida
+	terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(182, 158, 122)) -- camino de tierra
+	terrain:SetMaterialColor(Enum.Material.Mud, Color3.fromRGB(96, 90, 58)) -- linde y suelo de monte
+	terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(146, 138, 124)) -- majano del vivar
+end
+
+function Terreno.construir(mapa, progreso: ((number) -> ())?)
+	local terrain = workspace.Terrain
+	terrain:Clear()
+	Terreno.colores(terrain)
+	pcall(function()
+		(terrain :: any).Decoration = true -- briznas en la hierba (en Studio también se marca en el lugar)
+	end)
+	pcall(function()
+		(terrain :: any).GrassLength = 0.45 -- rastrojo corto
+	end)
+	terrain.WaterWaveSize = 0
+	local MAT = {
+		Enum.Material.Grass,
+		Enum.Material.Ground,
+		Enum.Material.LeafyGrass,
+		Enum.Material.Sand,
+		Enum.Material.Mud,
+		Enum.Material.Mud,
+		Enum.Material.Rock,
+	}
+	local SUB = Enum.Material.Ground
+	local AIRE = Enum.Material.Air
+	local E = ceil(mapa.extension / TROZO) * TROZO
+	local n = TROZO / RES
+	local total = (2 * E / TROZO) ^ 2
+	local hecho = 0
+	local ultimo = os.clock()
+	for z0 = -E, E - TROZO, TROZO do
+		for x0 = -E, E - TROZO, TROZO do
+			local alturas, suelos = Terreno.columnas(mapa, x0, z0, n)
+			local hmin, hmax = 1e9, -1e9
+			for _, h in alturas do
+				hmin = min(hmin, h)
+				hmax = max(hmax, h)
+			end
+			local y0 = floor((hmin - 10) / RES) * RES
+			local y1 = ceil((hmax + RES) / RES) * RES
+			local ny = (y1 - y0) / RES
+			local mats, occ = table.create(n), table.create(n)
+			for i = 1, n do
+				local mi, oi = table.create(ny), table.create(ny)
+				for j = 1, ny do
+					local mj, oj = table.create(n), table.create(n)
+					local yb = y0 + (j - 1) * RES -- base de la celda
+					for k = 1, n do
+						local q = (k - 1) * n + i
+						local h = alturas[q]
+						local o = (h - yb) / RES
+						if o <= 0.02 then
+							mj[k] = AIRE
+							oj[k] = 0
+						else
+							if o > 1 then
+								o = 1
+							end
+							mj[k] = if h - yb < RES * 2.2 then MAT[suelos[q]] else SUB
+							oj[k] = o
+						end
+					end
+					mi[j] = mj
+					oi[j] = oj
+				end
+				mats[i] = mi
+				occ[i] = oi
+			end
+			local region = Region3.new(Vector3.new(x0, y0, z0), Vector3.new(x0 + TROZO, y1, z0 + TROZO)):ExpandToGrid(RES)
+			terrain:WriteVoxels(region, RES, mats, occ)
+			hecho += 1
+			if os.clock() - ultimo > 0.03 then
+				if progreso then
+					progreso(hecho / total)
+				end
+				task.wait()
+				ultimo = os.clock()
+			end
+		end
+	end
+	if progreso then
+		progreso(1)
+	end
+end
+
+return Terreno
+]]></ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="RBX0000000F">
+      <Properties>
+        <string name="Name">Reglas</string>
+      </Properties>
+      <Item class="ModuleScript" referent="RBX00000010">
+        <Properties>
+          <string name="Name">Carrera</string>
+          <ProtectedString name="Source"><![CDATA[-- Galgos en la llanura (Roblox) · física e inteligencia de la carrera (lógica pura, en metros)
+-- Portado de proyectos/galgos/juego/index.html: fisPerro, esquiva, pasoLiebre, cerebro, pasoCarrera...
+-- Rumbo: 0 mira a +Z y crece hacia +X (x = sin h, z = cos h).
+-- No toca nada de Roblox: se puede probar con luau.exe y un mundo simulado.
+
+local Config = require(script.Parent.Config)
+
+local AJ, SU = Config.AJ, Config.SU
+local sin, cos, abs, sqrt, floor = math.sin, math.cos, math.abs, math.sqrt, math.floor
+local min, max, atan2, PI = math.min, math.max, math.atan2, math.pi
+local TAU = PI * 2
+local rnd = math.random
+
+local M = {}
+
+local function hypot(a: number, b: number): number
+	return sqrt(a * a + b * b)
+end
+local function cl(v: number, a: number, b: number): number
+	return if v < a then a elseif v > b then b else v
+end
+local function an(a: number): number
+	return a - TAU * floor((a + PI) / TAU)
+end
+local function le(a: number, b: number, k: number): number
+	return a + (b - a) * k
+end
+local function rr(a: number, b: number): number
+	return a + (b - a) * rnd()
+end
+M.hypot, M.cl, M.an, M.le, M.rr = hypot, cl, an, le, rr
+
+-- ================= MUNDO: lo que la simulación necesita del campo, en metros =================
+-- datos: lo que da Campo.datos(semilla) (en studs); esc: studs por metro
+function M.hacerMundo(datos: any, esc: number): any
+	local G: { [number]: { any } } = {}
+	local T = 8
+	local obst = {}
+	for _, o in ipairs(datos.obstaculos or {}) do
+		local q = { x = o.x / esc, z = o.z / esc, r = (o.r or 1.75) / esc, alto = o.alto and true or false }
+		if (o.r or 0) / esc >= 0.9 then
+			q.alto = true
+		end
+		table.insert(obst, q)
+		local k = floor(q.x / T) * 4096 + floor(q.z / T)
+		local a = G[k]
+		if not a then
+			a = {}
+			G[k] = a
+		end
+		table.insert(a, q)
+	end
+	local perd = {}
+	for _, p in ipairs(datos.perdederos or {}) do
+		table.insert(perd, { x = p.x / esc, z = p.z / esc, r = (p.r or 60) / esc, tipo = p.tipo or "monte" })
+	end
+	local camas = {}
+	for _, c in ipairs(datos.camas or {}) do
+		table.insert(camas, { x = c.x / esc, z = c.z / esc })
+	end
+	local H, TS = datos.H, datos.tipoSuelo
+	local W = {
+		obstaculos = obst,
+		perd = perd,
+		act = perd,
+		camas = camas,
+		lim = (datos.limite or 1500) / esc,
+	}
+	function W.H(x: number, z: number): number
+		return H(x * esc, z * esc) / esc
+	end
+	function W.suelo(x: number, z: number): string
+		if TS then
+			return TS(x * esc, z * esc)
+		end
+		return "rastrojo"
+	end
+	function W.cerca(x: number, z: number, f: (any) -> ())
+		local a, b = floor(x / T), floor(z / T)
+		for i = a - 1, a + 1 do
+			for j = b - 1, b + 1 do
+				local q = G[i * 4096 + j]
+				if q then
+					for _, o in ipairs(q) do
+						f(o)
+					end
+				end
+			end
+		end
+	end
+	return W
+end
+
+-- ================= GALGOS =================
+-- b: galgo de la collera {n, p, c = {vel, fondo, quiebro, vista}, fo (forma 0..100)}
+function M.nuevoPerro(b: any, pid: any, k: number, mul: number?): any
+	return {
+		pid = pid, k = k, n = b.n, c = b.c, fo = b.fo or 100, b = b, mul = mul or 1,
+		x = 0, z = 0, h = 0, dv = 0, sp = 0, w = 0, f = 100, ago = false,
+		trop = 0, salto = 0, lz = 0, cd = 0, gol = 0, ens = 0, ta = 0, der = 0, pe = 0, emp = 0, te = 0, cae = 0,
+		tc = 0, rol = "", li = 0, dt0 = 0,
+	}
+end
+
+local function suelo(W: any, x: number, z: number): any
+	return SU[W.suelo(x, z)] or SU.rastrojo
+end
+
+-- i: {st giro -1..1, v velocidad deseada, sp esprinta, fr frena}
+function M.fisPerro(W: any, d: any, i: any, dt: number)
+	local s = suelo(W, d.x, d.z)
+	local fx, fz = sin(d.dv), cos(d.dv)
+	local aire = d.salto > 0
+	d.pe = cl((W.H(d.x + fx * 1.5, d.z + fz * 1.5) - W.H(d.x, d.z)) / 1.5, -0.45, 0.45)
+	if d.f <= 0 then
+		d.ago = true
+	elseif d.f > 24 then
+		d.ago = false
+	end
+	local fat = 0.925 + 0.075 * min(1, d.fo / 65)
+	local esp = i.sp and not d.ago and d.f > 0
+	local base
+	if d.ago then
+		base = 13.9 + d.c[2] * 0.16
+	elseif esp then
+		base = AJ.punta + (d.c[1] - 3) * 0.26
+	else
+		base = 14 + 0.3 * d.c[2] + (d.c[1] - 3) * 0.16
+	end
+	local vt = base * (if d.tc > 60 then 0.95 else 1) * s.v * fat * d.mul * AJ.galgo
+		* (1 - (if d.pe > 0 then 0.55 else 0.18) * d.pe) + (if d.emp > 0 then 0.7 else 0)
+	local vm = min(vt, i.v)
+	local st, fr = i.st, i.fr
+	if d.trop > 0 then
+		vm = min(vm, 6.5)
+	end
+	if d.ens > 0 then
+		vm = 0
+	end
+	if d.cae > 0 then
+		vm = 2.2
+		st = st * 0.25
+		fr = true
+	end
+	if not aire then
+		if d.sp < vm then
+			d.sp += min(max(0.4, (vm - d.sp) * AJ.ac + 1.2), 9.5 * s.g, 62 / max(d.sp, 3)) * dt
+		else
+			d.sp = max(vm, d.sp - (if fr then 13 else 4.2) * dt)
+		end
+	end
+	-- agarre: si el giro pide más de lo que da el suelo, el cuerpo se cruza y derrapa
+	local aG = AJ.agarre * s.g * (if fr then 1.28 else 1) * (if aire then 0.12 else 1) * (if d.trop > 0 then 0.6 else 1)
+	local wm = min(4.4, 1.34 * aG / max(d.sp, 2.6))
+	d.w += (cl(st, -1, 1) * wm - d.w) * min(1, 11 * dt)
+	d.h = an(d.h + d.w * dt)
+	local sl = an(d.h - d.dv)
+	local g = aG / max(d.sp, 2) * dt
+	d.dv = an(d.dv + cl(sl, -g, g))
+	sl = an(d.h - d.dv)
+	if abs(sl) > 1.1 then
+		d.h = an(d.dv + (if sl > 0 then 1.1 else -1.1))
+		sl = an(d.h - d.dv)
+	end
+	local der = abs(sl) > 0.28 and d.sp > 6 and not aire
+	d.der = if der then min(1, abs(sl) * 2) else 0
+	if der then
+		d.sp = max(4, d.sp - (abs(sl) - 0.12) * aG * 1.15 * dt)
+	end
+	d.x += sin(d.dv) * d.sp * dt
+	d.z += cos(d.dv) * d.sp * dt
+	local kf = (1.48 - d.c[2] * 0.16) * (1.25 - 0.25 * min(1, d.fo / 60))
+	local gasto = if esp and d.sp > 13 then -AJ.gasto * kf elseif d.sp > 13 then -0.9 * kf elseif d.sp > 9 then 2.2 else 7
+	d.f = cl(d.f + gasto * dt * (if d.pe > 0.05 and d.sp > 13 then 1.5 else 1), 0, 100)
+	if d.sp > 8 then
+		d.fo = max(0, d.fo - (if esp then 1.45 else 0.85) * kf * dt)
+		d.tc += dt
+	end
+	for _, k in ipairs({ "trop", "salto", "lz", "cd", "emp", "ens", "cae" }) do
+		if d[k] > 0 then
+			d[k] -= dt
+		end
+	end
+	-- tropiezos con lo que no ha saltado ni rodeado
+	if not aire then
+		W.cerca(d.x, d.z, function(o)
+			local dx, dz = d.x - o.x, d.z - o.z
+			local q = hypot(dx, dz)
+			local r = o.r * 0.8 + 0.22
+			if q < r then
+				local qq = if q > 0 then q else 1
+				d.x = o.x + dx / qq * r
+				d.z = o.z + dz / qq * r
+				if d.sp > 7 then
+					d.sp *= 0.6
+					d.trop = 0.45
+				end
+			end
+		end)
+	end
+	local R = hypot(d.x, d.z)
+	if R > W.lim then
+		d.x *= W.lim / R
+		d.z *= W.lim / R
+	end
+end
+
+-- rodea o salta lo que tiene delante; devuelve el giro para esquivar
+function M.esquiva(W: any, d: any, salta: boolean): number
+	local st, m = 0, 99
+	local fx, fz = sin(d.dv), cos(d.dv)
+	W.cerca(d.x + fx * 5, d.z + fz * 5, function(o)
+		local dx, dz = o.x - d.x, o.z - d.z
+		local ad = dx * fx + dz * fz
+		if ad < 0 or ad > 3 + d.sp * 0.55 then
+			return
+		end
+		local la = dx * fz - dz * fx
+		local r = o.r + 0.5
+		if abs(la) > r or ad > m then
+			return
+		end
+		if not o.alto and salta then
+			if ad < o.r + 1 + d.sp * 0.1 and d.salto <= 0 then
+				d.salto = 0.5
+			end
+			return
+		end
+		m = ad
+		st = (if la > 0 then -1 else 1) * (1.1 - abs(la) / r * 0.4)
+	end)
+	return st
+end
+
+-- ================= LIEBRE =================
+function M.nuevaLiebre(c: any): any
+	return {
+		x = c.x, z = c.z, h = rnd() * TAU - PI, sp = 0, w = 0, st = "cama", aire = 100, q = 0, qw = 0, av = 0,
+		cd = 1, hu = 0, um = 4, t = 0, on = rnd() * 9, hi = {}, hn = 0, susto = 0, rt = 0, pe = 0, lenta = 0,
+		tg = nil, gente = nil, vista = false,
+	}
+end
+
+local function apunta(L: any)
+	L.hi[(L.hn % 48) + 1] = { L.x, L.z, L.h, L.sp }
+	L.hn += 1
+end
+M.apunta = apunta
+
+-- elige perdedero: el que menos la obligue a volverse hacia la gente (ax, az = hacia dónde huye)
+local function eligePerdedero(W: any, L: any, ax: number, az: number): any
+	local b, m = nil, 1e9
+	for _, p in ipairs(W.act) do
+		local dx, dz = p.x - L.x, p.z - L.z
+		local d = hypot(dx, dz)
+		if d == 0 then
+			d = 1
+		end
+		local c = (dx * ax + dz * az) / d
+		local k = (d + 60) * (1 + 1.5 * (1 - c)) + max(0, 230 - d) * 1.6
+		if k < m then
+			m = k
+			b = p
+		end
+	end
+	return b
+end
+
+local function masCercano(lista: { any }, x: number, z: number): any
+	local b, m = nil, 1e18
+	for _, p in ipairs(lista) do
+		local d = hypot(p.x - x, p.z - z)
+		if d < m then
+			m = d
+			b = p
+		end
+	end
+	return b
+end
+M.masCercano = masCercano
+
+function M.pasoLiebre(W: any, L: any, C: any, dt: number)
+	L.t += dt
+	apunta(L)
+	if L.st ~= "corre" then
+		return
+	end
+	local dd = C.dd
+	local N, dn, ce = nil, 999, 0
+	for _, d in ipairs(dd) do
+		local q = hypot(d.x - L.x, d.z - L.z)
+		if q < dn then
+			dn = q
+			N = d
+		end
+	end
+	local fx, fz = sin(L.h), cos(L.h)
+	if N then
+		local dq = if dn > 0 then dn else 1
+		local ux, uz = (L.x - N.x) / dq, (L.z - N.z) / dq
+		ce = N.sp * (sin(N.dv) * ux + cos(N.dv) * uz) - L.sp * (fx * ux + fz * uz)
+	end
+	for _, k in ipairs({ "cd", "hu", "susto" }) do
+		if L[k] > 0 then
+			L[k] -= dt
+		end
+	end
+	L.rt -= dt
+	if L.rt < 0 or not L.tg then
+		L.rt = 2.5
+		local g = L.gente or L
+		local ax, az = L.x - g.x, L.z - g.z
+		if N and dn < 60 then
+			ax, az = L.x - N.x, L.z - N.z
+		end
+		local q = hypot(ax, az)
+		if C.t > 18 then
+			L.tg = masCercano(W.act, L.x, L.z)
+		else
+			L.tg = eligePerdedero(W, L, if q > 0 then ax / q else fx, if q > 0 then az / q else fz)
+		end
+	end
+	if not L.tg then
+		L.tg = { x = L.x + fx * 300, z = L.z + fz * 300, r = 10, tipo = "monte" }
+	end
+	local tx, tz = L.tg.x - L.x, L.tg.z - L.z
+	local td = hypot(tx, tz)
+	if td == 0 then
+		td = 1
+	end
+	local ta = atan2(tx, tz)
+	local ai = L.aire / 100
+	-- el quiebro: amaga una décima y se vuelve hacia donde menos la esperan
+	if L.av > 0 then
+		L.av -= dt
+		if L.av <= 0 then
+			local A = (1.05 + rnd() * 1.25) * (0.62 + 0.38 * ai)
+			local bs, bv = 1, -9
+			for _, s in ipairs({ -1, 1 }) do
+				local ha = L.h + s * A
+				local v = cos(an(ha - ta)) * 0.7 + rnd() * 0.7
+					+ (W.H(L.x + sin(ha) * 8, L.z + cos(ha) * 8) - W.H(L.x, L.z)) * 0.18
+				for _, d in ipairs(dd) do
+					local q = hypot(d.x - L.x, d.z - L.z)
+					if q < 30 then
+						v -= cos(an(ha - atan2(d.x - L.x, d.z - L.z))) * (4 / (q + 3))
+					end
+				end
+				if hypot(L.x + sin(ha) * 20, L.z + cos(ha) * 20) > W.lim - 6 then
+					v -= 2
+				end
+				if v > bv then
+					bv = v
+					bs = s
+				end
+			end
+			L.q = AJ.qd
+			L.qw = bs * A / AJ.qd
+			L.aire = max(0, L.aire - AJ.cq)
+			C.nq += 1
+			C.ult = C.t
+			C.ev("quiebro", { x = L.x, z = L.z, s = bs })
+			-- a veces el que va encima se cae al querer seguirla (sin daño: rueda y se levanta)
+			for _, d in ipairs(dd) do
+				local q = hypot(d.x - L.x, d.z - L.z)
+				local m = d.sp - L.sp
+				if q < 5.5 and m > 1 and d.salto <= 0 and not (d.cae > 0)
+					and rnd() < cl((m - 0.5) * 0.12, 0, 0.4) * (1.45 - 0.2 * d.c[3]) then
+					d.cae = 1
+					d.cd = max(d.cd, 1.1)
+					C.ev("caida", { x = d.x, z = d.z, n = d.n })
+				end
+			end
+		end
+	elseif L.q > 0 then
+		L.q -= dt
+		if L.q <= 0 then
+			L.cd = 0.7 + rnd() * 0.7
+			L.hu = 1.1
+			L.um = 2.4 + rnd() * 2.6
+		end
+	elseif N and L.cd <= 0 and dn < L.um + max(0, ce) * 0.24 and ce > -0.5 then
+		if rnd() < 0.10 + 0.34 * (1 - ai) then
+			L.cd = 0.45
+		else
+			L.av = 0.1
+		end
+	end
+	if L.q > 0 then
+		L.h = an(L.h + L.qw * dt)
+		L.w = L.qw
+	else
+		local kt = if L.hu > 0 then 0.3 elseif td < 55 or C.t > 22 then 1.7 else 0.9
+		local vx, vz = tx / td * kt, tz / td * kt
+		for _, d in ipairs(dd) do
+			local q = hypot(L.x - d.x, L.z - d.z)
+			if q < 34 then
+				local k = 3.4 / (q + 2)
+				local qq = if q > 0 then q else 1
+				vx += (L.x - d.x) / qq * k
+				vz += (L.z - d.z) / qq * k
+			end
+		end
+		if #dd == 0 and L.gente then
+			local q = hypot(L.x - L.gente.x, L.z - L.gente.z)
+			if q == 0 then
+				q = 1
+			end
+			if q < 50 then
+				vx += (L.x - L.gente.x) / q * 0.8
+				vz += (L.z - L.gente.z) / q * 0.8
+			end
+		end
+		local R = hypot(L.x, L.z)
+		if R > W.lim - 25 then
+			vx -= L.x / R * 2
+			vz -= L.z / R * 2
+		end
+		local o = atan2(vx, vz) + sin(L.t * 2.1 + L.on) * (if dn < 28 then 0.3 else 0.1)
+		local wm = min(if dn < 20 then 3 else 2.2, 30 / max(L.sp, 4))
+		local w = cl(an(o - L.h) * 4, -wm, wm)
+		L.w += (w - L.w) * min(1, 14 * dt)
+		L.h = an(L.h + L.w * dt)
+	end
+	L.pe = cl((W.H(L.x + fx * 1.5, L.z + fz * 1.5) - W.H(L.x, L.z)) / 1.5, -0.45, 0.45)
+	local s = suelo(W, L.x, L.z)
+	local vb = if not N then 13 elseif dn > 45 then AJ.lejos else le(AJ.cerca, AJ.lejos, cl((dn - 8) / 37, 0, 1))
+	local vm = vb * (0.78 + 0.22 * min(1, ai * 1.4)) * (1 - 0.2 * max(0, L.pe)) * le(1, s.v, 0.5)
+	if L.susto > 0 then
+		vm += AJ.sustoV
+	end
+	if L.q > 0 then
+		vm *= AJ.qv
+	end
+	if L.t < L.lenta and not N then
+		vm = min(vm, 5.5 + L.t * 2.2)
+	end
+	L.sp += cl(vm - L.sp, -14 * dt, (if L.t < 1.2 then 15 else 9) * dt)
+	L.x += sin(L.h) * L.sp * dt
+	L.z += cos(L.h) * L.sp * dt
+	L.aire = max(0, L.aire - (if dn < 16 then AJ.ca elseif dn < 45 then 1.5 else 0.7) * dt)
+	-- se salva al llegar a un perdedero
+	for _, p in ipairs(W.act) do
+		if hypot(p.x - L.x, p.z - L.z) < max(5, p.r * 0.85) then
+			L.st = "salva"
+			C.fin = { t = "salva", p = p }
+			return
+		end
+	end
+end
+
+-- ================= CARRERA =================
+function M.nuevaCarrera(L: any, ev: any): any
+	return {
+		L = L, dd = {}, t = 0, nq = 0, ult = -9, vmax = 0, alc = nil, fin = nil,
+		ev = ev or function() end, lid = 1, lado = 1, tl = 0, dmin = 99, lances = 0, cho = 0, ven = 0, gente = nil,
+	}
+end
+
+-- los dos salen hacia donde mira su dueño; tardan en verla según vista, distancia y puntería
+-- p = {x, z} del galguero (metros); yaw = hacia dónde mira; dd = los dos perros
+function M.soltar(C: any, p: any, yaw: number, dd: { any })
+	local L = C.L
+	local ven = hypot(L.x - p.x, L.z - p.z)
+	local de = abs(an(atan2(L.x - p.x, L.z - p.z) - yaw))
+	local pronto = ven < 30
+	for i, d in ipairs(dd) do
+		local s = if i == 1 then 0.6 else -0.6
+		d.x = p.x + sin(yaw) * 1.1 + cos(yaw) * s
+		d.z = p.z + cos(yaw) * 1.1 - sin(yaw) * s
+		d.h, d.dv = yaw, yaw
+		d.sp = 3.5
+		d.f = 100
+		d.ta = 0.16 + (5 - d.c[4]) * 0.09 + min(2.6, max(0, de - 0.2) * 2.4) + max(0, ven - 60) * 0.022
+		d.ens = if pronto then 1.1 + (30 - ven) * 0.07 + (i - 1) * 0.2 else 0
+		d.cd = 0.5
+	end
+	if pronto then
+		L.susto = AJ.susto
+	end
+	C.dd = dd
+	C.ven = ven
+	C.t = 0
+	C.ult = -9
+	C.lid = if dd[2] and dd[2].c[1] > dd[1].c[1] then 2 else 1
+end
+
+-- los galgos rodean a la gente
+local function rodeaGente(d: any, C: any): number
+	if not C.gente then
+		return 0
+	end
+	local fx, fz = sin(d.dv), cos(d.dv)
+	for _, g in ipairs(C.gente) do
+		local dx, dz = g.x - d.x, g.z - d.z
+		local ad = dx * fx + dz * fz
+		if ad >= -0.5 and ad <= 9 then
+			local la = dx * fz - dz * fx
+			if abs(la) < 1 then
+				return (if la > 0 then -1 else 1) * (1.1 - abs(la) * 0.5)
+			end
+		end
+	end
+	return 0
+end
+
+-- CEREBRO: cada galgo ve la liebre con un retraso propio; el primero aprieta y el otro se abre a cortar la salida
+function M.cerebro(W: any, d: any, o: any, C: any, dt: number): any
+	local L = C.L
+	local I = { st = 0, v = 0, sp = false, fr = false }
+	if d.ta > 0 then
+		d.ta -= dt
+		d.rol = "busca"
+		I.v = 15
+		I.st = M.esquiva(W, d, true)
+		return I
+	end
+	local q = d.c[3]
+	local n = L.hn
+	local rt = max(0, min(n - 1, 47, floor((0.255 - 0.026 * q) * 60 * (2 - d.mul) + 0.5)))
+	local P = L.hi[((n - 1 - rt) % 48) + 1]
+	local PV, PU = sin(P[3]) * P[4], cos(P[3]) * P[4]
+	local la = rt / 60
+	local mx, mz = P[1] + PV * la, P[2] + PU * la
+	local dx, dz = mx - d.x, mz - d.z
+	local D = hypot(dx, dz)
+	if D == 0 then
+		D = 0.01
+	end
+	local L0 = C.dd[C.lid] == d
+	local rd = hypot(L.x - d.x, L.z - d.z)
+	local ax, az
+	local tp = min(D / max(d.sp, 8) * 0.8, 1)
+	if L0 or not o then
+		d.rol = "aprieta"
+		ax, az = mx + PV * tp, mz + PU * tp
+	else
+		d.rol = "corta"
+		local ab = cl(1.2 + D * 0.08, 1.2, 3) * (if q >= 4 then 1.6 else 1)
+		local t2 = min(1.1, tp + 0.25)
+		local nx, nz = cos(P[3]), -sin(P[3])
+		ax = mx + PV * t2 + nx * C.lado * ab
+		az = mz + PU * t2 + nz * C.lado * ab
+		-- si la liebre se vuelve hacia él, va directo a cruzarla
+		if D < 9 and abs(an(atan2(dx, dz) - d.dv)) < 0.5 and an(P[3] - atan2(dx, dz)) * C.lado > 0.8 then
+			ax, az = mx + PV * tp * 0.7, mz + PU * tp * 0.7
+			d.rol = "cruza"
+		end
+	end
+	local de = an(atan2(ax - d.x, az - d.z) - d.h)
+	local ad = abs(de)
+	I.st = cl(de * 2.6, -1, 1)
+	I.v = 30
+	-- no se estorban (casi nunca)
+	if o and not L0 then
+		local ox, oz = o.x - d.x, o.z - d.z
+		local oo = hypot(ox, oz)
+		if oo < 2.2 then
+			local s = an(atan2(ox, oz) - d.h)
+			if abs(s) < 1.9 then
+				I.st += (if s > 0 then -1 else 1) * (2.2 - oo) * 0.45
+			end
+		end
+	end
+	local es = M.esquiva(W, d, true)
+	if es == 0 then
+		es = rodeaGente(d, C)
+	end
+	if es ~= 0 then
+		I.st = es
+	end
+	-- salta las lindes
+	if d.sp > 9 and d.salto <= 0 and not (d.li > C.t)
+		and W.suelo(d.x + sin(d.dv) * 2.6, d.z + cos(d.dv) * 2.6) == "linde" and W.suelo(d.x, d.z) ~= "linde" then
+		d.li = C.t + 1.3
+		if rnd() < 0.85 then
+			d.salto = 0.5
+		end
+	end
+	-- reparto del fuelle: aprieta con la liebre a tiro o si se le va; si no, guarda
+	local cerca = rd < 13
+	if d.te > 0 then
+		d.te -= dt
+	end
+	I.sp = ad < 0.45 and d.te <= 0 and d.f > (if cerca then 3 elseif rd > 45 then 18 else 30)
+	-- templar: el que entiende el quiebro llega con la velocidad justa
+	if rd < 6.5 and C.t - C.ult > 0.55 and L.aire > 22 then
+		local lim = L.sp + 1 + (5 - q) * 0.75 + (if rd > 4 then 1.4 else 0)
+		if d.sp > lim then
+			I.v = lim
+			I.sp = false
+		end
+	end
+	if ad > 0.8 and d.sp > 8.5 then
+		I.fr = true
+		I.v = 8.4 + q * 0.25
+	elseif ad > 0.5 and d.sp > 12 then
+		I.v = 11.5 + q * 0.35
+		I.fr = q >= 4
+	end
+	if not cerca and rnd() < dt * 0.05 and d.sp > 13 then
+		d.te = 1.2
+	end
+	-- el lance
+	local bx, bz = L.x - d.x - sin(d.h) * 0.55, L.z - d.z - cos(d.h) * 0.55
+	local bo = hypot(bx, bz)
+	local ba = abs(an(atan2(L.x - d.x, L.z - d.z) - d.h))
+	if d.cd <= 0 and d.trop <= 0 and d.salto <= 0 and bo < 1.9 and ba < 0.62
+		and rnd() < dt * (if bo < 1.1 then 16 else 4 + q * 0.6) then
+		d.lz = 0.44
+		d.cd = 1.5
+		d.gol = 0.17
+		d.sp = min(18.4, d.sp + 1.5)
+		C.lances += 1
+		if L.q <= 0 and L.av <= 0 and rnd() < 0.34 * L.aire / 100 then
+			L.av = 0.08
+		end
+	end
+	return I
+end
+
+function M.pasoCarrera(W: any, C: any, dt: number)
+	if C.fin then
+		return
+	end
+	C.t += dt
+	local L, dd = C.L, C.dd
+	M.pasoLiebre(W, L, C, dt)
+	if C.fin then
+		return
+	end
+	-- quién aprieta y por qué lado corta el otro
+	C.tl -= dt
+	if #dd > 1 and C.tl < 0 then
+		C.tl = 0.25
+		local t = {}
+		for i, d in ipairs(dd) do
+			t[i] = hypot(L.x + sin(L.h) * L.sp * 0.5 - d.x, L.z + cos(L.h) * L.sp * 0.5 - d.z)
+				+ (if d.trop > 0 then 5 else 0) + (if d.f < 15 then 2 else 0)
+				+ abs(an(atan2(L.x - d.x, L.z - d.z) - d.dv)) * 2.5
+		end
+		local otro = 3 - C.lid
+		if t[otro] < t[C.lid] - 1.3 then
+			C.lid = otro
+		end
+		local c = if L.tg then an(atan2(L.tg.x - L.x, L.tg.z - L.z) - L.h) else 0
+		local k = dd[3 - C.lid]
+		local kl = an(atan2(k.x - L.x, k.z - L.z) - L.h)
+		if abs(c) > 0.35 then
+			C.lado = if c > 0 then 1 else -1
+		elseif C.t - C.ult > 1 then
+			C.lado = if sin(kl) > 0 then 1 else -1
+		end
+	end
+	for i, d in ipairs(dd) do
+		local o = dd[3 - i]
+		local I = M.cerebro(W, d, o, C, dt)
+		M.fisPerro(W, d, I, dt)
+		if d.sp > C.vmax then
+			C.vmax = d.sp
+		end
+		if d.der > 0.35 and not (d.dt0 > C.t) then
+			d.dt0 = C.t + 0.8
+			C.ev("derrape", { x = d.x, z = d.z, n = d.n })
+		end
+		local q = hypot(L.x - d.x, L.z - d.z)
+		if q < C.dmin then
+			C.dmin = q
+		end
+		if not C.alc and q < 2.6 then
+			C.alc = d.n
+			C.ev("alcanza", { n = d.n })
+		end
+		if d.gol > 0 then
+			d.gol -= dt
+			if d.gol <= 0 and not C.fin then
+				local m = hypot(L.x - d.x - sin(d.h) * 0.6, L.z - d.z - cos(d.h) * 0.6)
+				local p = cl(1.2 - m / 1.7, 0, 1) * (AJ.lance * (0.82 + 0.06 * d.c[3])) * (1.28 - 0.62 * L.aire / 100)
+					* (if L.q > 0 or L.av > 0 then 0.4 else 1) * (if d.rol == "cruza" then 1.25 else 1)
+					* (if L.susto > 0 then 0.4 else 1)
+				local ok = rnd() < p
+				C.ev("lance", { x = L.x, z = L.z, ok = ok, n = d.n })
+				if ok then
+					L.st = "cobrada"
+					L.sp = 0
+					d.sp *= 0.35
+					C.fin = { t = "cobro", d = d }
+				else
+					d.trop = 0.5
+					d.sp *= 0.72
+					L.cd = max(L.cd, 0.25)
+				end
+			end
+		end
+	end
+	if C.fin then
+		return
+	end
+	-- separación: elipse en el marco de los perros (hombro con hombro sí, uno encima de otro no)
+	if #dd > 1 then
+		local a, b = dd[1], dd[2]
+		local dx, dz = a.x - b.x, a.z - b.z
+		local q = hypot(dx, dz)
+		local hm = atan2(sin(a.h) + sin(b.h), cos(a.h) + cos(b.h))
+		local fx, fz = sin(hm), cos(hm)
+		local pf, pl = (dx * fx + dz * fz) / 0.9, (dx * fz - dz * fx) / 0.34
+		local e = hypot(pf, pl)
+		if e < 1 and q > 0 then
+			local m = (1 / max(e, 0.05) - 1) / 2
+			a.x += dx * m
+			a.z += dz * m
+			b.x -= dx * m
+			b.z -= dz * m
+			if a.sp > 9 and b.sp > 9 and abs(an(a.dv - b.dv)) > 0.45 and not (C.cho > C.t) then
+				C.cho = C.t + 2
+				a.trop = 0.35
+				b.trop = 0.6
+				a.sp *= 0.85
+				b.sp *= 0.7
+				C.ev("choque", { x = a.x, z = a.z })
+			end
+		end
+	end
+	if #dd > 0 then
+		local m = 1e9
+		for _, d in ipairs(dd) do
+			m = min(m, hypot(L.x - d.x, L.z - d.z))
+		end
+		if m > 125 or C.t > AJ.tope then
+			C.fin = { t = "pies" }
+		end
+	end
+end
+
+-- tras el cobro, el galgo que la cogió la lleva en la boca al trote hasta su galguero
+function M.llevaLiebre(W: any, d: any, p: any): any
+	local tx, tz = p.x + sin(p.ry) * 0.95 + cos(p.ry) * 0.45, p.z + cos(p.ry) * 0.95 - sin(p.ry) * 0.45
+	local q = hypot(tx - d.x, tz - d.z)
+	d.lleva = true
+	if q < 0.5 then
+		return { st = 0, v = 0, sp = false, fr = true, llegado = true }
+	end
+	return {
+		st = cl(an(atan2(tx - d.x, tz - d.z) - d.h) * 2.2, -1, 1) + M.esquiva(W, d, true),
+		v = cl(q * 1.2, 0.8, 3.2), sp = false, fr = q < 1.5,
+	}
+end
+
+-- ve hacia un punto (vuelta al galguero, ir junto a la liebre cobrada)
+function M.haciaPunto(W: any, d: any, tx: number, tz: number, vmax: number): any
+	local q = hypot(tx - d.x, tz - d.z)
+	if q < 0.45 then
+		return { st = 0, v = 0, sp = false, fr = true, llegado = true }
+	end
+	return {
+		st = cl(an(atan2(tx - d.x, tz - d.z) - d.h) * 2.4, -1, 1) + M.esquiva(W, d, true),
+		v = cl(q * 1.1, 1.2, vmax), sp = false, fr = q < 5,
+	}
+end
+
+-- cada liebre tiene su querencia: solo cuentan los perdederos a una carrera de distancia de su cama
+local function dPer(p: any, c: any): number
+	return hypot(p.x - c.x, p.z - c.z) - p.r
+end
+
+function M.querencia(W: any, c: any): { any }
+	-- el campo de Roblox es más pequeño que el web: se acepta lo que haya entre 120 m y donde sea
+	for _, rg in ipairs({ { 220, 520 }, { 150, 700 }, { 60, 5000 } }) do
+		local q = {}
+		for _, p in ipairs(W.perd) do
+			local dp = dPer(p, c)
+			if dp > rg[1] and dp < rg[2] then
+				table.insert(q, p)
+			end
+		end
+		table.sort(q, function(x, y)
+			return dPer(x, c) < dPer(y, c)
+		end)
+		local s = {}
+		for _, p in ipairs(q) do
+			local lejos = true
+			for _, o in ipairs(s) do
+				if hypot(o.x - p.x, o.z - p.z) <= 70 then
+					lejos = false
+				end
+			end
+			if #s < 6 and lejos then
+				table.insert(s, p)
+			end
+		end
+		if #s >= 2 then
+			return s
+		end
+	end
+	return W.perd
+end
+
+-- acción de animación de cada galgo según lo que hace
+function M.accPerro(d: any, fase: string, fin: any, tl: number): string
+	if d.lleva and (fase == "final" or fase == "vuelta") and d.sp > 0.4 then
+		return "volver"
+	end
+	if fase == "final" and fin and fin.t == "cobro" and d.sp < 1.2 then
+		return if d == fin.d then "cobrar" else "jadear"
+	end
+	if fase == "final" and d.sp < 0.6 then
+		return if tl < 4.5 then "tumbado" else "jadear"
+	end
+	if d.cae > 0 then
+		return "caer"
+	end
+	if d.trop > 0 then
+		return "tropiezo"
+	end
+	if d.lz > 0 then
+		return "lanzar"
+	end
+	if d.salto > 0 then
+		return "saltar"
+	end
+	if d.der > 0.15 then
+		return "derrapar"
+	end
+	if d.sp > 8.5 then
+		return "galopar"
+	end
+	if d.sp > 3 then
+		return "trotar"
+	end
+	if d.sp > 0.3 then
+		return "andar"
+	end
+	return if d.f < 60 then "jadear" else "alerta"
+end
+
+function M.accLiebre(L: any): string
+	if L.st == "cama" then
+		return "encamada"
+	elseif L.st == "cobrada" then
+		return "llevada"
+	elseif L.q > 0 or L.av > 0 then
+		return "quiebro"
+	elseif L.sp > 3 then
+		return "galopar"
+	end
+	return "alerta"
+end
+
+return M
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000011">
+        <Properties>
+          <string name="Name">Config</string>
+          <ProtectedString name="Source"><![CDATA[--!strict
+-- Galgos en la llanura (Roblox) · constantes y equilibrio, portados del juego web (proyectos/galgos/juego/index.html)
+-- La lógica trabaja en METROS; el mundo de Roblox en studs: ESC studs por metro.
+
+local Config = {}
+
+Config.ESC = 3.5 -- studs por metro (1 stud ≈ 0,28 m)
+Config.LIEBRES = 6 -- liebres por partida
+Config.MAX_JUGADORES = 6
+Config.FOTO_HZ = 15 -- fotos de estado por segundo hacia los clientes
+Config.AGUA = 4 -- tragos de agua por galguero y partida
+
+-- colores de collar de cada galguero (como el web)
+Config.COLORES = {
+	Color3.fromRGB(200, 55, 31),
+	Color3.fromRGB(47, 95, 174),
+	Color3.fromRGB(224, 162, 27),
+	Color3.fromRGB(63, 138, 74),
+	Color3.fromRGB(124, 74, 158),
+	Color3.fromRGB(232, 226, 210),
+}
+Config.NOMBRES_COLOR = { "rojo", "azul", "amarillo", "verde", "morado", "blanco" }
+
+-- cualidades de 1 a 5: velocidad, fondo, quiebro y vista
+Config.COLLERAS = {
+	{ n = "La viva", d = "Salen como un tiro y se apagan pronto.", g = {
+		{ n = "Centella", p = "canela", c = { 5, 2, 3, 4 } },
+		{ n = "Lucero", p = "blanco", c = { 4, 3, 3, 3 } },
+	} },
+	{ n = "La dura", d = "Fondo de sobra para carreras largas.", g = {
+		{ n = "Barcina", p = "barcino", c = { 3, 5, 3, 3 } },
+		{ n = "Moruno", p = "negro", c = { 3, 5, 2, 4 } },
+	} },
+	{ n = "La lista", d = "Huelen el quiebro y cortan bien.", g = {
+		{ n = "Golondrina", p = "berrendo", c = { 3, 3, 5, 4 } },
+		{ n = "Tordo", p = "canela", c = { 4, 2, 5, 2 } },
+	} },
+}
+
+-- suelos: g = agarre, v = velocidad
+Config.SU = {
+	rastrojo = { g = 1, v = 1 },
+	barbecho = { g = 0.84, v = 0.96 },
+	siembra = { g = 0.92, v = 0.982 },
+	camino = { g = 1.04, v = 1.01 },
+	linde = { g = 0.9, v = 0.96 },
+}
+
+-- equilibrio: el del web salvo lance 0,43→0,7 y cerca 15,8→15,0, porque aquí los perdederos están más cerca
+-- (270-410 m): medido con 100 carreras simuladas, 31 % cobradas, 4 quiebros y 36 s de media (con los del web, 6 %)
+Config.AJ = {
+	susto = 16, sustoV = 1.8, nula = 20, tope = 90, qd = 0.42, qv = 0.6, agarre = 10.5,
+	reac = 0.5, lance = 0.7, qmin = 620, lejos = 12, cerca = 15.0, punta = 17.4, gasto = 4.5,
+	galgo = 1, ac = 1.6, cq = 3, ca = 2,
+}
+
+-- búsqueda «normal» del web: cuántas liebres hay, a cuántos metros salta, cuándo empieza a haber pistas
+Config.BUS = { n = 2, ra = 7, t0 = 30, lenta = 1.4 }
+
+-- acciones de los animales: se mandan como número en la foto de estado
+Config.ACC = {
+	"idle", "alerta", "andar", "trotar", "galopar", "saltar", "derrapar", "lanzar", "cobrar", "volver",
+	"jadear", "beber", "tumbado", "tropiezo", "caer", "encamada", "quiebro", "llevada",
+}
+local accN: { [string]: number } = {}
+for i, a in ipairs(Config.ACC) do
+	accN[a] = i
+end
+Config.ACC_N = accN
+
+-- nombres bonitos de perdederos
+Config.LIN = { monte = "el monte", linde = "la linde", vivar = "el vivar" }
+
+return Config
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000012">
+        <Properties>
+          <string name="Name">Puntos</string>
+          <ProtectedString name="Source"><![CDATA[-- Galgos en la llanura (Roblox) · puntuación de cada carrera, igual que el juego web (terminar())
+-- Lógica pura: se prueba con luau.exe.
+
+local Config = require(script.Parent.Config)
+
+local M = {}
+
+local function round(v: number): number
+	return math.floor(v + 0.5)
+end
+
+-- C: la carrera (ven, vmax en m/s, alc, nq, t); f: final {t = "cobro"|"salva"|"pies"|"llama"|"larga", d, p}
+-- fo0: la forma más baja de la collera al soltar (0..100)
+-- devuelve titulo, detalle {{texto, puntos}}, total, cobrada
+function M.carrera(C: any, f: any, fo0: number): (string, { { any } }, number, boolean)
+	local d = {}
+	local function pon(a: string, b: number)
+		if b ~= 0 then
+			table.insert(d, { a, round(b) })
+		end
+	end
+	local ti
+	local cob = false
+	if f.t == "larga" then
+		ti = "Se fue sin que nadie soltara"
+	else
+		local v = C.ven
+		local k = round(C.vmax * 3.6)
+		if v >= 30 and v <= 55 then
+			pon("Suelta limpia, " .. round(v) .. " m", if v >= 36 and v <= 48 then 25 else 15)
+		elseif v < 30 then
+			pon("Suelta corta, " .. round(v) .. " m", -(10 + (30 - v) * 1.3))
+		else
+			pon("Suelta tardía, " .. round(v) .. " m", if v > 70 then -10 else 0)
+		end
+		pon("Punta de " .. k .. " km/h", math.clamp((C.vmax - 15) * 12, 0, 40))
+		if C.alc then
+			pon(C.alc .. " la alcanzó", 25)
+		end
+		pon(C.nq .. (if C.nq == 1 then " quiebro" else " quiebros"), math.min(80, C.nq * 8))
+		pon("Carrera de " .. round(C.t) .. " s", math.min(35, C.t * 0.9))
+		if f.t == "cobro" then
+			cob = true
+			pon("Cobrada por " .. f.d.n, 60)
+			ti = "Cobrada por " .. f.d.n
+		elseif f.t == "salva" then
+			ti = "Se salvó en " .. (Config.LIN[f.p and f.p.tipo or ""] or "el perdedero")
+		elseif f.t == "llama" then
+			ti = "Los llamaste a tiempo"
+			pon("Galgos guardados", 5)
+		else
+			ti = "Se salvó por pies"
+		end
+		if fo0 < 30 then
+			pon("Corrieron cansados", -25)
+		end
+	end
+	local tot = 0
+	for _, x in ipairs(d) do
+		tot += x[2]
+	end
+	return ti, d, tot, cob
+end
+
+M.FALTA = -15 -- soltar sin liebre o fuera de turno
+M.VISTA = 15 -- ver la liebre en la cama antes de que salte
+
+return M
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000013">
+        <Properties>
+          <string name="Name">Respaldo</string>
+          <ProtectedString name="Source"><![CDATA[-- Galgos en la llanura (Roblox) · respaldos por si faltan los módulos Campo o Animales
+-- Campo de respaldo: llanura de rastrojo con matas (perdederos) y piedras. Animales de respaldo: galgo y liebre de piezas.
+-- Misma interfaz que la anotada en NOTAS.md (todo en studs).
+
+local Config = require(script.Parent.Config)
+local ESC = Config.ESC
+
+local M = {}
+
+-- ================= CAMPO =================
+local function semi(s: number): () -> number
+	local r = Random.new(s)
+	return function()
+		return r:NextNumber()
+	end
+end
+
+function M.datosCampo(semilla: number): any
+	local r = semi(semilla)
+	local f1, f2 = r() * 9, r() * 9
+	local lim = 1400
+	local function H(x: number, z: number): number
+		return 6 * math.sin(x * 0.0031 + f1) * math.cos(z * 0.0026 + f2) + 1.5 * math.sin(x * 0.011 + z * 0.008 + f2)
+	end
+	local ts = { "rastrojo", "barbecho", "siembra", "rastrojo" }
+	local function tipoSuelo(x: number, z: number): string
+		local a, b = (x + 2100) / 385, (z + 2100) / 294
+		local fa, fb = a % 1, b % 1
+		if fa < 0.03 or fb < 0.036 then
+			return "linde"
+		end
+		return ts[((math.floor(a) * 7 + math.floor(b) * 3) % 4) + 1]
+	end
+	local perdederos, camas, obstaculos = {}, {}, {}
+	local tipos = { "monte", "linde", "vivar" }
+	for i = 0, 6 do
+		local a = i / 7 * math.pi * 2 + r() * 0.5
+		local d = 1050 + r() * 250
+		table.insert(perdederos, { x = math.sin(a) * d, z = math.cos(a) * d, r = 55 + r() * 35, tipo = tipos[(i % 3) + 1] })
+	end
+	local k = 0
+	while #camas < 20 and k < 900 do
+		k += 1
+		local a, d = r() * math.pi * 2, r() * 800
+		local c = { x = math.sin(a) * d, z = math.cos(a) * d }
+		local ok = true
+		for _, p in ipairs(perdederos) do
+			if math.sqrt((p.x - c.x) ^ 2 + (p.z - c.z) ^ 2) < 500 then
+				ok = false
+			end
+		end
+		if ok then
+			table.insert(camas, c)
+		end
+	end
+	for _ = 1, 80 do
+		local a, d = r() * math.pi * 2, math.sqrt(r()) * 1300
+		table.insert(obstaculos, { x = math.sin(a) * d, z = math.cos(a) * d, r = 1 + r() * 1.4, alto = false })
+	end
+	return {
+		H = H, tipoSuelo = tipoSuelo, obstaculos = obstaculos, perdederos = perdederos, camas = camas,
+		limite = lim, inicio = { x = 0, z = 0 },
+	}
+end
+
+-- pinta el campo de respaldo en el mundo (solo servidor)
+function M.generarCampo(semilla: number): any
+	local D = M.datosCampo(semilla)
+	local T = workspace.Terrain
+	T:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(190, 160, 92))
+	T:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(118, 88, 60))
+	T:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(96, 116, 52))
+	-- columnas de 28 studs siguiendo H (la superficie se suaviza sola)
+	local paso = 28
+	local L = D.limite + 300
+	for x = -L, L, paso do
+		for z = -L, L, paso do
+			local h = D.H(x, z)
+			local ts = D.tipoSuelo(x, z)
+			local mat = if ts == "barbecho" then Enum.Material.Ground elseif ts == "siembra" then Enum.Material.LeafyGrass else Enum.Material.Grass
+			T:FillBlock(CFrame.new(x, h - 10, z), Vector3.new(paso, 20, paso), mat)
+		end
+		if x % 280 == 0 then
+			task.wait()
+		end
+	end
+	local carpeta = Instance.new("Folder")
+	carpeta.Name = "CampoRespaldo"
+	carpeta.Parent = workspace
+	local r = semi(semilla + 1)
+	for _, p in ipairs(D.perdederos) do
+		for _ = 1, 26 do
+			local a, d = r() * math.pi * 2, math.sqrt(r()) * p.r
+			local x, z = p.x + math.sin(a) * d, p.z + math.cos(a) * d
+			local s = 6 + r() * 10
+			local m = Instance.new("Part")
+			m.Shape = Enum.PartType.Ball
+			m.Size = Vector3.new(s, s, s)
+			m.Color = Color3.fromRGB(70 + math.floor(r() * 20), 88, 44)
+			m.Material = Enum.Material.Grass
+			m.Anchored = true
+			m.CanCollide = false
+			m.Position = Vector3.new(x, D.H(x, z) + s * 0.3, z)
+			m.Parent = carpeta
+		end
+	end
+	for _, o in ipairs(D.obstaculos) do
+		local s = o.r * 2
+		local m = Instance.new("Part")
+		m.Size = Vector3.new(s, s * 0.7, s)
+		m.Color = Color3.fromRGB(150, 142, 124)
+		m.Material = Enum.Material.Slate
+		m.Anchored = true
+		m.Position = Vector3.new(o.x, D.H(o.x, o.z) + s * 0.2, o.z)
+		m.Orientation = Vector3.new(0, r() * 180, 0)
+		m.Parent = carpeta
+	end
+	return D
+end
+
+-- ================= ANIMALES DE PIEZAS =================
+local PELAJE = {
+	barcino = Color3.fromRGB(122, 90, 58),
+	negro = Color3.fromRGB(42, 39, 36),
+	canela = Color3.fromRGB(179, 122, 66),
+	blanco = Color3.fromRGB(230, 223, 208),
+	berrendo = Color3.fromRGB(203, 185, 156),
+}
+
+local function pieza(modelo: Model, tam: Vector3, color: Color3, forma: Enum.PartType?): BasePart
+	local p = Instance.new("Part")
+	p.Size = tam * ESC
+	p.Color = color
+	p.Material = Enum.Material.SmoothPlastic
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	if forma then
+		p.Shape = forma
+	end
+	p.Parent = modelo
+	return p
+end
+
+-- cada pieza: {parte, desplazamiento (metros, marco del animal: -Z delante), pata = fase o nil}
+function M.crearAnimal(tipo: string, op: any): any
+	op = op or {}
+	local L = tipo == "liebre"
+	local k = if L then 0.45 else 1
+	local m = Instance.new("Model")
+	m.Name = if L then "Liebre" else ("Galgo " .. (op.nombre or ""))
+	local col = if L then Color3.fromRGB(150, 118, 78) else (PELAJE[op.pelaje or ""] or PELAJE.canela)
+	local P = {}
+	local function add(tam: Vector3, off: Vector3, c: Color3?, pata: number?, forma: Enum.PartType?)
+		table.insert(P, { p = pieza(m, tam * k, c or col, forma), o = off * k, pata = pata })
+	end
+	if L then
+		add(Vector3.new(0.22, 0.24, 0.5), Vector3.new(0, 0.32, 0))
+		add(Vector3.new(0.16, 0.16, 0.2), Vector3.new(0, 0.46, -0.28))
+		add(Vector3.new(0.04, 0.26, 0.07), Vector3.new(0.04, 0.64, -0.24))
+		add(Vector3.new(0.04, 0.26, 0.07), Vector3.new(-0.04, 0.64, -0.24))
+		add(Vector3.new(0.08, 0.08, 0.08), Vector3.new(0, 0.36, 0.27), Color3.fromRGB(235, 230, 220))
+		add(Vector3.new(0.07, 0.2, 0.07), Vector3.new(0.06, 0.1, -0.15), nil, 0)
+		add(Vector3.new(0.07, 0.2, 0.07), Vector3.new(-0.06, 0.1, -0.15), nil, 0.1)
+		add(Vector3.new(0.09, 0.22, 0.2), Vector3.new(0.08, 0.12, 0.16), nil, 0.5)
+		add(Vector3.new(0.09, 0.22, 0.2), Vector3.new(-0.08, 0.12, 0.16), nil, 0.55)
+	else
+		add(Vector3.new(0.2, 0.26, 0.36), Vector3.new(0, 0.6, -0.2)) -- pecho
+		add(Vector3.new(0.15, 0.17, 0.4), Vector3.new(0, 0.62, 0.17)) -- lomo y cintura
+		add(Vector3.new(0.1, 0.32, 0.1), Vector3.new(0, 0.82, -0.4)) -- cuello
+		add(Vector3.new(0.1, 0.1, 0.26), Vector3.new(0, 0.92, -0.52)) -- cabeza y hocico
+		add(Vector3.new(0.12, 0.04, 0.12), Vector3.new(0, 0.76, -0.4), op.color or Color3.fromRGB(200, 55, 31)) -- collar
+		add(Vector3.new(0.03, 0.03, 0.42), Vector3.new(0, 0.5, 0.52)) -- cola
+		add(Vector3.new(0.06, 0.5, 0.06), Vector3.new(0.07, 0.27, -0.25), nil, 0)
+		add(Vector3.new(0.06, 0.5, 0.06), Vector3.new(-0.07, 0.27, -0.25), nil, 0.08)
+		add(Vector3.new(0.07, 0.52, 0.07), Vector3.new(0.07, 0.28, 0.3), nil, 0.5)
+		add(Vector3.new(0.07, 0.52, 0.07), Vector3.new(-0.07, 0.28, 0.3), nil, 0.58)
+	end
+	local raiz = P[1].p
+	m.PrimaryPart = raiz
+	local fase, accion, vel = 0, "idle", 0
+	local cf = CFrame.new()
+	local A = {}
+	A.modelo = m
+	function A:colocar(c: CFrame)
+		cf = c
+		local ab = accion == "tumbado" or accion == "encamada" or accion == "caer"
+		local bote = if vel > 8 then math.abs(math.sin(fase * math.pi * 2)) * 0.06 * k else 0
+		for _, q in ipairs(P) do
+			local off = q.o
+			if ab then
+				off = Vector3.new(off.X, off.Y * 0.45, off.Z)
+			end
+			local rot = CFrame.new()
+			if q.pata and not ab then
+				local amp = math.clamp(vel / 9, 0, 1) * 0.9
+				rot = CFrame.Angles(math.sin((fase + q.pata) * math.pi * 2) * amp, 0, 0)
+			end
+			local alto = q.p.Size.Y / ESC
+			if q.pata then
+				-- la pata gira desde la cadera
+				q.p.CFrame = c * CFrame.new(off.X * ESC, (off.Y + alto / 2 + bote) * ESC, off.Z * ESC) * rot
+					* CFrame.new(0, -alto / 2 * ESC, 0)
+			else
+				q.p.CFrame = c * CFrame.new(off.X * ESC, (off.Y + bote) * ESC, off.Z * ESC)
+			end
+		end
+	end
+	function A:animar(est: any, dt: number)
+		accion = est.accion or "idle"
+		vel = (est.vel or 0) / ESC
+		local hz = if vel > 8.5 then 3.5 elseif vel > 3 then 2.2 elseif vel > 0.3 then 1.4 else 0
+		fase = (fase + hz * dt) % 1
+		self:colocar(cf)
+	end
+	function A:punto(nombre: string): Vector3
+		if nombre == "boca" or nombre == "cabeza" then
+			return (cf * CFrame.new(0, 0.85 * k * ESC, -0.66 * k * ESC)).Position
+		end
+		return cf.Position
+	end
+	function A:destruir()
+		m:Destroy()
+	end
+	return A
+end
+
+return M
+]]></ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="RBX00000014">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Script" referent="RBX00000015">
+      <Properties>
+        <string name="Name">Servidor</string>
+        <ProtectedString name="Source"><![CDATA[-- Galgos en la llanura (Roblox) · servidor autoritativo
+-- Decide todo: lobby, turnos, liebres, suelta, carrera de los galgos (IA), puntos y tabla final.
+-- Los clientes solo mandan acciones (Accion) y se validan aquí. El servidor manda fotos (Estado) y sucesos (Evento).
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Reglas = ReplicatedStorage:WaitForChild("Reglas")
+local Config = require(Reglas:WaitForChild("Config"))
+local K = require(Reglas:WaitForChild("Carrera"))
+local Puntos = require(Reglas:WaitForChild("Puntos"))
+local Respaldo = require(Reglas:WaitForChild("Respaldo"))
+
+local ESC = Config.ESC
+local hypot, cl, an, rr = K.hypot, K.cl, K.an, K.rr
+local sin, cos, atan2, min, max, abs, PI = math.sin, math.cos, math.atan2, math.min, math.max, math.abs, math.pi
+local rnd = math.random
+
+-- ================= REMOTOS =================
+local remotos = Instance.new("Folder")
+remotos.Name = "Remotos"
+local rAccion = Instance.new("RemoteEvent")
+rAccion.Name = "Accion"
+rAccion.Parent = remotos
+local rEvento = Instance.new("RemoteEvent")
+rEvento.Name = "Evento"
+rEvento.Parent = remotos
+local okU, rEstado = pcall(function()
+	return Instance.new("UnreliableRemoteEvent")
+end)
+if not okU then
+	rEstado = Instance.new("RemoteEvent")
+end
+rEstado.Name = "Estado"
+rEstado.Parent = remotos
+remotos.Parent = ReplicatedStorage
+
+-- ================= CAMPO =================
+local SEMILLA = 1 + rnd(0, 9998)
+local datos
+-- nadie aparece hasta que el suelo esté pintado (si no, caen al vacío y reaparecen en bucle)
+Players.CharacterAutoLoads = false
+do
+	local modCampo = ReplicatedStorage:FindFirstChild("Campo")
+	if modCampo then
+		local ok, res = pcall(function()
+			return require(modCampo).generar(SEMILLA)
+		end)
+		if ok and type(res) == "table" and type(res.H) == "function" then
+			datos = res
+		else
+			warn("[Galgos] Campo falló, uso el campo de respaldo:", res)
+		end
+	end
+	if not datos then
+		datos = Respaldo.generarCampo(SEMILLA)
+	end
+end
+local W = K.hacerMundo(datos, ESC)
+local INICIO = { x = 0, z = 0 }
+if datos.inicio then
+	INICIO = { x = datos.inicio.x / ESC, z = datos.inicio.z / ESC }
+end
+ReplicatedStorage:SetAttribute("Semilla", SEMILLA)
+ReplicatedStorage:SetAttribute("CampoListo", true)
+Players.CharacterAutoLoads = true
+for _, pl in ipairs(Players:GetPlayers()) do
+	if not pl.Character then
+		task.spawn(function()
+			pl:LoadCharacter()
+		end)
+	end
+end
+
+-- ================= ESTADO DE LA PARTIDA =================
+local G: any = nil
+local sucio = true
+
+local function emite(k: string, d: any?)
+	rEvento:FireAllClients(k, d)
+end
+local function aUno(pl: Player?, k: string, d: any?)
+	if pl and pl.Parent then
+		rEvento:FireClient(pl, k, d)
+	end
+end
+local function msg(t: string)
+	emite("msg", t)
+end
+
+local function nuevaG()
+	G = {
+		fase = "espera", P = {}, n = 0, N = Config.LIEBRES, turno = "", C = nil, L = nil, Q = {}, cama = nil,
+		tm = 0, ts = 0, tl = 0, duen = "", ven = 0, vi = rnd() * 2 * PI, vf = rr(0.25, 1), usadas = {}, pis = 0,
+		ree = false, rival = false, esperaT = -1, t = 0, rb = 0, iv = nil,
+	}
+	sucio = true
+end
+nuevaG()
+
+local function colorLibre(): number
+	local us = {}
+	for _, p in pairs(G.P) do
+		us[p.c] = true
+	end
+	for i = 1, 6 do
+		if not us[i] then
+			return i
+		end
+	end
+	return 6
+end
+
+local function copiaColleras()
+	local r = {}
+	for i, q in ipairs(Config.COLLERAS) do
+		r[i] = {}
+		for j, b in ipairs(q.g) do
+			r[i][j] = { n = b.n, p = b.p, c = { b.c[1], b.c[2], b.c[3], b.c[4] }, fo = 100 }
+		end
+	end
+	return r
+end
+
+local function minRuns(): number
+	local m = nil
+	for _, p in pairs(G.P) do
+		if m == nil or p.runs < m then
+			m = p.runs
+		end
+	end
+	return m or 0
+end
+
+local function altaJug(id: string, nom: string, pl: Player?, ia: boolean): any
+	local p = {
+		id = id, nom = nom, pl = pl, ia = ia, c = colorLibre(), x = INICIO.x, z = INICIO.z, ry = 0, x0 = INICIO.x,
+		z0 = INICIO.z, pts = 0, runs = minRuns(), cob = 0, mej = 0, agua = Config.AGUA, sel = 1, listo = false,
+		falta = false, col = copiaColleras(), fo0 = 100, ult = 0, nAcc = 0, modelo = nil,
+	}
+	G.P[id] = p
+	sucio = true
+	return p
+end
+
+local function humanos(): { any }
+	local r = {}
+	for _, p in pairs(G.P) do
+		if not p.ia then
+			table.insert(r, p)
+		end
+	end
+	return r
+end
+
+local function listaP(): { any }
+	local r = {}
+	for _, p in pairs(G.P) do
+		table.insert(r, p)
+	end
+	table.sort(r, function(a, b)
+		return a.c < b.c
+	end)
+	return r
+end
+
+local function turnoDe(): string
+	local r = listaP()
+	table.sort(r, function(a, b)
+		if a.runs ~= b.runs then
+			return a.runs < b.runs
+		end
+		return a.c < b.c
+	end)
+	return if r[1] then r[1].id else ""
+end
+
+-- ================= GALGUEROS EN EL MUNDO =================
+local function sueloY(x: number, z: number): number
+	return W.H(x, z) * ESC
+end
+
+local function colocaJugador(p: any, x: number, z: number, ry: number)
+	p.x, p.z, p.ry = x, z, ry
+	local cf = CFrame.lookAt(Vector3.new(x * ESC, sueloY(x, z) + 4, z * ESC),
+		Vector3.new((x + sin(ry)) * ESC, sueloY(x, z) + 4, (z + cos(ry)) * ESC))
+	if p.ia then
+		if p.modelo then
+			p.modelo:PivotTo(cf - Vector3.new(0, 1, 0))
+		end
+	elseif p.pl and p.pl.Character then
+		p.pl.Character:PivotTo(cf)
+	end
+end
+
+-- el rival de la máquina: un galguero de piezas que anda en línea
+local function crearRival(): Model
+	local m = Instance.new("Model")
+	m.Name = "Rival"
+	local function pz(nom: string, tam: Vector3, off: Vector3, col: Color3)
+		local q = Instance.new("Part")
+		q.Name = nom
+		q.Size = tam
+		q.Color = col
+		q.Anchored = true
+		q.CanCollide = false
+		q.Material = Enum.Material.Fabric
+		q.CFrame = CFrame.new(off)
+		q.Parent = m
+		return q
+	end
+	local raiz = pz("Raiz", Vector3.new(2, 2, 1), Vector3.new(0, 3, 0), Color3.fromRGB(91, 80, 54))
+	pz("Cabeza", Vector3.new(1.1, 1.1, 1.1), Vector3.new(0, 4.6, 0), Color3.fromRGB(201, 155, 120))
+	pz("Gorra", Vector3.new(1.3, 0.35, 1.5), Vector3.new(0, 5.25, -0.1), Color3.fromRGB(58, 52, 42))
+	pz("PiernaI", Vector3.new(0.9, 2, 0.9), Vector3.new(-0.5, 1, 0), Color3.fromRGB(58, 52, 42))
+	pz("PiernaD", Vector3.new(0.9, 2, 0.9), Vector3.new(0.5, 1, 0), Color3.fromRGB(58, 52, 42))
+	m.PrimaryPart = raiz
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(200, 30)
+	bb.StudsOffset = Vector3.new(0, 3.4, 0)
+	bb.AlwaysOnTop = false
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Text = "Rival (máquina)"
+	t.TextColor3 = Color3.new(1, 1, 1)
+	t.TextStrokeTransparency = 0.4
+	t.Font = Enum.Font.GothamBold
+	t.TextScaled = true
+	t.Parent = bb
+	bb.Parent = raiz
+	m.Parent = workspace
+	return m
+end
+
+local function quitarRival()
+	local p = G.P.ia
+	if p then
+		if p.modelo then
+			p.modelo:Destroy()
+		end
+		G.P.ia = nil
+	end
+end
+
+-- lee dónde está cada jugador de verdad (su personaje)
+local function leePosiciones()
+	for _, p in pairs(G.P) do
+		if not p.ia and p.pl then
+			local ch = p.pl.Character
+			local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+			if hrp and hrp:IsA("BasePart") then
+				local pos, lv = hrp.Position, hrp.CFrame.LookVector
+				local x, z = pos.X / ESC, pos.Z / ESC
+				p.mv = if hrp.AssemblyLinearVelocity.Magnitude > 2 then 1 else 0
+				p.x, p.z = x, z
+				p.ry = atan2(lv.X, lv.Z)
+				-- nadie sale del campo
+				local R = hypot(x, z)
+				if R > W.lim + 15 then
+					colocaJugador(p, x * W.lim / R, z * W.lim / R, p.ry)
+				end
+			end
+		end
+	end
+end
+
+-- ================= TABLA (lo que ven los HUD) =================
+local function tabla(): any
+	local js = {}
+	for _, p in ipairs(listaP()) do
+		local col = p.col[p.sel]
+		table.insert(js, {
+			id = p.id, nom = p.nom, c = p.c, pts = p.pts, runs = p.runs, cob = p.cob, mej = p.mej, agua = p.agua,
+			sel = p.sel, listo = p.listo, ia = p.ia, fo = { math.floor(col[1].fo), math.floor(col[2].fo) },
+			galgos = { col[1].n, col[2].n }, pelajes = { col[1].p, col[2].p },
+		})
+	end
+	return {
+		fase = G.fase, n = G.n, N = G.N, turno = G.turno, duen = G.duen, tl = G.tl, js = js, rival = G.rival,
+		semilla = SEMILLA, ven = math.floor(G.ven + 0.5),
+	}
+end
+
+-- ================= FLUJO DE LA PARTIDA =================
+local terminar, siguiente
+
+local function valeCama(x: number, z: number): boolean
+	if hypot(x, z) > W.lim * 0.86 then
+		return false
+	end
+	local s = W.suelo(x, z)
+	if s == "linde" or s == "camino" then
+		return false
+	end
+	local ok = true
+	W.cerca(x, z, function(o)
+		if hypot(o.x - x, o.z - z) < o.r + 1.2 then
+			ok = false
+		end
+	end)
+	if not ok then
+		return false
+	end
+	for _, p in ipairs(W.perd) do
+		if hypot(p.x - x, p.z - z) <= p.r + 30 then
+			return false
+		end
+	end
+	return true
+end
+
+local function puntoCama(p: any, ry: number, d0: number, d1: number, ab: number): any
+	for i = 0, 39 do
+		local a = ry + rr(-ab, ab) * (1 + i * 0.04)
+		local d = rr(d0, d1)
+		local x, z = p.x + sin(a) * d, p.z + cos(a) * d
+		local lejos = true
+		for _, q in ipairs(G.Q) do
+			if hypot(q.x - x, q.z - z) <= 22 then
+				lejos = false
+			end
+		end
+		if valeCama(x, z) and lejos then
+			return { x = x, z = z }
+		end
+	end
+	return nil
+end
+
+local function camasBuenas(): { any }
+	local r = {}
+	for _, c in ipairs(W.camas) do
+		if hypot(c.x, c.z) < W.lim * 0.75 then
+			table.insert(r, c)
+		end
+	end
+	if #r < 3 then
+		r = {}
+		for _ = 1, 8 do
+			local a, d = rnd() * 2 * PI, rnd() * W.lim * 0.5
+			table.insert(r, { x = sin(a) * d, z = cos(a) * d })
+		end
+	end
+	return r
+end
+
+local function evCarrera(k: string, o: any)
+	emite("c", { k = k, n = o.n, ok = o.ok, x = o.x and o.x * ESC, z = o.z and o.z * ESC })
+end
+
+local function salta(p: any)
+	local L = G.L
+	G.C = K.nuevaCarrera(L, evCarrera)
+	L.st = "corre"
+	L.t = 0
+	G.Q = {}
+	L.lenta = Config.BUS.lenta
+	W.act = K.querencia(W, L)
+	L.gente = { x = p.x, z = p.z }
+	L.h = an(atan2(L.x - p.x, L.z - p.z) + rr(-0.7, 0.7))
+	if L.vista then
+		L.cd = 1
+	end
+	G.fase = "salta"
+	G.duen = ""
+	G.ts = 0
+	G.iv = nil
+	local T = G.P[G.turno]
+	emite("salta", { x = L.x * ESC, z = L.z * ESC, por = p.nom, turno = G.turno, quien = T and T.nom or "" })
+	sucio = true
+end
+
+local function sueltaDe(p: any, yaw: number)
+	if G.fase ~= "salta" or p.id ~= G.turno then
+		return
+	end
+	local b = p.col[p.sel]
+	local dd = {}
+	local fo0 = 100
+	for k, q in ipairs(b) do
+		local mul = if p.ia then 0.985 else 1
+		dd[k] = K.nuevoPerro(q, p.id, k, mul)
+		fo0 = min(fo0, q.fo)
+	end
+	p.fo0 = fo0
+	K.soltar(G.C, p, yaw, dd)
+	G.fase = "carrera"
+	G.duen = p.id
+	G.voces = {}
+	emite("suelta", { id = p.id, nom = p.nom, ven = math.floor(G.C.ven + 0.5) })
+	sucio = true
+end
+
+local function comenzar()
+	G.ree = false
+	G.tm = 0
+	G.pis = 0
+	G.fase = "mano"
+	G.rb = 0
+	local T = G.P[G.turno] or listaP()[1]
+	G.Q = { K.nuevaLiebre(G.cama) }
+	G.L = nil
+	if T then
+		for _ = 2, Config.BUS.n do
+			local c = puntoCama(T, T.ry, 60, 130, 0.8)
+			if c then
+				table.insert(G.Q, K.nuevaLiebre(c))
+			end
+		end
+	end
+	emite("mano", {})
+	sucio = true
+end
+
+siguiente = function()
+	G.C = nil
+	G.L = nil
+	for _, p in pairs(G.P) do
+		p.listo = false
+		p.falta = false
+		for _, q in ipairs(p.col) do
+			for _, b in ipairs(q) do
+				b.fo = min(100, b.fo + (if G.n > 0 then 9 else 0)) -- descanso entre carreras
+			end
+		end
+	end
+	if G.n >= G.N then
+		G.fase = "fin"
+		G.tl = 30
+		local res = {}
+		for _, p in ipairs(listaP()) do
+			table.insert(res, { nom = p.nom, c = p.c, pts = p.pts, runs = p.runs, cob = p.cob, mej = p.mej, ia = p.ia })
+		end
+		table.sort(res, function(a, b)
+			return a.pts > b.pts
+		end)
+		emite("fin", res)
+		sucio = true
+		return
+	end
+	G.n += 1
+	G.turno = turnoDe()
+	G.vi = an(G.vi + rr(-0.7, 0.7))
+	G.vf = cl(G.vf + rr(-0.25, 0.25), 0.15, 1)
+	G.fase = "forma"
+	G.tl = if G.n == 1 then 40 else 25
+	local cB = camasBuenas()
+	local cs = {}
+	for _, c in ipairs(cB) do
+		if not table.find(G.usadas, c) then
+			table.insert(cs, c)
+		end
+	end
+	if #cs == 0 then
+		G.usadas = {}
+		cs = cB
+	end
+	local cama = cs[rnd(1, #cs)]
+	table.insert(G.usadas, cama)
+	local ox, oz, ry = 0, 0, 0
+	for _ = 1, 40 do
+		local a = rnd() * 2 * PI
+		local d = if G.n == 1 then rr(50, 68) else rr(66, 100)
+		local l = (if G.n == 1 then 0.16 else 0.3) * d * rr(-1, 1)
+		ox = cama.x + sin(a) * d + cos(a) * l
+		oz = cama.z + cos(a) * d - sin(a) * l
+		ry = an(a + PI + rr(-0.12, 0.12))
+		local ok = hypot(ox, oz) < W.lim * 0.86
+		for _, p in ipairs(W.perd) do
+			if hypot(p.x - ox, p.z - oz) <= p.r + 12 then
+				ok = false
+			end
+		end
+		if ok then
+			break
+		end
+	end
+	G.cama = cama
+	W.act = K.querencia(W, cama)
+	-- en línea, separados 8 m, el que suelta en el centro
+	local orden = listaP()
+	table.sort(orden, function(a, b)
+		return (a.id == G.turno and 1 or 0) > (b.id == G.turno and 1 or 0)
+	end)
+	for i, p in ipairs(orden) do
+		local j = i - 1
+		local l = (if j % 2 == 1 then 1 else -1) * math.ceil(j / 2) * 8
+		local x, z = ox + cos(ry) * l, oz - sin(ry) * l
+		p.x0, p.z0 = x, z
+		colocaJugador(p, x, z, ry)
+	end
+	local T = G.P[G.turno]
+	emite("forma", { n = G.n, N = G.N, turno = G.turno, quien = T and T.nom or "" })
+	sucio = true
+end
+
+terminar = function(f: any)
+	-- a veces la liebre que se va sin suelta se vuelve a encamar un poco más allá
+	if f.t == "larga" and not G.ree and G.L and rnd() < 0.55 then
+		local L = G.L
+		local p = G.P[G.turno] or humanos()[1]
+		local c = nil
+		if p then
+			for _ = 1, 30 do
+				local a = atan2(L.x - p.x, L.z - p.z) + rr(-0.5, 0.5)
+				local d = hypot(L.x - p.x, L.z - p.z) + rr(25, 55)
+				local x, z = p.x + sin(a) * d, p.z + cos(a) * d
+				if valeCama(x, z) then
+					c = { x = x, z = z }
+					break
+				end
+			end
+		end
+		if c then
+			G.ree = true
+			G.cama = c
+			G.Q = { K.nuevaLiebre(c) }
+			G.L = nil
+			G.C = nil
+			G.fase = "mano"
+			G.tm = max(G.tm, 40)
+			msg("La liebre se ha vuelto a encamar más adelante. ¡Seguid la mano!")
+			sucio = true
+			return
+		end
+	end
+	local C = G.C
+	local p = G.P[G.duen ~= "" and G.duen or G.turno]
+	local ti, det, tot, cob = Puntos.carrera(C, f, p and p.fo0 or 100)
+	if p then
+		p.pts += tot
+		p.runs += 1
+		if cob then
+			p.cob += 1
+		end
+		p.mej = max(p.mej, tot)
+		-- el cansancio de la carrera se queda en la collera
+		for _, d in ipairs(C.dd) do
+			d.b.fo = d.fo
+		end
+	end
+	G.fase = "final"
+	G.tl = if #C.dd > 0 then 7 else 4
+	G.duen = p and p.id or ""
+	emite("res", { ti = ti, det = det, tot = tot, cob = cob, nom = p and p.nom or "", id = p and p.id or "" })
+	sucio = true
+end
+
+local function volverPerros()
+	local p = G.P[G.duen]
+	local C = G.C
+	if not p or not C or #C.dd == 0 then
+		siguiente()
+		return
+	end
+	G.fase = "vuelta"
+	G.tl = 12
+	local lv = C.fin and C.fin.t == "cobro" and G.L
+	for i, d in ipairs(C.dd) do
+		local a = atan2(d.x - p.x, d.z - p.z)
+		local q = min(if lv and d == C.fin.d then 18 else 38 + i * 3, hypot(d.x - p.x, d.z - p.z))
+		d.x = p.x + sin(a + i * 0.06) * q
+		d.z = p.z + cos(a + i * 0.06) * q
+		d.h, d.dv = an(a + PI), an(a + PI)
+		d.sp = if lv and d == C.fin.d then 3 else 7
+		d.trop, d.ens, d.cae = 0, 0, 0
+		d.en = false
+	end
+	if G.L and not lv then
+		G.L.st = "fuera"
+	end
+	sucio = true
+end
+
+-- la liebre cobrada va en la boca del galgo (sin sangre: la coge y la trae)
+local function liebreEnBoca(d: any, L: any)
+	L.x = d.x + sin(d.h) * 0.62
+	L.z = d.z + cos(d.h) * 0.62
+	L.h = an(d.h + PI / 2)
+	L.sp = d.sp
+end
+
+local FRE = { st = 0, v = 0, sp = false, fr = true }
+
+-- el galguero rival anda en línea con los demás, sin adelantarse
+local function andaIA(p: any, dt: number)
+	if G.fase ~= "mano" then
+		return
+	end
+	local h = humanos()[1]
+	if not h then
+		return
+	end
+	local fx, fz = sin(p.ry), cos(p.ry)
+	local a = (p.x - p.x0) * fx + (p.z - p.z0) * fz
+	local b = (h.x - h.x0) * fx + (h.z - h.z0) * fz
+	if a < b + 1 and a < 130 then
+		colocaJugador(p, p.x + fx * 1.4 * dt, p.z + fz * 1.4 * dt, p.ry)
+	end
+end
+
+local function pasoMano(dt: number)
+	G.tm += dt
+	local T = G.P[G.turno] or humanos()[1]
+	for _, L in ipairs(G.Q) do
+		L.t += dt
+		K.apunta(L)
+		for _, p in pairs(G.P) do
+			local d = hypot(L.x - p.x, L.z - p.z)
+			local aire = cos(an(G.vi - atan2(L.x - p.x, L.z - p.z)))
+			local r = min(22, (if L.vista then 0.8 else 1) * Config.BUS.ra + max(0, aire) * G.vf * 4
+				+ (if p.mv == 1 then 1 else 0) + max(0, G.tm - 60) * 0.2)
+			if d < r then
+				G.L = L
+				salta(p)
+				return
+			end
+		end
+	end
+	-- si el que suelta se aleja de todas, otra liebre tiene la cama por donde va andando
+	G.rb -= dt
+	if T and not T.ia and G.rb <= 0 and G.tm > Config.BUS.t0 then
+		G.rb = 3
+		local alguna = false
+		for _, q in ipairs(G.Q) do
+			local d = hypot(q.x - T.x, q.z - T.z)
+			if d < (if G.tm > 70 then 48 else 90) and abs(an(atan2(q.x - T.x, q.z - T.z) - T.ry)) < (if d < 30 then 1 else 0.45) then
+				alguna = true
+			end
+		end
+		if not alguna then
+			local lejos, md = nil, -1
+			for _, q in ipairs(G.Q) do
+				local cerca = false
+				for _, o in ipairs(humanos()) do
+					if hypot(q.x - o.x, q.z - o.z) <= 28 then
+						cerca = true
+					end
+				end
+				local d = hypot(q.x - T.x, q.z - T.z)
+				if not q.vista and not cerca and d > md then
+					md = d
+					lejos = q
+				end
+			end
+			if lejos then
+				local c = if G.tm > 70 then puntoCama(T, T.ry, 28, 38, 0.18) else puntoCama(T, T.ry, 40, 58, 0.22)
+				if c then
+					lejos.x, lejos.z = c.x, c.z
+				end
+			end
+		end
+	end
+	-- pistas: el pastor señala por dónde anda
+	local q = T and K.masCercano(G.Q, T.x, T.z)
+	if q and G.tm > ({ 34, 54, 72 })[min(G.pis + 1, 3)] + max(0, G.pis - 2) * 14 then
+		G.pis += 1
+		local e = ({ 10, 6, 3 })[min(G.pis, 3)]
+		emite("pista", { x = (q.x + rr(-e, e)) * ESC, z = (q.z + rr(-e, e)) * ESC, k = min(G.pis, 3) })
+	end
+	-- nadie se queda sin carrera: al final salta una por delante
+	if q and T and G.tm > 100 then
+		local o = if T.ia then (humanos()[1] or T) else T
+		local a = o.ry + rr(-0.3, 0.3)
+		local x, z = o.x + sin(a) * 17, o.z + cos(a) * 17
+		if hypot(q.x - o.x, q.z - o.z) > 22 then
+			q.x, q.z = x, z
+		end
+		G.L = q
+		salta(o)
+	end
+end
+
+local function pasoJuego(dt: number)
+	G.t += dt
+	for _, p in pairs(G.P) do
+		if p.ia then
+			andaIA(p, dt)
+		end
+	end
+	local f = G.fase
+	if f == "espera" then
+		if G.esperaT >= 0 then
+			G.esperaT -= dt
+			local todos = true
+			for _, p in ipairs(Players:GetPlayers()) do
+				if not G.P[tostring(p.UserId)] then
+					todos = false
+				end
+			end
+			if G.esperaT <= 0 or todos then
+				-- empieza la partida con los que han dado a Jugar
+				if #humanos() == 1 and G.rival then
+					local p = altaJug("ia", "Rival (máquina)", nil, true)
+					p.modelo = crearRival()
+				end
+				for _, p in pairs(G.P) do
+					p.runs = 0
+				end
+				msg("¡Empieza la jornada! " .. Config.LIEBRES .. " liebres.")
+				siguiente()
+			end
+		end
+	elseif f == "forma" then
+		G.tl -= dt
+		local h = humanos()
+		local todos = #h > 0
+		for _, p in ipairs(h) do
+			if not p.listo then
+				todos = false
+			end
+		end
+		if G.tl <= 0 or todos then
+			comenzar()
+		end
+	elseif f == "mano" then
+		pasoMano(dt)
+	elseif f == "salta" then
+		G.ts += dt
+		local p = G.P[G.turno]
+		K.pasoLiebre(W, G.L, G.C, dt)
+		if not p then
+			terminar({ t = "larga" })
+			return
+		end
+		G.ven = hypot(G.L.x - p.x, G.L.z - p.z)
+		if p.ia then
+			if G.iv == nil then
+				G.iv = rr(27, 60)
+			end
+			if G.ven > G.iv and G.ts > 0.4 then
+				sueltaDe(p, atan2(G.L.x - p.x, G.L.z - p.z))
+			end
+		end
+		if G.fase == "salta" and (G.ven > 112 or G.C.fin or G.ts > 14) then
+			terminar({ t = "larga" })
+		end
+	elseif f == "carrera" then
+		local C = G.C
+		if C.t > 1.2 then
+			local gente = {}
+			for _, p in pairs(G.P) do
+				table.insert(gente, { x = p.x, z = p.z })
+			end
+			C.gente = gente
+		end
+		K.pasoCarrera(W, C, dt)
+		if C.fin then
+			terminar(C.fin)
+		end
+	elseif f == "final" then
+		G.tl -= dt
+		local C, L = G.C, G.L
+		local fin = C and C.fin
+		local pd = G.P[G.duen]
+		if C then
+			for i, d in ipairs(C.dd) do
+				local I = FRE
+				if fin and fin.t == "cobro" and d == fin.d and G.tl < 5.5 and pd and L then
+					I = K.llevaLiebre(W, d, pd)
+				elseif fin and fin.t == "cobro" and L then
+					local tx = L.x + (if d == fin.d then 0 else cos(L.h) * 0.9)
+					local tz = L.z - (if d == fin.d then 0 else sin(L.h) * 0.9)
+					if hypot(tx - d.x, tz - d.z) > 0.75 then
+						I = K.haciaPunto(W, d, tx, tz, 9)
+					end
+				end
+				K.fisPerro(W, d, I, dt)
+				if fin and fin.t == "cobro" and d == fin.d and L and d.lleva then
+					liebreEnBoca(d, L)
+				end
+			end
+		end
+		if G.tl <= 0 then
+			volverPerros()
+		end
+	elseif f == "vuelta" then
+		G.tl -= dt
+		local p, C, L = G.P[G.duen], G.C, G.L
+		local lv = C and C.fin and C.fin.t == "cobro" and L
+		local en = 0
+		if p and C then
+			for i, d in ipairs(C.dd) do
+				if lv and d == C.fin.d then
+					local I = K.llevaLiebre(W, d, p)
+					if I.llegado then
+						en += 1
+					end
+					K.fisPerro(W, d, I, dt)
+					liebreEnBoca(d, L)
+				else
+					local s = (if i == 1 then 1 else -1) * 0.5
+					local tx = p.x + sin(p.ry) * 1.45 + cos(p.ry) * s
+					local tz = p.z + cos(p.ry) * 1.45 - sin(p.ry) * s
+					local I = K.haciaPunto(W, d, tx, tz, 8.5)
+					if I.llegado or hypot(tx - d.x, tz - d.z) < 0.9 then
+						en += 1
+					end
+					K.fisPerro(W, d, I, dt)
+				end
+			end
+		end
+		if G.tl <= 0 or (en >= 2 and G.tl < 10) or not p then
+			if lv and p then
+				msg(p.nom .. " recibe la liebre de manos del galgo. ¡Buena carrera!")
+			end
+			siguiente()
+		end
+	elseif f == "fin" then
+		G.tl -= dt
+		if G.tl <= 0 then
+			quitarRival()
+			nuevaG()
+			emite("espera", {})
+		end
+	end
+end
+
+-- ================= ACCIONES DE LOS CLIENTES (todo se valida) =================
+local function orden(pl: Player, a: any, v: any)
+	if type(a) ~= "string" or #a > 12 then
+		return
+	end
+	local id = tostring(pl.UserId)
+	local p = G.P[id]
+	-- límite: 12 acciones por segundo
+	local ahora = os.clock()
+	if p then
+		if ahora - p.ult > 1 then
+			p.ult = ahora
+			p.nAcc = 0
+		end
+		p.nAcc += 1
+		if p.nAcc > 12 then
+			return
+		end
+	end
+	if a == "jugar" then
+		if G.fase == "espera" then
+			if not p then
+				p = altaJug(id, pl.DisplayName, pl, false)
+			end
+			if type(v) == "table" then
+				G.rival = v.rival == true
+			end
+			if G.esperaT < 0 then
+				G.esperaT = 12
+				msg(pl.DisplayName .. " quiere salir al campo. La jornada empieza en 12 s (o cuando todos den a Jugar).")
+			end
+			sucio = true
+		elseif not p then
+			-- se une a una jornada empezada: corre en cuanto le toque
+			p = altaJug(id, pl.DisplayName, pl, false)
+			p.runs = minRuns()
+			local T = G.P[G.turno]
+			if T then
+				colocaJugador(p, T.x + 6, T.z, T.ry)
+			end
+			msg(pl.DisplayName .. " se une a la cuadrilla.")
+		end
+		return
+	end
+	if not p then
+		return
+	end
+	if a == "suelta" then
+		local yaw = if type(v) == "number" and v == v and abs(v) < 100 then v else p.ry
+		if G.fase == "salta" and id == G.turno then
+			sueltaDe(p, yaw)
+		elseif (G.fase == "salta" or G.fase == "mano") and not p.falta then
+			p.falta = true
+			p.pts += Puntos.FALTA
+			msg(if G.fase == "mano" then p.nom .. " quiso soltar sin liebre (−15)" else p.nom .. " quiso soltar fuera de turno (−15)")
+			sucio = true
+		end
+	elseif a == "anima" then
+		local yaw = if type(v) == "number" and v == v and abs(v) < 100 then v else p.ry
+		emite("voz", { id = id, k = if G.fase == "mano" then "canta" else "anima" })
+		if G.fase == "mano" then
+			-- cantar la liebre: si la ves encamada y miras justo hacia ella, +15
+			local mejor, md = nil, 9
+			for _, L in ipairs(G.Q) do
+				if not L.vista and hypot(L.x - p.x, L.z - p.z) < 90 then
+					local dA = abs(an(atan2(L.x - p.x, L.z - p.z) - yaw))
+					if dA < md then
+						md = dA
+						mejor = L
+					end
+				end
+			end
+			if mejor and md < 0.1 then
+				mejor.vista = true
+				p.pts += Puntos.VISTA
+				msg(p.nom .. " la ha visto en la cama (+15)")
+				sucio = true
+			else
+				aUno(pl, "msg", "Ahí no hay liebre")
+			end
+		elseif G.fase == "carrera" and id == G.duen then
+			-- animar: un empujón de fuelle, pero gasta; si se abusa, menos
+			G.voces = G.voces or {}
+			local vs = {}
+			for _, t in ipairs(G.voces) do
+				if t > G.t - 7 then
+					table.insert(vs, t)
+				end
+			end
+			if #vs > 0 and G.t - vs[#vs] < 1.2 then
+				G.voces = vs
+				return
+			end
+			table.insert(vs, G.t)
+			G.voces = vs
+			local c = if #vs > 2 then 18 else 8
+			for _, d in ipairs(G.C.dd) do
+				if d.f > c then
+					d.f -= c
+					d.emp = if #vs > 2 then 0.8 else 2.2
+				end
+			end
+		end
+	elseif a == "llama" then
+		emite("voz", { id = id, k = "llama" })
+		if G.fase == "carrera" and id == G.duen and G.C.t > 2 then
+			G.C.fin = { t = "llama" }
+			G.L.st = "fuera"
+			terminar(G.C.fin)
+		end
+	elseif a == "listo" then
+		if G.fase == "forma" then
+			p.listo = not p.listo or #humanos() == 1
+			sucio = true
+		end
+	elseif a == "sel" then
+		if G.fase == "forma" and type(v) == "number" and v >= 1 and v <= #p.col and v % 1 == 0 then
+			p.sel = v
+			sucio = true
+		end
+	elseif a == "agua" then
+		if G.fase == "forma" or G.fase == "espera" or G.fase == "mano" then
+			local col = p.col[p.sel]
+			if p.agua > 0 and (col[1].fo < 99 or col[2].fo < 99) then
+				p.agua -= 1
+				for _, b in ipairs(col) do
+					b.fo = min(100, b.fo + 28)
+				end
+				aUno(pl, "msg", "Tus galgos beben agua y descansan (+28 de forma)")
+				emite("bebe", { id = id })
+				sucio = true
+			elseif p.agua <= 0 then
+				aUno(pl, "msg", "No te queda agua")
+			else
+				aUno(pl, "msg", "Tus galgos están frescos")
+			end
+		end
+	end
+end
+
+rAccion.OnServerEvent:Connect(function(pl: Player, a: any, v: any)
+	local ok, err = pcall(orden, pl, a, v)
+	if not ok then
+		warn("[Galgos] acción", a, err)
+	end
+end)
+
+-- ================= JUGADORES QUE ENTRAN Y SALEN =================
+local function alAparecer(pl: Player, ch: Model)
+	local hrp = ch:WaitForChild("HumanoidRootPart", 10)
+	if not hrp then
+		return
+	end
+	task.wait()
+	do
+		local p = G.P[tostring(pl.UserId)]
+		if p and G.fase ~= "espera" then
+			colocaJugador(p, p.x, p.z, p.ry)
+		else
+			local a = rnd() * 2 * PI
+			local x, z = INICIO.x + sin(a) * 4, INICIO.z + cos(a) * 4
+			ch:PivotTo(CFrame.new(x * ESC, sueloY(x, z) + 4, z * ESC))
+		end
+	end
+end
+
+local function alEntrar(pl: Player)
+	pl.CharacterAdded:Connect(function(ch)
+		alAparecer(pl, ch)
+	end)
+	if pl.Character then
+		task.spawn(alAparecer, pl, pl.Character)
+	end
+	task.defer(function()
+		aUno(pl, "tabla", tabla())
+	end)
+end
+Players.PlayerAdded:Connect(alEntrar)
+-- los que entraron mientras se pintaba el campo
+for _, pl in ipairs(Players:GetPlayers()) do
+	alEntrar(pl)
+end
+
+Players.PlayerRemoving:Connect(function(pl: Player)
+	local id = tostring(pl.UserId)
+	local p = G.P[id]
+	if not p then
+		return
+	end
+	G.P[id] = nil
+	msg(p.nom .. " se ha ido del campo")
+	if #humanos() == 0 then
+		quitarRival()
+		nuevaG()
+		return
+	end
+	if G.turno == id and (G.fase == "forma" or G.fase == "mano" or G.fase == "salta") then
+		G.turno = turnoDe()
+		local T = G.P[G.turno]
+		if T then
+			msg("Ahora le toca a " .. T.nom)
+		end
+	end
+	sucio = true
+end)
+
+-- ================= BUCLE: paso fijo de 1/60 s y fotos a 15 Hz =================
+local PASO = 1 / 60
+local acu, tFoto, tTabla = 0, 0, 0
+
+local function r1(v: number): number
+	return math.floor(v * 10 + 0.5) / 10
+end
+
+local function foto()
+	local s: any = { t = os.clock() }
+	local L = G.L
+	local fase = G.fase
+	if L and (fase == "salta" or fase == "carrera" or fase == "final" or (fase == "vuelta" and L.st == "cobrada")) then
+		local lv = 0
+		if G.C and G.C.fin and G.C.fin.t == "cobro" then
+			lv = table.find(G.C.dd, G.C.fin.d) or 0
+		end
+		s.L = { r1(L.x * ESC), r1(L.z * ESC), r1(L.h * 100) / 100, r1(L.sp * ESC), r1(L.w), Config.ACC_N[K.accLiebre(L)], lv }
+	end
+	if fase == "mano" then
+		local q = {}
+		for _, l in ipairs(G.Q) do
+			table.insert(q, { r1(l.x * ESC), r1(l.z * ESC), r1(l.h) })
+		end
+		s.Q = q
+	end
+	if G.C and #G.C.dd > 0 and (fase == "carrera" or fase == "final" or fase == "vuelta") then
+		local D = {}
+		for _, d in ipairs(G.C.dd) do
+			table.insert(D, {
+				r1(d.x * ESC), r1(d.z * ESC), r1(d.h * 100) / 100, r1(d.sp * ESC), r1(d.w),
+				Config.ACC_N[K.accPerro(d, fase, G.C.fin, G.tl)], math.floor(d.f), d.k,
+			})
+		end
+		s.D = D
+		s.du = G.duen
+	end
+	rEstado:FireAllClients(s)
+end
+
+RunService.Heartbeat:Connect(function(dt: number)
+	leePosiciones()
+	acu = min(acu + dt, 0.25)
+	while acu >= PASO do
+		acu -= PASO
+		local ok, err = pcall(pasoJuego, PASO)
+		if not ok then
+			warn("[Galgos] error en la partida:", err)
+			-- que un fallo no deje colgada la jornada
+			if G.fase == "carrera" or G.fase == "salta" or G.fase == "final" or G.fase == "vuelta" then
+				pcall(siguiente)
+			end
+			acu = 0
+			break
+		end
+	end
+	tFoto += dt
+	if tFoto >= 1 / Config.FOTO_HZ then
+		tFoto = 0
+		foto()
+	end
+	tTabla += dt
+	if sucio and tTabla > 0.25 or tTabla > 1 then
+		tTabla = 0
+		sucio = false
+		emite("tabla", tabla())
+	end
+end)
+
+print("[Galgos] servidor listo. Semilla del campo:", SEMILLA)
+]]></ProtectedString>
+        <bool name="Disabled">false</bool>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="ServerStorage" referent="RBX00000016">
+    <Properties>
+      <string name="Name">ServerStorage</string>
+    </Properties>
+  </Item>
+  <Item class="StarterGui" referent="RBX00000017">
+    <Properties>
+      <string name="Name">StarterGui</string>
+    </Properties>
+  </Item>
+  <Item class="StarterPack" referent="RBX00000018">
+    <Properties>
+      <string name="Name">StarterPack</string>
+    </Properties>
+  </Item>
+  <Item class="StarterPlayer" referent="RBX00000019">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+      <float name="CharacterWalkSpeed">16</float>
+      <bool name="LoadCharacterAppearance">true</bool>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="RBX0000001A">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="LocalScript" referent="RBX0000001B">
+        <Properties>
+          <string name="Name">Cliente</string>
+          <ProtectedString name="Source"><![CDATA[-- Galgos en la llanura (Roblox) · cliente: menú, HUD, cámaras, controles (PC, móvil y mando) y animales
+-- No decide nada: manda acciones al servidor y pinta lo que el servidor cuenta.
+-- Los animales se crean y se animan aquí (en cada pantalla); el servidor solo manda posición y rumbo.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
+local TweenService = game:GetService("TweenService")
+
+local yo = Players.LocalPlayer
+local MIO = tostring(yo.UserId)
+local Reglas = ReplicatedStorage:WaitForChild("Reglas")
+local Config = require(Reglas:WaitForChild("Config"))
+local Respaldo = require(Reglas:WaitForChild("Respaldo"))
+local Remotos = ReplicatedStorage:WaitForChild("Remotos")
+local rAccion = Remotos:WaitForChild("Accion") :: RemoteEvent
+local rEvento = Remotos:WaitForChild("Evento") :: RemoteEvent
+local rEstado = Remotos:WaitForChild("Estado")
+
+local ESC = Config.ESC
+local sin, cos, atan2, min, PI = math.sin, math.cos, math.atan2, math.min, math.pi
+local camara = workspace.CurrentCamera
+
+-- ================= ANIMALES: los del agente Animales o, si faltan, los de piezas =================
+local Animales: any = nil
+task.spawn(function()
+	local m = ReplicatedStorage:WaitForChild("Animales", 8)
+	if m and m:IsA("ModuleScript") then
+		local ok, res = pcall(require, m)
+		if ok and type(res) == "table" and type(res.crear) == "function" then
+			Animales = res
+		else
+			warn("[Galgos] Animales falló, uso animales de piezas:", res)
+		end
+	end
+end)
+
+local carpetaAnimales = Instance.new("Folder")
+carpetaAnimales.Name = "AnimalesLocales"
+carpetaAnimales.Parent = workspace
+
+local function crearAnimal(tipo: string, op: any): any
+	if Animales then
+		local ok, a = pcall(Animales.crear, tipo, op)
+		if ok and a and a.modelo then
+			return a
+		end
+		warn("[Galgos] Animales.crear falló:", a)
+	end
+	return Respaldo.crearAnimal(tipo, op)
+end
+
+-- ================= INTERFAZ =================
+local function mk(clase: string, props: any, padre: Instance?): any
+	local o = Instance.new(clase)
+	for k, v in pairs(props) do
+		(o :: any)[k] = v
+	end
+	if padre then
+		o.Parent = padre
+	end
+	return o
+end
+local function redondo(o: Instance, r: number?)
+	mk("UICorner", { CornerRadius = UDim.new(0, r or 10) }, o)
+end
+
+local CREMA = Color3.fromRGB(246, 238, 220)
+local OSCURO = Color3.fromRGB(30, 26, 20)
+local OCRE = Color3.fromRGB(214, 160, 60)
+
+local gui = mk("ScreenGui", { Name = "GalgosHUD", ResetOnSpawn = false, IgnoreGuiInset = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, yo:WaitForChild("PlayerGui"))
+
+local function texto(props: any, padre: Instance): TextLabel
+	local t = mk("TextLabel", {
+		BackgroundTransparency = 1, TextColor3 = CREMA, Font = Enum.Font.GothamMedium, TextSize = 16,
+		TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, RichText = true,
+	}, padre)
+	for k, v in pairs(props) do
+		(t :: any)[k] = v
+	end
+	return t
+end
+local function boton(txt: string, props: any, padre: Instance, fn: () -> ()): TextButton
+	local b = mk("TextButton", {
+		Text = txt, BackgroundColor3 = OCRE, TextColor3 = OSCURO, Font = Enum.Font.GothamBold, TextSize = 18,
+		AutoButtonColor = true, Size = UDim2.fromOffset(200, 44),
+	}, padre)
+	for k, v in pairs(props) do
+		(b :: any)[k] = v
+	end
+	redondo(b, 8)
+	b.Activated:Connect(fn)
+	return b
+end
+local function panel(props: any): Frame
+	local f = mk("Frame", { BackgroundColor3 = OSCURO, BackgroundTransparency = 0.25, BorderSizePixel = 0 }, gui)
+	for k, v in pairs(props) do
+		(f :: any)[k] = v
+	end
+	redondo(f, 12)
+	mk("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, f)
+	return f
+end
+
+-- --- menú inicial ---
+local menu = panel({ Size = UDim2.fromOffset(460, 400), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 0.12 })
+mk("UISizeConstraint", { MaxSize = Vector2.new(460, 400) }, menu)
+texto({ Text = "Galgos en la llanura", Font = Enum.Font.GothamBlack, TextSize = 32, Size = UDim2.new(1, 0, 0, 42), TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = OCRE }, menu)
+texto({ Text = "Caza de liebre a la carrera en la meseta", Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 42), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 15 }, menu)
+texto({
+	Text = "• Andad en línea por el rastrojo: la liebre está encamada y salta al acercarte.\n"
+		.. "• Solo suelta la collera a la que le toca. Dale ventaja: suelta a <b>36-48 m</b>.\n"
+		.. "• Los galgos corren solos: uno aprieta, el otro corta. Tú los animas o los llamas.\n"
+		.. "• Dales agua y descanso entre carreras. " .. Config.LIEBRES .. " liebres por jornada.",
+	Size = UDim2.new(1, 0, 0, 150), Position = UDim2.fromOffset(0, 74), TextSize = 15, TextYAlignment = Enum.TextYAlignment.Top,
+}, menu)
+local quiereRival = true
+local bRival: TextButton
+bRival = boton("Rival de la máquina (si juegas solo): Sí", { Size = UDim2.new(1, 0, 0, 38), Position = UDim2.fromOffset(0, 236), BackgroundColor3 = Color3.fromRGB(90, 78, 60), TextColor3 = CREMA, TextSize = 15 }, menu, function()
+	quiereRival = not quiereRival
+	bRival.Text = "Rival de la máquina (si juegas solo): " .. (if quiereRival then "Sí" else "No")
+end)
+local bJugar = boton("Jugar", { Size = UDim2.new(1, 0, 0, 52), Position = UDim2.fromOffset(0, 286), TextSize = 24 }, menu, function()
+	rAccion:FireServer("jugar", { rival = quiereRival })
+end)
+local menuNota = texto({ Text = "", Size = UDim2.new(1, 0, 0, 36), Position = UDim2.fromOffset(0, 344), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 14 }, menu)
+
+-- --- información de la jornada (arriba a la izquierda) ---
+local info = panel({ Size = UDim2.fromOffset(300, 92), Position = UDim2.fromOffset(12, 12), Visible = false })
+local infoT = texto({ Size = UDim2.fromScale(1, 1), TextSize = 16, TextYAlignment = Enum.TextYAlignment.Top }, info)
+
+-- --- puntos (arriba a la derecha) ---
+local pts = panel({ Size = UDim2.fromOffset(230, 40), Position = UDim2.new(1, -12, 0, 12), AnchorPoint = Vector2.new(1, 0), Visible = false })
+local ptsT = texto({ Size = UDim2.fromScale(1, 1), TextSize = 15, TextYAlignment = Enum.TextYAlignment.Top }, pts)
+
+-- --- mi collera (abajo a la izquierda) ---
+local colP = panel({ Size = UDim2.fromOffset(270, 104), Position = UDim2.new(0, 12, 1, -12), AnchorPoint = Vector2.new(0, 1), Visible = false })
+local colT = texto({ Size = UDim2.new(1, 0, 0, 22), TextSize = 15 }, colP)
+local barras = {}
+for k = 1, 2 do
+	local y = 24 + (k - 1) * 36
+	local nom = texto({ Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, y), TextSize = 14 }, colP)
+	local fondo1 = mk("Frame", { Size = UDim2.new(1, 0, 0, 6), Position = UDim2.fromOffset(0, y + 18), BackgroundColor3 = Color3.fromRGB(70, 64, 54), BorderSizePixel = 0 }, colP)
+	local b1 = mk("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(120, 190, 90), BorderSizePixel = 0 }, fondo1)
+	local fondo2 = mk("Frame", { Size = UDim2.new(1, 0, 0, 5), Position = UDim2.fromOffset(0, y + 26), BackgroundColor3 = Color3.fromRGB(70, 64, 54), BorderSizePixel = 0, Visible = false }, colP)
+	local b2 = mk("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(230, 120, 60), BorderSizePixel = 0 }, fondo2)
+	barras[k] = { nom = nom, forma = b1, fuelleF = fondo2, fuelle = b2 }
+end
+
+-- --- panel de la forma: elegir collera, agua y listo ---
+local forma = panel({ Size = UDim2.fromOffset(520, 132), Position = UDim2.new(0.5, 0, 1, -12), AnchorPoint = Vector2.new(0.5, 1), Visible = false })
+local formaT = texto({ Size = UDim2.new(1, 0, 0, 22), TextSize = 15, TextXAlignment = Enum.TextXAlignment.Center }, forma)
+local bColl = {}
+for i, q in ipairs(Config.COLLERAS) do
+	bColl[i] = boton(q.n, { Size = UDim2.new(1 / 3, -6, 0, 40), Position = UDim2.new((i - 1) / 3, 3, 0, 26), TextSize = 15 }, forma, function()
+		rAccion:FireServer("sel", i)
+	end)
+end
+local bAgua = boton("Agua", { Size = UDim2.new(0.5, -6, 0, 44), Position = UDim2.new(0, 3, 0, 74), BackgroundColor3 = Color3.fromRGB(90, 150, 200) }, forma, function()
+	rAccion:FireServer("agua")
+end)
+local bListo = boton("¡Listo!", { Size = UDim2.new(0.5, -6, 0, 44), Position = UDim2.new(0.5, 3, 0, 74) }, forma, function()
+	rAccion:FireServer("listo")
+end)
+
+-- --- letrero grande, avisos y ayuda ---
+local letrero = texto({ Size = UDim2.new(1, 0, 0, 60), Position = UDim2.fromScale(0, 0.2), TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBlack, TextSize = 40, TextStrokeTransparency = 0.3, Visible = false }, gui)
+local subLetrero = texto({ Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 0.2, 60), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 22, TextStrokeTransparency = 0.4, Visible = false }, gui)
+local feed = mk("Frame", { Size = UDim2.fromOffset(380, 200), Position = UDim2.new(1, -12, 1, -150), AnchorPoint = Vector2.new(1, 1), BackgroundTransparency = 1 }, gui)
+mk("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Bottom, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, feed)
+local ayuda = texto({ Size = UDim2.new(1, -40, 0, 22), Position = UDim2.new(0, 20, 1, -4), AnchorPoint = Vector2.new(0, 1), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 14, TextStrokeTransparency = 0.5 }, gui)
+local distT = texto({ Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromScale(0, 0.62), TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold, TextSize = 26, TextStrokeTransparency = 0.3, Visible = false }, gui)
+
+-- --- resultado de la carrera y tabla final ---
+local res = panel({ Size = UDim2.fromOffset(420, 300), Position = UDim2.fromScale(0.5, 0.45), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, BackgroundTransparency = 0.1 })
+local resT = texto({ Size = UDim2.fromScale(1, 1), TextSize = 16, TextYAlignment = Enum.TextYAlignment.Top }, res)
+local fin = panel({ Size = UDim2.fromOffset(460, 360), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, BackgroundTransparency = 0.08 })
+local finT = texto({ Size = UDim2.fromScale(1, 1), TextSize = 17, TextYAlignment = Enum.TextYAlignment.Top }, fin)
+
+local tLetrero, tRes, nFeed = 0, 0, 0
+local function decir(t: string)
+	nFeed += 1
+	local e = texto({ Text = t, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextXAlignment = Enum.TextXAlignment.Right, TextSize = 15, TextStrokeTransparency = 0.4, LayoutOrder = nFeed }, feed)
+	task.delay(7, function()
+		e:Destroy()
+	end)
+	local hijos = {}
+	for _, h in ipairs(feed:GetChildren()) do
+		if h:IsA("TextLabel") then
+			table.insert(hijos, h)
+		end
+	end
+	if #hijos > 7 then
+		table.sort(hijos, function(a, b)
+			return a.LayoutOrder < b.LayoutOrder
+		end)
+		hijos[1]:Destroy()
+	end
+end
+local function cartel(t: string, s: string?, seg: number?)
+	letrero.Text = t
+	subLetrero.Text = s or ""
+	letrero.Visible = true
+	subLetrero.Visible = s ~= nil
+	tLetrero = seg or 2.6
+end
+
+local function hex(c: Color3): string
+	return string.format("#%02X%02X%02X", math.floor(c.R * 255), math.floor(c.G * 255), math.floor(c.B * 255))
+end
+
+-- ================= ESTADO QUE LLEGA DEL SERVIDOR =================
+local T: any = { fase = "espera", js = {}, n = 0, N = Config.LIEBRES, turno = "", duen = "", tl = 0 }
+local tTabla = os.clock()
+local fotoA: any, fotoB: any = nil, nil
+local tFotoB, dtFoto = 0, 1 / Config.FOTO_HZ
+local modoCam = "normal"
+local prism = false
+local bebiendo: { [string]: number } = {}
+local entrada = "teclado"
+
+local function jugador(id: string): any
+	for _, j in ipairs(T.js) do
+		if j.id == id then
+			return j
+		end
+	end
+	return nil
+end
+local function nombre(id: string): string
+	local j = jugador(id)
+	return if j then j.nom else "?"
+end
+
+local function textosAyuda(): string
+	if entrada == "tactil" then
+		return "Botones: Soltar · Cámara · Prismáticos · Animar · Llamar"
+	elseif entrada == "mando" then
+		return "X soltar · Y cámara · L2 prismáticos · R1 animar/cantar · L1 llamar · ↑ listo · ↓ agua · → collera"
+	end
+	return "F soltar · C cámara · Z prismáticos · E animar/cantar · R llamar · Intro listo · Q agua · G collera"
+end
+
+local function pintaHUD()
+	local f = T.fase
+	local mio = jugador(MIO)
+	local jugando = mio ~= nil
+	menu.Visible = (f == "espera" or not jugando) and not fin.Visible
+	if f == "espera" then
+		bJugar.Text = if jugando then "Esperando a los demás…" else "Jugar"
+		menuNota.Text = if jugando then "Empieza enseguida. Los que den a Jugar salen al campo." else "Hasta 6 galgueros en este servidor."
+	else
+		bJugar.Text = "Unirse a la cuadrilla"
+		menuNota.Text = "Hay una jornada en marcha: entras y corres cuando te toque."
+	end
+	info.Visible = f ~= "espera" and jugando
+	pts.Visible = f ~= "espera"
+	colP.Visible = jugando and f ~= "espera"
+	forma.Visible = jugando and f == "forma"
+	ayuda.Text = if jugando and f ~= "espera" then textosAyuda() else ""
+	-- información
+	local fases = {
+		forma = "Formando la línea", mano = "A la mano: buscad la liebre", salta = "¡Liebre en el aire!",
+		carrera = "Carrera", final = "Final de la carrera", vuelta = "Vuelven los galgos", fin = "Fin de la jornada",
+	}
+	local tt = ""
+	if T.turno ~= "" then
+		local jt = jugador(T.turno)
+		if T.turno == MIO then
+			tt = "<b><font color=\"#F2C14E\">Te toca soltar a ti</font></b>"
+		elseif jt then
+			tt = "Suelta: <font color=\"" .. hex(Config.COLORES[jt.c]) .. "\">" .. jt.nom .. "</font>"
+		end
+	end
+	local reloj = if f == "forma" then "  ·  " .. math.max(0, math.ceil(T.tl - (os.clock() - tTabla))) .. " s" else ""
+	infoT.Text = "<b>Liebre " .. T.n .. " de " .. T.N .. "</b>" .. reloj .. "\n" .. (fases[f] or "") .. "\n" .. tt
+	-- puntos
+	local l = {}
+	local js = table.clone(T.js)
+	table.sort(js, function(a, b)
+		return a.pts > b.pts
+	end)
+	for _, j in ipairs(js) do
+		table.insert(l, "<font color=\"" .. hex(Config.COLORES[j.c]) .. "\">●</font> " .. j.nom .. "  <b>" .. j.pts .. "</b>"
+			.. (if j.cob > 0 then "  (" .. j.cob .. " cobradas)" else ""))
+	end
+	ptsT.Text = table.concat(l, "\n")
+	pts.Size = UDim2.fromOffset(250, 18 + 20 * #js)
+	-- mi collera
+	if mio then
+		local q = Config.COLLERAS[mio.sel]
+		colT.Text = "<b>" .. q.n .. "</b>  ·  agua: " .. mio.agua .. "  ·  collar " .. Config.NOMBRES_COLOR[mio.c]
+		for k = 1, 2 do
+			barras[k].nom.Text = mio.galgos[k] .. "  <font size=\"12\">forma " .. mio.fo[k] .. "</font>"
+			barras[k].forma.Size = UDim2.fromScale(mio.fo[k] / 100, 1)
+			barras[k].forma.BackgroundColor3 = if mio.fo[k] < 30 then Color3.fromRGB(220, 80, 60) elseif mio.fo[k] < 60 then Color3.fromRGB(230, 190, 70) else Color3.fromRGB(120, 190, 90)
+		end
+		for i, b in ipairs(bColl) do
+			b.BackgroundColor3 = if i == mio.sel then OCRE else Color3.fromRGB(90, 78, 60)
+			b.TextColor3 = if i == mio.sel then OSCURO else CREMA
+		end
+		bAgua.Text = "Agua (" .. mio.agua .. ")"
+		bListo.Text = if mio.listo then "Listo ✓" else "¡Listo!"
+		formaT.Text = (if T.turno == MIO then "Te toca soltar. " else "") .. "Elige collera, dales agua y pulsa Listo"
+	end
+end
+
+-- ================= EVENTOS =================
+local pistaPart: BasePart? = nil
+local function sueloEn(x: number, z: number): number
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = { workspace.Terrain }
+	local r = workspace:Raycast(Vector3.new(x, 400, z), Vector3.new(0, -900, 0), rp)
+	return if r then r.Position.Y else 0
+end
+
+rEvento.OnClientEvent:Connect(function(k: string, d: any)
+	if k == "tabla" then
+		T = d
+		tTabla = os.clock()
+	elseif k == "msg" then
+		decir(d)
+	elseif k == "forma" then
+		modoCam = "normal"
+		res.Visible = false
+		cartel("Liebre " .. d.n .. " de " .. d.N, if d.turno == MIO then "Te toca soltar a ti" else "Suelta " .. d.quien, 3.2)
+	elseif k == "mano" then
+		cartel("¡A la mano!", "Andad en línea: la liebre salta cuando te acercas", 3)
+	elseif k == "salta" then
+		if d.turno == MIO then
+			cartel("¡LIEBRE!", "¡Suéltalos! (" .. (if entrada == "tactil" then "botón Soltar" elseif entrada == "mando" then "X" else "F") .. ") · mejor a 36-48 m", 3)
+		else
+			cartel("¡LIEBRE!", "La levanta " .. d.por .. " · suelta " .. d.quien, 3)
+		end
+	elseif k == "suelta" then
+		cartel("¡Sueltan!", d.nom .. " suelta con " .. d.ven .. " m de ventaja", 2.4)
+		modoCam = "galgos"
+	elseif k == "c" then
+		if d.k == "alcanza" then
+			decir("¡" .. tostring(d.n) .. " la alcanza!")
+		elseif d.k == "lance" and not d.ok then
+			decir("Lance de " .. tostring(d.n) .. "… ¡se le escapa!")
+		elseif d.k == "lance" and d.ok then
+			cartel("¡Cobrada!", tostring(d.n) .. " la coge y la trae", 3)
+		elseif d.k == "caida" then
+			decir(tostring(d.n) .. " rueda por el rastrojo y se levanta")
+		elseif d.k == "quiebro" then
+			if math.random() < 0.35 then
+				decir("¡Quiebro!")
+			end
+		elseif d.k == "choque" then
+			decir("Los galgos se estorban en el quiebro")
+		end
+	elseif k == "res" then
+		local l = { "<font size=\"22\"><b>" .. d.ti .. "</b></font>", d.nom ~= "" and ("Carrera de " .. d.nom) or "", "" }
+		for _, x in ipairs(d.det) do
+			table.insert(l, x[1] .. "  <b>" .. (if x[2] > 0 then "+" else "") .. x[2] .. "</b>")
+		end
+		table.insert(l, "")
+		table.insert(l, "<font size=\"20\"><b>Total: " .. d.tot .. " puntos</b></font>")
+		resT.Text = table.concat(l, "\n")
+		res.Visible = true
+		tRes = 7
+	elseif k == "pista" then
+		if pistaPart then
+			pistaPart:Destroy()
+		end
+		local p = mk("Part", { Anchored = true, CanCollide = false, CanQuery = false, Transparency = 1, Size = Vector3.new(1, 1, 1), Position = Vector3.new(d.x, sueloEn(d.x, d.z) + 8, d.z) }, workspace)
+		local bb = mk("BillboardGui", { Size = UDim2.fromOffset(170, 40), AlwaysOnTop = true, MaxDistance = 2000 }, p)
+		texto({ Size = UDim2.fromScale(1, 1), Text = "▼ Por aquí anda", TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold, TextSize = 18, TextStrokeTransparency = 0.2 }, bb)
+		pistaPart = p
+		decir("El pastor señala por dónde anda una liebre")
+		task.delay(14, function()
+			if p.Parent then
+				p:Destroy()
+			end
+		end)
+	elseif k == "fin" then
+		local l = { "<font size=\"26\"><b>Fin de la jornada</b></font>", "" }
+		for i, j in ipairs(d) do
+			table.insert(l, i .. ". <font color=\"" .. hex(Config.COLORES[j.c]) .. "\">●</font> <b>" .. j.nom .. "</b>  " .. j.pts .. " puntos · " .. j.cob .. " cobradas · mejor carrera " .. j.mej)
+		end
+		table.insert(l, "")
+		table.insert(l, "La próxima jornada empieza en unos segundos.")
+		finT.Text = table.concat(l, "\n")
+		fin.Visible = true
+		res.Visible = false
+		modoCam = "normal"
+		task.delay(28, function()
+			fin.Visible = false
+		end)
+	elseif k == "espera" then
+		fin.Visible = false
+		res.Visible = false
+	elseif k == "bebe" then
+		bebiendo[d.id] = os.clock() + 3
+	elseif k == "voz" then
+		if d.id ~= MIO and d.k == "llama" then
+			decir(nombre(d.id) .. " llama a sus galgos")
+		end
+	end
+end)
+
+rEstado.OnClientEvent:Connect(function(s: any)
+	fotoA = fotoB
+	fotoB = s
+	local ahora = os.clock()
+	if tFotoB > 0 then
+		dtFoto = math.clamp(ahora - tFotoB, 0.03, 0.3)
+	end
+	tFotoB = ahora
+end)
+
+-- ================= ANIMALES EN PANTALLA =================
+type Ent = { a: any, visto: number, x: number, z: number, h: number }
+local ENT: { [string]: Ent } = {}
+local cuadro = 0
+
+local function ent(clave: string, tipo: string, op: any): Ent
+	local e = ENT[clave]
+	if not e then
+		local a = crearAnimal(tipo, op)
+		a.modelo.Parent = carpetaAnimales
+		e = { a = a, visto = cuadro, x = 0, z = 0, h = 0 }
+		ENT[clave] = e
+	end
+	e.visto = cuadro
+	return e
+end
+
+local function colocar(e: Ent, x: number, z: number, h: number, vel: number, giro: number, acc: string, fat: number, dt: number)
+	e.x, e.z, e.h = x, z, h
+	local y = sueloEn(x, z)
+	local pos = Vector3.new(x, y, z)
+	local ok, err = pcall(function()
+		e.a:colocar(CFrame.lookAt(pos, pos + Vector3.new(sin(h), 0, cos(h))))
+		e.a:animar({ vel = vel, giro = giro, accion = acc, pendiente = 0, fatiga = fat }, dt)
+	end)
+	if not ok then
+		warn("[Galgos] animar:", err)
+	end
+end
+
+local function lerpA(a: number, b: number, k: number): number
+	local d = (b - a + PI) % (2 * PI) - PI
+	return a + d * k
+end
+
+local function interp(a: any, b: any, k: number): (number, number, number)
+	if not a then
+		return b[1], b[2], b[3]
+	end
+	return a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, lerpA(a[3], b[3], k)
+end
+
+local function raizDe(id: string): BasePart?
+	if id == "ia" then
+		local m = workspace:FindFirstChild("Rival")
+		return m and (m :: Model).PrimaryPart or nil
+	end
+	local pl = Players:GetPlayerByUserId(tonumber(id) or 0)
+	local ch = pl and pl.Character
+	local r = ch and ch:FindFirstChild("HumanoidRootPart")
+	return if r and r:IsA("BasePart") then r else nil
+end
+
+local lado: { [string]: { x: number, z: number, h: number } } = {}
+
+local function pintaAnimales(dt: number)
+	cuadro += 1
+	local s = fotoB
+	local k = math.clamp((os.clock() - tFotoB) / dtFoto, 0, 1)
+	local enCarrera = s and s.D ~= nil
+	local carrerero = if enCarrera then s.du else ""
+	-- galgos de la carrera
+	local galgosVistos: { [number]: Ent } = {}
+	if s and s.D then
+		local j = jugador(s.du)
+		for i, d in ipairs(s.D) do
+			local a = fotoA and fotoA.D and fotoA.D[i] or nil
+			local x, z, h = interp(a, d, k)
+			local kk = d[8]
+			local e = ent("d" .. s.du .. "_" .. (j and j.sel or 1) .. "_" .. kk, "galgo", {
+				color = Config.COLORES[j and j.c or 1], pelaje = j and j.pelajes[kk] or "canela",
+				semilla = (j and j.c or 1) * 10 + kk, nombre = j and j.galgos[kk] or "",
+			})
+			colocar(e, x, z, h, d[4], d[5], Config.ACC[d[6]] or "galopar", 100 - d[7], dt)
+			galgosVistos[i] = e
+			if j and j.id == MIO then
+				barras[kk].fuelleF.Visible = true
+				barras[kk].fuelle.Size = UDim2.fromScale(d[7] / 100, 1)
+			end
+		end
+	else
+		barras[1].fuelleF.Visible = false
+		barras[2].fuelleF.Visible = false
+	end
+	-- la liebre (corriendo o en la boca del galgo)
+	if s and s.L then
+		local x, z, h = interp(fotoA and fotoA.L, s.L, k)
+		local acc = Config.ACC[s.L[6]] or "galopar"
+		local e = ent("L", "liebre", { semilla = T.n or 1 })
+		local lv = s.L[7]
+		local g = lv > 0 and galgosVistos[lv] or nil
+		if acc == "llevada" and g and g.a.punto then
+			local ok, p = pcall(g.a.punto, g.a, "boca")
+			if ok and typeof(p) == "Vector3" then
+				x, z = p.X, p.Z
+				h = g.h + PI / 2
+			end
+		end
+		colocar(e, x, z, h, s.L[4], s.L[5], acc, 0, dt)
+	end
+	-- liebres encamadas (casi no se ven en el rastrojo)
+	if s and s.Q then
+		for i, q in ipairs(s.Q) do
+			local e = ent("q" .. i .. "_" .. (T.n or 0), "liebre", { semilla = i })
+			colocar(e, q[1], q[2], q[3], 0, 0, "encamada", 0, dt)
+		end
+	end
+	-- collera atraillada al lado de cada galguero
+	if T.fase ~= "espera" then
+		for _, j in ipairs(T.js) do
+			if not (enCarrera and j.id == carrerero) then
+				local r = raizDe(j.id)
+				if r then
+					local cf = r.CFrame
+					local lv = cf.LookVector
+					local yaw = atan2(lv.X, lv.Z)
+					local vel = r.AssemblyLinearVelocity
+					local vh = Vector3.new(vel.X, 0, vel.Z).Magnitude
+					for kk = 1, 2 do
+						local clave = "s" .. j.id .. "_" .. j.sel .. "_" .. kk
+						local s2 = if kk == 1 then 1 else -1
+						local tx = cf.Position.X + (cos(yaw) * 0.75 * s2 + sin(yaw) * 0.5) * ESC
+						local tz = cf.Position.Z + (-sin(yaw) * 0.75 * s2 + cos(yaw) * 0.5) * ESC
+						local L0 = lado[clave]
+						if not L0 or (Vector2.new(L0.x - tx, L0.z - tz)).Magnitude > 40 then
+							L0 = { x = tx, z = tz, h = yaw }
+							lado[clave] = L0
+						end
+						local a = 1 - math.exp(-6 * dt)
+						L0.x += (tx - L0.x) * a
+						L0.z += (tz - L0.z) * a
+						L0.h = lerpA(L0.h, yaw, a)
+						local e = ent(clave, "galgo", {
+							color = Config.COLORES[j.c], pelaje = j.pelajes[kk], semilla = j.c * 10 + kk, nombre = j.galgos[kk],
+						})
+						local acc = if (bebiendo[j.id] or 0) > os.clock() then "beber" elseif vh > 18 then "trotar" elseif vh > 1 then "andar" elseif j.fo[kk] < 50 then "jadear" else "idle"
+						colocar(e, L0.x, L0.z, L0.h, vh, 0, acc, 100 - j.fo[kk], dt)
+					end
+				end
+			end
+		end
+	end
+	-- fuera lo que ya no está
+	for clave, e in pairs(ENT) do
+		if e.visto ~= cuadro then
+			pcall(function()
+				e.a:destruir()
+			end)
+			ENT[clave] = nil
+		end
+	end
+end
+
+-- ================= CÁMARAS =================
+local camOff: Vector3? = nil
+local function camaraGalgos(dt: number): boolean
+	local s = fotoB
+	if not s or not s.L then
+		return false
+	end
+	local L = ENT["L"]
+	if not L then
+		return false
+	end
+	local objetivo = Vector3.new(L.x, 0, L.z)
+	local n = 1
+	local cerca: Vector3? = nil
+	for clave, e in pairs(ENT) do
+		if string.sub(clave, 1, 1) == "d" then
+			local p = Vector3.new(e.x, 0, e.z)
+			if not cerca or (p - objetivo).Magnitude < ((cerca :: Vector3) - objetivo).Magnitude then
+				cerca = p
+			end
+		end
+	end
+	if cerca then
+		-- encuadra liebre y galgo más cercano; si están lejos, solo a los perros
+		if (cerca - objetivo).Magnitude < 30 * ESC then
+			objetivo = (objetivo + cerca) / 2
+		else
+			objetivo = cerca
+		end
+		n = 2
+	end
+	local h = L.h
+	local dir = Vector3.new(sin(h), 0, cos(h))
+	local der = Vector3.new(cos(h), 0, -sin(h))
+	local dist = (if n == 2 then 13 else 9) * ESC
+	local quiere = -dir * dist * 0.55 + der * dist * 0.8 + Vector3.new(0, 3.2 * ESC, 0)
+	-- se suaviza la posición RELATIVA al objetivo (si no, a 17 m/s se queda atrás)
+	camOff = if camOff then (camOff :: Vector3):Lerp(quiere, 1 - math.exp(-2.2 * dt)) else quiere
+	local y0 = sueloEn(objetivo.X, objetivo.Z)
+	local ob = Vector3.new(objetivo.X, y0 + 0.6 * ESC, objetivo.Z)
+	local pos = ob + (camOff :: Vector3)
+	local ys = sueloEn(pos.X, pos.Z) + 1.5 * ESC
+	if pos.Y < ys then
+		pos = Vector3.new(pos.X, ys, pos.Z)
+	end
+	camara.CameraType = Enum.CameraType.Scriptable
+	camara.CFrame = CFrame.lookAt(pos, ob)
+	return true
+end
+
+local fovBase = 70
+local function pasoCamara(dt: number)
+	local usada = false
+	if modoCam == "galgos" then
+		usada = camaraGalgos(dt)
+	end
+	if not usada then
+		camOff = nil
+		if camara.CameraType == Enum.CameraType.Scriptable then
+			camara.CameraType = Enum.CameraType.Custom
+			local ch = yo.Character
+			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+			if hum then
+				camara.CameraSubject = hum
+			end
+		end
+	end
+	local fov = if prism then 14 else fovBase
+	camara.FieldOfView += (fov - camara.FieldOfView) * min(1, dt * 8)
+	UserInputService.MouseDeltaSensitivity = if prism then 0.22 else 1
+end
+
+-- ================= CONTROLES: teclado, mando y botones táctiles =================
+local function yawCamara(): number
+	local lv = camara.CFrame.LookVector
+	return atan2(lv.X, lv.Z)
+end
+
+local function hecho(fn: () -> ())
+	return function(_: string, estado: Enum.UserInputState, _o: InputObject)
+		if estado == Enum.UserInputState.Begin then
+			fn()
+		end
+		return Enum.ContextActionResult.Sink
+	end
+end
+
+local function accion(nombreA: string, titulo: string, fn: () -> (), tactil: boolean, pos: UDim2?, ...: any)
+	ContextActionService:BindAction(nombreA, hecho(fn), tactil, ...)
+	if tactil then
+		ContextActionService:SetTitle(nombreA, titulo)
+		if pos then
+			ContextActionService:SetPosition(nombreA, pos)
+		end
+	end
+end
+
+accion("Soltar", "Soltar", function()
+	rAccion:FireServer("suelta", yawCamara())
+end, true, UDim2.new(1, -170, 1, -150), Enum.KeyCode.F, Enum.KeyCode.ButtonX)
+accion("Camara", "Cámara", function()
+	modoCam = if modoCam == "galgos" then "normal" else "galgos"
+	if modoCam == "galgos" and not (fotoB and fotoB.L) then
+		decir("La cámara de los galgos se activa cuando corre la liebre")
+	end
+end, true, UDim2.new(1, -250, 1, -100), Enum.KeyCode.C, Enum.KeyCode.ButtonY)
+accion("Prismaticos", "Prism.", function()
+	prism = not prism
+end, true, UDim2.new(1, -250, 1, -180), Enum.KeyCode.Z, Enum.KeyCode.ButtonL2)
+accion("Animar", "Animar", function()
+	rAccion:FireServer("anima", yawCamara())
+end, true, UDim2.new(1, -90, 1, -200), Enum.KeyCode.E, Enum.KeyCode.ButtonR1)
+accion("Llamar", "Llamar", function()
+	rAccion:FireServer("llama")
+end, true, UDim2.new(1, -170, 1, -230), Enum.KeyCode.R, Enum.KeyCode.ButtonL1)
+accion("Listo", "", function()
+	rAccion:FireServer("listo")
+end, false, nil, Enum.KeyCode.Return, Enum.KeyCode.DPadUp)
+accion("Agua", "", function()
+	rAccion:FireServer("agua")
+end, false, nil, Enum.KeyCode.Q, Enum.KeyCode.DPadDown)
+accion("Collera", "", function()
+	local mio = jugador(MIO)
+	if mio then
+		rAccion:FireServer("sel", (mio.sel % #Config.COLLERAS) + 1)
+	end
+end, false, nil, Enum.KeyCode.G, Enum.KeyCode.DPadRight)
+
+local function detectaEntrada(t: Enum.UserInputType)
+	local nueva = entrada
+	if t == Enum.UserInputType.Touch then
+		nueva = "tactil"
+	elseif t.Name:sub(1, 7) == "Gamepad" then
+		nueva = "mando"
+	elseif t == Enum.UserInputType.Keyboard or t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.MouseMovement then
+		nueva = "teclado"
+	end
+	entrada = nueva
+end
+UserInputService.LastInputTypeChanged:Connect(detectaEntrada)
+if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+	entrada = "tactil"
+end
+
+-- ================= BUCLE DE PANTALLA =================
+local tHud = 0
+RunService.RenderStepped:Connect(function(dt: number)
+	local ok, err = pcall(pintaAnimales, dt)
+	if not ok then
+		warn("[Galgos] animales:", err)
+	end
+	pasoCamara(dt)
+	tHud += dt
+	if tHud > 0.2 then
+		tHud = 0
+		pintaHUD()
+	end
+	if tLetrero > 0 then
+		tLetrero -= dt
+		if tLetrero <= 0 then
+			letrero.Visible = false
+			subLetrero.Visible = false
+		end
+	end
+	if tRes > 0 then
+		tRes -= dt
+		if tRes <= 0 then
+			res.Visible = false
+		end
+	end
+	-- distancia a la liebre cuando le toca soltar a uno mismo
+	if T.fase == "salta" and T.turno == MIO and fotoB and fotoB.L then
+		local r = raizDe(MIO)
+		if r then
+			local d = Vector2.new(fotoB.L[1] - r.Position.X, fotoB.L[2] - r.Position.Z).Magnitude / ESC
+			local buena = d >= 36 and d <= 48
+			distT.Text = string.format("Ventaja: %d m%s", math.floor(d + 0.5), if buena then "  · ¡AHORA!" elseif d < 30 then "  · espera…" else "")
+			distT.TextColor3 = if buena then Color3.fromRGB(140, 230, 110) elseif d < 30 then Color3.fromRGB(240, 120, 90) else CREMA
+			distT.Visible = true
+		end
+	else
+		distT.Visible = false
+	end
+end)
+
+local _ = TweenService
+
+-- mientras el servidor pinta el campo
+local cargaT = texto({ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromScale(0, 0.08), TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBold, TextSize = 22, TextStrokeTransparency = 0.3 }, gui)
+task.spawn(function()
+	while not ReplicatedStorage:GetAttribute("CampoListo") do
+		local f = workspace:GetAttribute("CampoProgreso")
+		cargaT.Text = "Preparando el campo… " .. (if type(f) == "number" then math.floor(f * 100) .. " %" else "")
+		task.wait(0.3)
+	end
+	cargaT:Destroy()
+	-- paja y terrones cerca de la cámara, si el módulo Campo lo trae
+	local m = ReplicatedStorage:FindFirstChild("Campo")
+	if m and m:IsA("ModuleScript") then
+		pcall(function()
+			local C = require(m) :: any
+			if C.iniciarDecoracion then
+				C.iniciarDecoracion()
+			end
+		end)
+	end
+end)
+pintaHUD()
+decir("Bienvenido a Galgos en la llanura")
+]]></ProtectedString>
+          <bool name="Disabled">false</bool>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="StarterCharacterScripts" referent="RBX0000001C">
+      <Properties>
+        <string name="Name">StarterCharacterScripts</string>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="SoundService" referent="RBX0000001D">
+    <Properties>
+      <string name="Name">SoundService</string>
+    </Properties>
+  </Item>
+</roblox>
