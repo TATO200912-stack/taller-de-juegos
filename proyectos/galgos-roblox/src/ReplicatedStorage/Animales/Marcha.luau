@@ -66,6 +66,12 @@ local POSTURAS: { [string]: { [string]: Postura } } = {
 		jadear = { cuello = 0.05, cabeza = -0.05, boca = 0.5, lengua = 1, orejas = 0.25 },
 		tumbado = { dy = -0.36, pitch = 0.0, cuello = 0.15, orejas = 0.15, cola = -0.1, patas = "tumbado" },
 		encamada = { dy = -0.36, pitch = 0.0, cuello = 0.15, orejas = 0.15, cola = -0.1, patas = "tumbado" },
+		alerta = { dy = 0.005, cuello = 0.35, cabeza = 0.05, orejas = 0.95, cola = 0.35 },
+		saltar = { pitch = 0.25, cuello = -0.1, cabeza = 0.2, orejas = 0.1, cola = 0.5 },
+		cobrar = { cuello = 0.3, cabeza = -0.1, boca = 0.35, orejas = 0.4, cola = 0.45 },
+		volver = { cuello = 0.25, cabeza = -0.1, boca = 0.35, orejas = 0.3, cola = 0.3 },
+		tropiezo = { dy = -0.08, pitch = -0.3, cuello = -0.3, cabeza = 0.3, orejas = 0.3, cola = 0.6, patas = "frena" },
+		caer = { dy = -0.3, pitch = -0.1, cuello = 0.1, orejas = 0.2, cola = 0.2, patas = "tumbado" },
 	},
 	liebre = {
 		idle = { dy = -0.035, pitch = 0.25, cuello = 0.05, cabeza = -0.15, orejas = 1, patas = "sentada" },
@@ -78,6 +84,8 @@ local POSTURAS: { [string]: { [string]: Postura } } = {
 		tumbado = { dy = -0.075, pitch = -0.05, cuello = -0.25, cabeza = 0.15, orejas = -0.15, patas = "encamada" },
 		llevar = { orejas = 0.1, cuello = -0.3, patas = "floja" }, -- la lleva el galgo: cuerpo flojo, sin nada gráfico
 		coger = { orejas = 0.1, patas = "floja" },
+		llevada = { dy = 0.5, pitch = -0.1, orejas = 0.0, cuello = -0.3, patas = "floja" },
+		alerta = { dy = -0.01, pitch = 0.35, cuello = 0.15, cabeza = -0.2, orejas = 1.1, patas = "sentada" },
 	},
 }
 -- patas fijas: {hombro, codo, carpo, cadera, babilla, corvejón}
@@ -101,7 +109,7 @@ Marcha.JUNTAS = GALGO_JUNTAS
 local ESPECIE_PATAS: { [string]: number } = { galgo = 0.56, liebre = 0.18 }
 Marcha.LARGO_PATAS = ESPECIE_PATAS
 
-export type Estado = { vel: number?, giro: number?, accion: string? }
+export type Estado = { vel: number?, giro: number?, accion: string?, pendiente: number?, fatiga: number? }
 export type Junta = { rx: number, ry: number, rz: number, y: number }
 
 -- Estado interno de cada animal
@@ -194,6 +202,8 @@ function Marcha.pose(st: any, e: Estado, dt: number, studsPorMetro: number): { [
 	local marcha: string
 	if acc == "andar" or acc == "trotar" or acc == "galopar" then
 		marcha = acc
+	elseif acc == "llevada" or acc == "encamada" or acc == "tumbado" or acc == "caer" then
+		marcha = "idle"
 	elseif tipo == "liebre" then
 		marcha = vm > 0.15 and "galopar" or "idle"
 	else
@@ -219,7 +229,12 @@ function Marcha.pose(st: any, e: Estado, dt: number, studsPorMetro: number): { [
 	p.boca += ((objetivo.boca or 0) - p.boca) * (1 - exp(-dt * 12))
 	p.orejas += ((objetivo.orejas or 0.3) - p.orejas) * b
 	p.cola += ((objetivo.cola or 0) - p.cola) * b
-	st.lengua = (objetivo.lengua or 0) > 0.5
+	-- cansado (fatiga > 65): jadea con la boca abierta aunque corra
+	local cansado = tipo == "galgo" and (e.fatiga or 0) > 65 and acc ~= "cobrar" and acc ~= "volver" and acc ~= "llevar"
+	if cansado then
+		p.boca += (0.45 - p.boca) * (1 - exp(-dt * 6))
+	end
+	st.lengua = (objetivo.lengua or 0) > 0.5 or cansado
 	local quiere = objetivo.patas
 	if quiere then
 		st.patas = quiere
@@ -307,7 +322,7 @@ function Marcha.pose(st: any, e: Estado, dt: number, studsPorMetro: number): { [
 	-- ===== aplicar =====
 	local c = out.Cuerpo
 	c.y = p.dy + bob
-	c.rx = p.pitch + pitchM
+	c.rx = p.pitch + pitchM + math.atan(e.pendiente or 0) * 0.8
 	c.ry = st.ry
 	c.rz = st.roll
 	pon(out.Pecho, -flexv, 0, 0)

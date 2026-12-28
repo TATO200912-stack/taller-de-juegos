@@ -1,1 +1,1 @@
-window.TALLER=window.TALLER||{};TALLER["animales"]={"nombre": "Animales", "estado": "trabajando", "tarea": "Dientes: dentro de los labios con su encía; jadeo y lengua reales", "progreso": 85, "log": ["Colmillos más cortos; comprobando en el juego real"], "t": 1798331655371};
+window.TALLER=window.TALLER||{};TALLER["animales"]={"nombre": "Animales", "estado": "terminado", "tarea": "Dientes dentro de los labios con encía; jadeo y lengua reales", "progreso": 100, "log": ["Dientes arreglados y probados en el juego real"], "t": 1798501182722};
