@@ -1045,6 +1045,7 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
   for (const e of ESP) {
     const n = e.n = e.items.length, b = e.geo[0].boundingBox; e.X = new Float32Array(n * 4); e.MT = new Float32Array(n * 16); e.CO = new Float32Array(n * 3); e.alto = b.max.y; e.radio = Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z);
     e.items.forEach((it, i) => { OB.position.set(it.x, it.y, it.z); OB.rotation.set(0, it.ry, 0); OB.scale.set(it.s, it.sy, it.s); OB.updateMatrix(); OB.matrix.toArray(e.MT, i * 16); e.CO.set(it.c, i * 3); e.X.set([it.x, it.y + e.alto * it.sy * .5, it.z, Math.max(e.alto * it.sy * .55, e.radio * it.s)], i * 4) });
+    e.G = new Map(); for (let i = 0; i < n; i++) { const k = Math.floor(e.X[i * 4] / 64) * 4096 + Math.floor(e.X[i * 4 + 2] / 64); let a = e.G.get(k); if (!a) e.G.set(k, a = []); a.push(i) } // rejilla de 64 m: con miles de olivos o encinas no se recorren todos
     e.mesh = e.geo.map((g, k) => {
       const cp = Math.max(1, Math.min(n, k ? Math.max(420, e.capCerca) : e.capCerca)), m = new THREE.InstancedMesh(g, MAT[e.tipo].m, cp); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cp * 3), 3); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
       m.count = 0; m.visible = false; m.frustumCulled = false; m.receiveShadow = true; m.customDepthMaterial = MAT[e.tipo].d; m.name = e.nombre + (k ? '-media' : '-cerca'); m.userData.sombra = 0;
@@ -1237,7 +1238,8 @@ export function crearCampo(THREE, { scene, renderer, calidad = 1, semilla = 1, o
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam2.projectionMatrix, cam2.matrixWorldInverse)); const z = U.uZoom.value;
     for (const e of ESP) {
       const l = UL[e.tipo].value, d1 = l.y / z, d2 = l.z / z, X = e.X; nb[0] = nb[1] = ns[0] = ns[1] = 0;
-      for (let paso = 0; paso < 2; paso++) for (let i = 0; i < e.n; i++) { // primero las que dan sombra cerca
+      const gx0 = Math.floor((p1.x - d2) / 64), gx1 = Math.floor((p1.x + d2) / 64), gz0 = Math.floor((p1.z - d2) / 64), gz1 = Math.floor((p1.z + d2) / 64), lc = []; for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) { const a = e.G.get(gx * 4096 + gz); if (a) lc.push(a) }
+      for (let paso = 0; paso < 2; paso++) for (const cel of lc) for (const i of cel) { // primero las que dan sombra cerca
         const k = i * 4, dx = X[k] - p1.x, dz = X[k + 2] - p1.z, h = dx * dx + dz * dz; if (h > d2 * d2) continue; const d = Math.sqrt(h), sb = d < Q.rSombra; if (sb !== !paso) continue;
         if (h > 144) { const s = sb ? X[k + 3] * 2.2 : 0; sp.center.set(X[k] - SOL.x * s, X[k + 1], X[k + 2] - SOL.z * s); sp.radius = X[k + 3] * (sb ? 3 : 1) + 1; if (!fr.intersectsSphere(sp)) continue }
         const c = d < d1 && nb[0] < e.mesh[0].instanceMatrix.count ? 0 : 1, m = e.mesh[c], n = nb[c]; if (n >= m.instanceMatrix.count) continue; const a = m.instanceMatrix.array, b = m.instanceColor.array;
