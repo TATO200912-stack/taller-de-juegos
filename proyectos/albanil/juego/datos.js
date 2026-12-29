@@ -91,7 +91,7 @@ export const ENCARGOS = [
     txt: 'Llevo veinte años repartiendo cartas a casas de otros. Este solar es mío. Empieza por los cimientos y acaba por las tejas.', fin: 'Mañana me escribo una carta, solo para poder recibirla.' },
   { id: 'e10', cap: 'Maestro', tit: 'La estrella de la fuente', cli: 'Nuria', de: 'Ayuntamiento', sit: 'fuente', p: 'taco', pat: 'recta', dib: 'estrella', viejo: 'roto', W: 1.95, H: 1.95, paga: 560, min: 22, hora: 18,
     txt: 'Es el centro del pueblo y está hecho un cristo. Una estrella de adoquín en tres colores, para la inauguración de esta noche.', fin: 'Han puesto una placa con tu nombre. Al final te quedas, ¿verdad?' },
-  { id: 'n10', tit: 'La casa de tu abuelo', cli: 'Remedios', de: 'Vecina', sit: 'abuelo', p: 'baldosa', pat: 'recta', libre: true, viejo: 'roto', W: 2.8, H: 1.6, paga: 50, min: 14, hora: 18,
+  { id: 'n10', tit: 'La casa de tu abuelo', cli: 'Remedios', de: 'Vecina', sit: 'abuelo', p: 'baldosa', pat: 'recta', libre: true, dib: 'libre', viejo: 'roto', W: 2.8, H: 1.6, paga: 50, min: 14, hora: 18,
     txt: 'Tu abuelo me dejó la llave. «Dásela cuando haya arreglado lo de los demás», me dijo. El dibujo del suelo lo eliges tú.', fin: 'Se habría sentado aquí toda la tarde. Bienvenido a casa.' }
 ];
 // una casa son varias obras seguidas en el mismo sitio
@@ -118,6 +118,7 @@ export const xpDe = n => n * n * 60;
 // color de cada pieza según el dibujo: c, f columna y fila; n, m totales
 export function dibujo(dib, c, f, n, m) {
   if (dib === 'ajedrez') return (c + f) % 2;
+  if (dib === 'libre') return (c + f * 2) % 3;
   if (dib === 'franjas') return f === 3 || f === 7 ? 1 : 0;
   if (dib === 'greca') return f === m - 1 ? 1 : f === m - 2 ? ((c % 4 === 1 || c % 4 === 2) ? 2 : 1) : 0;
   if (dib === 'cenefa') return c === 0 || f === 0 || c === n - 1 || f === m - 1 ? 2 : 0;
