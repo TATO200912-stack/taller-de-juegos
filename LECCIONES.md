@@ -172,4 +172,9 @@ el repositorio es público.
 - (30/12, albañil) Láminas transparentes casi pegadas (lechada bajo la cara de un azulejo): `polygonOffset` negativo las pone por delante de la pieza y tapan el dibujo entero en ángulos rasantes. Separarlas de verdad y sin desplazamiento.
 - (30/12, albañil) Suelos enrasados: abrir el terreno con rectángulos en el sombreador (`discard`) es mucho más creíble que poner una tarima encima, y no cuesta geometría.
 - (30/12, albañil) MakeHuman (CC0) da vecinos distintos cambiando edad, peso, cara, ropa y pelo; las camisetas traen logotipo: repintar la zona de tela por UV.
+- (30/12, albañil) El mayor salto de aspecto por hora de trabajo: materiales fotografiados (ambientCG), cielo HDR real que también ilumina (Poly Haven) y sombras de contacto. Muy por delante de afinar texturas hechas por código.
+- (30/12, albañil) Suelo mate que brilla como agua a lo lejos: bajar `specularF90` y `specularColor` en el sombreador del suelo; subir la rugosidad no basta.
+- (30/12, albañil) Ruido por píxel en el suelo costaba 6 ms a 1080p en una GTX 1650: leerlo de una textura de 128. Medir ocultando grupos de objetos antes de optimizar.
+- (30/12, albañil) Capas casi pegadas (fratasado sobre hormigón): al terminar la obra, fijar la altura de abajo en vez de fiarse de la tolerancia de juego, o salen rayas.
+- (30/12, albañil) El sincronizador publica cada poco: cambios grandes, a ficheros `.new` y renombrar al final; si no, la web queda rota a medias.
 
