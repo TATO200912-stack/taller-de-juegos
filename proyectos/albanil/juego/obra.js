@@ -8,7 +8,7 @@ const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mats = {};
 export function matPieza(P) { // cada pieza lee un trozo distinto de la textura
   if (mats[P.tex]) return mats[P.tex]; const m = mat(P.tex, { roughness: 1, normalScale: new THREE.Vector2(1, 1) });
-  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aOff;').replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_INSTANCING\nvMapUv += aOff; vNormalMapUv += aOff; vRoughnessMapUv += aOff; vAoMapUv += aOff;\n#endif'); };
+  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aOff;').replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_INSTANCING\nvMapUv += aOff; vNormalMapUv += aOff; vRoughnessMapUv += aOff;\n#ifdef USE_AOMAP\nvAoMapUv += aOff;\n#endif\n#endif'); };
   return mats[P.tex] = m;
 }
 // parte el frente de trabajo en huecos. Medidas en metros, centro del frente = 0
