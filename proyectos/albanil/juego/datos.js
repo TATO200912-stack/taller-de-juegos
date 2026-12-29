@@ -7,6 +7,7 @@ export const PIEZAS = {
   azulejo:   { nom: 'azulejo', pl: 'azulejos', mw: .2, mh: .2, d: .012, j: .004, r: .003, tex: 'esmalte', cols: ['#eef0ea', '#1f5aa6', '#e0a526'], base: 'cemento cola', fin: 'echar lechada', precio: 1.8, fragil: true },
   teselas:   { nom: 'tesela', pl: 'teselas', mw: .1, mh: .1, d: .01, j: .003, r: .002, tex: 'esmalte', cols: ['#eef0ea', '#e0a526', '#1f5aa6'], base: 'cemento cola', fin: 'echar lechada', precio: .8, fragil: true },
   malla:     { nom: 'malla', pl: 'mallas de acero', mw: .5, mh: .5, d: .012, j: .004, r: .002, tex: 'acero', cols: ['#7a5a46'], base: 'hormigón', fin: 'fratasar', precio: 4, horm: .1 },
+  revoco:    { nom: 'malla de fibra', pl: 'mallas de fibra', mw: .5, mh: .5, d: .004, j: .004, r: .001, tex: 'acero', cols: ['#f2f4ee'], base: 'mortero', fin: 'pintar', precio: 2, horm: .02, pared: true },
   bloque:    { nom: 'bloque', pl: 'bloques', mw: .5, mh: .25, d: .24, j: .01, r: .008, tex: 'mortero', cols: ['#d8d5cc', '#c98a5e', '#8f8b82'], base: 'mortero', fin: 'repasar juntas', precio: 1.5, muro: true },
   teja:      { nom: 'teja', pl: 'tejas', mw: .24, mh: .36, d: .06, j: .004, r: .003, tex: 'arcilla', cols: ['#b9603a'], base: '', fin: '', precio: 1.4, fragil: true, curva: true },
   ladrillo:  { nom: 'ladrillo', pl: 'ladrillos', mw: .25, mh: .075, d: .115, j: .01, r: .004, tex: 'arcilla', cols: ['#a5492f', '#c98a5e', '#6e3527'], base: 'mortero', fin: 'repasar juntas', precio: .6, muro: true }
@@ -35,7 +36,10 @@ export const SITIOS = {
   solar:   { x: 28.6, z: 12.4, g: 180, t: 'suelo', W: 3, H: 3, nom: 'el solar de la iglesia' },
   huerta:  { x: -31, z: -22, g: 0, t: 'suelo', W: 3, H: 3, nom: 'la huerta de arriba' },
   fuente:  { x: 0, z: 9, g: 0, t: 'suelo', W: 2.6, H: 2.6, nom: 'la fuente' },
-  abuelo:  { x: -16.5, z: 22.5, g: 180, t: 'suelo', W: 3, H: 1.7, nom: 'la casa de tu abuelo' }
+  abuelo:  { x: -16.5, z: 22.5, g: 180, t: 'suelo', W: 3, H: 1.7, nom: 'la casa de tu abuelo' },
+  almacen: { x: 13.5, z: 27, y: .82, g: 90, t: 'pared', W: 4, H: 2, nom: 'el almacén' },
+  bar:     { x: -28, z: -2, y: .82, g: 180, t: 'pared', W: 3.5, H: 2, nom: 'el bar de Paco' },
+  mia1: { x: -14, z: -30.5, g: 0, t: 'suelo', W: 3, H: 3, nom: 'tu parcela 1' }, mia2: { x: -6.5, z: -30.5, g: 0, t: 'suelo', W: 3, H: 3, nom: 'tu parcela 2' }, mia3: { x: 11, z: -30.5, g: 0, t: 'suelo', W: 3, H: 3, nom: 'tu parcela 3' }, mia4: { x: 18.5, z: -30.5, g: 0, t: 'suelo', W: 3, H: 3, nom: 'tu parcela 4' }
 };
 // viejo: lo que hay antes de empezar. 'roto' piezas sueltas y hundidas, 'caido' un muro en el suelo, 'nada' tierra o pared sin tocar
 export const ENCARGOS = [
@@ -53,6 +57,8 @@ export const ENCARGOS = [
     txt: 'La leña apilada en la tierra se me pudre. Hazme una solera de hormigón: el encofrado ya te lo he clavado yo.', fin: 'Dura como una piedra y seca como un hueso.' },
   { id: 'e4', tit: 'Camino en espiga', cli: 'Nuria', de: 'Ayuntamiento', sit: 'parque', p: 'adoquin', pat: 'espiga', viejo: 'nada', W: 1.5, H: 1, paga: 170, min: 9, hora: 9,
     txt: 'Este tramo del parque se vuelve barro cada otoño. En espiga, que es lo que mejor aguanta el paso de los carritos.', fin: 'Ha pasado la inspección a la primera. Eso no pasa nunca.' },
+  { id: 'r1', tit: 'La pared desconchada', cli: 'Amparo', de: 'Farmacéutica', sit: 'almacen', p: 'revoco', pat: 'recta', viejo: 'pared', tono: '#efe6d0', W: 2.5, H: 1.5, paga: 180, min: 10, hora: 11,
+    txt: 'La pared del almacén se cae a trozos. Malla, mortero bien liso y una mano de pintura crema. Que parezca que me va bien.', fin: 'Ha entrado gente solo a preguntar quién me ha pintado.' },
   { id: 'n3', tit: 'La parada del autobús', cli: 'Eloy', de: 'Cartero', sit: 'parada', p: 'adoquin', pat: 'trabada', viejo: 'roto', W: 2, H: .875, paga: 185, min: 10, hora: 8,
     txt: 'Quien espera el autobús, espera en un charco. Levanta lo que hay suelto y ponlo a matajunta, que no se vuelva a abrir.', fin: 'Esta mañana llovía y nadie se ha subido al banco.' },
   { id: 'e5', tit: 'Una barbacoa para Paco', cli: 'Paco', de: 'Del bar', sit: 'corral', p: 'ladrillo', pat: 'barbacoa', viejo: 'nada', W: 1.25, H: 7, paga: 210, min: 12, hora: 17,
@@ -71,6 +77,8 @@ export const ENCARGOS = [
     txt: 'La humedad se come la cal cada invierno. Un zócalo de azulejo con cenefa azul y amarilla, y no la vuelvo a pintar.', fin: 'Hoy se han hecho más fotos a la pared que al pan.' },
   { id: 'e9', tit: 'El muro de la escuela', cli: 'Don Julián', de: 'Director', sit: 'escuela', p: 'ladrillo', pat: 'muro', dib: 'franjas', viejo: 'caido', W: 2.5, H: 10, paga: 380, min: 18, hora: 10,
     txt: 'El temporal tumbó el muro y los balones acaban en la carretera. Retira los cascotes y levántalo a plomo, con dos franjas claras.', fin: 'Tres alumnos dicen que quieren ser albañiles.' },
+  { id: 'r2', tit: 'El bar, de amarillo', cli: 'Paco', de: 'Del bar', sit: 'bar', p: 'revoco', pat: 'recta', viejo: 'pared', tono: '#d9a336', W: 3, H: 2, paga: 330, min: 14, hora: 17,
+    txt: 'Antes de estrenar terraza quiero la pared nueva. Enfoscada como Dios manda y amarilla, que se vea desde la carretera.', fin: 'Un turista ha frenado el coche. Objetivo cumplido.' },
   { id: 'n7', tit: 'La terraza del bar', cli: 'Paco', de: 'Del bar', sit: 'terraza', p: 'hidraulica', pat: 'recta', dib: 'cenefa', viejo: 'nada', W: 2.97, H: 1.65, paga: 370, min: 13, hora: 13,
     txt: 'Llega el buen tiempo y las mesas cojean en la tierra. Suelo claro con un marco rojo alrededor, que se vea desde la plaza.', fin: 'Lleno el primer día. Han pedido hasta los que venían a mirar.' },
   { id: 'n8', tit: 'El sol de la torre', cli: 'Vega', de: 'Pintora', sit: 'torre', p: 'teselas', pat: 'recta', dib: 'sol', viejo: 'nada', W: 1.1, H: 1.1, paga: 420, min: 16, hora: 17,
@@ -92,13 +100,14 @@ export function etapas(d) { return d.etapas !== 'casa' ? [d] : [
   { ...d, tit: 'Paredes', p: 'bloque', pat: 'casa', W: 2.5, D: 2, H: 9, et: 1, col: d.c, y: .1 },
   { ...d, tit: 'Tejado', p: 'teja', pat: 'tejado', W: 2.88, H: 2.52, et: 2, y: .1 }
 ].map((e, i, a) => ({ ...e, etapas: undefined, n: a.length, casa: true })); }
-export const RECETAS = { mortero: { arena: 4, cemento: 1, agua: 1 }, 'hormigón': { grava: 3, arena: 2, cemento: 1, agua: 1 } };
-export const PASOS = P => P.horm ? ['Coloca la malla de acero sobre los separadores', 'Vierte el hormigón hasta el borde', 'Pasa la regla para dejarlo a nivel', 'Fratasa la superficie'] : P.curva ? ['Sube al andamio', 'Coloca las tejas de abajo arriba', 'Asiéntalas con un golpe suave'] : P.muro ? ['Extiende mortero sobre la hilada', 'Coloca el ladrillo siguiendo la cuerda', 'Golpéalo hasta dejarlo a nivel', 'Repasa las juntas'] : P.base === 'arena' ? ['Reparte la cama de arena', 'Coloca los adoquines', 'Nivélalos con la maza', 'Barre arena para sellar las juntas'] : ['Extiende el cemento cola', 'Coloca las piezas', 'Asiéntalas a golpes suaves', 'Rellena las juntas con lechada'];
+export const RECETAS = { mortero: { arena: 4, cemento: 1, agua: 1 }, 'hormigón': { grava: 3, arena: 2, cemento: 1, agua: 1 }, 'cemento cola': { cola: 2, agua: 1 } };
+export const PASOS = P => P.pared ? ['Pega la malla de fibra', 'Extiende el mortero por toda la pared', 'Pasa la regla para dejarlo liso', 'Píntala con el rodillo'] : P.horm ? ['Coloca la malla de acero sobre los separadores', 'Vierte el hormigón hasta el borde', 'Pasa la regla para dejarlo a nivel', 'Fratasa la superficie'] : P.curva ? ['Sube al andamio', 'Coloca las tejas de abajo arriba', 'Asiéntalas con un golpe suave'] : P.muro ? ['Extiende mortero sobre la hilada', 'Coloca el ladrillo siguiendo la cuerda', 'Golpéalo hasta dejarlo a nivel', 'Repasa las juntas'] : P.base === 'arena' ? ['Reparte la cama de arena', 'Coloca los adoquines', 'Nivélalos con la maza', 'Barre arena para sellar las juntas'] : ['Extiende el cemento cola', 'Coloca las piezas', 'Asiéntalas a golpes suaves', 'Rellena las juntas con lechada'];
 export const TIENDA = [
   { id: 'cuerda', nom: 'Cuerda y crucetas', txt: 'Las piezas quedan el doble de alineadas.', p: 80 },
   { id: 'botas', nom: 'Botas ligeras', txt: 'Andas más deprisa por la obra.', p: 60 },
   { id: 'carretilla', nom: 'Carretilla', txt: 'Llevas 30 piezas en vez de 10.', p: 120 },
   { id: 'cubo', nom: 'Cubo de obra grande', txt: 'Material para tres veces más superficie.', p: 110 },
+  { id: 'grande', nom: 'Hormigonera grande', txt: 'Cada amasada cunde el doble.', p: 260 },
   { id: 'radial', nom: 'Radial con guía', txt: 'La marca de corte va la mitad de rápido.', p: 180 },
   { id: 'maza', nom: 'Maza de nailon', txt: 'Golpe medido: no hunde las piezas que ya están a nivel.', p: 220 },
   { id: 'placa', nom: 'Placa vibrante', txt: 'Nivela de una pasada varios adoquines.', p: 340 }
@@ -119,6 +128,9 @@ export function dibujo(dib, c, f, n, m) {
 // trabajos sueltos del tablón: distintos cada vez que se entrega uno
 const GENTE = [['Lola', 'Peluquera'], ['Chema', 'Mecánico'], ['Amparo', 'Farmacéutica'], ['Tomás', 'Pastor'], ['Vega', 'Pintora'], ['Eloy', 'Cartero'], ['Remedios', 'Vecina'], ['Manuel', 'Jubilado']];
 const PLANTILLAS = [
+  { sit: 'almacen', p: 'revoco', pat: ['recta'], viejo: 'pared', tonos: ['#efe6d0', '#c96f4a', '#8fb0b8', '#d9a336'], W: [2, 3.5], H: [1.5, 2], q: .5, op: [['Cambio de color', 'El color del año pasado ya no me gusta. Enfoscar y pintar, que se note que es nuevo.'], ['Una pared con humedad', 'Sale una mancha con forma de cabra. Tápala antes de que venga más gente a verla.']] },
+  { sit: 'bar', p: 'revoco', pat: ['recta'], viejo: 'pared', tonos: ['#f1ead9', '#b9583c', '#7f9f86'], W: [2, 3], H: [1.5, 2], q: .5, op: [['Pintadas en el bar', 'Me han escrito «viva Lola» en la pared. Lola está encantada. Yo no.']] },
+  { sit: 'lenera', p: 'malla', pat: ['recta'], viejo: 'nada', W: [1.5, 2.5], H: [1, 2], q: .5, op: [['Base para el depósito', 'El depósito de agua pesa mil kilos y se hunde. Necesita hormigón debajo.'], ['Suelo para el tractor', 'El tractor hace un hoyo cada invierno. Este año, hormigón.']] },
   { sit: 'acera', p: 'adoquin', pat: ['recta', 'trabada'], viejo: 'roto', W: [1, 2], H: [.75, 1.5], q: .25, op: [['Otro bache en la plaza', 'El camión del reparto ha vuelto a hundir la calle. Saca lo roto y déjalo plano.'], ['Una losa que se mueve', 'Mi madre tropezó ahí el martes. Antes de que caiga otro, arréglalo.']] },
   { sit: 'parque', p: 'adoquin', pat: ['cesta', 'espiga'], viejo: 'nada', W: [1, 2], H: [1, 2], q: .5, op: [['Otro tramo del camino', 'El camino se acaba a medias y luego todo es barro. Sigue tú.'], ['Suelo para la mesa de ajedrez', 'Los del ajedrez juegan con la mesa calzada. Un cuadro firme y ya.']] },
   { sit: 'parada', p: 'adoquin', pat: ['trabada', 'recta'], viejo: 'roto', W: [1.25, 2.25], H: [.75, 1.25], q: .25, op: [['Raíces en la parada', 'Las raíces del árbol han levantado el suelo. Hay que rehacer el trozo.']] },
@@ -135,6 +147,17 @@ export function sueltos(sem) {
   return [0, 1, 2, 3].map(k => {
     const t = t0[k], g = GENTE[(sem * 3 + k * 2 + Math.floor(R() * 2)) % GENTE.length], P = PIEZAS[t.p], en = ([a, b], q) => +(a + Math.round(R() * (b - a) / q) * q).toFixed(3), [tit, txt] = de(t.op);
     const W = en(t.W, t.q), H = P.muro ? Math.round(en(t.H, 1)) : en(t.H, t.q), n = P.muro ? W / P.mw * H : W * H / (P.mw * P.mh);
-    return { id: 's' + sem + '_' + k, suelto: true, tit, cli: g[0], de: g[1], sit: t.sit, p: t.p, pat: de(t.pat), dib: t.dib ? de(t.dib) : '', viejo: t.viejo, W, H, paga: Math.round((35 + n * 2.6 + (P.fragil ? n * 1.4 : 0) + (t.viejo === 'nada' ? 0 : 15)) / 5) * 5, min: Math.ceil(3 + n / 8), hora: 9 + Math.floor(R() * 9), txt, fin: 'Así da gusto. Ya te llamaré para la siguiente.' };
+    return { id: 's' + sem + '_' + k, suelto: true, tit, cli: g[0], de: g[1], sit: t.sit, p: t.p, pat: de(t.pat), dib: t.dib ? de(t.dib) : '', tono: t.tonos ? de(t.tonos) : undefined, viejo: t.viejo, W, H, paga: Math.round((35 + n * 2.6 + (P.fragil ? n * 1.4 : 0) + (P.horm ? n * 5 : 0) + (t.viejo === 'nada' ? 0 : 15)) / 5) * 5, min: Math.ceil(3 + n / 8), hora: 9 + Math.floor(R() * 9), txt, fin: 'Así da gusto. Ya te llamaré para la siguiente.' };
   });
 }
+
+// construcción libre en las parcelas: sin cliente y sin prisa
+export const MIAS = ['mia1', 'mia2', 'mia3', 'mia4'];
+export const LIBRE = [
+  { n: 'Suelo de adoquín', p: 'adoquin', pat: [['recta', 'En recto'], ['trabada', 'A matajunta'], ['espiga', 'En espiga'], ['cesta', 'En damero']], W: [1, 1.5, 2, 2.5, 3], H: [1, 1.5, 2, 2.5, 3], u: 'm' },
+  { n: 'Suelo de baldosa', p: 'hidraulica', pat: [['recta', 'En recto'], ['trabada', 'A matajunta']], W: [1.32, 1.98, 2.64, 2.97], H: [1.32, 1.98, 2.64, 2.97], u: 'm' },
+  { n: 'Mosaico de adoquín pequeño', p: 'taco', pat: [['recta', 'Tu dibujo']], W: [1.05, 1.5, 1.95, 2.55], H: [1.05, 1.5, 1.95, 2.55], u: 'm' },
+  { n: 'Solera de hormigón', p: 'malla', pat: [['recta', 'Lisa']], W: [1, 2, 3], H: [1, 2, 3], u: 'm' },
+  { n: 'Muro de ladrillo', p: 'ladrillo', pat: [['muro', 'Recto'], ['cuadro', 'Jardinera cuadrada']], W: [1.25, 1.75, 2.25, 2.75], H: [4, 6, 8, 12, 16], u: 'hiladas' },
+  { n: 'Una casa entera', casa: true, pat: [[0, 'Bloque claro'], [1, 'Bloque terracota']], W: [2.5], H: [2], u: 'm' }
+];

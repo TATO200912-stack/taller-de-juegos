@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 T,S=sys.argv[1:3]
 # nombre: (id, tamaño, gris para teñir)
-M={'losa':('PavingStones070',1024,0),'granito':('Granite002B',512,1),'arcilla':('Concrete044D',512,1),'barro':('Clay009',512,1),'piedra':('Travertine009',512,1),'esmalte':('GlazedTerracotta003',512,1),'arena':('Ground080',512,0),'mortero':('Concrete042A',512,0),'liso':('Concrete034',512,0),'tierra':('Ground103',1024,0),'hierba':('Grass004',1024,0),'cal':('Plaster003',1024,1),'madera':('WoodFloor040',512,1),'puerta':('Planks037A',512,1),'teja':('RoofingTiles014B',1024,0),'grava':('Gravel041',512,0),'corteza':('Bark012',512,0),'sillar':('PavingStones153',1024,0),'adobe':('PaintedPlaster016',1024,0)}
+M={'losa':('PavingStones070',1024,0),'granito':('Granite002B',512,1),'arcilla':('Concrete044D',512,1),'barro':('Clay009',512,1),'piedra':('Travertine009',512,1),'esmalte':('GlazedTerracotta003',512,1),'arena':('Ground080',512,0),'mortero':('Concrete042A',512,0),'liso':('Concrete034',512,0),'tierra':('Ground103',1024,0),'hierba':('Grass004',1024,0),'cal':('Plaster003',1024,1),'madera':('WoodFloor040',512,1),'puerta':('Planks037A',512,1),'teja':('RoofingTiles014B',1024,0),'grava':('Gravel041',512,0),'corteza':('Bark012',512,0),'sillar':('PavingStones153',1024,1),'adobe':('PaintedPlaster016',1024,0)}
 def b(k):
     i,t,g=M[k];f=f'{T}/{i}.zip'
     if not os.path.exists(f): open(f,'wb').write(urllib.request.urlopen(urllib.request.Request(f'https://ambientcg.com/get?file={i}_1K-JPG.zip',headers={'User-Agent':'Mozilla/5.0'}),timeout=60).read())
