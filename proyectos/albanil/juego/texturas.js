@@ -32,6 +32,8 @@ const H = {
   acero() { const a = ruido(20, 4, 141); return saca(i => { const v = 150 + a[i] * 90; return [v, v * .9, v * .82]; }, a, 2, () => .7, 3); }
 };
 // materiales fotografiados (ambientCG, CC0); METRO: cuántas veces se repite por metro
+// lo mate no brilla de refilón (si no, la tierra lejana parece agua)
+THREE.ShaderChunk.lights_physical_fragment += '\nmaterial.specularF90 *= mix(1.,.2,smoothstep(.55,.9,material.roughness));\n';
 const FOTO = ['losa', 'granito', 'arcilla', 'barro', 'piedra', 'esmalte', 'arena', 'mortero', 'liso', 'tierra', 'hierba', 'cal', 'madera', 'puerta', 'teja', 'grava', 'corteza', 'sillar', 'adobe'], METRO = { granito: 2.2, arcilla: 2, barro: 1.1, piedra: .9, esmalte: 1.6, arena: .8, mortero: 1 };
 export async function precarga(avisa) { const L = new THREE.TextureLoader(); let n = 0; await Promise.all(FOTO.map(async k => { const [c, d, r] = await Promise.all(['c', 'n', 'r'].map(q => L.loadAsync(`tex/${k}_${q}.webp`))); c.colorSpace = THREE.SRGBColorSpace; for (const t of [c, d, r]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.setScalar(METRO[k] || 1); } cache[k] = { map: c, normalMap: d, roughnessMap: r, aoMap: r }; avisa?.(++n / FOTO.length); })); }
 export let RAMA = null;
