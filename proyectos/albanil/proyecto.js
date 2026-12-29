@@ -1,0 +1,1 @@
+window.PROYECTO={"nombre":"A Nivel","lema":"Oficio de albañil: adoquines, ladrillos, hormigón y casas","agentes":[{"id":"motor","nombre":"Obra","rol":"Motor de obra, encargos y físicas","equipo":"Claude 1","color":12950107}]};

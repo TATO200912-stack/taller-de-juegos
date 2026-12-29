@@ -1,0 +1,1 @@
+window.TALLER=window.TALLER||{};TALLER["motor"]={"nombre":"Obra","estado":"terminado","tarea":"Primera versión completa: 23 encargos, hormigón y casas","progreso":100,"log":["Colocar, nivelar, cortar y rematar","Física y partículas","Vecinos y manos reales","Hormigón y casas por etapas","Los 23 encargos probados de principio a fin"],"t":1798585120791};

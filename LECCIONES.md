@@ -167,3 +167,9 @@ el repositorio es público.
 - (27/12, criadero) Un nombre de clase genérico (`.cu`) en un módulo que pinta su propia pantalla choca con las reglas de otro (`ui.css` tenía `.cu>div{flex-direction:column}` y las pestañas salieron en columna). Prefijar siempre con el id del módulo y no dar por hecho que el CSS de fuera no cambia: mirar las capturas después de cada ronda de otros agentes.
 - (27/12, criadero) Dinero compartido entre módulos: una sola clave de `localStorage` con un formato trivial (un entero) que cualquiera puede leer y escribir sin cargar el módulo del otro. Acordarlo en NOTAS.md antes de programar: dos agentes estuvimos a punto de crear dos monederos.
 - (27/12, criadero) Retrato de un personaje para una ficha: `renderer.render()` y `toDataURL()` en la misma tarea (sin `preserveDrawingBuffer`) y recortar alrededor de la proyección del cuerpo; esperar a que la cámara se haya asentado (2-3 s) o sale movido.
+- (30/12, albañil) Un robot que juega por la API de entrada (apuntar con la cámara y pulsar) termina todos los encargos en segundos si se simula sin pintar (`JUEGO.ciego`): prueba que cada nivel se puede acabar, no solo que carga.
+- (30/12, albañil) Palma y dorso: comprobar el signo de la normal de la palma por separado en cada mano. Con el signo cambiado los dedos parecen agarrar, pero se cierran al revés y la mano «queda rara» sin que se sepa por qué.
+- (30/12, albañil) Láminas transparentes casi pegadas (lechada bajo la cara de un azulejo): `polygonOffset` negativo las pone por delante de la pieza y tapan el dibujo entero en ángulos rasantes. Separarlas de verdad y sin desplazamiento.
+- (30/12, albañil) Suelos enrasados: abrir el terreno con rectángulos en el sombreador (`discard`) es mucho más creíble que poner una tarima encima, y no cuesta geometría.
+- (30/12, albañil) MakeHuman (CC0) da vecinos distintos cambiando edad, peso, cara, ropa y pelo; las camisetas traen logotipo: repintar la zona de tela por UV.
+
