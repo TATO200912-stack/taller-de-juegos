@@ -8,7 +8,7 @@ export const PIEZAS = {
   teselas:   { nom: 'tesela', pl: 'teselas', mw: .1, mh: .1, d: .01, j: .003, r: .002, tex: 'esmalte', cols: ['#eef0ea', '#e0a526', '#1f5aa6'], base: 'cemento cola', fin: 'echar lechada', precio: .8, fragil: true },
   malla:     { nom: 'malla', pl: 'mallas de acero', mw: .5, mh: .5, d: .012, j: .004, r: .002, tex: 'acero', cols: ['#7a5a46'], base: 'hormigón', fin: 'fratasar', precio: 4, horm: .1 },
   revoco:    { nom: 'malla de fibra', pl: 'mallas de fibra', mw: .5, mh: .5, d: .004, j: .004, r: .001, tex: 'acero', cols: ['#f2f4ee'], base: 'mortero', fin: 'pintar', precio: 2, horm: .02, pared: true },
-  bloque:    { nom: 'bloque', pl: 'bloques', mw: .5, mh: .25, d: .24, j: .01, r: .008, tex: 'mortero', cols: ['#d8d5cc', '#c98a5e', '#8f8b82'], base: 'mortero', fin: 'repasar juntas', precio: 1.5, muro: true },
+  bloque:    { nom: 'bloque', pl: 'bloques', mw: .5, mh: .25, d: .24, j: .01, r: .008, tex: 'liso', cols: ['#d8d5cc', '#c98a5e', '#8f8b82'], base: 'mortero', fin: 'repasar juntas', precio: 1.5, muro: true },
   teja:      { nom: 'teja', pl: 'tejas', mw: .24, mh: .36, d: .06, j: .004, r: .003, tex: 'arcilla', cols: ['#b9603a'], base: '', fin: '', precio: 1.4, fragil: true, curva: true },
   ladrillo:  { nom: 'ladrillo', pl: 'ladrillos', mw: .25, mh: .075, d: .115, j: .01, r: .004, tex: 'arcilla', cols: ['#a5492f', '#c98a5e', '#6e3527'], base: 'mortero', fin: 'repasar juntas', precio: .6, muro: true }
 };
